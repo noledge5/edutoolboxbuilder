@@ -10,7 +10,16 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 04.12.2026 (mit dem Nutzer: „lets go“ für den Plan; Lernquest darf verspielt sein)
 
-### Adventskalender (PR folgt, Schritt 4 des Plans)
+### Erste Entscheidungen aus dem Varianten-Labor (PR folgt)
+- **Was:** der Nutzer hat im Labor gewählt: Antippen „Hüpfen“, Paare „Nur Farbe“. Beides fest in `lernquest.css`,
+  Regler, Regeln und das Element „Antworten antippen“ aus dem Labor entfernt; Entscheidungstabelle in `lernquest.md`.
+- **Gefunden beim Prüfen:** ohne den `:root[data-v…]`-Vorsatz verlor die Regel gegen den Haken für „gewählt“
+  (`.lq-option.an:not(.ok):not(.nein)`, spezifischer) → diesen Zustand ausdrücklich mit ausgeblendet. Eine alte
+  Wahl auf dem Gerät (z. B. „Quetschen“) wirkt nicht mehr, offene Wahlen schon.
+- **Geprüft:** Browser (gewählte Antwort und Lückenkachel hüpfen, Paare gewählt und gelöst ohne Haken, alte Wahl ohne
+  Wirkung), alle Prüfungen und beide Bauten.
+
+### Adventskalender (#148, Schritt 4 des Plans)
 - **Was:** 24 Türchen vom 1. bis 24.12., jedes geht mit einem Lerntag auf, dahinter ein Begleiter (der seltenste am 24.).
   Standard: kleines Türchen oben in der Leiste, Regel „nachholen“. Varianten im Labor (Platz, Regel, Anordnung, Farbe).
 - **Warum:** Dezember ist da; ein täglicher Grund zum Lernen ohne Druck (nachholen statt Serie verlieren), ohne Münzen

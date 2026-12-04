@@ -26,32 +26,6 @@ export interface Element {
 
 export const ELEMENTE: Element[] = [
   {
-    id: 'antworten',
-    name: 'Antworten antippen',
-    probe: { link: 'aufgaben.html?format=waehlen', text: 'In der Aufgaben-Werkstatt antippen' },
-    regler: [
-      {
-        id: 'antwort-druck',
-        name: 'Gefühl beim Antippen',
-        optionen: [
-          { id: 'einsinken', name: 'Einsinken', text: 'Wie heute: der Knopf sinkt ein, die Wahl wird grün umrandet.' },
-          { id: 'huepfen', name: 'Hüpfen', text: 'Der Knopf gibt nach und hüpft mit Federn hoch, wenn er gewählt ist; Kacheln springen in die Lücke.' },
-          { id: 'quetschen', name: 'Quetschen', text: 'Gummi-Gefühl: der Knopf wird breit und flach gedrückt und schnellt zurück.' },
-        ],
-      },
-      {
-        id: 'paare-haken',
-        name: 'Haken bei „Paare finden“',
-        text: 'Wo der Haken auf einem gefundenen Paar sitzt.',
-        optionen: [
-          { id: 'ecke', name: 'Sticker auf der Ecke', text: 'Wie heute (seit 04.12.): halb außerhalb des Knopfs, verdeckt keine Wörter.' },
-          { id: 'im-knopf', name: 'Im Knopf', text: 'Wie bis 03.12.: oben rechts im Knopf, kann lange Wörter verdecken.' },
-          { id: 'farbe', name: 'Nur Farbe', text: 'Kein Haken, das Paar wird nur grün.' },
-        ],
-      },
-    ],
-  },
-  {
     id: 'rueckmeldung',
     name: 'Nach „Prüfen“',
     probe: { link: 'aufgaben.html?format=luecke', text: 'In der Aufgaben-Werkstatt „Richtig lösen“ und „Falsch lösen“' },

@@ -714,13 +714,14 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
   Standards und Reste.
 - **Nach der Entscheidung:** Gewinnerin fest einbauen (lernquest.css bzw. Komponente), Regler, Regeln und
   `useVariante`-Aufruf löschen, unten eintragen.
-- **Erste Regler:** Gefühl beim Antippen (Einsinken, Hüpfen, Quetschen), Haken bei Paaren (Sticker auf der Ecke, im
-  Knopf, nur Farbe), Rückmeldung erscheint (gleitet, springt, große Bühne), Extra bei „Richtig“ (Held jubelt, Sterne
-  fliegen, Konfetti), Antworten über der Rückmeldung (gleiten, springen, nicht verschieben).
+- **Offene Regler:** Rückmeldung erscheint (gleitet, springt, große Bühne), Extra bei „Richtig“ (Held jubelt, Sterne
+  fliegen, Konfetti), Antworten über der Rückmeldung (gleiten, springen, nicht verschieben), Adventskalender (Platz,
+  Regel, Anordnung, Farbe des Bands).
 
 | Datum | Element | Wahl | Eingebaut in |
 |---|---|---|---|
-| – | (noch nichts entschieden) | | |
+| 04.12.2026 | Gefühl beim Antippen | **Hüpfen** (statt Einsinken, Quetschen): der Knopf gibt nach (`scale(0.93)`), Gewähltes hüpft mit Federn hoch, Kacheln springen in die Lücke | `lernquest.css` (`:active`, `lq-huepfer`) |
+| 04.12.2026 | Haken bei „Paare finden“ | **Nur Farbe** (statt Sticker auf der Ecke, im Knopf): kein Haken, gewählt und gefunden zeigt nur die Farbe | `lernquest.css` (`.lq-paare .lq-option::after`) |
 
 ## Aufgaben-Werkstatt: Formate bauen und prüfen (04.12.2026)
 
