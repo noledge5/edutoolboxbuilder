@@ -10,7 +10,15 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 04.12.2026 (mit dem Nutzer: „lets go“ für den Plan; Lernquest darf verspielt sein)
 
-### Varianten-Labor mit Adresse (PR folgt)
+### „Als Kind spielen“ im Fragenpool (PR folgt, Schritt 3 des Plans)
+- **Was:** „Spielen“ je Pool-Frage und „Station probespielen“ öffnen die echte Runde in Handy-/iPad-Größe; die Station
+  Runde für Runde wie bei den Kindern. Neue Seite `lernquest/vorschau.html`, Fenster `teacher/AlsKind.tsx`.
+- **Warum:** die Vorschau im Pool war eine Liste; ob eine Frage auf dem Tablet gut spielbar ist, sah man erst bei den
+  Kindern. Zusammen mit der Qualitätsprüfung (#145) ist Prüfen vor dem Freigeben jetzt Spielen statt Lesen.
+- **Geprüft:** Tests (Seite, Pool-Knöpfe), Browser (Fenster, Handy/iPad, Escape schließt nur die Vorschau, Station mit
+  offenem Tipp, fremde Herkunft wird ignoriert), alle Prüfungen und beide Bauten.
+
+### Varianten-Labor mit Adresse (#146)
 - **Was:** Lernquest bekommt Lumits Varianten-Labor: Lasche „Varianten“, Tafel mit Fassungen, Wahl gilt sofort und in
   allen Werkstatt-Rahmen, „Wahl kopieren“ für den Chat. Öffentliche Vorschau mit ausgedachten Daten unter
   `…/labor/lernquest/` (eigener Bau `npm run build:labor`, in CI und Deploy), lokal `npm run labor`.

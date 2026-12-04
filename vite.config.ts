@@ -42,8 +42,8 @@ const csp = {
   ],
 };
 
-const SEITEN: Record<string, string> = { main: 'index.html', aufgabe: 'a/index.html', lernquest: 'lernquest/index.html' };
-const LABOR_SEITEN: Record<string, string> = { lernquest: 'lernquest/index.html', aufgaben: 'lernquest/aufgaben.html' };
+const SEITEN: Record<string, string> = { main: 'index.html', aufgabe: 'a/index.html', lernquest: 'lernquest/index.html', vorschau: 'lernquest/vorschau.html' };
+const LABOR_SEITEN: Record<string, string> = { lernquest: 'lernquest/index.html', aufgaben: 'lernquest/aufgaben.html', vorschau: 'lernquest/vorschau.html' };
 
 // Relative base so the build works on GitHub Pages under /<repo>/ and anywhere else.
 export default defineConfig(({ mode }) => ({
@@ -52,7 +52,8 @@ export default defineConfig(({ mode }) => ({
   // Build id for the service worker URL, so every deployment refreshes the offline copy.
   // The version shown in the settings ("Version").
   define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)), __APP_VERSION__: JSON.stringify(version()) },
-  // Three pages: the Baukasten, the student view for tasks handed out by link (a/#<id>) and Lernquest (lernquest/#<code>).
+  // Four pages: the Baukasten, the student view for tasks handed out by link (a/#<id>), Lernquest (lernquest/#<code>) and
+// the preview the teacher plays from the pool (lernquest/vorschau.html, „Als Kind spielen“).
   // The manifest lists the on-demand chunks for the service worker (not in a dot folder: Pages leaves those out).
   // The lab build (`npm run build:labor`, mode labor): Lernquest with the Varianten-Labor and made-up data, no server, into
   // dist/labor (on Pages under …/labor/lernquest/), together with the Aufgaben-Werkstatt.

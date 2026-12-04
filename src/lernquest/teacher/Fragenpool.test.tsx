@@ -33,3 +33,13 @@ it('markiert auffällige Fragen mit dem Befund der Qualitätsprüfung (04.12.202
   expect(html).toContain('lqt-pool-marke is-fehler');
   expect(html).toContain('Verweist auf das Arbeitsblatt');
 });
+
+it('bietet „Spielen“ je Frage und „Station probespielen“, sobald etwas freigegeben ist (04.12.2026)', () => {
+  const stunde = (frei: boolean) =>
+    ({ id: 'l1', moduleId: 'm1', number: 3, title: 'Numbers', doc: { pages: [createPage()] }, pool: [{ u: { art: 'richtigfalsch', id: 'pool-a', frage: 'Stimmt das?', aussage: '12 = twelve', richtig: true }, frei }], updatedAt: 1 }) as unknown as Lesson;
+  const modul = { id: 'm1', number: 2, title: 'Numbers', icon: 'users', subject: 'Englisch', grade: 5, lang: 'en' } as unknown as Module;
+  const html = (frei: boolean) => renderToStaticMarkup(<FragenpoolDialog modul={modul} stunde={stunde(frei)} settings={{} as Settings} onChange={() => {}} onClose={() => {}} />);
+  expect(html(true)).toContain('Spielen');
+  expect(html(true)).toMatch(/<button type="button" class="btn btn-secondary ui-btn" title="Runde für Runde[^"]*">/);
+  expect(html(false)).toMatch(/<button type="button" class="btn btn-secondary ui-btn" disabled="" title="Gib zuerst Fragen frei">/);
+});
