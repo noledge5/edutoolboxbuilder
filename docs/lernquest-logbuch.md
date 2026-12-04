@@ -8,6 +8,19 @@ Prüfung bei jedem Schritt: `npx vitest run`, `npm run typecheck`, `npm run buil
 `npm run spieltest` oder `npm run demo` mit `LQ_URL`) auf Handy, kleinem Handy, iPad hoch und quer und am Beamer, und
 Bildschirmfotos, die angesehen wurden.
 
+## 04.12.2026 (mit dem Nutzer: „lets go“ für den Plan; Lernquest darf verspielt sein)
+
+### Aufgaben-Werkstatt, Prüfung aller Formate (PR folgt)
+- **Was:** `lernquest/aufgaben.html` (Werkstatt, nur Entwicklung), `npm run aufgaben` (jede Beispiel-Aufgabe richtig und
+  falsch auf drei Größen gespielt und geprüft), Vollständigkeits-Test je Format, Skill `aufgabenformat`; die
+  Bildschirm-Prüfung des Rundgangs liegt jetzt gemeinsam in `scripts/seitenpruefung.mjs`.
+- **Warum:** Wunsch nach einem besseren Ablauf für neue Aufgaben; nur 10 Stationen sind live – neue Formate und Fragen
+  sind der Engpass. Ein Format steckte in rund zehn Dateien, ohne Liste, was dazugehört.
+- **Funde der ersten Prüfung, behoben:** Rückmeldung verdeckte auf dem kleinen Handy die Antworten (jetzt gleitet die
+  Seite); Haken verdeckte lange Wörter bei Paaren (jetzt Sticker auf der Ecke); der Spieltest-Helfer wählte bei eigenen
+  Bildern das falsche Bild; der Rundgang zählte unsichtbare Platzhalter-Kacheln als verdeckt.
+- **Nebenbei:** eine Qualitätsprüfung für Claudes Pool-Fragen baut ein Helfer-Agent parallel (eigener PR).
+
 ## 28.11.2026, nachts und morgens (eigenständig; ab dem Solo-Boss nach erneutem Lesen des Handoffs)
 
 Freigabe am Morgen: „yes and yes … i admit everything till usage limit is reached“ – Werkstatt veröffentlichen und die

@@ -14,7 +14,7 @@ import { WaechterLeiste } from './Waechter';
 import { GluehbirneIcon, HilfeKarten, Tipp } from './Hilfe';
 import { HeldBild, nurAlsBild } from './heldVektor';
 import { Herzen } from './Held';
-import { tonAn } from './speicher';
+import { ruhigAn, tonAn } from './speicher';
 import { ton } from './ton';
 import { Rich, UebungView, Vorlesen } from './Uebungen';
 import { nachDemPruefen, vorleseTexteVon } from '../stimme';
@@ -89,6 +89,23 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
     // once per round
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // After „Prüfen“ the feedback grows over the lower answers on small phones (found by the Aufgaben-Werkstatt, 04.12.2026):
+  // the page glides up just so far that the answers sit right above it, so the child can compare its answer with the
+  // solution. The footer is sticky, so everything was reachable by scrolling, but children do not know that.
+  const fussRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (ok === null) return;
+    const id = requestAnimationFrame(() => {
+      const fuss = fussRef.current;
+      const aufgabe = document.querySelector('.lq-uebung');
+      if (!fuss || !aufgabe) return;
+      const ueber = aufgabe.getBoundingClientRect().bottom - fuss.getBoundingClientRect().top;
+      const still = ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (ueber > 0) window.scrollBy({ top: ueber + 12, behavior: still ? 'auto' : 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [ok, pos]);
 
   const abbrechen = () => (ergebnisse.length ? setFrage(true) : onAbbruch());
   const erstes = useRef(zurueck);
@@ -212,7 +229,7 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
         }}
       />
       {item.u.tipp && ok === null && <Tipp key={`tipp-${pos}`} text={item.u.tipp} offen={gefuehrt && !nochmal} />}
-      <footer className={`lq-fuss ${ok === true ? 'ok' : ok === false ? 'nein' : prueftSelbst(item.u) ? 'leer' : ''}`} aria-live="polite">
+      <footer ref={fussRef} className={`lq-fuss ${ok === true ? 'ok' : ok === false ? 'nein' : prueftSelbst(item.u) ? 'leer' : ''}`} aria-live="polite">
         {ok !== null && (
           <div className="lq-rueckmeldung">
             {/* Right: the child's hero cheers (or the fox, without a hero); wrong: the fox comforts. */}
