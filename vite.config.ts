@@ -42,8 +42,11 @@ const csp = {
   ],
 };
 
+const SEITEN: Record<string, string> = { main: 'index.html', aufgabe: 'a/index.html', lernquest: 'lernquest/index.html' };
+const LABOR_SEITEN: Record<string, string> = { lernquest: 'lernquest/index.html', aufgaben: 'lernquest/aufgaben.html' };
+
 // Relative base so the build works on GitHub Pages under /<repo>/ and anywhere else.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [react(), csp],
   // Build id for the service worker URL, so every deployment refreshes the offline copy.
@@ -51,9 +54,14 @@ export default defineConfig({
   define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)), __APP_VERSION__: JSON.stringify(version()) },
   // Three pages: the Baukasten, the student view for tasks handed out by link (a/#<id>) and Lernquest (lernquest/#<code>).
   // The manifest lists the on-demand chunks for the service worker (not in a dot folder: Pages leaves those out).
-  build: { manifest: 'assets/manifest.json', rollupOptions: { input: { main: 'index.html', aufgabe: 'a/index.html', lernquest: 'lernquest/index.html' } } },
+  // The lab build (`npm run build:labor`, mode labor): Lernquest with the Varianten-Labor and made-up data, no server, into
+  // dist/labor (on Pages under …/labor/lernquest/), together with the Aufgaben-Werkstatt.
+  build:
+    mode === 'labor'
+      ? { outDir: 'dist/labor', emptyOutDir: true, rollupOptions: { input: LABOR_SEITEN } }
+      : { manifest: 'assets/manifest.json', rollupOptions: { input: SEITEN } },
   test: {
     environment: 'node',
     exclude: ['**/node_modules/**', '.claude/**'],
   },
-});
+}));

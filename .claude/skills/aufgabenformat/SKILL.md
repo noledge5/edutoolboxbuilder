@@ -32,6 +32,11 @@ names every one that is missing. Work through it in this order.
      it lists what is wrong; `<ordner>/index.html` shows all screenshots – look at them;
    - `npm run rundgang` for the whole app; `npm run typecheck`, `npx vitest run`, `npm run build` (exit codes).
 
+## Let the user decide the look
+Every visible change goes into the Varianten-Labor first (2–4 versions, the first is today): `src/lernquest/labor/`
+(docs/lernquest.md „Varianten-Labor“). He switches them at https://noledge5.github.io/edutoolboxbuilder/labor/lernquest/
+and pastes his „Wahl kopieren“ text into the chat; build the winner in and remove the switch.
+
 ## Checking pool questions from Claude
 - In the workshop: „Eigene Aufgaben einfügen“, paste Claude's answer (`{"uebungen": [...]}`), play them.
 - Automatically: save the answer as a file, `npm run aufgaben -- <ordner> --datei antwort.json --lang en`.

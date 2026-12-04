@@ -664,6 +664,37 @@ Gesicht weg, Vorschau am Helden; Katalog-Test (App = Server, 155 Teile).
 - **Geprüft:** Logik in `event.test.ts`; SQL lokal mit PGlite (alle Migrationen, 24 Prüfungen: Rechte, Grenzen,
   Auslieferung, Runden während, vor und nach dem Event); Bildschirmfotos mit `npm run demo` (Handy und iPad quer).
 
+## Varianten-Labor: Aussehen und Gefühl live entscheiden (04.12.2026)
+
+Wunsch des Nutzers (04.12.2026): wie in Lumit bei jeder sichtbaren Änderung eine Vorschau, in der er Fassungen selbst
+umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspielte Fassungen sind willkommen,
+„Bewegung reduzieren“ gilt immer.
+
+- **Adresse:** https://noledge5.github.io/edutoolboxbuilder/labor/lernquest/ (auch auf iPad und Handy; ausgedachtes Kind
+  „Mia K.“, kein Server, keine echten Daten) und dort `aufgaben.html` (Aufgaben-Werkstatt). Lokal `npm run labor`
+  (http://localhost:4175/lernquest/) und in der Entwicklung (`npm run spieltest`).
+- **Bedienung:** Lasche „Varianten“ am linken Rand (die Zahl sagt, wie viel vom heutigen Stand abweicht), Tafel mit den
+  Elementen und ihren Fassungen; ein Tipp gilt sofort in der ganzen App und in allen Rahmen der Werkstatt und bleibt auf
+  dem Gerät. „Ausprobieren“ öffnet die passende Stelle, „Wahl kopieren“ legt den Text für den Chat in die
+  Zwischenablage, „Alles auf heute“, „Testdaten neu“. Am Rechner Alt+Umschalt+V.
+- **Technik:** `src/lernquest/labor/` – `varianten.ts` (Elemente, Regler, Fassungen; die erste ist immer der heutige
+  Stand), `useVariante('<regler>', '<heute>')` für Verhalten, `varianten.css` für Aussehen und Bewegung
+  (`:root[data-v-<regler>="<fassung>"]`), `Tafel.tsx`, `start.ts`. Im Bau der App fehlt das Labor ganz (Bedingung
+  `import.meta.env.DEV || VITE_LABOR` steht zur Bauzeit fest); `npm run build:labor` baut nach `dist/labor`, CI und
+  Deploy bauen beides. In automatischen Browsern bleibt die Lasche aus (`localStorage['lernquest:labor'] = '1'` zeigt sie).
+- **Neue Fassung:** Regler oder Fassung in `varianten.ts` (erste = heute), Wirkung in `varianten.css` oder per
+  `useVariante`, `probe` auf die Stelle. Der Test `labor/varianten.test.ts` meldet unbekannte Regler, falsche
+  Standards und Reste.
+- **Nach der Entscheidung:** Gewinnerin fest einbauen (lernquest.css bzw. Komponente), Regler, Regeln und
+  `useVariante`-Aufruf löschen, unten eintragen.
+- **Erste Regler:** Gefühl beim Antippen (Einsinken, Hüpfen, Quetschen), Haken bei Paaren (Sticker auf der Ecke, im
+  Knopf, nur Farbe), Rückmeldung erscheint (gleitet, springt, große Bühne), Extra bei „Richtig“ (Held jubelt, Sterne
+  fliegen, Konfetti), Antworten über der Rückmeldung (gleiten, springen, nicht verschieben).
+
+| Datum | Element | Wahl | Eingebaut in |
+|---|---|---|---|
+| – | (noch nichts entschieden) | | |
+
 ## Aufgaben-Werkstatt: Formate bauen und prüfen (04.12.2026)
 
 Damit neue Aufgabenformate (z. B. Zahlenstrahl, Brüche, Hör-Diktat) und neue Pool-Fragen schnell und sicher dazukommen:

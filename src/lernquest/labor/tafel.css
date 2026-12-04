@@ -1,0 +1,185 @@
+/* The panel of the Varianten-Labor (04.12.2026): in the Lernquest look, on top of everything, never in the way of a
+   child-sized tap target. Only in the lab build and in development. */
+.lqv-lasche {
+  position: fixed;
+  left: 0;
+  top: 38%;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px 14px 6px;
+  border: 0;
+  border-radius: 0 14px 14px 0;
+  background: var(--lq-antwort-4);
+  color: var(--lq-auf-farbe);
+  font: 600 14px Fredoka, Nunito, sans-serif;
+  box-shadow: 0 4px 0 var(--lq-antwort-4-tief);
+  cursor: pointer;
+}
+.lqv-lasche span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.lqv-lasche b {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--lq-gold);
+  color: var(--lq-auf-gold);
+  font-size: 13px;
+}
+.lqv.offen .lqv-lasche {
+  left: min(400px, 92vw);
+}
+.lqv-tafel {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 59;
+  width: min(400px, 92vw);
+  overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--lq-karte);
+  box-shadow: 6px 0 0 color-mix(in srgb, var(--lq-schrift) 12%, transparent);
+  font-family: Nunito, system-ui, sans-serif;
+  color: var(--lq-schrift);
+  animation: lqv-rein 220ms ease-out;
+}
+@keyframes lqv-rein {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+.lqv-tafel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lqv-tafel h2 {
+  margin: 0;
+  font: 600 22px Fredoka, Nunito, sans-serif;
+}
+.lqv-zu {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lq-grund);
+  font-size: 24px;
+  cursor: pointer;
+}
+.lqv-klein {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--lq-gedaempft);
+}
+.lqv-element {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--lq-grund);
+}
+.lqv-element-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lqv-element h3 {
+  margin: 0;
+  font: 600 17px Fredoka, Nunito, sans-serif;
+}
+.lqv-probe {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--lq-primary-flaeche);
+  color: var(--lq-primary-tief);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.lqv-regler {
+  margin-top: 10px;
+}
+.lqv-name {
+  margin: 0;
+  font-weight: 800;
+}
+.lqv-fassungen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lqv-fassungen button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 2px solid var(--lq-linie);
+  border-radius: 999px;
+  background: var(--lq-karte);
+  color: var(--lq-schrift);
+  font: 800 14px Nunito, sans-serif;
+  cursor: pointer;
+}
+.lqv-fassungen button.an {
+  border-color: var(--lq-antwort-4);
+  background: color-mix(in srgb, var(--lq-antwort-4) 12%, var(--lq-karte));
+}
+.lqv-fassungen small {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--lq-grund);
+  font-size: 11px;
+  color: var(--lq-gedaempft);
+}
+.lqv-erklaerung {
+  min-height: 2.4em;
+}
+.lqv-tafel footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.lqv-knopf {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--lq-antwort-4);
+  color: var(--lq-auf-farbe);
+  font: 800 14px Nunito, sans-serif;
+  cursor: pointer;
+}
+.lqv-knopf.lqv-leise {
+  background: var(--lq-grund);
+  color: var(--lq-schrift);
+  box-shadow: inset 0 0 0 2px var(--lq-linie);
+}
+.lqv-knopf:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.lqv-kopie textarea {
+  width: 100%;
+  padding: 8px;
+  border: 2px solid var(--lq-linie);
+  border-radius: 10px;
+  font: 12px/1.4 ui-monospace, Menlo, monospace;
+}
+:is(.lqv-lasche, .lqv-zu, .lqv-fassungen button, .lqv-knopf, .lqv-probe):focus-visible {
+  outline: 3px solid var(--lq-antwort-4);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lqv-tafel {
+    animation: none;
+  }
+}

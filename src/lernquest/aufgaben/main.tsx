@@ -21,4 +21,9 @@ if (spiel && window.top !== window.self) {
     fokus.call(this, { ...o, preventScroll: true });
   };
 }
-createRoot(document.getElementById('root')!).render(<StrictMode>{spiel ? <Spiel id={spiel} /> : <AufgabenWerkstatt />}</StrictMode>);
+// The Varianten-Labor works here too: every frame shows the choice, the overview has the panel.
+void import('../labor/start').then(async (l) => {
+  await l.laborStart();
+  createRoot(document.getElementById('root')!).render(<StrictMode>{spiel ? <Spiel id={spiel} /> : <AufgabenWerkstatt />}</StrictMode>);
+  if (!spiel) l.tafelZeigen();
+});

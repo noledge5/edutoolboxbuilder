@@ -1,13 +1,15 @@
 // A round: every exercise once, then the missed ones again until they sit (`nachAntwort`). Only the first try of an
 // exercise counts for the result, hearts and the repetition boxes; the second meeting is there to learn it. Leaving a
 // round that has answers asks first, so a slip of the finger (or the phone's back key) does not throw them away.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { fastRichtig, fehlgriffHinweis, heute, istRichtig, karteKey, karteNach, loesungText, nachAntwort, serieMeilenstein, tagNummer, type Antwort } from '../rules';
 import type { Avatar } from '../teile';
 import type { Paket, Stand, Uebung } from '../types';
 import { KopfBild } from './avatar';
 import { Fuchs } from './Fuchs';
-import { SymbolFlamme } from '../figuren/symbole';
+import { SymbolFlamme, SymbolStern } from '../figuren/symbole';
+import { useVariante } from '../labor/useVariante';
+import { Jubel } from './Jubel';
 import type { WeltId } from '../figuren/welten';
 import { waechterLeben } from '../karte';
 import { WaechterLeiste } from './Waechter';
@@ -94,18 +96,21 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
   // the page glides up just so far that the answers sit right above it, so the child can compare its answer with the
   // solution. The footer is sticky, so everything was reachable by scrolling, but children do not know that.
   const fussRef = useRef<HTMLElement>(null);
+  // Varianten-Labor (04.12.2026): how the answers move above the feedback, and an extra for „Richtig“
+  const gleiten = useVariante('antworten-gleiten', 'gleiten');
+  const funken = useVariante('richtig-funken', 'held');
   useEffect(() => {
-    if (ok === null) return;
+    if (ok === null || gleiten === 'aus') return;
     const id = requestAnimationFrame(() => {
       const fuss = fussRef.current;
       const aufgabe = document.querySelector('.lq-uebung');
       if (!fuss || !aufgabe) return;
       const ueber = aufgabe.getBoundingClientRect().bottom - fuss.getBoundingClientRect().top;
       const still = ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (ueber > 0) window.scrollBy({ top: ueber + 12, behavior: still ? 'auto' : 'smooth' });
+      if (ueber > 0) window.scrollBy({ top: ueber + 12, behavior: still || gleiten === 'springen' ? 'auto' : 'smooth' });
     });
     return () => cancelAnimationFrame(id);
-  }, [ok, pos]);
+  }, [ok, pos, gleiten]);
 
   const abbrechen = () => (ergebnisse.length ? setFrage(true) : onAbbruch());
   const erstes = useRef(zurueck);
@@ -230,6 +235,16 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
       />
       {item.u.tipp && ok === null && <Tipp key={`tipp-${pos}`} text={item.u.tipp} offen={gefuehrt && !nochmal} />}
       <footer ref={fussRef} className={`lq-fuss ${ok === true ? 'ok' : ok === false ? 'nein' : prueftSelbst(item.u) ? 'leer' : ''}`} aria-live="polite">
+        {ok === true && funken === 'sterne' && (
+          <span className="lq-funken" aria-hidden>
+            {[0, 60, 120, 180, 240, 300].map((w) => (
+              <span key={w} style={{ '--w': `${w}deg` } as CSSProperties}>
+                <SymbolStern groesse={22} />
+              </span>
+            ))}
+          </span>
+        )}
+        {ok === true && funken === 'konfetti' && <Jubel />}
         {ok !== null && (
           <div className="lq-rueckmeldung">
             {/* Right: the child's hero cheers (or the fox, without a hero); wrong: the fox comforts. */}

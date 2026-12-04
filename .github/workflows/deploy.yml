@@ -28,6 +28,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # the Varianten-Labor of Lernquest with made-up data, no server: …/labor/lernquest/
+      - run: npm run build:labor
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

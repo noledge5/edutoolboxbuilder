@@ -10,7 +10,17 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 04.12.2026 (mit dem Nutzer: „lets go“ für den Plan; Lernquest darf verspielt sein)
 
-### Qualitätsprüfung der Pool-Fragen (PR folgt)
+### Varianten-Labor mit Adresse (PR folgt)
+- **Was:** Lernquest bekommt Lumits Varianten-Labor: Lasche „Varianten“, Tafel mit Fassungen, Wahl gilt sofort und in
+  allen Werkstatt-Rahmen, „Wahl kopieren“ für den Chat. Öffentliche Vorschau mit ausgedachten Daten unter
+  `…/labor/lernquest/` (eigener Bau `npm run build:labor`, in CI und Deploy), lokal `npm run labor`.
+- **Warum:** Wunsch des Nutzers: bei jeder sichtbaren Änderung selbst umschalten und entscheiden (Regel im Gedächtnis).
+- **Erste fünf Regler**, darunter die beiden sichtbaren Änderungen von #144 (Haken-Sticker, Gleiten) mit ihrer alten
+  Fassung zum Vergleich, dazu verspielte Fassungen fürs Antippen, die Rückmeldung und „Richtig“.
+- **Geprüft:** Lab-Bau im Browser (Daten, Tafel, Wahl, Kopie, Rahmen, Sterne), App-Bau ohne Labor-Code, Tests,
+  Aufgaben-Prüfung, Rundgang.
+
+### Qualitätsprüfung der Pool-Fragen (#145)
 - **Was:** Claudes Fragen werden vor dem Freigeben geprüft: Verweis aufs Blatt, doppelte Antworten, richtiger Ablenker
   (rot); Tipp verrät die Lösung, zu lang, Dublette, zu wenig Auswahl, englische Anweisung (gelb). Im Fragenpool und in der
   Werkstatt; der Vollständigkeits-Test verlangt, dass die Beispiel-Aufgaben ohne roten Befund sind.
