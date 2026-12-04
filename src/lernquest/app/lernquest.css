@@ -1595,10 +1595,35 @@ mark {
   transform: translateY(4px);
   box-shadow: none;
 }
+/* Pressed: the button gives way (lab decision „Hüpfen“, 04.12.2026; before: it sank in by 4px). */
 .lq-option:active:not(:disabled),
 .lq-kachel:active:not(:disabled) {
-  transform: translateY(4px);
+  transform: scale(0.93);
+  transition: transform 80ms ease-out;
   box-shadow: inset 0 0 0 2px var(--lq-linie);
+}
+.lq-luecke:active:not(:disabled) {
+  transform: scale(0.93);
+  transition: transform 80ms ease-out;
+}
+/* Chosen: it bounces up on springs; tiles jump into the gap (same decision). */
+@media (prefers-reduced-motion: no-preference) {
+  .lq-option[aria-pressed='true'],
+  .lq-zeile .lq-kachel,
+  .lq-luecke.voll {
+    animation: lq-huepfer 420ms var(--lq-feder);
+  }
+}
+@keyframes lq-huepfer {
+  0% {
+    transform: translateY(0) scale(0.92);
+  }
+  45% {
+    transform: translateY(calc(-1 * var(--lq-a-2))) scale(1.06);
+  }
+  100% {
+    transform: none;
+  }
 }
 
 /* Chosen: border and a tick, before the answer is checked. */
@@ -5863,9 +5888,11 @@ button.lq-teil:active {
 
 /* Pairs (04.12.2026, Aufgaben-Werkstatt): in the narrow columns the check badge covered the end of long words
    („Rheinland-Pfal…“) – there it sits on the corner like a sticker, half outside the button. */
-.lq-paare .lq-option::after {
-  top: calc(-1 * var(--lq-a-3));
-  right: calc(-1 * var(--lq-a-2));
+/* „Paare finden“: chosen and found pairs show by colour only, no tick (lab decision „Nur Farbe“, 04.12.2026; a tick
+   covered long words). */
+.lq-paare .lq-option::after,
+.lq-paare .lq-option.an:not(.ok):not(.nein)::after {
+  display: none;
 }
 
 /* The Advent calendar (04.12.2026, Varianten-Labor „advent“): a band on the map and a window with 24 doors. */
