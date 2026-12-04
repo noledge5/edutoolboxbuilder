@@ -1,0 +1,74 @@
+/* „Als Kind spielen“ (04.12.2026): the preview window over the pool. Colours from the Baukasten's tokens, with plain
+   fallbacks so it also works on pages without them (Aufgaben-Werkstatt). */
+.alskind {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--color-neutral-900, #1d1f1c) 72%, transparent);
+  overflow: auto;
+}
+.alskind-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 860px);
+  color: #fff;
+}
+.alskind-kopf strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.alskind-geraete {
+  display: flex;
+  gap: 4px;
+}
+.alskind-geraete button,
+.alskind-zu {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, #fff 16%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.alskind-geraete button[aria-checked='true'] {
+  background: #fff;
+  color: var(--color-neutral-900, #1d1f1c);
+}
+.alskind-zu {
+  min-width: 40px;
+  font-size: 22px;
+}
+:is(.alskind-geraete button, .alskind-zu):focus-visible {
+  outline: 3px solid var(--color-accent-500, #e07a2e);
+  outline-offset: 2px;
+}
+.alskind-rahmen {
+  flex: none;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+}
+.alskind-rahmen iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+  background: #fbf6e9;
+}
+.alskind-hinweis,
+.alskind-fehler {
+  margin: 0;
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+}

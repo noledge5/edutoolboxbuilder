@@ -664,6 +664,17 @@ Gesicht weg, Vorschau am Helden; Katalog-Test (App = Server, 155 Teile).
 - **Geprüft:** Logik in `event.test.ts`; SQL lokal mit PGlite (alle Migrationen, 24 Prüfungen: Rechte, Grenzen,
   Auslieferung, Runden während, vor und nach dem Event); Bildschirmfotos mit `npm run demo` (Handy und iPad quer).
 
+## „Als Kind spielen“ im Fragenpool (04.12.2026)
+
+- Im Fragenpool hat jede Frage „Spielen“, unten steht „Station probespielen“. Beides öffnet ein Fenster in Handy- oder
+  iPad-Größe mit der echten Runde (Herzen, Prüfen, Rückmeldung, Held, Vorlesen); die Station kommt Runde für Runde wie bei
+  den Kindern (nur Freigegebenes, von leicht nach schwer, die erste mit offenen Tipps). Nichts wird gespeichert oder
+  gesendet.
+- Technik: Seite `lernquest/vorschau.html` (`src/lernquest/vorschau/`, im Bau der App) nimmt ein Lernpaket nur vom
+  eigenen Ursprung an (`postMessage`, geprüft mit `readPaket`); das Fenster `teacher/AlsKind.tsx` baut das Paket wie
+  beim Senden (`buildPaket` + `mitBildern`), so stimmen Bilder, Orte und Sprache. In der Aufgaben-Werkstatt öffnet
+  „Lehrer-Vorschau“ dasselbe Fenster.
+
 ## Varianten-Labor: Aussehen und Gefühl live entscheiden (04.12.2026)
 
 Wunsch des Nutzers (04.12.2026): wie in Lumit bei jeder sichtbaren Änderung eine Vorschau, in der er Fassungen selbst

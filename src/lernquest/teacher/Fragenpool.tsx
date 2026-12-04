@@ -5,7 +5,7 @@
 // Changes are saved at once in the lesson (it syncs like the rest of the lesson); the class gets the released ones
 // with the next sending of the package.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Check, CheckCheck, ClipboardCopy, ClipboardPaste, KeyRound, MapPin, Move, Pencil, Sparkles, Trash2, Undo2 } from 'lucide-react';
+import { Check, CheckCheck, ClipboardCopy, ClipboardPaste, Gamepad2, KeyRound, MapPin, Move, Pencil, Play, Sparkles, Trash2, Undo2 } from 'lucide-react';
 import { Icon } from '../../icons';
 import { AiSettingsDialog } from '../../ai/AiSettingsDialog';
 import { classProfileOf } from '../../ai/classNotes';
@@ -17,7 +17,9 @@ import type { Lesson, Module, Settings } from '../../library/types';
 import { useImageUrl } from '../../storage/images';
 import { RUNDE_MAX, RUNDEN_MAX } from '../rules';
 import { ablenkerVon, bilderDerStunde, bilderFuerClaude, frueherVon, lueckeAus, lueckeText, mitZusatz, neueEintraege, neueId, NIVEAUS, POOL_MAX, poolAnfrage, poolAusAntwort, poolPrompt, poolSystem, POOL_ZIEL, PUNKTE, punktAufgabe, readUebung, reihenfolgeAus } from '../fragenpool';
-import { BILD_KEY, KARTE_KEY } from '../paket';
+import { BILD_KEY, buildPaket, KARTE_KEY, mitBildern } from '../paket';
+import { AlsKind } from './AlsKind';
+import { bildVorschau } from './senden';
 import { pruefePool } from '../poolPruefung';
 import type { Lernkarte, Niveau, PoolEintrag, Uebung, UebungsArt } from '../types';
 
@@ -35,6 +37,8 @@ const ARTEN: Record<UebungsArt, string> = {
 /** Exercises the rounds of one station show at most (5 rounds × 8). */
 const RUNDEN_PLATZ = RUNDEN_MAX * RUNDE_MAX;
 const artName = (u: Uebung) => (u.art === 'waehlen' && u.hoeren ? 'Hören' : ARTEN[u.art]);
+/** A question in a few words, for the title of the preview window. */
+const kurzTitel = (u: Uebung) => { const t = u.frage.replace(/\*\*|\{\{|\}\}/g, ''); return `${artName(u)}: ${t.length > 40 ? t.slice(0, 39) + '…' : t}`; };
 
 interface Props {
   modul: Module;
@@ -96,13 +100,21 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
     job.stop();
     onClose();
   };
+  const [alsKind, setAlsKind] = useState<{ titel: string; modus: 'frage' | 'station'; nur?: Uebung } | null>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !keyOpen && !edit && !neuesBild && close();
+    // Escape closes the inner window first (key, editor, new picture, preview)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !keyOpen && !edit && !neuesBild && !alsKind && close();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
   const befunde = useMemo(() => pruefePool(pool.map((e) => e.u), modul.lang === 'en' ? 'en' : 'de'), [pool, modul.lang]);
+
+  // „Als Kind spielen“ (04.12.2026): one question, or the station as the class gets it (only released ones, easy to hard)
+  const vorschauPaket = async (nur?: Uebung) => {
+    const p = buildPaket(modul, { ...stunde, pool }, stunden ?? [stunde]);
+    return mitBildern(nur ? { ...p, uebungen: [nur] } : p, bildVorschau);
+  };
 
   const setze = (id: string, f: (e: PoolEintrag) => PoolEintrag | null) =>
     onChange(pool.flatMap((e) => (e.u.id === id ? [f(e)].filter((x): x is PoolEintrag => x !== null) : [e])));
@@ -235,6 +247,10 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
                     <>
                       <Vorschau u={e.u} />
                       <div className="lqt-pool-aktionen">
+                        <button type="button" className="btn btn-secondary ui-btn" onClick={() => setAlsKind({ titel: kurzTitel(e.u), modus: 'frage', nur: e.u })} title="So spielt ein Kind diese Frage">
+                          <Icon icon={Play} />
+                          Spielen
+                        </button>
                         <button type="button" className="btn btn-secondary ui-btn" onClick={() => setze(e.u.id, (x) => ({ ...x, frei: !x.frei }))}>
                           <Icon icon={e.frei ? Undo2 : Check} />
                           {e.frei ? 'Zurücknehmen' : 'Freigeben'}
@@ -256,6 +272,10 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
           )}
 
           <div className="dialog-actions">
+            <button type="button" className="btn btn-secondary ui-btn" disabled={!frei || !!edit} onClick={() => setAlsKind({ titel: `Station ${stunde.number}`, modus: 'station' })} title={frei ? 'Runde für Runde so spielen, wie die Klasse die Station bekommt' : 'Gib zuerst Fragen frei'}>
+              <Icon icon={Gamepad2} />
+              Station probespielen
+            </button>
             {frei < pool.length && !chatOpen && (
               <button type="button" className="btn btn-secondary ui-btn" disabled={!!edit || neuesBild} onClick={() => onChange(pool.map((e) => ({ ...e, frei: true })))} title="Alle Fragen im Pool für die Klasse freigeben">
                 <Icon icon={CheckCheck} />
@@ -306,6 +326,7 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
         </div>
       </div>
       {keyOpen && <AiSettingsDialog onClose={() => setKeyOpen(false)} />}
+      {alsKind && <AlsKind titel={alsKind.titel} modus={alsKind.modus} laden={() => vorschauPaket(alsKind.nur)} onClose={() => setAlsKind(null)} />}
     </>
   );
 }

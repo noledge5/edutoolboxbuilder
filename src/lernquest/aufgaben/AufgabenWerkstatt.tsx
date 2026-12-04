@@ -9,6 +9,7 @@ import { LEERER_STAND, PAKET_FORMAT, UEBUNGS_ARTEN, type Paket, type UebungsArt 
 import { BEISPIELE, FORMATE, type Beispiel } from './beispiele';
 import { einlesen, ladeEigene, speichereEigene } from './eigene';
 import { pruefeFrage } from '../poolPruefung';
+import { AlsKind } from '../teacher/AlsKind';
 
 declare global {
   interface Window {
@@ -220,6 +221,8 @@ function Karte({ b, w, h, zoom, andere }: { b: Beispiel; w: number; h: number; z
   const rahmen = useRef<HTMLIFrameElement>(null);
   // the same quality check the teacher sees in the pool (poolPruefung.ts)
   const befunde = useMemo(() => pruefeFrage(b.u, { lang: b.lang, andere: andere.map((x) => x.u) }), [b, andere]);
+  // the teacher's window „Als Kind spielen“ with this exercise (as in the pool)
+  const [lehrer, setLehrer] = useState(false);
   const senden = (nachricht: object) => rahmen.current?.contentWindow?.postMessage({ ...nachricht }, location.origin);
   return (
     <article className="aw-karte">
@@ -247,7 +250,11 @@ function Karte({ b, w, h, zoom, andere }: { b: Beispiel; w: number; h: number; z
         <a className="aw-knopf aw-leise" href={`aufgaben.html?spiel=${encodeURIComponent(b.id)}`} target="_blank" rel="noreferrer">
           Einzeln
         </a>
+        <button type="button" className="aw-knopf aw-leise" onClick={() => setLehrer(true)}>
+          Lehrer-Vorschau
+        </button>
       </div>
+      {lehrer && <AlsKind titel={b.titel} modus="frage" src="vorschau.html" laden={async () => paketVon(b)} onClose={() => setLehrer(false)} />}
       {befunde.length > 0 && (
         <ul className="aw-befunde">
           {befunde.map((x) => (
