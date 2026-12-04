@@ -8,6 +8,7 @@ import { loesungText } from '../rules';
 import { LEERER_STAND, PAKET_FORMAT, UEBUNGS_ARTEN, type Paket, type UebungsArt } from '../types';
 import { BEISPIELE, FORMATE, type Beispiel } from './beispiele';
 import { einlesen, ladeEigene, speichereEigene } from './eigene';
+import { pruefeFrage } from '../poolPruefung';
 
 declare global {
   interface Window {
@@ -205,15 +206,17 @@ export function AufgabenWerkstatt() {
 
       <div className="aw-raster" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${Math.round(g.w * zoom) + 24}px, 1fr))` }}>
         {zeigen.map((b) => (
-          <Karte key={b.id + geraet} b={b} w={g.w} h={g.h} zoom={zoom} />
+          <Karte key={b.id + geraet} b={b} w={g.w} h={g.h} zoom={zoom} andere={alle} />
         ))}
       </div>
     </div>
   );
 }
 
-function Karte({ b, w, h, zoom }: { b: Beispiel; w: number; h: number; zoom: number }) {
+function Karte({ b, w, h, zoom, andere }: { b: Beispiel; w: number; h: number; zoom: number; andere: Beispiel[] }) {
   const rahmen = useRef<HTMLIFrameElement>(null);
+  // the same quality check the teacher sees in the pool (poolPruefung.ts)
+  const befunde = useMemo(() => pruefeFrage(b.u, { lang: b.lang, andere: andere.map((x) => x.u) }), [b, andere]);
   const senden = (nachricht: object) => rahmen.current?.contentWindow?.postMessage({ ...nachricht }, location.origin);
   return (
     <article className="aw-karte">
@@ -242,6 +245,15 @@ function Karte({ b, w, h, zoom }: { b: Beispiel; w: number; h: number; zoom: num
           Einzeln
         </a>
       </div>
+      {befunde.length > 0 && (
+        <ul className="aw-befunde">
+          {befunde.map((x) => (
+            <li key={x.art} className={x.schwere === 'fehler' ? 'aw-fehler' : 'aw-hinweis'}>
+              {x.text}
+            </li>
+          ))}
+        </ul>
+      )}
       <dl className="aw-info">
         <dt>Lösung</dt>
         <dd>{loesungText(b.u).replace(/\*\*/g, '')}</dd>

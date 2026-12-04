@@ -20,3 +20,16 @@ it('zeigt Stufe, Erklärung und „Selbst schreiben“ und bietet „Alle freige
   expect(html).toContain('Erklärung: sister = Schwester.');
   expect(html).toContain('Alle freigeben (1)');
 });
+
+it('markiert auffällige Fragen mit dem Befund der Qualitätsprüfung (04.12.2026)', () => {
+  const pool: PoolEintrag[] = [
+    { u: { art: 'richtigfalsch', id: 'pool-a', frage: 'Stimmt das?', aussage: 'Im Bild steht der Ball unter der Kiste.', richtig: true }, frei: false },
+    { u: { art: 'richtigfalsch', id: 'pool-b', frage: 'Stimmt das?', aussage: 'The ball is under the box.', richtig: true }, frei: false },
+  ];
+  const stunde = { id: 'l1', moduleId: 'm1', number: 3, title: 'Prepositions', doc: { pages: [createPage()] }, pool, updatedAt: 1 } as unknown as Lesson;
+  const modul = { id: 'm1', number: 2, title: 'Things', icon: 'users', subject: 'Englisch', grade: 5, lang: 'en' } as unknown as Module;
+  const html = renderToStaticMarkup(<FragenpoolDialog modul={modul} stunde={stunde} settings={{} as Settings} onChange={() => {}} onClose={() => {}} />);
+  expect(html).toContain('1 auffällig');
+  expect(html).toContain('lqt-pool-marke is-fehler');
+  expect(html).toContain('Verweist auf das Arbeitsblatt');
+});

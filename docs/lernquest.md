@@ -680,6 +680,10 @@ Damit neue Aufgabenformate (z. B. Zahlenstrahl, Brüche, Hör-Diktat) und neue P
 - **Vollständigkeit** `src/lernquest/aufgaben/formate.test.tsx`: jedes Format braucht Beispiele, Leser, Prüfung,
   Lösungstext, Bildschirm, Lehrer-Vorschau, Spieltest-Helfer und – laut `FORMATE` – Platz in Claudes Auftrag und im
   Bosskampf. Schritte im Skill `.claude/skills/aufgabenformat`.
+- **Qualitätsprüfung der Pool-Fragen** (`src/lernquest/poolPruefung.ts`): Verweis aufs Arbeitsblatt („im Bild“, „M1“,
+  „Aufgabe 3“), doppelte Antworten, ein Ablenker ist zugleich richtig (Fehler, rot); Tipp verrät die Lösung, zu lang,
+  fast gleiche Frage im Pool, zu wenig Auswahl, englische Anweisung in deutschen Fächern (Hinweis, gelb). Sichtbar im
+  Fragenpool der Lehrkraft („N auffällig“, Marke und Begründung je Frage) und in der Werkstatt bei eingefügten Fragen.
 - **Erste Funde** (behoben): auf dem kleinen Handy deckte die Rückmeldung nach „Prüfen“ die unteren Antworten zu (lange
   Sätze, fünf Paare, viele Optionen) – jetzt gleitet die Seite, bis die Antworten über der Rückmeldung stehen; bei Paaren
   verdeckte der Haken lange Wörter („Rheinland-Pfal…“) – er sitzt jetzt als Sticker auf der Ecke.

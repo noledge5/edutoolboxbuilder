@@ -189,3 +189,23 @@
   padding: 24px;
   text-align: center;
 }
+.aw-befunde {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.aw-befunde li {
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.aw-fehler {
+  background: var(--lq-fehler-flaeche);
+  color: var(--lq-fehler);
+}
+.aw-hinweis {
+  background: var(--lq-gold-flaeche);
+  color: var(--lq-gold-schrift);
+}
