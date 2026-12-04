@@ -664,6 +664,26 @@ Gesicht weg, Vorschau am Helden; Katalog-Test (App = Server, 155 Teile).
 - **Geprüft:** Logik in `event.test.ts`; SQL lokal mit PGlite (alle Migrationen, 24 Prüfungen: Rechte, Grenzen,
   Auslieferung, Runden während, vor und nach dem Event); Bildschirmfotos mit `npm run demo` (Handy und iPad quer).
 
+## Aufgaben-Werkstatt: Formate bauen und prüfen (04.12.2026)
+
+Damit neue Aufgabenformate (z. B. Zahlenstrahl, Brüche, Hör-Diktat) und neue Pool-Fragen schnell und sicher dazukommen:
+
+- **Werkstatt** `lernquest/aufgaben.html` (nur in der Entwicklung, nicht im Bau der App): mit `npm run spieltest` unter
+  http://localhost:4174/lernquest/aufgaben.html. Jedes Format mit Beispielen (`src/lernquest/aufgaben/beispiele.ts`),
+  jede Aufgabe in einem Rahmen in Handy-, kleiner Handy- oder iPad-Größe, gespielt in der echten Runde (Herzen, Prüfen,
+  Rückmeldung, Held, Töne); „Richtig lösen“, „Falsch lösen“, „Einzeln“. „Eigene Aufgaben einfügen“ nimmt Claudes
+  Antwort für den Fragenpool (oder Aufgaben im App-Format) und zeigt sie sofort.
+- **Prüfung** `npm run aufgaben -- <ordner>` (bei laufendem `npm run spieltest`): spielt jede Aufgabe richtig und falsch
+  auf drei Größen, erwartet „Richtig“ und „Nicht ganz“, prüft jeden Bildschirm wie der Rundgang
+  (`scripts/seitenpruefung.mjs`, gemeinsam mit `npm run rundgang`) und legt `index.html` mit allen Bildern an.
+  `--datei antwort.json --lang en` prüft stattdessen Claudes Antwort aus einer Datei.
+- **Vollständigkeit** `src/lernquest/aufgaben/formate.test.tsx`: jedes Format braucht Beispiele, Leser, Prüfung,
+  Lösungstext, Bildschirm, Lehrer-Vorschau, Spieltest-Helfer und – laut `FORMATE` – Platz in Claudes Auftrag und im
+  Bosskampf. Schritte im Skill `.claude/skills/aufgabenformat`.
+- **Erste Funde** (behoben): auf dem kleinen Handy deckte die Rückmeldung nach „Prüfen“ die unteren Antworten zu (lange
+  Sätze, fünf Paare, viele Optionen) – jetzt gleitet die Seite, bis die Antworten über der Rückmeldung stehen; bei Paaren
+  verdeckte der Haken lange Wörter („Rheinland-Pfal…“) – er sitzt jetzt als Sticker auf der Ecke.
+
 ## Training ohne Belohnung (28.11.2026, Server-Vorschlag freigegeben)
 
 - **Was:** Unter „Wiederholen“ steht die Karte **Training**: „5 Aufgaben fallen dir noch schwer.“ und „Schwere Aufgaben

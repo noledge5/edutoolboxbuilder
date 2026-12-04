@@ -5860,3 +5860,10 @@ button.lq-teil:active {
     0 0 0 3px var(--lq-karte);
   pointer-events: none;
 }
+
+/* Pairs (04.12.2026, Aufgaben-Werkstatt): in the narrow columns the check badge covered the end of long words
+   („Rheinland-Pfal…“) – there it sits on the corner like a sticker, half outside the button. */
+.lq-paare .lq-option::after {
+  top: calc(-1 * var(--lq-a-3));
+  right: calc(-1 * var(--lq-a-2));
+}

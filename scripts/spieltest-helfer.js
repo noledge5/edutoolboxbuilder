@@ -1,5 +1,6 @@
 // Helpers to play Lernquest from the browser console during `npm run spieltest` (after scripts/spieltest-daten.js):
-// `T.solve(true)` answers the exercise on screen right, `T.solve(false)` wrong, for every format; `T.fb()` is the
+// `T.solve(true)` answers the exercise on screen right, `T.solve(false)` wrong, for every format (also in the
+// Aufgaben-Werkstatt, lernquest/aufgaben.html); `T.fb()` is the
 // feedback shown, `T.txt()` the page as text. Not part of the app.
 window.T = {
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -21,8 +22,10 @@ window.T = {
   bar: () => document.querySelector('.lq-fortschritt .lq-balken > span')?.style.width,
   hearts: () => document.querySelector('.lq-fortschritt [aria-label*="Herz"]')?.getAttribute('aria-label'),
   all: () => Object.values(JSON.parse(localStorage.getItem('lernquest:daten')).pakete).flatMap((p) => p.uebungen),
-  /** The exercise on screen, found in the stored packages by its question and content. */
+  /** The exercise on screen, found in the stored packages by its question and content (in the Aufgaben-Werkstatt the
+   *  page names it itself: window.__aufgabe). */
   cur() {
+    if (window.__aufgabe) return window.__aufgabe;
     const clean = (s) => s.replace(/\*\*|\{\{|\}\}/g, '');
     const f = document.querySelector('.lq-frage').innerText.trim();
     const body = document.querySelector('.lq-uebung').innerText;
@@ -98,7 +101,9 @@ window.T = {
     } else if (u.art === 'bild') {
       const bs = T.q('.lq-bild');
       const want = u.bilder[u.richtig];
-      const hit = bs.find((b) => b.querySelector('.lq-emoji')?.innerText === want || (want.startsWith('img:') && b.querySelector('img')));
+      // own pictures: by their image when the page tells which file belongs to the key (Aufgaben-Werkstatt), else the first one
+      const bild = (b) => (window.__bilder ? b.querySelector('img')?.getAttribute('src') === window.__bilder[want] : !!b.querySelector('img'));
+      const hit = bs.find((b) => b.querySelector('.lq-emoji')?.innerText === want || (want.startsWith('img:') && bild(b)));
       (right ? hit : bs.find((b) => b !== hit)).click();
     } else if (u.art === 'schreiben') {
       // React listens to `input`; the value must go in through the native setter.
