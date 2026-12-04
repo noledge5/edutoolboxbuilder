@@ -664,6 +664,22 @@ Gesicht weg, Vorschau am Helden; Katalog-Test (App = Server, 155 Teile).
 - **Geprüft:** Logik in `event.test.ts`; SQL lokal mit PGlite (alle Migrationen, 24 Prüfungen: Rechte, Grenzen,
   Auslieferung, Runden während, vor und nach dem Event); Bildschirmfotos mit `npm run demo` (Handy und iPad quer).
 
+## Adventskalender (04.12.2026)
+
+- Vom 1. bis 24. Dezember sitzt oben in der Leiste der Karte ein kleines rotes Türchen mit der Zahl des Tages; es wackelt
+  und trägt eine Zahl, wenn Türchen zum Auspacken warten. Es öffnet ein Fenster mit 24 Türchen (durcheinander wie bei
+  einem echten Kalender). Ein Türchen geht mit einem **Lerntag** auf (irgendeine Runde an dem Tag); dahinter steht einer
+  der 24 Begleiter, von häufig bis legendär, der Sternenhirsch am 24. Antippen lässt das Türchen aufschwingen (einmal,
+  auf dem Gerät gemerkt).
+- Regel „nachholen“ (Standard): jeder Lerntag öffnet sein Türchen und dazu das älteste verpasste davor – keiner verliert
+  den Anschluss, und nichts geht im Voraus auf. Keine Münzen, kein Serverwechsel: die Lerntage hält der Server ohnehin
+  (`tage`, die letzten 70), das Gerät ergänzt den heutigen sofort nach der Runde.
+- Kein Event: Events blenden Stationen aus und sind auf drei Wochen begrenzt; der Kalender läuft neben allem anderen.
+- Im Varianten-Labor: `advent-platz` (Türchen oben | Band über der Truhe – auf dem Handy scrollt die Karte zur
+  aktuellen Station, das Band liegt dann außer Sicht), `advent-regel` (nachholen | nur am Tag), `advent-tueren`
+  (durcheinander | 1 bis 24), `advent-band` (Farbe des Bands). Die Testdaten haben Lerntage am 1. und 3. Dezember.
+- Code: `src/lernquest/advent.ts` (Regeln, getestet), `src/lernquest/app/Advent.tsx` (Türchen, Band, Fenster).
+
 ## „Als Kind spielen“ im Fragenpool (04.12.2026)
 
 - Im Fragenpool hat jede Frage „Spielen“, unten steht „Station probespielen“. Beides öffnet ein Fenster in Handy- oder

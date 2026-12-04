@@ -3,6 +3,7 @@
 // „Wiederholen“, the hero and the boss fight. Works on a phone held upright first; offline with what was loaded last.
 // `#beamer=<id>` (with `&klasse=<code>`) is the teacher's projector view of a boss fight (teacher keys from this device,
 // see Boss.tsx); the class code lets it show a QR code to sign in.
+import { Advent } from './Advent';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { QrScanner } from '../../sync/QrScanner';
 import { beamerAusHash, codeAus, faecherVon, fuchsHinweis, MEILENSTEIN_GROESSE, MEILENSTEIN_GUT, waechterBesiegt, waechterLeben, namensFarbe, regionenVon, regionName, vorname, wochenTage, type Region, type Station } from '../karte';
@@ -1166,9 +1167,9 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   };
   const heuteStand = tagesStand(stand.aufgaben, heute());
   const offeneAufgaben = aufgabenVon(heute()).filter((t) => !heuteStand.erledigt.includes(t.id)).length;
-  const rahmen = (seite: React.ReactNode) => (
+  const rahmen = (seite: React.ReactNode, kopfExtra?: React.ReactNode) => (
     <main className="lq-app lq-mit-leiste">
-      <Kopf daten={daten} offline={offline} onSignOut={abmeldenFragen} />
+      <Kopf daten={daten} offline={offline} onSignOut={abmeldenFragen} extra={kopfExtra} />
       {boss && (
         <button type="button" className="lq-boss-band" onClick={() => setScreen({ kind: 'boss', id: boss.id })}>
           <BossBild boss={boss.boss} size={56} />
@@ -1417,6 +1418,13 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const fachDran = regionen.flatMap((r) => r.stationen.flatMap((s) => s.faellig));
   const wdhBei = regionen.findIndex((r) => r.stationen.some((s) => s.zustand === 'aktuell'));
   const wdhRegion = wdhBei >= 0 ? wdhBei : regionen.length - 1;
+  // „Jetzt eine Runde spielen“ in the Advent calendar: the current station, else what is due, else the first station.
+  const adventRunde = () => {
+    const s = regionen.flatMap((r) => r.stationen).find((x) => x.zustand === 'aktuell');
+    if (s) return tippen(s);
+    if (dueCount > 0) return wiederholen();
+    if (pakete[0]) starte(pakete[0], naechste(pakete[0]));
+  };
   const meilensteine = ladeMeilensteine();
   // Cards the child could train (box 1–2, of stations it has): with nothing else to do, the fox points there.
   const schwer = trainingKarten(stand.leitner, new Set(pakete.flatMap((p) => p.uebungen.map((u) => karteKey(p.stunde, u.id)))), '', 1000).length;
@@ -1438,6 +1446,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     <div className={`lq-karte-raster${event ? ` ist-event event-${event.art}` : ''}`}>
       {event && <EventBanner event={event} tag={heuteTag} {...eventFortschritt(pakete, stand)} />}
       <aside className="lq-karte-seite">
+        <Advent art="band" tage={stand.tage} tag={heuteTag} kind={`${daten.klasse}/${daten.name}`} onRunde={adventRunde} />
         <TruhenFortschritt rest={stand.sterneRest} truhen={stand.truhen} onOeffnen={() => setScreen({ kind: 'truhe', zurueck: 'karte' })} />
       </aside>
       <div className="lq-karte-haupt">
@@ -1574,6 +1583,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         })}
       </div>
     </div>,
+    <Advent art="knopf" tage={stand.tage} tag={heuteTag} kind={`${daten.klasse}/${daten.name}`} onRunde={adventRunde} />,
   );
 }
 
@@ -1768,7 +1778,7 @@ function Wochenziel({ tage }: { tage: string[] }) {
   );
 }
 
-function Kopf({ daten, offline, onSignOut }: { daten: Daten; offline: boolean; onSignOut: () => void }) {
+function Kopf({ daten, offline, onSignOut, extra }: { daten: Daten; offline: boolean; onSignOut: () => void; extra?: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
   const kopf = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -1811,6 +1821,7 @@ function Kopf({ daten, offline, onSignOut }: { daten: Daten; offline: boolean; o
           </span>
         </span>
         <Muenzen n={daten.stand.muenzen} zaehlen />
+        {extra}
         {offline && (
           <span className="lq-stat lq-stat-offline" role="status" title="Offline – deine Runden werden später gesendet.">
             <SymbolOffline groesse={28} />

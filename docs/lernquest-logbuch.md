@@ -10,7 +10,18 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 04.12.2026 (mit dem Nutzer: „lets go“ für den Plan; Lernquest darf verspielt sein)
 
-### „Als Kind spielen“ im Fragenpool (PR folgt, Schritt 3 des Plans)
+### Adventskalender (PR folgt, Schritt 4 des Plans)
+- **Was:** 24 Türchen vom 1. bis 24.12., jedes geht mit einem Lerntag auf, dahinter ein Begleiter (der seltenste am 24.).
+  Standard: kleines Türchen oben in der Leiste, Regel „nachholen“. Varianten im Labor (Platz, Regel, Anordnung, Farbe).
+- **Warum:** Dezember ist da; ein täglicher Grund zum Lernen ohne Druck (nachholen statt Serie verlieren), ohne Münzen
+  und ohne Serveränderung (Lerntage gibt es schon).
+- **Gefunden beim Prüfen:** als Band über der Truhe lag der Kalender auf dem Handy außer Sicht (die Karte scrollt zur
+  aktuellen Station) → Türchen in der Leiste als Standard. Das Wort „Öffnen“ im Namen des Türchens machte den Knopf
+  „Öffnen“ der Truhe mehrdeutig (Rundgang klickte das Türchen) → „warten auf dich“.
+- **Geprüft:** Regeln und Anzeige mit Tests, Browser (Handy, kleines Handy, iPad quer; Aufschwingen, gemerkt,
+  „Jetzt eine Runde spielen“ startet die Runde, Labor-Schalter), alle Prüfungen und beide Bauten.
+
+### „Als Kind spielen“ im Fragenpool (#147, Schritt 3 des Plans)
 - **Was:** „Spielen“ je Pool-Frage und „Station probespielen“ öffnen die echte Runde in Handy-/iPad-Größe; die Station
   Runde für Runde wie bei den Kindern. Neue Seite `lernquest/vorschau.html`, Fenster `teacher/AlsKind.tsx`.
 - **Warum:** die Vorschau im Pool war eine Liste; ob eine Frage auf dem Tablet gut spielbar ist, sah man erst bei den

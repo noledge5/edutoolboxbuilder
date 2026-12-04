@@ -55,8 +55,11 @@
   };
   const heute = Math.floor(Date.now() / 86400000);
   const montag = new Date((heute - ((new Date(heute * 86400000).getUTCDay() + 6) % 7)) * 86400000).toISOString().slice(0, 10);
+  // Advent calendar (04.12.2026): learning days on 1 and 3 December when it is December after the 3rd.
+  const jetzt = new Date(heute * 86400000);
+  const advent = jetzt.getUTCMonth() === 11 && jetzt.getUTCDate() > 3 ? ['01', '03'].map((d) => `${jetzt.getUTCFullYear()}-12-${d}`) : [];
   const stand = {
-    xp: 230, xpHeute: 0, bestwerte: { s2: [100] }, tage: [], leitner: { 's2/b1': [2, heute - 1], 's2/b2': [1, heute], 's2/b3': [3, heute + 5] },
+    xp: 230, xpHeute: 0, bestwerte: { s2: [100] }, tage: advent, leitner: { 's2/b1': [2, heute - 1], 's2/b2': [1, heute], 's2/b3': [3, heute + 5] },
     muenzen: 85, muenzenHeute: 0, truhen: 1, pech: 0, inventar: [], avatar: {}, klassenpunkte: 2, sterneRest: 0, sterneStationen: { s2: 3 },
     // Stufe D, Teil 2: the class task of this week (Monday of today), two of the stars from this child.
     sterneWoche: 2, klassenAufgabe: { woche: montag, sterne: 7, ziel: 12, geschafft: false }, umbau: false,

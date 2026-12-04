@@ -5867,3 +5867,251 @@ button.lq-teil:active {
   top: calc(-1 * var(--lq-a-3));
   right: calc(-1 * var(--lq-a-2));
 }
+
+/* The Advent calendar (04.12.2026, Varianten-Labor „advent“): a band on the map and a window with 24 doors. */
+.lq-advent {
+  padding: 0;
+  overflow: hidden;
+}
+.lq-advent-band {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-3);
+  width: 100%;
+  padding: var(--lq-a-3) var(--lq-a-4);
+  border: 0;
+  background: var(--lq-nacht);
+  color: var(--lq-nacht-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lq-advent-stern {
+  display: grid;
+  place-items: center;
+  flex: none;
+  animation: lq-advent-funkeln 2.4s ease-in-out infinite;
+}
+@keyframes lq-advent-funkeln {
+  50% {
+    transform: rotate(12deg) scale(1.12);
+  }
+}
+.lq-advent-text {
+  display: grid;
+  gap: var(--lq-a-1);
+  min-width: 0;
+  flex: 1;
+}
+.lq-advent-text strong {
+  font:
+    600 var(--lq-t-gross) Fredoka,
+    sans-serif;
+}
+.lq-advent-text span {
+  font-size: var(--lq-t-klein);
+  color: var(--lq-nacht-gedaempft);
+}
+.lq-advent-zahl {
+  flex: none;
+  padding: var(--lq-a-1) var(--lq-a-3);
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-gold);
+  color: var(--lq-auf-gold);
+  font-size: var(--lq-t-klein);
+}
+.lq-advent-band:focus-visible {
+  outline: 3px solid var(--lq-gold);
+  outline-offset: -3px;
+}
+.lq-advent-fenster {
+  width: min(100%, 520px);
+  max-height: calc(100dvh - 2 * var(--lq-a-4));
+  overflow-y: auto;
+  background: var(--lq-nacht);
+  color: var(--lq-nacht-ink);
+}
+.lq-advent-fenster h2 {
+  font:
+    600 var(--lq-t-h3) Fredoka,
+    sans-serif;
+}
+.lq-advent-fenster .lq-x {
+  color: var(--lq-nacht-ink);
+}
+.lq-advent-tueren {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--lq-a-2);
+  perspective: 600px;
+}
+@media (min-width: 480px) {
+  .lq-advent-tueren {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.lq-tuer {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-herz);
+  color: var(--lq-gold);
+  font:
+    600 var(--lq-t-gross) Fredoka,
+    sans-serif;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--lq-herz) 55%, var(--lq-schrift));
+  cursor: pointer;
+}
+.lq-tuer:nth-child(3n + 2) {
+  background: var(--lq-primary);
+  box-shadow: 0 4px 0 var(--lq-primary-tief);
+}
+.lq-tuer:nth-child(3n) {
+  background: var(--lq-antwort-1);
+  box-shadow: 0 4px 0 var(--lq-antwort-1-tief);
+}
+.lq-tuer.zu {
+  opacity: 0.55;
+}
+.lq-tuer.verpasst {
+  background: var(--lq-stern-aus);
+  color: var(--lq-gedaempft);
+  box-shadow: 0 4px 0 var(--lq-linie);
+}
+.lq-tuer.heute {
+  box-shadow:
+    0 0 0 3px var(--lq-gold),
+    0 4px 0 var(--lq-gold-tief);
+  animation: lq-advent-wartet 1.6s ease-in-out infinite;
+}
+@keyframes lq-advent-wartet {
+  50% {
+    transform: scale(1.06);
+  }
+}
+.lq-tuer.offen {
+  background: var(--lq-karte);
+  box-shadow: 0 4px 0 var(--lq-linie);
+}
+.lq-tuer.offen.neu {
+  background: var(--lq-gold);
+  color: var(--lq-auf-gold);
+  box-shadow: 0 4px 0 var(--lq-gold-tief);
+  animation: lq-wackeln 0.5s ease-in-out 3;
+}
+.lq-tuer.gewaehlt {
+  outline: 3px solid var(--lq-nacht-ink);
+  outline-offset: 2px;
+}
+.lq-tuer:focus-visible {
+  outline: 3px solid var(--lq-gold);
+  outline-offset: 2px;
+}
+.lq-tuer-tier {
+  display: grid;
+  place-items: center;
+  animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) both;
+}
+.lq-tuer-fluegel {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-gold);
+  transform-origin: left center;
+  animation: lq-advent-fluegel 0.8s ease-in both;
+}
+@keyframes lq-advent-fluegel {
+  to {
+    transform: rotateY(-115deg);
+    opacity: 0;
+  }
+}
+.lq-advent-info {
+  display: grid;
+  justify-items: center;
+  gap: var(--lq-a-2);
+  min-height: 120px;
+  padding: var(--lq-a-3);
+  border-radius: var(--lq-r);
+  background: color-mix(in srgb, var(--lq-nacht-ink) 10%, transparent);
+  text-align: center;
+}
+.lq-advent-info p {
+  margin: 0;
+}
+.lq-advent-gross {
+  animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-advent-stern,
+  .lq-tuer.heute,
+  .lq-tuer.offen.neu,
+  .lq-tuer-tier,
+  .lq-tuer-fluegel,
+  .lq-advent-gross {
+    animation: none;
+  }
+}
+
+/* The calendar as a small door in the top bar (standard, „advent-platz“ = kopf). */
+.lq-advent-knopf {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.lq-advent-tuerchen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 36px;
+  border-radius: var(--lq-r-klein) var(--lq-r-klein) var(--lq-a-1) var(--lq-a-1);
+  background: var(--lq-herz);
+  color: var(--lq-gold);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--lq-gold) 70%, transparent),
+    0 3px 0 color-mix(in srgb, var(--lq-herz) 55%, var(--lq-schrift));
+  font:
+    600 var(--lq-t-gross) Fredoka,
+    sans-serif;
+}
+.lq-advent-knopf.wartet .lq-advent-tuerchen {
+  animation: lq-wackeln 0.5s ease-in-out 0.6s 4;
+}
+.lq-advent-punkt {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--lq-a-1);
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-gold);
+  color: var(--lq-auf-gold);
+  font-size: var(--lq-t-klein);
+  font-weight: 800;
+  line-height: 1;
+}
+.lq-advent-knopf:focus-visible {
+  outline: 3px solid var(--lq-gold);
+  outline-offset: 2px;
+  border-radius: var(--lq-r-klein);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-advent-knopf.wartet .lq-advent-tuerchen {
+    animation: none;
+  }
+}
