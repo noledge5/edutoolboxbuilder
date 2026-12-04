@@ -18,6 +18,7 @@ import { useImageUrl } from '../../storage/images';
 import { RUNDE_MAX, RUNDEN_MAX } from '../rules';
 import { ablenkerVon, bilderDerStunde, bilderFuerClaude, frueherVon, lueckeAus, lueckeText, mitZusatz, neueEintraege, neueId, NIVEAUS, POOL_MAX, poolAnfrage, poolAusAntwort, poolPrompt, poolSystem, POOL_ZIEL, PUNKTE, punktAufgabe, readUebung, reihenfolgeAus } from '../fragenpool';
 import { BILD_KEY, KARTE_KEY } from '../paket';
+import { pruefePool } from '../poolPruefung';
 import type { Lernkarte, Niveau, PoolEintrag, Uebung, UebungsArt } from '../types';
 
 const ARTEN: Record<UebungsArt, string> = {
@@ -101,6 +102,8 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const befunde = useMemo(() => pruefePool(pool.map((e) => e.u), modul.lang === 'en' ? 'en' : 'de'), [pool, modul.lang]);
+
   const setze = (id: string, f: (e: PoolEintrag) => PoolEintrag | null) =>
     onChange(pool.flatMap((e) => (e.u.id === id ? [f(e)].filter((x): x is PoolEintrag => x !== null) : [e])));
 
@@ -125,6 +128,7 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
           )}
           <p className="lqt-pool-stand">
             {pool.length ? `${pool.length} im Pool, ${frei} freigegeben` : 'Der Pool ist noch leer.'}
+            {befunde.size > 0 && <span className="lqt-pool-auffaellig"> · {befunde.size} auffällig</span>}
             {voll && ` · voll (höchstens ${POOL_MAX})`}
           </p>
           {frei > RUNDEN_PLATZ && (
@@ -188,8 +192,25 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
                       {/* the competence Claude named (28.11.2026), so the teacher sees what the question trains */}
                       {e.kompetenz && modul.competences?.some((c) => c.id === e.kompetenz) && ` · ${modul.competences.find((c) => c.id === e.kompetenz)!.area}`}
                     </span>
+                    {befunde.has(e.u.id) && (
+                      <span
+                        className={`lqt-pool-marke ${befunde.get(e.u.id)!.some((b) => b.schwere === 'fehler') ? 'is-fehler' : 'is-hinweis'}`}
+                        title={befunde.get(e.u.id)!.map((b) => b.text).join('\n')}
+                      >
+                        {befunde.get(e.u.id)!.some((b) => b.schwere === 'fehler') ? 'Fehler' : 'Hinweis'}
+                      </span>
+                    )}
                     <span className={`lqt-pool-status ${e.frei ? 'is-frei' : ''}`}>{e.frei ? 'freigegeben' : 'zu prüfen'}</span>
                   </div>
+                  {befunde.has(e.u.id) && (
+                    <ul className="lqt-pool-befunde">
+                      {befunde.get(e.u.id)!.map((b) => (
+                        <li key={b.art} className={b.schwere === 'fehler' ? 'is-fehler' : 'is-hinweis'}>
+                          {b.text}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {edit === e.u.id && e.u.art === 'punkt' ? (
                     <PunktEditor
                       stunde={stunde}

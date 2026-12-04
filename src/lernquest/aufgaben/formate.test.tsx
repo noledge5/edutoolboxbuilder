@@ -11,6 +11,7 @@ import { vorleseTexteVon } from '../stimme';
 import { UEBUNGS_ARTEN } from '../types';
 import { UebungView } from '../app/Uebungen';
 import { BEISPIELE, FORMATE, falscheAntwort } from './beispiele';
+import { pruefeFrage } from '../poolPruefung';
 
 const quelle = (pfad: string) => readFileSync(new URL(pfad, import.meta.url), 'utf8');
 const helfer = quelle('../../../scripts/spieltest-helfer.js');
@@ -41,6 +42,10 @@ describe.each([...UEBUNGS_ARTEN])('format %s', (art) => {
       expect(istRichtig(b.u, richtigeAntwort(b.u)), b.id).toBe(true);
       expect(istRichtig(b.u, falscheAntwort(b.u)), b.id).toBe(false);
     }
+  });
+
+  it('passes the quality check of the pool without errors', () => {
+    for (const b of proben) expect(pruefeFrage(b.u, { lang: b.lang, andere: BEISPIELE.map((x) => x.u) }).filter((x) => x.schwere === 'fehler'), b.id).toEqual([]);
   });
 
   it('has a solution text, a one-line summary and read-aloud texts', () => {

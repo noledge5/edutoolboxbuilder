@@ -10,7 +10,14 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 04.12.2026 (mit dem Nutzer: „lets go“ für den Plan; Lernquest darf verspielt sein)
 
-### Aufgaben-Werkstatt, Prüfung aller Formate (PR folgt)
+### Qualitätsprüfung der Pool-Fragen (PR folgt)
+- **Was:** Claudes Fragen werden vor dem Freigeben geprüft: Verweis aufs Blatt, doppelte Antworten, richtiger Ablenker
+  (rot); Tipp verrät die Lösung, zu lang, Dublette, zu wenig Auswahl, englische Anweisung (gelb). Im Fragenpool und in der
+  Werkstatt; der Vollständigkeits-Test verlangt, dass die Beispiel-Aufgaben ohne roten Befund sind.
+- **Wie:** gebaut von einem Helfer-Agenten (günstigeres Modell, eigene Arbeitskopie) parallel zur Werkstatt, von mir
+  durchgesehen; Farben auf die Tokens der Lehrerseite umgestellt, Anzeige-Test im Fragenpool ergänzt.
+
+### Aufgaben-Werkstatt, Prüfung aller Formate (#144)
 - **Was:** `lernquest/aufgaben.html` (Werkstatt, nur Entwicklung), `npm run aufgaben` (jede Beispiel-Aufgabe richtig und
   falsch auf drei Größen gespielt und geprüft), Vollständigkeits-Test je Format, Skill `aufgabenformat`; die
   Bildschirm-Prüfung des Rundgangs liegt jetzt gemeinsam in `scripts/seitenpruefung.mjs`.

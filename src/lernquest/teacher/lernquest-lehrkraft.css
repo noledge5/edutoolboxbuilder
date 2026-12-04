@@ -394,6 +394,39 @@
   color: var(--color-accent-700);
   font-weight: 600;
 }
+.lqt-pool-marke {
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 18px;
+}
+.lqt-pool-marke + .lqt-pool-status {
+  margin-left: 0;
+}
+.lqt-pool-marke.is-fehler {
+  background: var(--color-accent-7-200);
+  color: var(--color-accent-7-900);
+}
+.lqt-pool-marke.is-hinweis {
+  background: var(--color-accent-5-200);
+  color: var(--color-accent-5-900);
+}
+.lqt-pool-auffaellig {
+  color: var(--color-accent-7-800);
+}
+.lqt-pool-befunde {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.lqt-pool-befunde li.is-fehler {
+  color: var(--color-accent-7-800);
+}
+.lqt-pool-befunde li.is-hinweis {
+  color: var(--color-accent-5-800);
+}
 .lqt-pool-vorschau {
   font-size: 14px;
 }
