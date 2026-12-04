@@ -406,15 +406,15 @@
   margin-left: 0;
 }
 .lqt-pool-marke.is-fehler {
-  background: #fde2e2;
-  color: #a11a1a;
+  background: var(--color-accent-7-200);
+  color: var(--color-accent-7-900);
 }
 .lqt-pool-marke.is-hinweis {
-  background: #fdf1c4;
-  color: #7a5a00;
+  background: var(--color-accent-5-200);
+  color: var(--color-accent-5-900);
 }
 .lqt-pool-auffaellig {
-  color: #a11a1a;
+  color: var(--color-accent-7-800);
 }
 .lqt-pool-befunde {
   margin: 4px 0 0;
@@ -422,10 +422,10 @@
   font-size: 12px;
 }
 .lqt-pool-befunde li.is-fehler {
-  color: #a11a1a;
+  color: var(--color-accent-7-800);
 }
 .lqt-pool-befunde li.is-hinweis {
-  color: #7a5a00;
+  color: var(--color-accent-5-800);
 }
 .lqt-pool-vorschau {
   font-size: 14px;
