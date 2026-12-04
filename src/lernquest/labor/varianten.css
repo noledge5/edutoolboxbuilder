@@ -128,3 +128,23 @@
     }
   }
 }
+
+/* Adventskalender: colour of the band on the map (04.12.2026). */
+:root[data-v-advent-band='rot'] .lq-advent-band {
+  background: var(--lq-herz);
+  color: var(--lq-auf-primary);
+}
+:root[data-v-advent-band='rot'] .lq-advent-text span {
+  color: var(--lq-auf-primary);
+}
+:root[data-v-advent-band='gold'] .lq-advent-band {
+  background: var(--lq-gold);
+  color: var(--lq-auf-gold);
+}
+:root[data-v-advent-band='gold'] .lq-advent-text span {
+  color: var(--lq-auf-gold);
+}
+:root[data-v-advent-band='gold'] .lq-advent-zahl {
+  background: var(--lq-nacht);
+  color: var(--lq-nacht-ink);
+}

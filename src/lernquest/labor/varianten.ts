@@ -86,6 +86,47 @@ export const ELEMENTE: Element[] = [
       },
     ],
   },
+  {
+    id: 'advent',
+    name: 'Adventskalender',
+    probe: { text: 'Auf der Karte, vom 1. bis 24. Dezember. Die Testdaten haben Lerntage am 1. und 3.; spiel eine Runde, dann geht das heutige Türchen auf.' },
+    regler: [
+      {
+        id: 'advent-platz',
+        name: 'Wo der Kalender sitzt',
+        optionen: [
+          { id: 'kopf', name: 'Türchen oben', text: 'Wie heute: ein kleines rotes Türchen in der oberen Leiste, immer zu sehen; es wackelt, wenn eins zum Auspacken wartet.' },
+          { id: 'band', name: 'Band über der Truhe', text: 'Ein Band mit „3/24“ über der Truhe; auf dem Handy erst nach oben scrollen.' },
+        ],
+      },
+      {
+        id: 'advent-regel',
+        name: 'Verpasste Türchen',
+        optionen: [
+          { id: 'nachholen', name: 'Nachholen', text: 'Wie heute (neu seit 04.12.): jeder Lerntag öffnet sein Türchen und dazu ein verpasstes – keiner verliert den Anschluss.' },
+          { id: 'streng', name: 'Nur am Tag', text: 'Ein Türchen geht nur an seinem Tag auf; verpasste bleiben zu.' },
+        ],
+      },
+      {
+        id: 'advent-tueren',
+        name: 'Türchen im Fenster',
+        optionen: [
+          { id: 'gemischt', name: 'Durcheinander', text: 'Wie heute: wie bei einem echten Kalender, man sucht die Zahl.' },
+          { id: 'reihe', name: '1 bis 24', text: 'Der Reihe nach – das heutige findet man sofort.' },
+        ],
+      },
+      {
+        id: 'advent-band',
+        name: 'Farbe des Bands',
+        text: 'Nur bei „Band über der Truhe“.',
+        optionen: [
+          { id: 'nacht', name: 'Winternacht', text: 'Wie heute: dunkelblau mit Goldstern, wie der Nachthimmel.' },
+          { id: 'rot', name: 'Weihnachtsrot', text: 'Rot mit Goldstern, wie Geschenkpapier.' },
+          { id: 'gold', name: 'Gold', text: 'Golden mit dunkler Schrift, leuchtet am meisten.' },
+        ],
+      },
+    ],
+  },
 ];
 
 export const REGLER: Regler[] = ELEMENTE.flatMap((e) => e.regler);
