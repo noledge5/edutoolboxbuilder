@@ -394,6 +394,39 @@
   color: var(--color-accent-700);
   font-weight: 600;
 }
+.lqt-pool-marke {
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 18px;
+}
+.lqt-pool-marke + .lqt-pool-status {
+  margin-left: 0;
+}
+.lqt-pool-marke.is-fehler {
+  background: #fde2e2;
+  color: #a11a1a;
+}
+.lqt-pool-marke.is-hinweis {
+  background: #fdf1c4;
+  color: #7a5a00;
+}
+.lqt-pool-auffaellig {
+  color: #a11a1a;
+}
+.lqt-pool-befunde {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.lqt-pool-befunde li.is-fehler {
+  color: #a11a1a;
+}
+.lqt-pool-befunde li.is-hinweis {
+  color: #7a5a00;
+}
 .lqt-pool-vorschau {
   font-size: 14px;
 }
