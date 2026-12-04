@@ -1,0 +1,52 @@
+// The Varianten-Labor stays tidy (04.12.2026): every switch the code reads exists with the right standard, every style
+// belongs to a switch, and stored choices from older versions are cleaned.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { bereinigt, ELEMENTE, REGLER, wahlText } from './varianten';
+
+const SRC = new URL('../..', import.meta.url).pathname;
+const dateien = (dir: string): string[] =>
+  readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? dateien(p) : /\.(tsx?|css)$/.test(f) && !/\.test\./.test(f) ? [p] : [];
+  });
+
+describe('Varianten-Labor', () => {
+  it('has unique ids and at least two versions per switch, the first one being today', () => {
+    expect(new Set(ELEMENTE.map((e) => e.id)).size).toBe(ELEMENTE.length);
+    expect(new Set(REGLER.map((r) => r.id)).size).toBe(REGLER.length);
+    for (const r of REGLER) {
+      expect(r.optionen.length, r.id).toBeGreaterThanOrEqual(2);
+      expect(new Set(r.optionen.map((o) => o.id)).size, r.id).toBe(r.optionen.length);
+      expect(r.optionen[0].text, r.id).toMatch(/^Wie heute/);
+    }
+  });
+
+  it('reads every switch in the code with its standard (the first version)', () => {
+    const aufrufe = dateien(SRC).flatMap((d) => [...readFileSync(d, 'utf8').matchAll(/useVariante\('([a-z-]+)', '([a-z-]+)'\)/g)].map((m) => [m[1], m[2], d]));
+    expect(aufrufe.length).toBeGreaterThan(0);
+    for (const [regler, standard, d] of aufrufe) {
+      const r = REGLER.find((x) => x.id === regler);
+      expect(r, `${regler} in ${d}`).toBeTruthy();
+      expect(standard, `${regler} in ${d}`).toBe(r!.optionen[0].id);
+    }
+  });
+
+  it('has no styles for switches or versions that do not exist (leftovers after a decision)', () => {
+    const css = readFileSync(new URL('./varianten.css', import.meta.url), 'utf8');
+    for (const [, regler, option] of css.matchAll(/data-v-([a-z-]+)='([a-z-]+)'/g)) {
+      const r = REGLER.find((x) => x.id === regler);
+      expect(r, regler).toBeTruthy();
+      expect(r!.optionen.map((o) => o.id), `${regler}=${option}`).toContain(option);
+      expect(option, `${regler}: today needs no rule`).not.toBe(r!.optionen[0].id);
+    }
+  });
+
+  it('cleans a stored choice and writes it for the chat', () => {
+    expect(bereinigt({ 'paare-haken': 'im-knopf', 'antwort-druck': 'einsinken', alt: 'x', rueckmeldung: 'gibt-es-nicht' })).toEqual({ 'paare-haken': 'im-knopf' });
+    expect(bereinigt(null)).toEqual({});
+    expect(wahlText({ 'paare-haken': 'farbe' }, '4.12.2026')).toBe('Lernquest-Varianten (Labor, 4.12.2026):\n- Haken bei „Paare finden“: Nur Farbe (paare-haken=farbe)\nAlles andere wie heute.');
+    expect(wahlText({}, '4.12.2026')).toContain('nichts geändert');
+  });
+});

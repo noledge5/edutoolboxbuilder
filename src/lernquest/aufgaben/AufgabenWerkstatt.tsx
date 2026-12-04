@@ -98,7 +98,10 @@ const GERAETE = [
 /** All formats and samples side by side. */
 export function AufgabenWerkstatt() {
   const [eigene, setEigene] = useState<Beispiel[]>(() => ladeEigene());
-  const [format, setFormat] = useState<UebungsArt | 'eigene' | 'alle'>('alle');
+  const [format, setFormat] = useState<UebungsArt | 'eigene' | 'alle'>(() => {
+    const f = new URLSearchParams(location.search).get('format');
+    return f && (UEBUNGS_ARTEN as readonly string[]).includes(f) ? (f as UebungsArt) : 'alle';
+  });
   const [geraet, setGeraet] = useState<(typeof GERAETE)[number]['id']>('handy');
   const [text, setText] = useState('');
   const [lang, setLang] = useState<'de' | 'en'>('en');

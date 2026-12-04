@@ -16,7 +16,9 @@
     "demo": "vite --mode demo --port 5181 --strictPort",
     "werkstatt": "vite build -c vite.werkstatt.config.ts && node scripts/werkstatt-artefakt.mjs",
     "lq:testlauf": "vite build && LQ_TESTLAUF=1 vitest run src/lernquest/testlauf.live.test.ts",
-    "aufgaben": "node scripts/aufgaben-pruefen.mjs"
+    "aufgaben": "node scripts/aufgaben-pruefen.mjs",
+    "labor": "vite --mode labor --port 4175 --strictPort",
+    "build:labor": "vite build --mode labor"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",

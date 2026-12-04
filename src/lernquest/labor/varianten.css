@@ -1,0 +1,130 @@
+/* Looks and moves of the Varianten-Labor's versions (varianten.ts), loaded only in the lab build and in development.
+   Each rule hangs on :root[data-v-<regler>="<option>"]; the first option of a regler is today and has no rule here.
+   Motion only without „Bewegung reduzieren“ (.lq-ruhig turns every animation off anyway). */
+
+/* — Haken bei „Paare finden“ — */
+:root[data-v-paare-haken='im-knopf'] .lq-paare .lq-option::after {
+  top: var(--lq-a-2);
+  right: var(--lq-a-2);
+}
+:root[data-v-paare-haken='farbe'] .lq-paare .lq-option::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* — Gefühl beim Antippen: Hüpfen — */
+  :root[data-v-antwort-druck='huepfen'] :is(.lq-option, .lq-kachel, .lq-luecke):active:not(:disabled) {
+    transform: scale(0.93);
+    transition: transform 80ms ease-out;
+  }
+  :root[data-v-antwort-druck='huepfen'] .lq-option[aria-pressed='true'],
+  :root[data-v-antwort-druck='huepfen'] .lq-zeile .lq-kachel,
+  :root[data-v-antwort-druck='huepfen'] .lq-luecke.voll {
+    animation: lqv-huepfer 420ms var(--lq-feder);
+  }
+  @keyframes lqv-huepfer {
+    0% {
+      transform: translateY(0) scale(0.92);
+    }
+    45% {
+      transform: translateY(calc(-1 * var(--lq-a-2))) scale(1.06);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  /* — Gefühl beim Antippen: Quetschen — */
+  :root[data-v-antwort-druck='quetschen'] :is(.lq-option, .lq-kachel, .lq-luecke):active:not(:disabled) {
+    transform: scale(1.06, 0.88);
+    transition: transform 70ms ease-out;
+  }
+  :root[data-v-antwort-druck='quetschen'] .lq-option[aria-pressed='true'],
+  :root[data-v-antwort-druck='quetschen'] .lq-zeile .lq-kachel,
+  :root[data-v-antwort-druck='quetschen'] .lq-luecke.voll {
+    animation: lqv-quetsch 480ms var(--lq-feder);
+  }
+  @keyframes lqv-quetsch {
+    0% {
+      transform: scale(1.12, 0.84);
+    }
+    40% {
+      transform: scale(0.94, 1.08);
+    }
+    70% {
+      transform: scale(1.03, 0.98);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  /* — Rückmeldung: springt hoch — */
+  :root[data-v-rueckmeldung='feder'] .lq-fuss:is(.ok, .nein) {
+    animation: lqv-feder 520ms var(--lq-feder);
+  }
+  :root[data-v-rueckmeldung='feder'] .lq-rueckmeldung {
+    animation: none;
+  }
+  @keyframes lqv-feder {
+    0% {
+      transform: translateY(100%);
+    }
+    60% {
+      transform: translateY(calc(-1 * var(--lq-a-3)));
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  /* — Rückmeldung: große Bühne — */
+  :root[data-v-rueckmeldung='buehne'] .lq-rueck-figur {
+    animation: lqv-buehne 640ms var(--lq-feder) both;
+  }
+  :root[data-v-rueckmeldung='buehne'] .lq-rueckmeldung strong {
+    animation: lq-plopp 420ms var(--lq-feder) 180ms both;
+  }
+  @keyframes lqv-buehne {
+    0% {
+      transform: translateY(40%) scale(0.3) rotate(-14deg);
+      opacity: 0;
+    }
+    55% {
+      transform: translateY(-12%) scale(1.3) rotate(4deg);
+      opacity: 1;
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  /* — Richtig: Sterne fliegen (Runde.tsx rendert .lq-funken) — */
+  .lq-funken {
+    position: absolute;
+    left: var(--lq-a-6);
+    top: var(--lq-a-6);
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .lq-funken > * {
+    position: absolute;
+    left: -11px;
+    top: -11px;
+    animation: lqv-funke 900ms ease-out both;
+  }
+  @keyframes lqv-funke {
+    0% {
+      transform: rotate(var(--w)) translateY(0) scale(0.2);
+      opacity: 1;
+    }
+    70% {
+      opacity: 1;
+    }
+    100% {
+      transform: rotate(var(--w)) translateY(-90px) scale(1.1) rotate(180deg);
+      opacity: 0;
+    }
+  }
+}
