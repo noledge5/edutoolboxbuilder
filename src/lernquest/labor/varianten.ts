@@ -26,6 +26,72 @@ export interface Element {
 
 export const ELEMENTE: Element[] = [
   {
+    id: 'held-seite',
+    name: 'Held-Seite',
+    probe: { text: 'Unten auf „Held“ tippen. Auf dem Handy ist die Seite heute über sechs Bildschirme lang.' },
+    regler: [
+      {
+        id: 'held-aufbau',
+        name: 'Aufbau',
+        optionen: [
+          { id: 'lang', name: 'Eine lange Seite', text: 'Wie heute: Truhen, Abzeichen, Wächter, dann Teile, Hautfarbe, Frisuren, Mund und ganz unten „Abmelden“ – untereinander.' },
+          { id: 'reiter', name: 'Zwei Reiter', text: 'Unter dem Helden „Anziehen“ und „Schätze“. Alles zum Anziehen in einer Reihe Fächer (Haare, Gesicht, Hüte, Kleidung …), nichts versteckt sich rechts. „Abmelden“ steht im Menü oben.' },
+          { id: 'umkleide', name: 'Umkleide', text: 'Wie „Zwei Reiter“, aber beim Anziehen bleibt der Held oben stehen – jede Wahl sieht man sofort an ihm.' },
+        ],
+      },
+      {
+        id: 'held-teile-zu',
+        name: 'Noch nicht gefundene Teile',
+        optionen: [
+          { id: 'alle', name: 'Alle zeigen', text: 'Wie heute: jedes fehlende Teil als graue Kachel „Noch nicht gefunden“.' },
+          { id: 'wenige', name: 'Drei zeigen', text: 'Erst die eigenen, dann drei graue als Vorgeschmack und „+12 Alle zeigen“.' },
+          { id: 'zaehler', name: 'Nur zählen', text: 'Nur die eigenen, dazu eine Kachel „12 noch zu finden“, die in den Laden führt.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'menue',
+    name: 'Menü oben',
+    probe: { text: 'Oben links aufs Heldenbild tippen (oder aufs Zahnrad).' },
+    regler: [
+      {
+        id: 'menue-knopf',
+        name: 'Wie man es findet',
+        optionen: [
+          { id: 'bild', name: 'Heldenbild', text: 'Wie heute: das Heldenbild oben links öffnet es – nichts zeigt, dass dort ein Menü ist.' },
+          { id: 'zeichen', name: 'Bild mit Zahnrad', text: 'Am Heldenbild sitzt ein kleines Zahnrad.' },
+          { id: 'zahnrad', name: 'Zahnrad rechts', text: 'Ein eigenes Zahnrad oben rechts; das Bild öffnet es weiter auch.' },
+        ],
+      },
+      {
+        id: 'menue-form',
+        name: 'Was aufgeht',
+        optionen: [
+          { id: 'liste', name: 'Kleine Liste', text: 'Wie heute: Text mit zwei Häkchen und „Abmelden“ als Link unter der Leiste.' },
+          { id: 'blatt', name: 'Blatt von unten', text: 'Ein Blatt mit deinem Helden und deiner Stufe, großen Schaltern für Töne und Bewegung und einem klaren Knopf „Abmelden“.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'wechsel',
+    name: 'Seiten wechseln',
+    probe: { text: 'Unten zwischen Karte, Aufgaben, Held … wechseln; im Held den Laden öffnen und zurück.' },
+    regler: [
+      {
+        id: 'seiten-wechsel',
+        name: 'Übergang',
+        text: 'Auf älteren iPads (vor iPadOS 18) wechselt die Seite immer sofort.',
+        optionen: [
+          { id: 'sofort', name: 'Sofort', text: 'Wie heute: die neue Seite steht sofort da.' },
+          { id: 'blenden', name: 'Weich blenden', text: 'Die Seite blendet weich über und rutscht ein Stück hoch; der grüne Rahmen gleitet zum neuen Knopf.' },
+          { id: 'schieben', name: 'Schieben', text: 'Die Seite schiebt sich zur Seite – nach rechts weiter, nach links zurück; der grüne Rahmen gleitet mit.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'rueckmeldung',
     name: 'Nach „Prüfen“',
     probe: { link: 'aufgaben.html?format=luecke', text: 'In der Aufgaben-Werkstatt „Richtig lösen“ und „Falsch lösen“' },

@@ -45,6 +45,7 @@ import { BilderNeuLaden, useAlleFrisuren, useAlleTeile } from './bilderKontext';
 import { GutscheinLeiste } from './Gutscheine';
 import { ladeMeilensteine, type Daten } from './speicher';
 import { ton } from './ton';
+import { useVariante } from '../labor/useVariante';
 
 /** What the hero does when tapped on the stage, in turn. */
 const TIPP_BEWEGUNG = ['hallo', 'huepfen', 'jubeln', 'nicken'];
@@ -146,6 +147,13 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   const kette = useRef<Promise<unknown>>(Promise.resolve());
   const h = heldenstufe(stand.xp);
   const bonus = bonusText(bonusVon(stand.avatar));
+  // Varianten-Labor (05.12.2026): one long page as before, or "Anziehen | Schätze" (with the hero staying in view while
+  // dressing), and how many parts not found yet show.
+  const aufbau = useVariante('held-aufbau', 'lang');
+  const zuArt = useVariante('held-teile-zu', 'alle');
+  const [reiter, setReiter] = useState<'anziehen' | 'schaetze'>('anziehen');
+  const [fach, setFach] = useState<Fach>('haare');
+  const [alleZu, setAlleZu] = useState<Partial<Record<Slot, boolean>>>({});
 
   /** Shows the new look at once and sends it; the answer that belongs to the last tap wins, a refusal goes back. */
   const anlegen = (neu: Avatar) => {
@@ -179,186 +187,304 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
     anlegen({ ...stand.avatar, [t.slot]: t.id });
   };
 
+  /** The parts of a place, own ones first. */
   // Own parts taken out of the game show only to those who have them.
-  const teile = alle.filter((t) => t.slot === slot && (!t.aus || hat(stand.inventar, t))).sort((a, b) => Number(!hat(stand.inventar, a)) - Number(!hat(stand.inventar, b)) || a.seltenheit - b.seltenheit);
-  const eigene = teile.filter((t) => hat(stand.inventar, t) && !t.start).length;
+  const teileVon = (s: Slot) => alle.filter((t) => t.slot === s && (!t.aus || hat(stand.inventar, t))).sort((a, b) => Number(!hat(stand.inventar, a)) - Number(!hat(stand.inventar, b)) || a.seltenheit - b.seltenheit);
 
-  return (
-    <div className="lq-held-raster">
-      <div className="lq-held-links">
-        <h1 className="lq-seitentitel">Dein Held</h1>
-        <div className="lq-buehne">
-          <button type="button" className="lq-buehne-knopf" onClick={() => setTipp((n) => n + 1)} aria-label="Held antippen">
-            <AvatarBild key={tipp} avatar={stand.avatar} className="lq-buehne-bild" lebendig animation={tipp ? TIPP_BEWEGUNG[(tipp - 1) % TIPP_BEWEGUNG.length] : undefined} />
-          </button>
-          <div className="lq-buehne-name">
-            <strong>{daten.name}</strong>
-            <span>
-              Heldenstufe {h.stufe} · {titel(h.stufe)}
-            </span>
-          </div>
-          {bonus && <span className="lq-buehne-bonus">Bonus im Spiel: {bonus}</span>}
+  const zuKachel = (t: Teil) => (
+    <div
+      key={t.id}
+      className="lq-teil zu"
+      aria-label={`${t.nurTruhe ? 'Truhen-Schatz, nur in Truhen zu finden' : t.nurLaden ? 'Nur im Laden' : 'Noch nicht gefunden'}, ${SELTENHEITEN[t.seltenheit].name}`}
+      role="img"
+    >
+      <span className={`lq-platte lq-platte-zu lq-s-${t.seltenheit}`} aria-hidden>
+        <TeilBild teil={t} avatar={stand.avatar} className="lq-teil-bild lq-silhouette" />
+      </span>
+      <span className="lq-teil-name" aria-hidden>
+        {t.nurTruhe ? 'Nur in Truhen' : t.nurLaden ? 'Nur im Laden' : 'Noch nicht gefunden'}
+      </span>
+      <span aria-hidden>
+        <Seltenheit s={t.seltenheit} />
+      </span>
+    </div>
+  );
+  const teilKnopf = (t: Teil) => {
+    const an = (stand.avatar[t.slot] ?? standardTeil(t.slot)?.id ?? '') === t.id;
+    return (
+      <button
+        key={t.id}
+        type="button"
+        className={`lq-teil ${an ? 'an' : ''}`}
+        aria-pressed={an}
+        aria-label={`${t.name}, ${SELTENHEITEN[t.seltenheit].name}${an ? ', angelegt' : ''}`}
+        onClick={() => tippen(t)}
+      >
+        {an && <span className="lq-angelegt">Angelegt</span>}
+        <span className={`lq-platte lq-s-${t.seltenheit}`} aria-hidden>
+          <TeilBild teil={t} avatar={stand.avatar} className="lq-teil-bild" />
+        </span>
+        <span className="lq-teil-name">{t.name}</span>
+        <Seltenheit s={t.seltenheit} />
+        {bonusText(t) && <span className="lq-teil-bonus">{bonusText(t)}</span>}
+      </button>
+    );
+  };
+  /** The grid of one place: own parts, then the ones not found yet (all, three and "Alle zeigen", or only a count). */
+  const raster = (s: Slot) => {
+    const liste = teileVon(s);
+    const meine = liste.filter((t) => hat(stand.inventar, t));
+    const zu = liste.filter((t) => !hat(stand.inventar, t));
+    const gezeigt = zuArt === 'alle' || alleZu[s] ? zu : zuArt === 'wenige' ? zu.slice(0, 3) : [];
+    const rest = zu.length - gezeigt.length;
+    const eigene = meine.filter((t) => !t.start).length;
+    return (
+      <>
+        <div className="lq-teile" role="tabpanel" aria-label={slotName(s)}>
+          {meine.map(teilKnopf)}
+          {gezeigt.map(zuKachel)}
+          {rest > 0 &&
+            (zuArt === 'wenige' ? (
+              <button type="button" className="lq-teil lq-teil-mehr" onClick={() => setAlleZu({ ...alleZu, [s]: true })}>
+                <strong>+{rest}</strong>
+                <span className="lq-teil-name">Alle zeigen</span>
+              </button>
+            ) : (
+              <button type="button" className="lq-teil lq-teil-mehr" onClick={onLaden} aria-label={`Noch ${rest} zu finden. Zum Laden`}>
+                <strong>{rest}</strong>
+                <span className="lq-teil-name">noch zu finden</span>
+                <span className="lq-klein">Zum Laden</span>
+              </button>
+            ))}
         </div>
+        {!eigene && !(zuArt === 'zaehler' && rest > 0) && <p className="lq-leer">Hier hast du noch nichts gefunden. Öffne Truhen oder schau in den Laden.</p>}
+      </>
+    );
+  };
+
+  const buehne = (
+    <div className="lq-buehne">
+      <button type="button" className="lq-buehne-knopf" onClick={() => setTipp((n) => n + 1)} aria-label="Held antippen">
+        <AvatarBild key={tipp} avatar={stand.avatar} className="lq-buehne-bild" lebendig animation={tipp ? TIPP_BEWEGUNG[(tipp - 1) % TIPP_BEWEGUNG.length] : undefined} />
+      </button>
+      <div className="lq-buehne-name">
+        <strong>{daten.name}</strong>
+        <span>
+          Heldenstufe {h.stufe} · {titel(h.stufe)}
+        </span>
+      </div>
+      {bonus && <span className="lq-buehne-bonus">Bonus im Spiel: {bonus}</span>}
+    </div>
+  );
+  const schaetze = (
+    <>
+      <section className="lq-truhen-leiste">
+        <TruheIcon />
+        <div>
+          <strong>{stand.truhen ? `${stand.truhen} ${stand.truhen === 1 ? 'Truhe' : 'Truhen'} bereit` : 'Keine Truhe bereit'}</strong>
+          <span className="lq-klein">Je 3 Sterne, fürs Wochenziel, den Bosssieg und jeden neuen Wächter</span>
+        </div>
+        <button type="button" className="lq-knopf lq-gold" disabled={!stand.truhen} onClick={onTruhe}>
+          Öffnen
+        </button>
+        <button type="button" className="lq-knopf lq-hell" onClick={onLaden}>
+          Laden
+        </button>
+      </section>
+      <GutscheinLeiste punkte={stand.klassenpunkte ?? 0} onOeffnen={onGutscheine} />
+      <AbzeichenKarte stand={stand} pakete={Object.values(daten.pakete)} />
+      <WaechterRegal stand={stand} pakete={Object.values(daten.pakete)} besteHier={ladeMeilensteine()} />
+    </>
+  );
+  const hautWahl = (
+    <div className="lq-haut" role="radiogroup" aria-label="Hautfarbe">
+      <span className="lq-klein">Hautfarbe</span>
+      {HAUT.map((c, i) => (
+        <button
+          key={c}
+          type="button"
+          role="radio"
+          aria-checked={(stand.avatar.haut ?? 0) === i}
+          aria-label={`Hautfarbe ${i + 1}`}
+          className={(stand.avatar.haut ?? 0) === i ? 'an' : ''}
+          style={{ background: c }}
+          onClick={() => anlegen({ ...stand.avatar, haut: i })}
+        />
+      ))}
+    </div>
+  );
+  const frisurWahl = (
+    <div className="lq-frisur" role="radiogroup" aria-label="Frisur">
+      <span className="lq-klein">Frisur</span>
+      {frisuren.map((f) => {
+        const an = frisurVon(stand.avatar) === f.id;
+        const ft = frisurTeil(f);
+        if (!hatFrisur(stand.inventar, f.id, stand.avatar)) {
+          // Not free: found in chests or bought in the shop (out of the game: not shown).
+          if (ft.aus) return null;
+          const wo = ft.nurTruhe ? 'Nur in Truhen' : 'Im Laden';
+          return (
+            <button
+              key={f.id}
+              type="button"
+              className="zu"
+              aria-label={`${f.name}: ${wo}, ${SELTENHEITEN[ft.seltenheit].name}`}
+              disabled={ft.nurTruhe}
+              onClick={onLaden}
+            >
+              <KopfBild avatar={{ ...stand.avatar, frisur: f.id }} />
+              <span>{wo}</span>
+            </button>
+          );
+        }
+        return (
+          <button
+            key={f.id}
+            type="button"
+            role="radio"
+            aria-checked={an}
+            className={an ? 'an' : ''}
+            onClick={() => anlegen({ ...ohneFigur(stand.avatar), frisur: f.id })}
+          >
+            <KopfBild avatar={{ ...stand.avatar, frisur: f.id }} />
+            <span>{f.name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+  const haarfarbeWahl = (
+    <div className="lq-haut" role="radiogroup" aria-label="Haarfarbe">
+      <span className="lq-klein">Haarfarbe</span>
+      {HAARFARBEN.map((hf, i) => (
+        <button
+          key={hf.name}
+          type="button"
+          role="radio"
+          aria-checked={haarfarbeVon(stand.avatar) === i}
+          aria-label={hf.name}
+          title={hf.name}
+          className={haarfarbeVon(stand.avatar) === i ? 'an' : ''}
+          style={{ background: hf.farbe }}
+          onClick={() => anlegen({ ...ohneFigur(stand.avatar), frisur: frisurVon(stand.avatar), haarfarbe: i })}
+        />
+      ))}
+    </div>
+  );
+  const mundWahl = (
+    <div className="lq-frisur" role="radiogroup" aria-label="Mund">
+      <span className="lq-klein">Mund</span>
+      {MUENDER.map((m) => {
+        const an = mundVon(stand.avatar) === m.id;
+        return (
+          <button
+            key={m.id}
+            type="button"
+            role="radio"
+            aria-checked={an}
+            className={an ? 'an' : ''}
+            onClick={() => anlegen({ ...stand.avatar, mund: m.id })}
+          >
+            <KopfBild avatar={{ ...stand.avatar, mund: m.id }} nah />
+            <span>{m.name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  if (aufbau === 'lang')
+    return (
+      <div className="lq-held-raster">
+        <div className="lq-held-links">
+          <h1 className="lq-seitentitel">Dein Held</h1>
+          {buehne}
+          <Meldung text={msg} />
+          {schaetze}
+        </div>
+        <div className="lq-held-rechts">
+          <SlotTabs slot={slot} setSlot={setSlot} label="Teile" />
+          {raster(slot)}
+          {hautWahl}
+          {frisurWahl}
+          {haarfarbeWahl}
+          {mundWahl}
+          <button type="button" className="lq-knopf lq-hell lq-abmelden" onClick={onAbmelden}>
+            Abmelden
+          </button>
+        </div>
+      </div>
+    );
+
+  // "Zwei Reiter" and "Umkleide": dressing and treasures apart, everything to put on in one row of places that wraps
+  // (nothing hidden to the right); signing out lives in the menu at the top.
+  const umkleide = aufbau === 'umkleide' && reiter === 'anziehen';
+  return (
+    <div className={`lq-held-raster lq-held-neu${umkleide ? ' lq-umkleide' : ''}`}>
+      <div className="lq-held-links">
+        <h1 className={`lq-seitentitel${umkleide ? ' lq-unsichtbar' : ''}`}>Dein Held</h1>
+        {buehne}
         <Meldung text={msg} />
-        <section className="lq-truhen-leiste">
-          <TruheIcon />
-          <div>
-            <strong>{stand.truhen ? `${stand.truhen} ${stand.truhen === 1 ? 'Truhe' : 'Truhen'} bereit` : 'Keine Truhe bereit'}</strong>
-            <span className="lq-klein">Je 3 Sterne, fürs Wochenziel, den Bosssieg und jeden neuen Wächter</span>
-          </div>
-          <button type="button" className="lq-knopf lq-gold" disabled={!stand.truhen} onClick={onTruhe}>
-            Öffnen
-          </button>
-          <button type="button" className="lq-knopf lq-hell" onClick={onLaden}>
-            Laden
-          </button>
-        </section>
-        <GutscheinLeiste punkte={stand.klassenpunkte ?? 0} onOeffnen={onGutscheine} />
-        <AbzeichenKarte stand={stand} pakete={Object.values(daten.pakete)} />
-        <WaechterRegal stand={stand} pakete={Object.values(daten.pakete)} besteHier={ladeMeilensteine()} />
       </div>
       <div className="lq-held-rechts">
-        <SlotTabs slot={slot} setSlot={setSlot} label="Teile" />
-        <div className="lq-teile" role="tabpanel" aria-label={slotName(slot)}>
-          {teile.map((t) => {
-            const meins = hat(stand.inventar, t);
-            const an = meins && (stand.avatar[t.slot] ?? standardTeil(t.slot)?.id ?? '') === t.id;
-            if (!meins) {
-              return (
-                <div
-                  key={t.id}
-                  className="lq-teil zu"
-                  aria-label={`${t.nurTruhe ? 'Truhen-Schatz, nur in Truhen zu finden' : t.nurLaden ? 'Nur im Laden' : 'Noch nicht gefunden'}, ${SELTENHEITEN[t.seltenheit].name}`}
-                  role="img"
-                >
-                  <span className={`lq-platte lq-platte-zu lq-s-${t.seltenheit}`} aria-hidden>
-                    <TeilBild teil={t} avatar={stand.avatar} className="lq-teil-bild lq-silhouette" />
-                  </span>
-                  <span className="lq-teil-name" aria-hidden>
-                    {t.nurTruhe ? 'Nur in Truhen' : t.nurLaden ? 'Nur im Laden' : 'Noch nicht gefunden'}
-                  </span>
-                  <span aria-hidden>
-                    <Seltenheit s={t.seltenheit} />
-                  </span>
-                </div>
-              );
-            }
-            return (
-              <button
-                key={t.id}
-                type="button"
-                className={`lq-teil ${an ? 'an' : ''}`}
-                aria-pressed={an}
-                aria-label={`${t.name}, ${SELTENHEITEN[t.seltenheit].name}${an ? ', angelegt' : ''}`}
-                onClick={() => tippen(t)}
-              >
-                {an && <span className="lq-angelegt">Angelegt</span>}
-                <span className={`lq-platte lq-s-${t.seltenheit}`} aria-hidden>
-                  <TeilBild teil={t} avatar={stand.avatar} className="lq-teil-bild" />
-                </span>
-                <span className="lq-teil-name">{t.name}</span>
-                <Seltenheit s={t.seltenheit} />
-                {bonusText(t) && <span className="lq-teil-bonus">{bonusText(t)}</span>}
-              </button>
-            );
-          })}
+        <div className="lq-umschalter lq-held-reiter" role="tablist" aria-label="Held">
+          <button type="button" role="tab" aria-selected={reiter === 'anziehen'} className={reiter === 'anziehen' ? 'an' : ''} onClick={() => setReiter('anziehen')}>
+            Anziehen
+          </button>
+          <button type="button" role="tab" aria-selected={reiter === 'schaetze'} className={reiter === 'schaetze' ? 'an' : ''} onClick={() => setReiter('schaetze')}>
+            Schätze
+            {stand.truhen > 0 && (
+              <span className="lq-zahl lq-zahl-gold" aria-label={`${stand.truhen} ${stand.truhen === 1 ? 'Truhe' : 'Truhen'} bereit`}>
+                {stand.truhen}
+              </span>
+            )}
+          </button>
         </div>
-        {!eigene && <p className="lq-leer">Hier hast du noch nichts gefunden. Öffne Truhen oder schau in den Laden.</p>}
-        <div className="lq-haut" role="radiogroup" aria-label="Hautfarbe">
-          <span className="lq-klein">Hautfarbe</span>
-          {HAUT.map((c, i) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={(stand.avatar.haut ?? 0) === i}
-              aria-label={`Hautfarbe ${i + 1}`}
-              className={(stand.avatar.haut ?? 0) === i ? 'an' : ''}
-              style={{ background: c }}
-              onClick={() => anlegen({ ...stand.avatar, haut: i })}
-            />
-          ))}
-        </div>
-        <div className="lq-frisur" role="radiogroup" aria-label="Frisur">
-          <span className="lq-klein">Frisur</span>
-          {frisuren.map((f) => {
-            const an = frisurVon(stand.avatar) === f.id;
-            const ft = frisurTeil(f);
-            if (!hatFrisur(stand.inventar, f.id, stand.avatar)) {
-              // Not free: found in chests or bought in the shop (out of the game: not shown).
-              if (ft.aus) return null;
-              const wo = ft.nurTruhe ? 'Nur in Truhen' : 'Im Laden';
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  className="zu"
-                  aria-label={`${f.name}: ${wo}, ${SELTENHEITEN[ft.seltenheit].name}`}
-                  disabled={ft.nurTruhe}
-                  onClick={onLaden}
-                >
-                  <KopfBild avatar={{ ...stand.avatar, frisur: f.id }} />
-                  <span>{wo}</span>
+        {reiter === 'schaetze' ? (
+          schaetze
+        ) : (
+          <>
+            <div className="lq-faecher lq-faecher-alle" role="tablist" aria-label="Was anziehen">
+              {FAECHER.map((f) => (
+                <button key={f.id} type="button" role="tab" aria-selected={f.id === fach} className={f.id === fach ? 'an' : ''} onClick={() => setFach(f.id)}>
+                  {f.label}
                 </button>
-              );
-            }
-            return (
-              <button
-                key={f.id}
-                type="button"
-                role="radio"
-                aria-checked={an}
-                className={an ? 'an' : ''}
-                onClick={() => anlegen({ ...ohneFigur(stand.avatar), frisur: f.id })}
-              >
-                <KopfBild avatar={{ ...stand.avatar, frisur: f.id }} />
-                <span>{f.name}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="lq-haut" role="radiogroup" aria-label="Haarfarbe">
-          <span className="lq-klein">Haarfarbe</span>
-          {HAARFARBEN.map((h, i) => (
-            <button
-              key={h.name}
-              type="button"
-              role="radio"
-              aria-checked={haarfarbeVon(stand.avatar) === i}
-              aria-label={h.name}
-              title={h.name}
-              className={haarfarbeVon(stand.avatar) === i ? 'an' : ''}
-              style={{ background: h.farbe }}
-              onClick={() => anlegen({ ...ohneFigur(stand.avatar), frisur: frisurVon(stand.avatar), haarfarbe: i })}
-            />
-          ))}
-        </div>
-        <div className="lq-frisur" role="radiogroup" aria-label="Mund">
-          <span className="lq-klein">Mund</span>
-          {MUENDER.map((m) => {
-            const an = mundVon(stand.avatar) === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="radio"
-                aria-checked={an}
-                className={an ? 'an' : ''}
-                onClick={() => anlegen({ ...stand.avatar, mund: m.id })}
-              >
-                <KopfBild avatar={{ ...stand.avatar, mund: m.id }} nah />
-                <span>{m.name}</span>
-              </button>
-            );
-          })}
-        </div>
-        <button type="button" className="lq-knopf lq-hell lq-abmelden" onClick={onAbmelden}>
-          Abmelden
-        </button>
+              ))}
+            </div>
+            {fach === 'haare' ? (
+              <>
+                {frisurWahl}
+                {haarfarbeWahl}
+              </>
+            ) : fach === 'gesicht' ? (
+              <>
+                {hautWahl}
+                <p className="lq-klein lq-fach-titel">Augen</p>
+                {raster('augen')}
+                {mundWahl}
+              </>
+            ) : (
+              raster(fach)
+            )}
+          </>
+        )}
       </div>
     </div>
   );
 }
+
+/** The places of the wardrobe in the new hero page (Varianten-Labor „held-aufbau“, 05.12.2026): hair and face first,
+ *  then the collected parts; eyes sit with the face. */
+type Fach = 'haare' | 'gesicht' | Exclude<Slot, 'augen'>;
+const FAECHER: { id: Fach; label: string }[] = [
+  { id: 'haare', label: 'Haare' },
+  { id: 'gesicht', label: 'Gesicht' },
+  { id: 'kopf', label: 'Hüte' },
+  { id: 'kleidung', label: 'Kleidung' },
+  { id: 'werkzeug', label: 'Werkzeug' },
+  { id: 'begleiter', label: 'Begleiter' },
+  { id: 'hintergrund', label: 'Hintergrund' },
+];
 
 type LadenSlot = Slot | 'frisur';
 
