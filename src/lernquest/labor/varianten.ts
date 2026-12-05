@@ -26,6 +26,62 @@ export interface Element {
 
 export const ELEMENTE: Element[] = [
   {
+    id: 'laden',
+    name: 'Laden und Gutscheine',
+    probe: { text: 'Held → bei „Kleidung“ die Kachel „noch zu finden“ (oder Schätze → „Zum Laden“). Die Seite „Gutscheine“ hat denselben Kopf.' },
+    regler: [
+      {
+        id: 'laden-zurueck',
+        name: 'Zurück zum Helden',
+        optionen: [
+          { id: 'link', name: 'Textlink', text: 'Wie heute: „← Zum Helden“ als grüner Link über dem Titel.' },
+          { id: 'knopf', name: 'Runder Knopf', text: 'Ein runder Pfeil-Knopf links neben dem Titel, beide in einer Zeile.' },
+          { id: 'leiste', name: 'Bleibt oben', text: 'Knopf, Titel und Bereiche bleiben beim Scrollen oben stehen.' },
+        ],
+      },
+      {
+        id: 'laden-faecher',
+        name: 'Bereiche im Laden',
+        optionen: [
+          { id: 'reihe', name: 'Eine Reihe', text: 'Wie heute: eine Reihe zum Wischen; auf dem Handy sind Werkzeug, Begleiter, Hintergrund und Frisur rechts verdeckt.' },
+          { id: 'umbrechen', name: 'Alle sichtbar', text: 'Alle Bereiche in zwei Zeilen, mit Reihenfolge und Namen wie in der Umkleide (Haare, Augen, Hüte …).' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'klasse',
+    name: 'Klassen-Seite',
+    probe: { text: 'Reiter „Klasse“ (im Labor mit einer ausgedachten Klasse 5b und ihrem Dorf).' },
+    regler: [
+      {
+        id: 'klasse-aufbau',
+        name: 'Aufbau',
+        optionen: [
+          { id: 'lang', name: 'Eine lange Seite', text: 'Wie heute: Lerntage, Klassen-Aufgabe, Dorf – die Helden der Klasse ganz unten.' },
+          { id: 'koepfe', name: 'Helden oben', text: 'Die Klasse als kleine Köpfe gleich unter den Lerntagen, dann Aufgabe und Dorf.' },
+          { id: 'reiter', name: 'Zwei Reiter', text: 'Lerntage und Aufgabe oben, darunter „Dorf | Helden“ zum Umschalten.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'truhe',
+    name: 'Nächste Truhe',
+    probe: { text: 'Karte und Aufgaben → Heute.' },
+    regler: [
+      {
+        id: 'truhe-platz',
+        name: 'Wo die Karte steht',
+        optionen: [
+          { id: 'beide', name: 'Karte und Aufgaben', text: 'Wie heute: oben auf der Karte und unter den Tagesaufgaben – zweimal dasselbe.' },
+          { id: 'aufgaben', name: 'Nur bei Aufgaben', text: 'Unter den Tagesaufgaben; auf der Karte nur, wenn eine Truhe zum Öffnen wartet.' },
+          { id: 'karte', name: 'Nur auf der Karte', text: 'Oben auf der Karte; „Heute“ zeigt nur die Tagesaufgaben.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'rueckmeldung',
     name: 'Nach „Prüfen“',
     probe: { link: 'aufgaben.html?format=luecke', text: 'In der Aufgaben-Werkstatt „Richtig lösen“ und „Falsch lösen“' },

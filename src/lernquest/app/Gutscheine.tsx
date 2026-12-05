@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { gutscheinFrei, PUNKTE_BOSS, PUNKTE_WOCHENZIEL } from '../rules';
 import { anfrageZurueck, anfragen, gutscheine, lqText, type AnfrageZustand, type Gutscheine } from '../server';
 import type { Stand } from '../types';
-import { Meldung, SchlossIcon, type Aktion } from './Held';
+import { Meldung, SchlossIcon, SeitenKopf, type Aktion } from './Held';
 import type { Daten } from './speicher';
 import { ton } from './ton';
 
@@ -98,10 +98,7 @@ export function GutscheineSeite({ daten, aktion, setStand, onZurueck }: { daten:
 
   return (
     <section className="lq-laden lq-gutscheine">
-      <button type="button" className="lq-link lq-links" onClick={onZurueck}>
-        ← Zum Helden
-      </button>
-      <h1 className="lq-seitentitel">Gutscheine</h1>
+      <SeitenKopf titel="Gutscheine" onZurueck={onZurueck} />
       <div className="lq-box lq-punkte-box">
         <Punkte n={punkte} />
         <p className="lq-klein">

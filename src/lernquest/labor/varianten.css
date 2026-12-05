@@ -92,3 +92,111 @@
   background: var(--lq-nacht);
   color: var(--lq-nacht-ink);
 }
+
+/* — Laden und Gutscheine (laden-zurueck, 05.12.2026): the round back button beside the title (Held.tsx SeitenKopf) — */
+.lq-seitenkopf {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-3);
+}
+.lq-zurueck-rund {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-karte);
+  color: var(--lq-primary-tief);
+  box-shadow:
+    inset 0 0 0 2px var(--lq-linie),
+    0 3px 0 var(--lq-linie);
+}
+.lq-zurueck-rund:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 2px var(--lq-linie);
+}
+.lq-zurueck-rund svg {
+  width: 26px;
+  height: 26px;
+}
+/* „Bleibt oben“: button, title and places stay at the top of the page while it scrolls. */
+.lq-seitenkopf-fest {
+  position: sticky;
+  top: calc(-1 * var(--lq-a-4));
+  z-index: 3;
+  margin: calc(-1 * var(--lq-a-4)) calc(-1 * var(--lq-a-4)) 0;
+  padding: var(--lq-a-3) var(--lq-a-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-3);
+  background: var(--lq-grund);
+  box-shadow: 0 2px 0 var(--lq-linie);
+}
+
+/* — Klassen-Seite (klasse-aufbau, 05.12.2026): the class as small heads; the tabs „Dorf | Helden“ — */
+.lq-koepfe-box h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--lq-a-2);
+  font-size: var(--lq-t-text);
+}
+.lq-koepfe {
+  list-style: none;
+  margin: var(--lq-a-3) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: var(--lq-a-3) var(--lq-a-2);
+}
+.lq-koepfe li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lq-a-1);
+  min-width: 0;
+  text-align: center;
+  font:
+    600 var(--lq-t-klein) Fredoka,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.lq-koepfe-bild {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-karte);
+  box-shadow: inset 0 0 0 2px var(--lq-linie);
+  overflow: hidden;
+}
+.lq-koepfe li.ich .lq-koepfe-bild {
+  box-shadow: inset 0 0 0 3px var(--lq-primary);
+}
+.lq-koepfe li.ich span {
+  color: var(--lq-primary-tief);
+}
+.lq-klasse-reiter {
+  align-self: stretch;
+}
+.lq-klasse-reiter button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lq-a-2);
+}
+.lq-klasse-reiter .lq-zahl {
+  position: static;
+}
+.lq-klasse-dorf {
+  display: contents;
+}
+.lq-klasse-dorf[hidden] {
+  display: none;
+}
+
+/* — Nächste Truhe (truhe-platz): an empty side column of the map takes no room — */
+.lq-karte-seite:empty {
+  display: none;
+}

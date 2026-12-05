@@ -56,7 +56,7 @@ import { BossBeamer, BossBild, BossKind, useLangsam } from './Boss';
 import { readPaket } from '../paket';
 import { SELTENHEITEN, bonusVon, HERZEN } from '../teile';
 import type { Paket, Stand, Uebung } from '../types';
-import { HeldSeite, KlasseIcon, KlasseSeite, LadenSeite, Meldung as MeldungText, Muenzen, TruheIcon, TruheSeite, type Aktion } from './Held';
+import { HeldSeite, KlasseIcon, KlasseSeite, LadenSeite, Meldung as MeldungText, Muenzen, TruheIcon, TruheSeite, type Aktion, type Fach, type LadenSlot } from './Held';
 import { allesWeg, ladeDaten, ladeHausHinweis, merkeHausHinweis, ladeMeilensteine, ladeSitzung, ladeWarteschlange, setzeTon, speichereDaten, speichereMeilenstein, speichereSitzung, speichereWarteschlange, hilfeGesehen, merkeHilfe, merkeWiederholt, wiederholtHeute, ruhigAn, setzeRuhig, tonAn, type Daten, type Meldung, type Sitzung } from './speicher';
 import { ton } from './ton';
 import { Jubel } from './Jubel';
@@ -72,6 +72,7 @@ import { GutscheineSeite, TicketIcon } from './Gutscheine';
 import { ProbeApp } from './Probe';
 import { gemischterTest, probeAusUrl } from '../probe';
 import { AUSSCHNITT_KOPF, AvatarBild } from './avatar';
+import { useVariante } from '../labor/useVariante';
 import { Fuchs, FuchsSagt } from './Fuchs';
 import { Landschaft } from './Landschaft';
 import { Landkarte } from './Landkarte';
@@ -98,10 +99,12 @@ export type Screen =
   /** Stufe E: the station's help cards („So geht's“); `dann`: the round to start after them. */
   | { kind: 'hilfe'; stunde: string; dann?: number }
   | { kind: 'wiederholen' }
-  | { kind: 'held'; willkommen?: boolean }
+  /** `fach`: the place of the wardrobe to open (back from the shop). */
+  | { kind: 'held'; willkommen?: boolean; fach?: Fach }
   /** Stufe D, Teil 2: the welcome of a new child (hero, mini round, first chest). */
   | { kind: 'willkommen'; schritt: 'start' | 'truhe' }
-  | { kind: 'laden' }
+  /** `slot`: the place to open; `fach`: the wardrobe place to go back to. */
+  | { kind: 'laden'; slot?: LadenSlot; fach?: Fach }
   | { kind: 'gutscheine' }
   | { kind: 'truhe'; zurueck: 'held' | 'karte' }
   | { kind: 'klasse'; zelt?: boolean; haus?: boolean }
@@ -675,6 +678,9 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
 
   // One page slides into the next by the direction of the tab (decided in the Varianten-Labor 05.12.2026, „Schieben“).
   // View Transitions; where the browser has none, or with "Bewegung reduzieren", the page just changes.
+  // Varianten-Labor (05.12.2026): where the card „Nächste Truhe“ stands – map and tasks, only the tasks (on the map only
+  // while a chest waits), only the map.
+  const truhePlatz = useVariante('truhe-platz', 'beide');
   const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' = 'vor') => {
     if (typeof document.startViewTransition !== 'function' || ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setScreen(s);
     document.documentElement.dataset.lqRichtung = richtung;
@@ -1259,18 +1265,18 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             </button>
           </div>
           <div className="lq-inhalt" ref={inhalt}>
-            <HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={() => wechseln({ kind: 'laden' })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} />
+            <HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={(wo) => wechseln({ kind: 'laden', ...wo })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} />
           </div>
         </main>
       );
     }
-    return rahmen(<HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={() => wechseln({ kind: 'laden' })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} />);
+    return rahmen(<HeldSeite key={screen.fach ?? ''} startFach={screen.fach} daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={(wo) => wechseln({ kind: 'laden', ...wo })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} />);
   }
   if (screen.kind === 'gutscheine') {
     return rahmen(<GutscheineSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held' }, 'zurueck')} />);
   }
   if (screen.kind === 'laden') {
-    return rahmen(<LadenSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held' }, 'zurueck')} />);
+    return rahmen(<LadenSeite start={screen.slot} daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held', fach: screen.fach }, 'zurueck')} />);
   }
   if (screen.kind === 'aufgaben') {
     const ansicht = screen.ansicht;
@@ -1287,7 +1293,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         {ansicht === 'heute' ? (
           <>
             <Tagesaufgaben stand={stand} />
-            <TruhenFortschritt rest={stand.sterneRest} truhen={stand.truhen} onOeffnen={() => setScreen({ kind: 'truhe', zurueck: 'karte' })} />
+            {truhePlatz !== 'karte' && <TruhenFortschritt rest={stand.sterneRest} truhen={stand.truhen} onOeffnen={() => setScreen({ kind: 'truhe', zurueck: 'karte' })} />}
           </>
         ) : (
           <>
@@ -1471,7 +1477,9 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
       {event && <EventBanner event={event} tag={heuteTag} {...eventFortschritt(pakete, stand)} />}
       <aside className="lq-karte-seite">
         <Advent art="band" tage={stand.tage} tag={heuteTag} kind={`${daten.klasse}/${daten.name}`} onRunde={adventRunde} />
-        <TruhenFortschritt rest={stand.sterneRest} truhen={stand.truhen} onOeffnen={() => setScreen({ kind: 'truhe', zurueck: 'karte' })} />
+        {(truhePlatz !== 'aufgaben' || stand.truhen > 0) && (
+          <TruhenFortschritt rest={stand.sterneRest} truhen={stand.truhen} onOeffnen={() => setScreen({ kind: 'truhe', zurueck: 'karte' })} />
+        )}
       </aside>
       <div className="lq-karte-haupt">
         {faecher.length > 1 && (
