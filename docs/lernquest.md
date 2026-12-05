@@ -738,8 +738,7 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
   Reihe | alle sichtbar wie in der Umkleide), Nächste Truhe (Karte und Aufgaben | nur Aufgaben | nur Karte) und kleine
   Überschriften (GROSS gesperrt | normal; aus dem Durchgang mit dem Skill `unslop` im Polier-Modus – die Marke bleibt:
   Fredoka, Grün/Gold, verspielte Bewegung, Ausrufezeichen); seit dem Abend Knöpfe beim Ergebnis (untereinander |
-  nebeneinander | nebeneinander und kompakt), Wenn eine Truhe wartet (Nächste Truhe | Truhe bereit!), Aufgaben-Seite
-  (Heute | Woche schmal | ganze Breite; Belohnung „+15“ | mit Münze). Das Labor hat eine ausgedachte Klasse 5b mit Dorf
+  nebeneinander | nebeneinander und kompakt) und Wenn eine Truhe wartet (Nächste Truhe | Truhe bereit!). Das Labor hat eine ausgedachte Klasse 5b mit Dorf
   (`labor/klasse-beispiel.ts`, nur im Labor-Build; ohne Server sagte die Klassen-Seite dort nur „Keine Verbindung“).
 
 | Datum | Element | Wahl | Eingebaut in |
@@ -755,6 +754,8 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
 | 05.12.2026 | Held im Reiter „Schätze“ | **Wie beim Anziehen** (statt groß mit Titel): der Held bleibt stehen, nur der Inhalt unter den Reitern wechselt, die Seite springt nicht | `Held.tsx` (`HeldSeite`) |
 | 05.12.2026 | Karten bei den Schätzen | **Bündig** (statt wie gewachsen, Text 60 px versetzt): Symbol, Text und Knöpfe der Truhen- und Gutschein-Karte an denselben Linien, „Öffnen“ und „Laden“ gleich breit | `lernquest.css` (`.lq-truhen-leiste`) |
 | 05.12.2026 | Erklärtexte | **Kurz** (statt ausführlich): ein Satz statt drei bei Wiederholen, Training, Laden und der Truhen-Karte | `LernquestApp.tsx`, `Held.tsx` |
+| 05.12.2026 | Aufgaben: Heute \| Woche | **Ganze Breite** (statt schmal links): so breit wie „Anziehen \| Schätze“ und „Dorf \| Helden“ | `LernquestApp.tsx` (`.lq-aufgaben-reiter`), `lernquest.css` |
+| 05.12.2026 | Belohnung je Tagesaufgabe | **Mit Münze** (statt nur „+15“): eine Münze vor der Zahl, wie oben in der Leiste | `LernquestApp.tsx` (`Tagesaufgaben`), `lernquest.css` (`.lq-mit-muenze`) |
 | 04.12.2026 | Haken bei „Paare finden“ | **Nur Farbe** (statt Sticker auf der Ecke, im Knopf): kein Haken, gewählt und gefunden zeigt nur die Farbe | `lernquest.css` (`.lq-paare .lq-option::after`) |
 
 ## Aufgaben-Werkstatt: Formate bauen und prüfen (04.12.2026)

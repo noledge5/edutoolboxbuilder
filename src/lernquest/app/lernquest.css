@@ -6565,3 +6565,17 @@ button.lq-teil:active {
 .lq-klasse-dorf[hidden] {
   display: none;
 }
+
+/* — Decided in the Varianten-Labor 05.12.2026 (3): „Heute | Woche“ as wide as the other switches (Held, Klasse) and a coin
+   before the reward of each daily task — */
+.lq-aufgaben-reiter {
+  align-self: stretch;
+}
+.lq-aufgaben-reiter button {
+  flex: 1;
+}
+.lq-mit-muenze {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-a-1);
+}

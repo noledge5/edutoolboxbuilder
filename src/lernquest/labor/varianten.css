@@ -143,19 +143,6 @@
   }
 }
 
-/* — Aufgaben-Seite: „Heute | Woche“ as wide as the other switches; a coin before the reward — */
-:root[data-v-aufgaben-umschalter='breit'] .lq-aufgaben-reiter {
-  align-self: stretch;
-}
-:root[data-v-aufgaben-umschalter='breit'] .lq-aufgaben-reiter button {
-  flex: 1;
-}
-.lq-mit-muenze {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lq-a-1);
-}
-
 /* — Truhe bereit (truhe-bereit): the waiting chest wobbles now and then — */
 .lq-truhen-fortschritt.bereit .lq-truhen-icon svg {
   transform-origin: 50% 90%;

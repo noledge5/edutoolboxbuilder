@@ -42,29 +42,6 @@ export const ELEMENTE: Element[] = [
     ],
   },
   {
-    id: 'aufgaben-seite',
-    name: 'Aufgaben-Seite',
-    probe: { text: 'Reiter „Aufgaben“.' },
-    regler: [
-      {
-        id: 'aufgaben-umschalter',
-        name: 'Heute | Woche',
-        optionen: [
-          { id: 'schmal', name: 'Schmal links', text: 'Wie heute: der Umschalter so breit wie seine Wörter.' },
-          { id: 'breit', name: 'Ganze Breite', text: 'So breit wie „Anziehen | Schätze“ beim Helden und „Dorf | Helden“ bei der Klasse.' },
-        ],
-      },
-      {
-        id: 'aufgaben-muenze',
-        name: 'Belohnung je Aufgabe',
-        optionen: [
-          { id: 'zahl', name: 'Nur „+15“', text: 'Wie heute: „+15“ ohne Zeichen – was es gibt, steht erst ganz unten.' },
-          { id: 'muenze', name: 'Mit Münze', text: 'Eine Münze vor „+15“, wie oben in der Leiste.' },
-        ],
-      },
-    ],
-  },
-  {
     id: 'feinschliff',
     name: 'Feinschliff',
     probe: { text: 'Runde („Station 1 · …“), Station, Karte („Englisch · Region 1“), Truhe, Ergebnis.' },
