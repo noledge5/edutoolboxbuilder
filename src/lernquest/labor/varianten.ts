@@ -61,6 +61,29 @@ export const ELEMENTE: Element[] = [
     ],
   },
   {
+    id: 'wochenvideo',
+    name: 'Video beim Wochenziel',
+    probe: { text: 'Unten in dieser Tafel „Video abspielen“ (mit dem Platzhalter oder deinem eigenen Video) – oder eine Runde spielen, wenn die Testdaten dem Wochenziel nahe sind.' },
+    regler: [
+      {
+        id: 'wochen-video',
+        name: 'Wo das Video läuft',
+        optionen: [
+          { id: 'vollbild', name: 'Ganz groß', text: 'Wie heute (neu seit 05.12.): über dem Ergebnis, mit „Weiter“; es schließt sich am Ende selbst.' },
+          { id: 'karte', name: 'Im Ergebnis', text: 'Kleiner, oben zwischen den Belohnungen; bleibt am Ende stehen, „Nochmal ansehen“.' },
+        ],
+      },
+      {
+        id: 'video-auftritt',
+        name: 'Wie es erscheint',
+        optionen: [
+          { id: 'plopp', name: 'Ploppt auf', text: 'Wie heute: das Bild springt mit Federn auf.' },
+          { id: 'vorhang', name: 'Vorhang auf', text: 'Ein roter Vorhang geht zur Seite.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'advent',
     name: 'Adventskalender',
     probe: { text: 'Auf der Karte, vom 1. bis 24. Dezember. Die Testdaten haben Lerntage am 1. und 3.; spiel eine Runde, dann geht das heutige Türchen auf.' },

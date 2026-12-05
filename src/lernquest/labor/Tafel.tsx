@@ -1,6 +1,10 @@
 // The panel of the Varianten-Labor (04.12.2026): a tab on the left edge, the elements with their switches, „Wahl
 // kopieren“ for the chat. Not modal: the app goes on working beside it. Alt+Umschalt+V opens and closes it.
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { setzeLaborClips, wochenClips } from '../app/clips';
+import { WochenVideo } from '../app/WochenVideo';
+import { useVariante } from './useVariante';
 import { bereinigt, ELEMENTE, ladeWahl, speichereWahl, WAHL_SCHLUESSEL, wahlText, wendeAn, type Wahl } from './varianten';
 import './tafel.css';
 
@@ -48,6 +52,35 @@ export function Tafel({ testdaten = false }: { testdaten?: boolean }) {
   };
   const n = Object.keys(wahl).length;
 
+  // „Wochenziel-Video ausprobieren“ (05.12.2026): an own file on this device, checked at once, played as for the children
+  const videoArt = useVariante('wochen-video', 'vollbild');
+  const [video, setVideo] = useState<number | null>(null);
+  const [eigenes, setEigenes] = useState<{ name: string; info: string; probleme: string[] } | null>(null);
+  const [videoFehler, setVideoFehler] = useState('');
+  const waehle = (f: File) => {
+    const url = URL.createObjectURL(f);
+    const v = document.createElement('video');
+    v.preload = 'metadata';
+    v.muted = true;
+    v.onloadedmetadata = () => {
+      const probleme: string[] = [];
+      if (v.videoWidth >= v.videoHeight) probleme.push('Querformat – gedacht ist Hochformat (9:16).');
+      if (v.duration > 10) probleme.push(`${v.duration.toFixed(1)} s – besser 5 bis 8 s.`);
+      if (f.size > 6_000_000) probleme.push(`${(f.size / 1e6).toFixed(1)} MB – bitte unter 6 MB, die Kinder laden es im Schul-WLAN.`);
+      setEigenes({ name: f.name, info: `${v.videoWidth}×${v.videoHeight}, ${v.duration.toFixed(1)} s, ${(f.size / 1e6).toFixed(1)} MB`, probleme });
+      setzeLaborClips([url]);
+    };
+    v.onerror = () => setEigenes({ name: f.name, info: '', probleme: ['Dieses Gerät kann die Datei nicht abspielen. Am sichersten: MP4 (H.264).'] });
+    v.src = url;
+    setVideoFehler('');
+  };
+  const abspielen = () => {
+    setVideoFehler('');
+    setOffen(false);
+    setVideo(Date.now());
+  };
+  const clip = wochenClips()[0];
+
   return (
     <div className={`lqv${offen ? ' offen' : ''}`}>
       <button type="button" className="lqv-lasche" aria-expanded={offen} aria-controls="lqv-tafel" onClick={() => setOffen(!offen)}>
@@ -94,6 +127,41 @@ export function Tafel({ testdaten = false }: { testdaten?: boolean }) {
               })}
             </section>
           ))}
+          <section className="lqv-element">
+            <div className="lqv-element-kopf">
+              <h3>Wochenziel-Video ausprobieren</h3>
+            </div>
+            <p className="lqv-klein">Hochformat (9:16), 5 bis 8 Sekunden, ohne Schrift, MP4. Dein Video bleibt auf diesem Gerät, bis die Seite neu lädt. Ohne eigenes läuft ein Platzhalter.</p>
+            <div className="lqv-video-knoepfe">
+              <label className="lqv-knopf lqv-leise lqv-datei">
+                Eigenes Video wählen
+                <input type="file" accept="video/*" onChange={(e) => e.target.files?.[0] && waehle(e.target.files[0])} />
+              </label>
+              <button type="button" className="lqv-knopf" disabled={!clip} onClick={abspielen}>
+                Video abspielen
+              </button>
+            </div>
+            {eigenes && (
+              <div className="lqv-klein lqv-video-pruefung" role="status">
+                <b>{eigenes.name}</b>
+                {eigenes.info && <span> · {eigenes.info}</span>}
+                {eigenes.probleme.length ? (
+                  <ul>
+                    {eigenes.probleme.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span> · passt</span>
+                )}
+              </div>
+            )}
+            {videoFehler && (
+              <p className="lqv-klein lqv-video-fehler" role="alert">
+                {videoFehler}
+              </p>
+            )}
+          </section>
           <footer>
             <button type="button" className="lqv-knopf" onClick={() => void kopieren()}>
               Wahl kopieren
@@ -122,6 +190,22 @@ export function Tafel({ testdaten = false }: { testdaten?: boolean }) {
           )}
         </aside>
       )}
+      {video !== null &&
+        clip &&
+        (videoArt === 'karte' ? (
+          createPortal(
+            <div className="lqv-videoprobe lq-app">
+              <h1>Wochenziel erreicht!</h1>
+              <WochenVideo key={video} src={clip} woche={1} onFehler={(t) => (setVideoFehler(t), setVideo(null), setOffen(true))} />
+              <button type="button" className="lq-knopf lq-hell" onClick={() => setVideo(null)}>
+                Schließen
+              </button>
+            </div>,
+            document.body,
+          )
+        ) : (
+          <WochenVideo key={video} src={clip} woche={1} onFehler={(t) => (setVideoFehler(t), setVideo(null), setOffen(true))} onZu={() => setVideo(null)} />
+        ))}
     </div>
   );
 }

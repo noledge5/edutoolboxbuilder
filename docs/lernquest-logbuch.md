@@ -8,9 +8,23 @@ Prüfung bei jedem Schritt: `npx vitest run`, `npm run typecheck`, `npm run buil
 `npm run spieltest` oder `npm run demo` mit `LQ_URL`) auf Handy, kleinem Handy, iPad hoch und quer und am Beamer, und
 Bildschirmfotos, die angesehen wurden.
 
+## 05.12.2026 (mit dem Nutzer: „ok go on“)
+
+### Video beim Wochenziel (PR folgt, aus dem Plan: Videos des Nutzers für Wochenziele)
+- **Was:** Platz für die MiniMax-Clips des Nutzers: Ordner `src/lernquest/clips/`, die n-te geschaffte Woche zeigt
+  Clip n (Folgen). Läuft über dem Ergebnis, mit Ton wenn erlaubt, ruhig ohne Selbststart. Im Labor zwei Regler, ein
+  Platzhalter-Clip und „Eigenes Video wählen“ mit Prüfung (Format, Länge, Größe) auf dem eigenen Gerät.
+- **Warum:** der Nutzer will kurze Videosequenzen für Wochenziele selbst machen; so kann er sie vorher auf iPad und
+  Handy prüfen, und jede neue Datei braucht keinen Code.
+- **Gefunden beim Prüfen:** die erste Aufnahme füllte nur ein Viertel des Bilds (Aufnahme mit Pixeldichte 2) und der
+  Held hatte sein Bildchen dahinter → neu in voller Größe ohne Hintergrund. Die Testdaten hätten heute mit den
+  Advent-Tagen schon 3 Lerntage gehabt (Ziel nicht mehr „erreichbar“) → nur bis 2 Tage auffüllen.
+- **Geprüft:** Browser (Labor-Knopf, eigenes Video, echte Runde bis zum Wochenziel, „Im Ergebnis“ mit Vorhang,
+  „Bewegung reduzieren“), alle Prüfungen und beide Bauten; im App-Bau keine Videodatei.
+
 ## 04.12.2026 (mit dem Nutzer: „lets go“ für den Plan; Lernquest darf verspielt sein)
 
-### Erste Entscheidungen aus dem Varianten-Labor (PR folgt)
+### Erste Entscheidungen aus dem Varianten-Labor (#149)
 - **Was:** der Nutzer hat im Labor gewählt: Antippen „Hüpfen“, Paare „Nur Farbe“. Beides fest in `lernquest.css`,
   Regler, Regeln und das Element „Antworten antippen“ aus dem Labor entfernt; Entscheidungstabelle in `lernquest.md`.
 - **Gefunden beim Prüfen:** ohne den `:root[data-v…]`-Vorsatz verlor die Regel gegen den Haken für „gewählt“

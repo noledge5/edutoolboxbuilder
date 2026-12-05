@@ -420,6 +420,9 @@ async function rundgang(browser, [geraet, w, h]) {
     },
     { warte: 3200 },
   );
+  // The weekly goal clip (05.12.2026), when the round reached the goal and there are clips: seen, then „Weiter“.
+  if (await p.locator(".lq-video-grund").count())
+    await schritt("wochenvideo-weiter", () => p.locator(".lq-video-grund").getByRole("button", { name: "Weiter", exact: true }).click(), { warte: 800 });
   await schritt("karte-danach", () => knopf("Zur Karte").click(), {
     warte: 1800,
   });

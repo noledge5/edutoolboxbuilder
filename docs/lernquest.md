@@ -664,6 +664,24 @@ Gesicht weg, Vorschau am Helden; Katalog-Test (App = Server, 155 Teile).
 - **Geprüft:** Logik in `event.test.ts`; SQL lokal mit PGlite (alle Migrationen, 24 Prüfungen: Rechte, Grenzen,
   Auslieferung, Runden während, vor und nach dem Event); Bildschirmfotos mit `npm run demo` (Handy und iPad quer).
 
+## Video beim Wochenziel (05.12.2026)
+
+- Erreicht ein Kind mit einer Runde sein Wochenziel (3 Lerntage), läuft über dem Ergebnis ein kurzes Video:
+  „Wochenziel geschafft!“, das Video im goldenen Rahmen (9:16), „Weiter“; am Ende schließt es sich selbst.
+- **Clips:** `src/lernquest/clips/` (siehe `LIESMICH.md` dort). Jede Datei kommt beim Bauen von selbst hinein
+  (`import.meta.glob`), der Name bestimmt die Reihenfolge; die n-te geschaffte Woche zeigt Clip n, danach von vorn –
+  wie Folgen. Ohne Clips ändert sich nichts. Format: Hochformat, 5–8 s, ohne Schrift, MP4 (H.264), unter 6 MB.
+- **Ton und Ruhe:** mit Ton, wenn das Gerät es nach dem Tippen erlaubt und die Töne an sind, sonst stumm mit
+  Lautsprecher-Knopf. „Bewegung reduzieren“: kein Selbststart, ein Abspiel-Knopf wartet, kein Vorhang. Ein Clip, den
+  das Gerät nicht abspielen kann, wird still übersprungen.
+- **Labor:** Regler `wochen-video` (ganz groß | im Ergebnis, bleibt stehen, „Nochmal ansehen“) und `video-auftritt`
+  (ploppt auf | Vorhang). Unten in der Tafel „Wochenziel-Video ausprobieren“: eigenes Video wählen (prüft Format,
+  Länge, Größe auf dem Gerät selbst) und „Video abspielen“. Ohne eigenes läuft ein Platzhalter
+  (`labor/beispiel-clip.webm`, aus Held und Fuchs aufgenommen; nur im Labor-Bau). Die Testdaten haben zwei Lerntage
+  in der laufenden Woche, so erreicht eine Runde das Ziel.
+- Code: `app/clips.ts`, `app/WochenVideo.tsx`, Stelle im Ergebnis in `LernquestApp.tsx`; der Rundgang schließt
+  ein Video mit „Weiter“, falls eins kommt.
+
 ## Adventskalender (04.12.2026)
 
 - Vom 1. bis 24. Dezember sitzt oben in der Leiste der Karte ein kleines rotes Türchen mit der Zahl des Tages; es wackelt
