@@ -1737,8 +1737,6 @@ function Initiale({ name, gross = false }: { name: string; gross?: boolean }) {
 /** Stufe D: today's three tasks, the same for the whole class; the server pays them with the round. */
 function Tagesaufgaben({ stand }: { stand: Stand }) {
   const tag = heute();
-  // Varianten-Labor (05.12.2026): the reward as a bare number („+15“) or with a coin, so it says what it is.
-  const muenze = useVariante('aufgaben-muenze', 'zahl') === 'muenze';
   const a = tagesStand(stand.aufgaben, tag);
   const liste = aufgabenVon(tag);
   const fertig = liste.filter((t) => a.erledigt.includes(t.id)).length;
@@ -1767,9 +1765,10 @@ function Tagesaufgaben({ stand }: { stand: Stand }) {
                   {ok ? t.ziel : n} / {t.ziel}
                 </small>
               </span>
-              <small className={`lq-gold-zahl${muenze ? ' lq-mit-muenze' : ''}`}>
-                {muenze && <SymbolMuenze groesse={20} />}+{AUFGABE_MUENZEN}
-                {muenze && <span className="lq-unsichtbar"> Münzen</span>}
+              {/* With a coin, so it says what it is (decided in the Varianten-Labor 05.12.2026; before a bare „+15“). */}
+              <small className="lq-gold-zahl lq-mit-muenze">
+                <SymbolMuenze groesse={20} />+{AUFGABE_MUENZEN}
+                <span className="lq-unsichtbar"> Münzen</span>
               </small>
             </li>
           );

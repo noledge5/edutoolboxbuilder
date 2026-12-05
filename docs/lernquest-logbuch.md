@@ -10,7 +10,11 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
 
-### Zweiter Feinschliff: Ergebnis auf kleinen Handys, Truhe bereit, Aufgaben; zwei Fehler behoben (PR folgt)
+### Labor-Wahl eingebaut: Aufgaben-Umschalter ganze Breite, Münze bei den Tagesaufgaben (PR folgt)
+- **Was:** Wahl vom 05.12.2026 (abends) fest eingebaut, Element „Aufgaben-Seite“ mit beiden Reglern gelöscht, Zeilen in
+  der Tabelle (docs/lernquest.md). Weiter offen: Knöpfe beim Ergebnis, Truhe bereit, kleine Überschriften u. a.
+
+### Zweiter Feinschliff: Ergebnis auf kleinen Handys, Truhe bereit, Aufgaben; zwei Fehler behoben (#158)
 - **Durchgang:** alle Bildschirme des Rundgangs auf Handy, kleinem Handy, iPad und quer angesehen.
 - **Direkt behoben:** „Mein Haus“ nannte die Heldenstufe doppelt („…ab Heldenstufe 12.“ und „Dafür brauchst du
   Heldenstufe 12.“) – die erste Zeile nennt nur noch Haus und Preis. Überschriften `h3` („Mein Haus“, „Wir bauen …“)
