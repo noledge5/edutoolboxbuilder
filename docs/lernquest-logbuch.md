@@ -10,7 +10,16 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
 
-### Kopfzeile auf kleinen Handys, Karte ohne Ruck, Held bei den Schätzen (PR folgt)
+### Feinschliff im Labor: Überschriften, bündige Karten, kurze Texte (PR folgt)
+- **Was:** Durchgang mit dem Skill `unslop` (Wunsch: „make it better“, „wirkt amateurhaft“). Befund: wenig Slop – die
+  Marke ist echt (Fredoka, Grün/Gold, gezeichnete Figuren, 3D-Knöpfe) und bleibt, ebenso verspielte Federn und
+  Ausrufezeichen (Spiel für Kinder, Nutzerwunsch). Gefunden und als Regler gebaut: Großbuchstaben-Überschriften mit
+  Sperrung an sechs Stellen (Runde, Karte, Truhe, Ergebnis, Bosskampf, Seltenheit); Spalten der Karten bei den Schätzen
+  nicht bündig (Text 154 px gegen 92 px, „Öffnen“ so schmal wie das Symbol); lange Erklärtexte (Wiederholen, Training,
+  Laden, Truhen). Der Zurück-Regler (Laden, Gutscheine) gilt jetzt auch für die Station („← Zur Karte“).
+- **Geprüft:** Spalten gemessen (bündig: 92/92 px); Bilder auf dem Handy; alle Prüfungen; Rundgang mit und ohne Wahl.
+
+### Kopfzeile auf kleinen Handys, Karte ohne Ruck, Held bei den Schätzen (#155)
 - **Was:** drei Fehler aus den Rundgang-Bildern behoben: (1) auf kleinen Handys (375 px) mit Adventstürchen lag das
   Stufen-Abzeichen über dem eigenen Gesicht – jetzt gibt der Erfahrungsbalken nach (bis 0 bei 320 px), die Leiste stößt
   nie an das Bild; (2) die Karte rollte bei jedem Besuch ein Stück (`scrollIntoView` mittig), die Karte „Nächste Truhe“

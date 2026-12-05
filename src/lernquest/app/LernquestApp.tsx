@@ -56,7 +56,7 @@ import { BossBeamer, BossBild, BossKind, useLangsam } from './Boss';
 import { readPaket } from '../paket';
 import { SELTENHEITEN, bonusVon, HERZEN } from '../teile';
 import type { Paket, Stand, Uebung } from '../types';
-import { HeldSeite, KlasseIcon, KlasseSeite, LadenSeite, Meldung as MeldungText, Muenzen, TruheIcon, TruheSeite, type Aktion, type Fach, type LadenSlot } from './Held';
+import { HeldSeite, KlasseIcon, KlasseSeite, LadenSeite, Meldung as MeldungText, Muenzen, SeitenKopf, TruheIcon, TruheSeite, type Aktion, type Fach, type LadenSlot } from './Held';
 import { allesWeg, ladeDaten, ladeHausHinweis, merkeHausHinweis, ladeMeilensteine, ladeSitzung, ladeWarteschlange, setzeTon, speichereDaten, speichereMeilenstein, speichereSitzung, speichereWarteschlange, hilfeGesehen, merkeHilfe, merkeWiederholt, wiederholtHeute, ruhigAn, setzeRuhig, tonAn, type Daten, type Meldung, type Sitzung } from './speicher';
 import { ton } from './ton';
 import { Jubel } from './Jubel';
@@ -73,6 +73,7 @@ import { ProbeApp } from './Probe';
 import { gemischterTest, probeAusUrl } from '../probe';
 import { AUSSCHNITT_KOPF, AvatarBild } from './avatar';
 import { useVariante } from '../labor/useVariante';
+import { useKurz } from './kurz';
 import { Fuchs, FuchsSagt } from './Fuchs';
 import { Landschaft } from './Landschaft';
 import { Landkarte } from './Landkarte';
@@ -681,6 +682,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   // Varianten-Labor (05.12.2026): where the card „Nächste Truhe“ stands – map and tasks, only the tasks (on the map only
   // while a chest waits), only the map.
   const truhePlatz = useVariante('truhe-platz', 'beide');
+  const kurz = useKurz();
   const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' = 'vor') => {
     if (typeof document.startViewTransition !== 'function' || ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setScreen(s);
     document.documentElement.dataset.lqRichtung = richtung;
@@ -1345,14 +1347,14 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         {dueCount ? (
           <>
             <p>
-              {dueCount} {dueCount === 1 ? 'Aufgabe ist' : 'Aufgaben sind'} heute dran: Was du schon kannst, kommt seltener, was noch schwer ist, öfter.
+              {dueCount} {dueCount === 1 ? 'Aufgabe ist' : 'Aufgaben sind'} heute dran{kurz ? '.' : ': Was du schon kannst, kommt seltener, was noch schwer ist, öfter.'}
             </p>
             <button type="button" className="lq-knopf" onClick={() => wiederholen()}>
               Los geht’s!
             </button>
           </>
         ) : schonHeute > 0 ? (
-          <p>Für heute hast du genug wiederholt. Super! Spiel gern Stationen auf der Karte.</p>
+          <p>{kurz ? 'Für heute genug wiederholt. Weiter geht’s auf der Karte!' : 'Für heute hast du genug wiederholt. Super! Spiel gern Stationen auf der Karte.'}</p>
         ) : (
           <p>Gerade ist nichts dran. Spiel Stationen auf der Karte – was du dort übst, kommt hier später wieder.</p>
         )}
@@ -1368,13 +1370,16 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             <h2>Training</h2>
             {schwer >= TRAINING_AB ? (
               <>
-                <p>{mitZahl(schwer, 'Aufgabe fällt', 'Aufgaben fallen')} dir noch schwer. Übe sie, so oft du willst: Training gibt keine Erfahrung und keine Münzen, aber Sicherheit.</p>
+                <p>
+                  {mitZahl(schwer, 'Aufgabe fällt', 'Aufgaben fallen')} dir noch schwer.{' '}
+                  {kurz ? 'Üben, so oft du willst – ohne Münzen.' : 'Übe sie, so oft du willst: Training gibt keine Erfahrung und keine Münzen, aber Sicherheit.'}
+                </p>
                 <button type="button" className="lq-knopf lq-hell" onClick={trainieren}>
                   Schwere Aufgaben üben
                 </button>
               </>
             ) : (
-              <p>Gerade fällt dir nichts schwer. Stark! Training gibt es, sobald Aufgaben noch nicht sitzen.</p>
+              <p>{kurz ? 'Gerade fällt dir nichts schwer. Stark!' : 'Gerade fällt dir nichts schwer. Stark! Training gibt es, sobald Aufgaben noch nicht sitzen.'}</p>
             )}
           </section>
         );
@@ -1405,13 +1410,13 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     const naechsteNr = naechste(paket);
     return rahmen(
       <section className="lq-station">
-        <button type="button" className="lq-link" onClick={() => setScreen({ kind: 'karte' })}>
-          ← Zur Karte
-        </button>
-        <span className="lq-kicker">
-          {paket.fach} · {regionName(paket.modul.id, paket.modul.nummer)} · Station {paket.nummer}
-        </span>
-        <h1>{paket.titel}</h1>
+        <SeitenKopf
+          titel={paket.titel}
+          titelKlasse=""
+          zurueck="Zur Karte"
+          onZurueck={() => setScreen({ kind: 'karte' })}
+          kicker={`${paket.fach} · ${regionName(paket.modul.id, paket.modul.nummer)} · Station ${paket.nummer}`}
+        />
         {!!paket.hilfe?.length && (
           <button type="button" className="lq-knopf lq-hell lq-so-gehts" onClick={() => setScreen({ kind: 'hilfe', stunde: paket.stunde })}>
             <GluehbirneIcon /> So geht’s
