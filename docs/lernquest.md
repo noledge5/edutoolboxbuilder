@@ -737,7 +737,9 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
   Regel, Anordnung, Farbe des Bands), Video beim Wochenziel (Ort, Auftritt); seit 05.12.2026 Bereiche im Laden (eine
   Reihe | alle sichtbar wie in der Umkleide), Nächste Truhe (Karte und Aufgaben | nur Aufgaben | nur Karte) und kleine
   Überschriften (GROSS gesperrt | normal; aus dem Durchgang mit dem Skill `unslop` im Polier-Modus – die Marke bleibt:
-  Fredoka, Grün/Gold, verspielte Bewegung, Ausrufezeichen). Das Labor hat eine ausgedachte Klasse 5b mit Dorf
+  Fredoka, Grün/Gold, verspielte Bewegung, Ausrufezeichen); seit dem Abend Knöpfe beim Ergebnis (untereinander |
+  nebeneinander | nebeneinander und kompakt), Wenn eine Truhe wartet (Nächste Truhe | Truhe bereit!), Aufgaben-Seite
+  (Heute | Woche schmal | ganze Breite; Belohnung „+15“ | mit Münze). Das Labor hat eine ausgedachte Klasse 5b mit Dorf
   (`labor/klasse-beispiel.ts`, nur im Labor-Build; ohne Server sagte die Klassen-Seite dort nur „Keine Verbindung“).
 
 | Datum | Element | Wahl | Eingebaut in |

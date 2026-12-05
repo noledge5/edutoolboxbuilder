@@ -10,7 +10,18 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
 
-### Labor-Wahl eingebaut: runder Zurück-Knopf, Klasse in zwei Reitern, bündige Karten, kurze Texte (PR folgt)
+### Zweiter Feinschliff: Ergebnis auf kleinen Handys, Truhe bereit, Aufgaben; zwei Fehler behoben (PR folgt)
+- **Durchgang:** alle Bildschirme des Rundgangs auf Handy, kleinem Handy, iPad und quer angesehen.
+- **Direkt behoben:** „Mein Haus“ nannte die Heldenstufe doppelt („…ab Heldenstufe 12.“ und „Dafür brauchst du
+  Heldenstufe 12.“) – die erste Zeile nennt nur noch Haus und Preis. Überschriften `h3` („Mein Haus“, „Wir bauen …“)
+  standen als einzige in Nunito statt Fredoka.
+- **Neue Regler:** Ergebnis – auf 375×667 verdeckten die drei Knöpfe Erfahrung, Münzen und Woche ganz (unten fest,
+  halb so hoch wie der Bildschirm); „nebeneinander“ spart eine Reihe, „kompakt“ macht dazu auf niedrigen Bildschirmen
+  Held, Fuchs und Sterne kleiner. Truhe – „Nächste Truhe · Noch 3 Sterne“ neben „Öffnen“ sagte zwei Dinge;
+  „Truhe bereit!“ nennt die wartende zuerst. Aufgaben – „Heute | Woche“ als einziger Umschalter schmal; „+15“ ohne Münze.
+- **Geprüft:** Bilder auf allen Größen mit und ohne Wahl; alle Prüfungen; Rundgang auf 6 Größen.
+
+### Labor-Wahl eingebaut: runder Zurück-Knopf, Klasse in zwei Reitern, bündige Karten, kurze Texte (#157)
 - **Was:** Wahl des Lehrers vom 05.12.2026 fest eingebaut, Regler und verlorene Fassungen gelöscht (Tabelle in
   docs/lernquest.md): Zurück als runder Knopf (`ZurueckKnopf.tsx`, auch auf „So geht’s“, damit es überall gleich ist),
   Klassen-Seite „Dorf | Helden“, Held bei den Schätzen wie beim Anziehen, Karten bündig, kurze Erklärtexte.
