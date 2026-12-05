@@ -4,6 +4,8 @@
 // `#beamer=<id>` (with `&klasse=<code>`) is the teacher's projector view of a boss fight (teacher keys from this device,
 // see Boss.tsx); the class code lets it show a QR code to sign in.
 import { Advent } from './Advent';
+import { clipFuerWoche } from './clips';
+import { WochenVideo } from './WochenVideo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { QrScanner } from '../../sync/QrScanner';
 import { beamerAusHash, codeAus, faecherVon, fuchsHinweis, MEILENSTEIN_GROESSE, MEILENSTEIN_GUT, waechterBesiegt, waechterLeben, namensFarbe, regionenVon, regionName, vorname, wochenTage, type Region, type Station } from '../karte';
@@ -1109,6 +1111,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             <KlasseIcon /> Klassen-Aufgabe geschafft! Alle, die diese Woche Sterne geholt haben, bekommen eine Truhe.
           </p>
         )}
+        {/* The weekly goal reached with this round: the clip of the week (05.12.2026), when there are clips. */}
+        {screen.punktePlus > 0 && clipFuerWoche(w.geschafft) && <WochenVideo src={clipFuerWoche(w.geschafft)!} woche={w.geschafft} />}
         {screen.punktePlus > 0 && (
           <p className="lq-punkte-plus" role="status">
             <TicketIcon /> +{screen.punktePlus} Klassenpunkte fürs Wochenziel – einlösbar unter „Held“ → „Gutscheine“.

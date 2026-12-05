@@ -6142,3 +6142,129 @@ button.lq-teil:active {
     animation: none;
   }
 }
+
+/* The clip at the weekly goal (05.12.2026, WochenVideo.tsx; lab „wochen-video“, „video-auftritt“): portrait 9:16. */
+.lq-video-grund {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lq-a-3);
+  padding: var(--lq-a-4);
+  background: color-mix(in srgb, var(--lq-nacht) 94%, transparent);
+  color: var(--lq-nacht-ink);
+}
+.lq-video-titel {
+  margin: 0;
+  color: var(--lq-gold);
+  font:
+    600 var(--lq-t-h3) Fredoka,
+    sans-serif;
+  text-align: center;
+}
+.lq-video-rahmen {
+  position: relative;
+  flex: none;
+  height: min(68dvh, calc((100vw - 2 * var(--lq-a-4)) * 16 / 9));
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: var(--lq-r);
+  background: var(--lq-nacht);
+  box-shadow:
+    0 0 0 4px var(--lq-gold),
+    0 12px 40px color-mix(in srgb, var(--lq-schrift) 45%, transparent);
+}
+.lq-video-rahmen video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lq-video-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: auto;
+  border: 0;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-gold);
+  color: var(--lq-auf-gold);
+  box-shadow: 0 5px 0 var(--lq-gold-tief);
+  cursor: pointer;
+}
+.lq-video-ton {
+  position: absolute;
+  top: var(--lq-a-2);
+  right: var(--lq-a-2);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--lq-r-pille);
+  background: color-mix(in srgb, var(--lq-schrift) 55%, transparent);
+  color: var(--lq-nacht-ink);
+  cursor: pointer;
+}
+:is(.lq-video-play, .lq-video-ton):focus-visible {
+  outline: 3px solid var(--lq-gold);
+  outline-offset: 2px;
+}
+.lq-video-weiter {
+  min-width: min(100%, 240px);
+}
+.lq-video-karte {
+  display: grid;
+  justify-items: center;
+}
+.lq-video-karte .lq-video-rahmen {
+  height: min(46dvh, 420px);
+}
+.lq-vorhang {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lq-vorhang::before,
+.lq-vorhang::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background: repeating-linear-gradient(90deg, var(--lq-herz) 0 18px, color-mix(in srgb, var(--lq-herz) 72%, var(--lq-schrift)) 18px 26px);
+  animation: lq-vorhang-auf 900ms ease-in-out 250ms both;
+}
+.lq-vorhang::before {
+  left: 0;
+  --weg: -100%;
+}
+.lq-vorhang::after {
+  right: 0;
+  --weg: 100%;
+}
+@keyframes lq-vorhang-auf {
+  to {
+    transform: translateX(var(--weg));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lq-video-rahmen.auftritt-plopp {
+    animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) both;
+  }
+}
+/* Without motion the curtain must not stay shut over the clip. */
+@media (prefers-reduced-motion: reduce) {
+  .lq-vorhang {
+    display: none;
+  }
+}
+.lq-ruhig .lq-vorhang {
+  display: none;
+}

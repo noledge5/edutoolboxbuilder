@@ -183,3 +183,46 @@
     animation: none;
   }
 }
+
+/* „Wochenziel-Video ausprobieren“ (05.12.2026) */
+.lqv-video-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lqv-datei {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.lqv-datei input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.lqv-datei:focus-within {
+  outline: 3px solid var(--lq-antwort-4);
+  outline-offset: 2px;
+}
+.lqv-video-pruefung ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--lq-fehler);
+}
+.lqv-video-fehler {
+  color: var(--lq-fehler);
+  font-weight: 800;
+}
+.lqv-videoprobe {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--lq-grund);
+}
