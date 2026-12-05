@@ -734,14 +734,11 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
   `useVariante`-Aufruf löschen, unten eintragen.
 - **Offene Regler:** Rückmeldung erscheint (gleitet, springt, große Bühne), Extra bei „Richtig“ (Held jubelt, Sterne
   fliegen, Konfetti), Antworten über der Rückmeldung (gleiten, springen, nicht verschieben), Adventskalender (Platz,
-  Regel, Anordnung, Farbe des Bands), Video beim Wochenziel (Ort, Auftritt); seit 05.12.2026 (nachmittags) Laden und
-  Gutscheine (Zurück: Textlink | runder Knopf | bleibt oben; Bereiche: eine Reihe | alle sichtbar wie in der Umkleide),
-  Klassen-Seite (eine lange Seite | Helden als Köpfe oben | Reiter „Dorf | Helden“), Nächste Truhe (Karte und Aufgaben |
-  nur Aufgaben | nur Karte), Held im Reiter „Schätze“ (groß mit Titel | wie beim Anziehen); Feinschliff nach dem Skill
-  `unslop` im Polier-Modus (Marke bleibt: Fredoka, Grün/Gold, verspielte Bewegung, Ausrufezeichen): kleine Überschriften
-  (GROSS gesperrt | normal), Karten bei den Schätzen (wie gewachsen | bündig), Erklärtexte (ausführlich | kurz). Der
-  Zurück-Regler gilt seit dem auch für die Seite einer Station („← Zur Karte“). Das Labor hat dafür eine ausgedachte Klasse 5b mit Dorf (`labor/klasse-beispiel.ts`,
-  nur im Labor-Build; ohne Server sagte die Klassen-Seite dort nur „Keine Verbindung“).
+  Regel, Anordnung, Farbe des Bands), Video beim Wochenziel (Ort, Auftritt); seit 05.12.2026 Bereiche im Laden (eine
+  Reihe | alle sichtbar wie in der Umkleide), Nächste Truhe (Karte und Aufgaben | nur Aufgaben | nur Karte) und kleine
+  Überschriften (GROSS gesperrt | normal; aus dem Durchgang mit dem Skill `unslop` im Polier-Modus – die Marke bleibt:
+  Fredoka, Grün/Gold, verspielte Bewegung, Ausrufezeichen). Das Labor hat eine ausgedachte Klasse 5b mit Dorf
+  (`labor/klasse-beispiel.ts`, nur im Labor-Build; ohne Server sagte die Klassen-Seite dort nur „Keine Verbindung“).
 
 | Datum | Element | Wahl | Eingebaut in |
 |---|---|---|---|
@@ -751,6 +748,11 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
 | 05.12.2026 | Menü oben: wie man es findet | **Zahnrad rechts** (statt nur Heldenbild, Bild mit Zahnrad); das Heldenbild öffnet es weiter | `LernquestApp.tsx` (`Kopf`), `symbole.tsx` (`SymbolZahnrad`), `lernquest.css` (`.lq-zahnrad`) |
 | 05.12.2026 | Menü oben: was aufgeht | **Blatt von unten** (statt kleiner Liste mit Häkchen und Link): Held, Klasse, Stufe, Schalter für Töne und Bewegung, roter Knopf „Abmelden“ | `Menue.tsx`, `lernquest.css` (`.lq-blatt`, `.lq-schalter`) |
 | 05.12.2026 | Seiten wechseln | **Schieben** (statt sofort, weich blenden): die Seite schiebt sich nach der Richtung des Reiters, der grüne Rahmen gleitet mit; ohne View Transitions oder mit „Bewegung reduzieren“ sofort | `LernquestApp.tsx` (`wechseln`, `zuTab`, `.lq-tab-pille`), `lernquest.css` (`::view-transition-…`) |
+| 05.12.2026 | Der Weg zurück | **Runder Knopf** (statt grünem Textlink „← Zum Helden“ über dem Titel, Kopf bleibt oben): ein runder Knopf mit Pfeil neben Titel und kleiner Überschrift – im Laden, bei den Gutscheinen, an der Station und auf „So geht’s“ | `ZurueckKnopf.tsx`, `Held.tsx` (`SeitenKopf`), `Hilfe.tsx`, `lernquest.css` (`.lq-seitenkopf`, `.lq-zurueck-rund`) |
+| 05.12.2026 | Klassen-Seite: Aufbau | **Zwei Reiter** (statt einer langen Seite mit den Helden ganz unten, Helden als Köpfe oben): „Dorf \| Helden“ unter der Klassen-Aufgabe; hat die Klasse kein Dorf, stehen die Helden gleich dort, ohne Reiter | `Held.tsx` (`KlasseSeite`, `dorfAn`), `LernquestApp.tsx`, `lernquest.css` (`.lq-klasse-reiter`) |
+| 05.12.2026 | Held im Reiter „Schätze“ | **Wie beim Anziehen** (statt groß mit Titel): der Held bleibt stehen, nur der Inhalt unter den Reitern wechselt, die Seite springt nicht | `Held.tsx` (`HeldSeite`) |
+| 05.12.2026 | Karten bei den Schätzen | **Bündig** (statt wie gewachsen, Text 60 px versetzt): Symbol, Text und Knöpfe der Truhen- und Gutschein-Karte an denselben Linien, „Öffnen“ und „Laden“ gleich breit | `lernquest.css` (`.lq-truhen-leiste`) |
+| 05.12.2026 | Erklärtexte | **Kurz** (statt ausführlich): ein Satz statt drei bei Wiederholen, Training, Laden und der Truhen-Karte | `LernquestApp.tsx`, `Held.tsx` |
 | 04.12.2026 | Haken bei „Paare finden“ | **Nur Farbe** (statt Sticker auf der Ecke, im Knopf): kein Haken, gewählt und gefunden zeigt nur die Farbe | `lernquest.css` (`.lq-paare .lq-option::after`) |
 
 ## Aufgaben-Werkstatt: Formate bauen und prüfen (04.12.2026)

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Lernkarte } from '../types';
 import { FuchsSagt } from './Fuchs';
+import { ZurueckKnopf } from './ZurueckKnopf';
 import { Rich } from './Uebungen';
 
 /** The help cards of a station, one under the other. */
@@ -34,12 +35,10 @@ export function HilfeKarten({ karten }: { karten: Lernkarte[] }) {
 export function HilfeSeite({ titel, karten, knopf, onWeiter, onZurueck }: { titel: string; karten: Lernkarte[]; knopf: string; onWeiter: () => void; onZurueck?: () => void }) {
   return (
     <main className="lq-app lq-hilfe-seite">
-      {onZurueck && (
-        <button type="button" className="lq-link" onClick={onZurueck}>
-          ← Zurück
-        </button>
-      )}
-      <span className="lq-kicker">So geht’s · {titel}</span>
+      <div className="lq-seitenkopf">
+        {onZurueck && <ZurueckKnopf wohin="Station" onClick={onZurueck} />}
+        <span className="lq-kicker">So geht’s · {titel}</span>
+      </div>
       <FuchsSagt pose="denken">
         <p>Lies dir das kurz durch. Du kannst es in der Runde jederzeit wieder aufmachen – mit dem Knopf „Hilfe“.</p>
       </FuchsSagt>

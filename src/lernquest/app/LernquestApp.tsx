@@ -73,7 +73,6 @@ import { ProbeApp } from './Probe';
 import { gemischterTest, probeAusUrl } from '../probe';
 import { AUSSCHNITT_KOPF, AvatarBild } from './avatar';
 import { useVariante } from '../labor/useVariante';
-import { useKurz } from './kurz';
 import { Fuchs, FuchsSagt } from './Fuchs';
 import { Landschaft } from './Landschaft';
 import { Landkarte } from './Landkarte';
@@ -682,7 +681,6 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   // Varianten-Labor (05.12.2026): where the card „Nächste Truhe“ stands – map and tasks, only the tasks (on the map only
   // while a chest waits), only the map.
   const truhePlatz = useVariante('truhe-platz', 'beide');
-  const kurz = useKurz();
   const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' = 'vor') => {
     if (typeof document.startViewTransition !== 'function' || ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setScreen(s);
     document.documentElement.dataset.lqRichtung = richtung;
@@ -1331,6 +1329,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     return rahmen(
       <KlasseSeite
         aktion={aktion}
+        dorfAn={!!dorfInfo?.an}
         aufgabe={<KlassenAufgabeBox stand={stand} />}
         dorf={(mitschueler) => (
           <DorfBox aktion={aktion} stand={stand} setStand={setStand} mitschueler={mitschueler} zeltStart={!!screen.zelt} hausStart={!!screen.haus} onDorf={setDorfInfo} />
@@ -1347,14 +1346,14 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         {dueCount ? (
           <>
             <p>
-              {dueCount} {dueCount === 1 ? 'Aufgabe ist' : 'Aufgaben sind'} heute dran{kurz ? '.' : ': Was du schon kannst, kommt seltener, was noch schwer ist, öfter.'}
+              {dueCount} {dueCount === 1 ? 'Aufgabe ist' : 'Aufgaben sind'} heute dran.
             </p>
             <button type="button" className="lq-knopf" onClick={() => wiederholen()}>
               Los geht’s!
             </button>
           </>
         ) : schonHeute > 0 ? (
-          <p>{kurz ? 'Für heute genug wiederholt. Weiter geht’s auf der Karte!' : 'Für heute hast du genug wiederholt. Super! Spiel gern Stationen auf der Karte.'}</p>
+          <p>Für heute genug wiederholt. Weiter geht’s auf der Karte!</p>
         ) : (
           <p>Gerade ist nichts dran. Spiel Stationen auf der Karte – was du dort übst, kommt hier später wieder.</p>
         )}
@@ -1372,14 +1371,14 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
               <>
                 <p>
                   {mitZahl(schwer, 'Aufgabe fällt', 'Aufgaben fallen')} dir noch schwer.{' '}
-                  {kurz ? 'Üben, so oft du willst – ohne Münzen.' : 'Übe sie, so oft du willst: Training gibt keine Erfahrung und keine Münzen, aber Sicherheit.'}
+                  Üben, so oft du willst – ohne Münzen.
                 </p>
                 <button type="button" className="lq-knopf lq-hell" onClick={trainieren}>
                   Schwere Aufgaben üben
                 </button>
               </>
             ) : (
-              <p>{kurz ? 'Gerade fällt dir nichts schwer. Stark!' : 'Gerade fällt dir nichts schwer. Stark! Training gibt es, sobald Aufgaben noch nicht sitzen.'}</p>
+              <p>Gerade fällt dir nichts schwer. Stark!</p>
             )}
           </section>
         );
