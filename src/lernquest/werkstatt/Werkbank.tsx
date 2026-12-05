@@ -133,7 +133,8 @@ export function Werkbank({ figur, eintraege, speicher, speichern }: { figur: Fig
   const buehnenAnim = uebergang ? undefined : anim;
 
   const geaendert = JSON.stringify(entwurf) !== JSON.stringify(figur.posen[poseId]);
-  const teile = alle(figur.teile);
+  // Layers that follow another part (`wie`) get no slider of their own.
+  const teile = alle(figur.teile).filter((t) => !t.wie);
   const plaetze = ankerVon(figur);
 
   // Colours on the stage, read from the drawing itself.
@@ -310,7 +311,7 @@ export function Werkbank({ figur, eintraege, speicher, speichern }: { figur: Fig
               </div>
             </div>
             <Gruppe titel="Vorne zeichnen">
-              {figur.teile.map((t) => {
+              {figur.teile.filter((t) => !t.wie).map((t) => {
                 const an = !!entwurf.vorne?.includes(t.id);
                 return (
                   <Chip key={t.id} klein an={an} onClick={() => setEntwurf({ ...entwurf, vorne: an ? entwurf.vorne!.filter((v) => v !== t.id) : [...(entwurf.vorne ?? []), t.id] })}>

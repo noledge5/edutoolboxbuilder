@@ -1380,7 +1380,6 @@ function koerper(k: Kleid): Teil {
     ankerSkala: { begleiter: BEGLEITER_SKALA },
     zeichnung: (s) => (
       <g>
-        <g transform="translate(120 172) scale(1.16 1.04) translate(-120 -172)">{k.hinten?.()}</g>
         {/* Legs and shoes */}
         {/* Held 4: straight legs and pill feet (a sole stripe of light), set apart so the hero stands firmly. */}
         {[105, 135].map((x) => (
@@ -1454,6 +1453,20 @@ function UnterHut({ an, children }: { an: boolean; children: ReactNode }) {
   );
 }
 
+/** The back of the outfit (a cape) as the backmost layer: it moves with the body (05.12.2026). */
+function umhang(k: Kleid): Teil[] {
+  if (!k.hinten) return [];
+  return [{ id: 'umhang', wie: 'koerper', drehpunkt: [120, 200], zeichnung: () => <g transform="translate(120 172) scale(1.16 1.04) translate(-120 -172)">{k.hinten?.()}</g> }];
+}
+
+/** The hair behind the head, a layer of its own behind the body and the arms that turns with the head (05.12.2026:
+ *  drawn inside the head it lay over shoulders and arms, long hair hid the neck). In front of a cape. */
+function hinterkopf(haar: Ton, frisur: string, haube: boolean): Teil[] {
+  const f = FRISUR_FORM[frisur] ?? FRISUR_FORM.kurz;
+  if (!f.hinten) return [];
+  return [{ id: 'haar', wie: 'kopf', drehpunkt: [120, 140], zeichnung: () => <UnterHut an={haube}>{f.hinten?.(haar)}</UnterHut> }];
+}
+
 function kopf(haut: Ton, haar: Ton, frisur: string, augen: string, mund: string, haube = false): Teil {
   const f = FRISUR_FORM[frisur] ?? FRISUR_FORM.kurz;
   return {
@@ -1465,7 +1478,6 @@ function kopf(haut: Ton, haar: Ton, frisur: string, augen: string, mund: string,
     ankerLage: (i) => (i.platz === 'hut' ? hutLage(i) : undefined),
     zeichnung: (s) => (
       <g>
-        <UnterHut an={haube}>{f.hinten?.(haar)}</UnterHut>
         {/* Neck, then the head's hard shadow on the body instead of an outline at the chin */}
         <rect x={109} y={124} width={22} height={24} rx={6} fill={haut.tief} />
         <Schlagschatten form={KOPF} auf={[RUMPF]} />
@@ -1532,7 +1544,7 @@ export function held(a: Aussehen = {}): Figur {
     art: 'held',
     groesse: [240, 240],
     boden: [120, 230],
-    teile: [koerper(k), arm('l', k, haut), arm('r', k, haut), kopf(haut, haar, frisur, augen, mund, !!a.haube)],
+    teile: [...umhang(k), ...hinterkopf(haar, frisur, !!a.haube), koerper(k), arm('l', k, haut), arm('r', k, haut), kopf(haut, haar, frisur, augen, mund, !!a.haube)],
     posen,
     gesichter: ['froh', 'lachen', 'jubel', 'denken', 'sanft', 'staunen', 'traurig', 'au'],
     animationen: ['atmen', 'hallo', 'winken', 'huepfen', 'jubeln', 'staunen', 'seufzen', 'nicken', 'kopfschuetteln', 'treffer'],
