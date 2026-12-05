@@ -737,7 +737,10 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
   Regel, Anordnung, Farbe des Bands), Video beim Wochenziel (Ort, Auftritt); seit 05.12.2026 (nachmittags) Laden und
   Gutscheine (Zurück: Textlink | runder Knopf | bleibt oben; Bereiche: eine Reihe | alle sichtbar wie in der Umkleide),
   Klassen-Seite (eine lange Seite | Helden als Köpfe oben | Reiter „Dorf | Helden“), Nächste Truhe (Karte und Aufgaben |
-  nur Aufgaben | nur Karte), Held im Reiter „Schätze“ (groß mit Titel | wie beim Anziehen). Das Labor hat dafür eine ausgedachte Klasse 5b mit Dorf (`labor/klasse-beispiel.ts`,
+  nur Aufgaben | nur Karte), Held im Reiter „Schätze“ (groß mit Titel | wie beim Anziehen); Feinschliff nach dem Skill
+  `unslop` im Polier-Modus (Marke bleibt: Fredoka, Grün/Gold, verspielte Bewegung, Ausrufezeichen): kleine Überschriften
+  (GROSS gesperrt | normal), Karten bei den Schätzen (wie gewachsen | bündig), Erklärtexte (ausführlich | kurz). Der
+  Zurück-Regler gilt seit dem auch für die Seite einer Station („← Zur Karte“). Das Labor hat dafür eine ausgedachte Klasse 5b mit Dorf (`labor/klasse-beispiel.ts`,
   nur im Labor-Build; ohne Server sagte die Klassen-Seite dort nur „Keine Verbindung“).
 
 | Datum | Element | Wahl | Eingebaut in |

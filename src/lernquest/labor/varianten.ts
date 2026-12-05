@@ -26,6 +26,37 @@ export interface Element {
 
 export const ELEMENTE: Element[] = [
   {
+    id: 'feinschliff',
+    name: 'Feinschliff',
+    probe: { text: 'Titel: Runde („Station 1 · …“), Karte („Englisch · Region 1“), Truhe, Ergebnis. Karten: Held → Schätze. Texte: Wiederholen, Laden, Held → Schätze.' },
+    regler: [
+      {
+        id: 'kleine-titel',
+        name: 'Kleine Überschriften',
+        optionen: [
+          { id: 'gross', name: 'GROSS gesperrt', text: 'Wie heute: „STATION 1 · AT SCHOOL“, „ERFAHRUNG“, „DEINE TRUHE“ in Großbuchstaben mit Abstand.' },
+          { id: 'normal', name: 'Normal geschrieben', text: '„Station 1 · At school“, „Erfahrung“ – liest sich leichter, besonders für Leseanfänger.' },
+        ],
+      },
+      {
+        id: 'karten-buendig',
+        name: 'Karten bei den Schätzen',
+        optionen: [
+          { id: 'heute', name: 'Wie gewachsen', text: 'Wie heute: der Text der Truhen-Karte steht weiter rechts als der der Klassenpunkte, „Öffnen“ ist so schmal wie das Symbol.' },
+          { id: 'buendig', name: 'Bündig', text: 'Symbol, Text und Knöpfe aller Karten an denselben Linien; „Öffnen“ und „Laden“ gleich breit.' },
+        ],
+      },
+      {
+        id: 'texte',
+        name: 'Erklärtexte',
+        optionen: [
+          { id: 'lang', name: 'Ausführlich', text: 'Wie heute: z. B. „2 Aufgaben sind heute dran: Was du schon kannst, kommt seltener, was noch schwer ist, öfter.“' },
+          { id: 'kurz', name: 'Kurz', text: 'Ein Satz statt drei: „2 Aufgaben sind heute dran.“ – bei Wiederholen, Training, Laden und Truhen.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'held-schaetze',
     name: 'Held: Reiter „Schätze“',
     probe: { text: 'Held → zwischen „Anziehen“ und „Schätze“ hin und her tippen (am besten auch auf dem iPad).' },
@@ -42,14 +73,14 @@ export const ELEMENTE: Element[] = [
   },
   {
     id: 'laden',
-    name: 'Laden und Gutscheine',
-    probe: { text: 'Held → bei „Kleidung“ die Kachel „noch zu finden“ (oder Schätze → „Zum Laden“). Die Seite „Gutscheine“ hat denselben Kopf.' },
+    name: 'Laden, Gutscheine, Station',
+    probe: { text: 'Held → bei „Kleidung“ die Kachel „noch zu finden“ (oder Schätze → „Laden“). Denselben Kopf haben „Gutscheine“ und die Seite einer Station (auf der Karte eine Station antippen).' },
     regler: [
       {
         id: 'laden-zurueck',
-        name: 'Zurück zum Helden',
+        name: 'Der Weg zurück',
         optionen: [
-          { id: 'link', name: 'Textlink', text: 'Wie heute: „← Zum Helden“ als grüner Link über dem Titel.' },
+          { id: 'link', name: 'Textlink', text: 'Wie heute: „← Zum Helden“ oder „← Zur Karte“ als grüner Link über dem Titel.' },
           { id: 'knopf', name: 'Runder Knopf', text: 'Ein runder Pfeil-Knopf links neben dem Titel, beide in einer Zeile.' },
           { id: 'leiste', name: 'Bleibt oben', text: 'Knopf, Titel und Bereiche bleiben beim Scrollen oben stehen.' },
         ],

@@ -35,6 +35,7 @@ import {
 import type { Stand } from '../types';
 import { AUSSCHNITT_KOPF, AvatarBild, KopfBild, TeilBild } from './avatar';
 import { useVariante } from '../labor/useVariante';
+import { useKurz } from './kurz';
 import { AbzeichenKarte } from './Abzeichen';
 import { WaechterRegal } from './Waechter';
 import { TruheZeichnung } from '../figuren';
@@ -151,6 +152,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   // stays in view, every place to put on in one row that wraps. Before, one page over six phone screens.
   const [reiter, setReiter] = useState<'anziehen' | 'schaetze'>('anziehen');
   const [fach, setFach] = useState<Fach>(startFach ?? 'haare');
+  const kurz = useKurz();
 
   /** Shows the new look at once and sends it; the answer that belongs to the last tap wins, a refusal goes back. */
   const anlegen = (neu: Avatar) => {
@@ -253,7 +255,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
         <TruheIcon />
         <div>
           <strong>{stand.truhen ? `${stand.truhen} ${stand.truhen === 1 ? 'Truhe' : 'Truhen'} bereit` : 'Keine Truhe bereit'}</strong>
-          <span className="lq-klein">Je 3 Sterne, fürs Wochenziel, den Bosssieg und jeden neuen Wächter</span>
+          <span className="lq-klein">{kurz ? 'Für Sterne, Wochenziel und Siege' : 'Je 3 Sterne, fürs Wochenziel, den Bosssieg und jeden neuen Wächter'}</span>
         </div>
         <button type="button" className="lq-knopf lq-gold" disabled={!stand.truhen} onClick={onTruhe}>
           Öffnen
@@ -463,30 +465,52 @@ function SlotTabs<S extends LadenSlot>({ slot, setSlot, label, frisur = false }:
 
 // — The shop —
 
-/** The head of a page reached from the hero (shop, vouchers): the way back and the title. Varianten-Labor (05.12.2026):
- *  a text link above the title, a round button beside it, or that row staying at the top with `reiter` while scrolling;
- *  `children` (an intro) stand between title and `reiter`, under the row when it stays. */
-export function SeitenKopf({ titel, onZurueck, reiter, children }: { titel: string; onZurueck: () => void; reiter?: React.ReactNode; children?: React.ReactNode }) {
+/** The head of a page one step away from a tab (shop and vouchers from the hero, a station from the map): the way back,
+ *  a small kicker and the title. Varianten-Labor (05.12.2026): a text link above the title, a round button beside it, or
+ *  that row staying at the top with `reiter` while scrolling; `children` (an intro) stand between title and `reiter`,
+ *  under the row when it stays. */
+export function SeitenKopf({
+  titel,
+  onZurueck,
+  zurueck = 'Zum Helden',
+  kicker,
+  titelKlasse = 'lq-seitentitel',
+  reiter,
+  children,
+}: {
+  titel: string;
+  onZurueck: () => void;
+  zurueck?: string;
+  kicker?: React.ReactNode;
+  titelKlasse?: string;
+  reiter?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   const art = useVariante('laden-zurueck', 'link');
+  const kick = kicker && <span className="lq-kicker">{kicker}</span>;
   if (art === 'link')
     return (
       <>
         <button type="button" className="lq-link lq-links" onClick={onZurueck}>
-          ← Zum Helden
+          ← {zurueck}
         </button>
-        <h1 className="lq-seitentitel">{titel}</h1>
+        {kick}
+        <h1 className={titelKlasse || undefined}>{titel}</h1>
         {children}
         {reiter}
       </>
     );
   const zeile = (
     <div className="lq-seitenkopf">
-      <button type="button" className="lq-zurueck-rund" aria-label="Zurück zum Helden" onClick={onZurueck}>
+      <button type="button" className="lq-zurueck-rund" aria-label={`Zurück: ${zurueck}`} onClick={onZurueck}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M14.5 5 7.5 12l7 7" />
         </svg>
       </button>
-      <h1 className="lq-seitentitel">{titel}</h1>
+      <div className="lq-seitenkopf-text">
+        {kick}
+        <h1 className={titelKlasse || undefined}>{titel}</h1>
+      </div>
     </div>
   );
   if (art === 'leiste')
@@ -512,6 +536,7 @@ export function LadenSeite({ daten, aktion, setStand, onZurueck, start }: { date
   const { stand } = daten;
   // opens on the place the child came from (the tile „noch zu finden“ of that place)
   const [slot, setSlot] = useState<LadenSlot>(start ?? 'kopf');
+  const kurz = useKurz();
   const [wahl, setWahl] = useState<Teil | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -575,8 +600,9 @@ export function LadenSeite({ daten, aktion, setStand, onZurueck, start }: { date
         }
       >
         <p className="lq-klein">
-          Münzen gibt es für jede Runde. Gekauft wird nur, was du noch nicht hast. Manche Schätze gibt es nur in Truhen. Seltene Teile
-          öffnen sich mit deiner Heldenstufe.
+          {kurz
+            ? 'Bezahlt wird mit Münzen aus deinen Runden. Manches gibt es nur in Truhen.'
+            : 'Münzen gibt es für jede Runde. Gekauft wird nur, was du noch nicht hast. Manche Schätze gibt es nur in Truhen. Seltene Teile öffnen sich mit deiner Heldenstufe.'}
         </p>
       </SeitenKopf>
       {gekauft && (
