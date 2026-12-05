@@ -115,8 +115,8 @@ export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = f
             {next.geht || next.grund !== 'fertig' ? (
               <>
                 <p className="lq-klein">
-                  Als Nächstes: <b>{HAUS_STUFEN[next.stufe].name}</b> für {next.preis} Münzen
-                  {HAUS_STUFEN[next.stufe].ab > 1 ? `, ab Heldenstufe ${HAUS_STUFEN[next.stufe].ab}` : ''}.
+                  {/* The hero level only matters while it is missing, and then the line below names it (05.12.2026: it stood twice). */}
+                  Als Nächstes: <b>{HAUS_STUFEN[next.stufe].name}</b> für {next.preis} Münzen.
                 </p>
                 {next.geht ? (
                   sicher ? (

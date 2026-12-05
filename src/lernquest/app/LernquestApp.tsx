@@ -1290,7 +1290,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     return rahmen(
       <div className="lq-aufgaben-seite">
         <h1 className="lq-seitentitel">Aufgaben</h1>
-        <div className="lq-umschalter" role="group" aria-label="Ansicht">
+        <div className="lq-umschalter lq-aufgaben-reiter" role="group" aria-label="Ansicht">
           {(['heute', 'woche'] as const).map((a) => (
             <button key={a} type="button" className={ansicht === a ? 'an' : ''} aria-pressed={ansicht === a} onClick={() => setScreen({ kind: 'aufgaben', ansicht: a })}>
               {a === 'heute' ? 'Heute' : 'Woche'}
@@ -1684,13 +1684,16 @@ function SterneRegeln({ best, stufen, n }: { best: number[]; stufen: readonly nu
 /** Stars toward the next chest (je 3 eine Truhe), and the chests waiting. */
 function TruhenFortschritt({ rest, truhen, onOeffnen }: { rest: number; truhen: number; onOeffnen: () => void }) {
   const fehlen = STERNE_JE_TRUHE - rest;
+  // Varianten-Labor (05.12.2026): with a chest waiting, „Nächste Truhe · Noch 3 Sterne“ beside „Öffnen“ says two things at
+  // once; „bereit“ names the waiting chest first and the stars for the one after it below.
+  const bereit = useVariante('truhe-bereit', 'zaehlen') === 'bereit' && truhen > 0;
   return (
-    <section className="lq-box lq-truhen-fortschritt">
+    <section className={`lq-box lq-truhen-fortschritt${bereit ? ' bereit' : ''}`}>
       <span className="lq-truhen-icon">
         <TruheIcon />
       </span>
       <div>
-        <h2>Nächste Truhe</h2>
+        <h2>{bereit ? (truhen > 1 ? `${truhen} Truhen bereit!` : 'Truhe bereit!') : 'Nächste Truhe'}</h2>
         <span className="lq-sterne" aria-label={`${rest} von ${STERNE_JE_TRUHE} Sternen, noch ${fehlen}`}>
           {Array.from({ length: STERNE_JE_TRUHE }, (_, i) => (
             <span key={i} className={i < rest ? 'an' : ''} aria-hidden>
@@ -1699,12 +1702,12 @@ function TruhenFortschritt({ rest, truhen, onOeffnen }: { rest: number; truhen: 
           ))}
         </span>
         <span className="lq-klein">
-          Noch {fehlen} {fehlen === 1 ? 'Stern' : 'Sterne'}
+          {bereit ? 'Danach noch' : 'Noch'} {fehlen} {fehlen === 1 ? 'Stern' : 'Sterne'}
         </span>
       </div>
       {truhen > 0 && (
         <button type="button" className="lq-knopf lq-gold lq-klein-knopf" onClick={onOeffnen}>
-          {truhen > 1 ? `${truhen} öffnen` : 'Öffnen'}
+          {truhen > 1 && !bereit ? `${truhen} öffnen` : 'Öffnen'}
         </button>
       )}
     </section>
@@ -1734,6 +1737,8 @@ function Initiale({ name, gross = false }: { name: string; gross?: boolean }) {
 /** Stufe D: today's three tasks, the same for the whole class; the server pays them with the round. */
 function Tagesaufgaben({ stand }: { stand: Stand }) {
   const tag = heute();
+  // Varianten-Labor (05.12.2026): the reward as a bare number („+15“) or with a coin, so it says what it is.
+  const muenze = useVariante('aufgaben-muenze', 'zahl') === 'muenze';
   const a = tagesStand(stand.aufgaben, tag);
   const liste = aufgabenVon(tag);
   const fertig = liste.filter((t) => a.erledigt.includes(t.id)).length;
@@ -1762,7 +1767,10 @@ function Tagesaufgaben({ stand }: { stand: Stand }) {
                   {ok ? t.ziel : n} / {t.ziel}
                 </small>
               </span>
-              <small className="lq-gold-zahl">+{AUFGABE_MUENZEN}</small>
+              <small className={`lq-gold-zahl${muenze ? ' lq-mit-muenze' : ''}`}>
+                {muenze && <SymbolMuenze groesse={20} />}+{AUFGABE_MUENZEN}
+                {muenze && <span className="lq-unsichtbar"> Münzen</span>}
+              </small>
             </li>
           );
         })}

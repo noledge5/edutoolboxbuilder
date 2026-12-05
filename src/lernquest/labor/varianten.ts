@@ -26,6 +26,45 @@ export interface Element {
 
 export const ELEMENTE: Element[] = [
   {
+    id: 'ergebnis',
+    name: 'Ergebnis nach der Runde',
+    probe: { text: 'Eine Runde spielen. Am deutlichsten auf einem kleinen Handy oder quer: dort verdecken die Knöpfe heute die Belohnungen.' },
+    regler: [
+      {
+        id: 'ergebnis-knoepfe',
+        name: 'Knöpfe unten',
+        optionen: [
+          { id: 'untereinander', name: 'Untereinander', text: 'Wie heute: „Truhe öffnen“, „Nächste Runde“, „Zur Karte“ übereinander – auf kleinen Handys halb so hoch wie der Bildschirm.' },
+          { id: 'nebeneinander', name: 'Nebeneinander', text: 'Der Hauptknopf über die ganze Breite, die hellen („Nächste Runde“, „Zur Karte“) zusammen in einer Reihe darunter.' },
+          { id: 'kompakt', name: 'Nebeneinander und kompakt', text: 'Wie „Nebeneinander“, dazu auf kleinen Bildschirmen kleinere Figuren und Sterne – Erfahrung, Münzen und Woche sind ohne Scrollen zu sehen.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'aufgaben-seite',
+    name: 'Aufgaben-Seite',
+    probe: { text: 'Reiter „Aufgaben“.' },
+    regler: [
+      {
+        id: 'aufgaben-umschalter',
+        name: 'Heute | Woche',
+        optionen: [
+          { id: 'schmal', name: 'Schmal links', text: 'Wie heute: der Umschalter so breit wie seine Wörter.' },
+          { id: 'breit', name: 'Ganze Breite', text: 'So breit wie „Anziehen | Schätze“ beim Helden und „Dorf | Helden“ bei der Klasse.' },
+        ],
+      },
+      {
+        id: 'aufgaben-muenze',
+        name: 'Belohnung je Aufgabe',
+        optionen: [
+          { id: 'zahl', name: 'Nur „+15“', text: 'Wie heute: „+15“ ohne Zeichen – was es gibt, steht erst ganz unten.' },
+          { id: 'muenze', name: 'Mit Münze', text: 'Eine Münze vor „+15“, wie oben in der Leiste.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'feinschliff',
     name: 'Feinschliff',
     probe: { text: 'Runde („Station 1 · …“), Station, Karte („Englisch · Region 1“), Truhe, Ergebnis.' },
@@ -67,6 +106,14 @@ export const ELEMENTE: Element[] = [
           { id: 'beide', name: 'Karte und Aufgaben', text: 'Wie heute: oben auf der Karte und unter den Tagesaufgaben – zweimal dasselbe.' },
           { id: 'aufgaben', name: 'Nur bei Aufgaben', text: 'Unter den Tagesaufgaben; auf der Karte nur, wenn eine Truhe zum Öffnen wartet.' },
           { id: 'karte', name: 'Nur auf der Karte', text: 'Oben auf der Karte; „Heute“ zeigt nur die Tagesaufgaben.' },
+        ],
+      },
+      {
+        id: 'truhe-bereit',
+        name: 'Wenn eine Truhe wartet',
+        optionen: [
+          { id: 'zaehlen', name: 'Nächste Truhe', text: 'Wie heute: „Nächste Truhe · Noch 3 Sterne“ und daneben „Öffnen“ – zwei Botschaften auf einmal.' },
+          { id: 'bereit', name: 'Truhe bereit!', text: '„Truhe bereit!“ mit „Öffnen“, darunter klein „Danach noch 3 Sterne“; die Truhe wackelt ab und zu.' },
         ],
       },
     ],

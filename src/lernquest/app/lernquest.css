@@ -127,8 +127,10 @@ button {
   touch-action: manipulation;
 }
 
+/* h3 too (05.12.2026): „Mein Haus“ and „Wir bauen …“ were the only headings in Nunito. */
 h1,
 h2,
+h3,
 .lq-logo {
   font-family: Fredoka, Nunito, sans-serif;
   font-weight: 600;

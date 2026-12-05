@@ -108,3 +108,77 @@
   letter-spacing: normal;
 }
 
+
+/* — Ergebnis (ergebnis-knoepfe, 05.12.2026): the light buttons share one row under the main one; „kompakt“ also makes
+   figures and stars smaller on short screens, so the rewards are seen without scrolling — */
+:root:is([data-v-ergebnis-knoepfe='nebeneinander'], [data-v-ergebnis-knoepfe='kompakt']) .lq-ergebnis-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+}
+:root:is([data-v-ergebnis-knoepfe='nebeneinander'], [data-v-ergebnis-knoepfe='kompakt']) .lq-ergebnis-knoepfe > .lq-knopf {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: var(--lq-a-3);
+}
+:root:is([data-v-ergebnis-knoepfe='nebeneinander'], [data-v-ergebnis-knoepfe='kompakt']) .lq-ergebnis-knoepfe > .lq-knopf:not(.lq-hell) {
+  flex-basis: 100%;
+}
+@media (max-height: 760px) {
+  :root[data-v-ergebnis-knoepfe='kompakt'] .lq-ergebnis {
+    padding-top: max(var(--lq-a-4), env(safe-area-inset-top));
+    gap: var(--lq-a-3);
+  }
+  :root[data-v-ergebnis-knoepfe='kompakt'] .lq-ergebnis-held {
+    width: 96px;
+    height: 96px;
+  }
+  /* the fox is the svg itself, a guard sits in a span: both shrink like the hero (92 → 68 as 132 → 96) */
+  :root[data-v-ergebnis-knoepfe='kompakt'] .lq-ergebnis :is(svg.lq-ergebnis-fuchs, .lq-ergebnis-fuchs svg) {
+    width: 68px;
+    height: auto;
+  }
+  :root[data-v-ergebnis-knoepfe='kompakt'] .lq-ergebnis .lq-sterne.gross svg {
+    width: 44px;
+    height: auto;
+  }
+}
+
+/* — Aufgaben-Seite: „Heute | Woche“ as wide as the other switches; a coin before the reward — */
+:root[data-v-aufgaben-umschalter='breit'] .lq-aufgaben-reiter {
+  align-self: stretch;
+}
+:root[data-v-aufgaben-umschalter='breit'] .lq-aufgaben-reiter button {
+  flex: 1;
+}
+.lq-mit-muenze {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-a-1);
+}
+
+/* — Truhe bereit (truhe-bereit): the waiting chest wobbles now and then — */
+.lq-truhen-fortschritt.bereit .lq-truhen-icon svg {
+  transform-origin: 50% 90%;
+  animation: lq-truhe-wartet 3.2s ease-in-out infinite;
+}
+@keyframes lq-truhe-wartet {
+  0%,
+  78%,
+  100% {
+    transform: rotate(0);
+  }
+  82% {
+    transform: rotate(-8deg);
+  }
+  88% {
+    transform: rotate(7deg);
+  }
+  94% {
+    transform: rotate(-3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-truhen-fortschritt.bereit .lq-truhen-icon svg {
+    animation: none;
+  }
+}
