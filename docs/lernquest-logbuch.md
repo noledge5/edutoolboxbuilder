@@ -10,7 +10,14 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
 
-### Labor-Wahl eingebaut: Aufgaben-Umschalter ganze Breite, Münze bei den Tagesaufgaben (PR folgt)
+### Labor zeigt nur Neues (PR folgt)
+- **Wunsch:** „alle Entscheidungen ausblenden bei dem Labor, nur neue anzeigen“.
+- **Was:** `Regler.entschieden` (Datum); `OFFEN` = noch nicht entschiedene. Panel, `bereinigt`, `wahlText` arbeiten nur mit
+  `OFFEN`, `wendeAn` nimmt bei allen das Attribut weg (ein alter gespeicherter Wert wirkt nicht mehr). Alle 14 Regler
+  vom 05.12.2026 als „wie heute“ entschieden. Ohne Neues sagt das Panel „Gerade gibt es nichts Neues …“ und zählt die
+  ausgeblendeten; das Video-Werkzeug ist eingeklappt.
+
+### Labor-Wahl eingebaut: Aufgaben-Umschalter ganze Breite, Münze bei den Tagesaufgaben (#159)
 - **Was:** Wahl vom 05.12.2026 (abends) fest eingebaut, Element „Aufgaben-Seite“ mit beiden Reglern gelöscht, Zeilen in
   der Tabelle (docs/lernquest.md). Weiter offen: Knöpfe beim Ergebnis, Truhe bereit, kleine Überschriften u. a.
 

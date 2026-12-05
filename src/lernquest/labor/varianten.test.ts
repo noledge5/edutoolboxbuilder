@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bereinigt, ELEMENTE, REGLER, wahlText } from './varianten';
+import { bereinigt, ELEMENTE, OFFEN, REGLER, wahlText } from './varianten';
 
 const SRC = new URL('../..', import.meta.url).pathname;
 const dateien = (dir: string): string[] =>
@@ -44,11 +44,22 @@ describe('Varianten-Labor', () => {
   });
 
   it('cleans a stored choice and writes it for the chat', () => {
-    // decided switches (antwort-druck, paare-haken since 04.12.2026; held-aufbau, menue-form …, texte, klasse-aufbau …
+    // against all switches, so the test does not depend on which are open today; decided switches (antwort-druck, paare-haken since 04.12.2026; held-aufbau, menue-form …, texte, klasse-aufbau …
     // since 05.12.2026) are left out like unknown ones
-    expect(bereinigt({ 'richtig-funken': 'sterne', rueckmeldung: 'gleiten', 'antwort-druck': 'huepfen', 'paare-haken': 'farbe', 'held-aufbau': 'umkleide', 'menue-form': 'blatt', 'seiten-wechsel': 'schieben', texte: 'kurz', 'klasse-aufbau': 'reiter', 'laden-zurueck': 'knopf', 'aufgaben-muenze': 'muenze', 'aufgaben-umschalter': 'breit', alt: 'x', 'antworten-gleiten': 'gibt-es-nicht' })).toEqual({ 'richtig-funken': 'sterne' });
+    expect(bereinigt({ 'richtig-funken': 'sterne', rueckmeldung: 'gleiten', 'antwort-druck': 'huepfen', 'paare-haken': 'farbe', 'held-aufbau': 'umkleide', 'menue-form': 'blatt', 'seiten-wechsel': 'schieben', texte: 'kurz', 'klasse-aufbau': 'reiter', 'laden-zurueck': 'knopf', 'aufgaben-muenze': 'muenze', 'aufgaben-umschalter': 'breit', alt: 'x', 'antworten-gleiten': 'gibt-es-nicht' }, REGLER)).toEqual({ 'richtig-funken': 'sterne' });
     expect(bereinigt(null)).toEqual({});
-    expect(wahlText({ 'richtig-funken': 'konfetti' }, '4.12.2026')).toBe('Lernquest-Varianten (Labor, 4.12.2026):\n- Extra bei „Richtig“: Konfetti (richtig-funken=konfetti)\nAlles andere wie heute.');
+    expect(wahlText({ 'richtig-funken': 'konfetti' }, '4.12.2026', REGLER)).toBe('Lernquest-Varianten (Labor, 4.12.2026):\n- Extra bei „Richtig“: Konfetti (richtig-funken=konfetti)\nAlles andere wie heute.');
     expect(wahlText({}, '4.12.2026')).toContain('nichts geändert');
+  });
+
+  it('shows and applies only switches not yet decided (05.12.2026: only what is new)', () => {
+    for (const r of REGLER) if (r.entschieden) expect(r.entschieden, r.id).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
+    expect(OFFEN.every((r) => !r.entschieden)).toBe(true);
+    const zu = REGLER.find((r) => r.entschieden);
+    if (zu) {
+      // a value stored before the decision no longer changes the app and is not handed back to the chat
+      expect(bereinigt({ [zu.id]: zu.optionen[1].id })).toEqual({});
+      expect(wahlText({ [zu.id]: zu.optionen[1].id }, '5.12.2026')).toContain('nichts geändert');
+    }
   });
 });

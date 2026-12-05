@@ -15,6 +15,9 @@ export interface Regler {
   text?: string;
   /** The first one is always how it is today (the standard). */
   optionen: Fassung[];
+  /** The teacher kept today's version on this day („Alles andere wie heute“): hidden in the panel and without effect, so
+   *  the lab shows only what is new (his wish, 05.12.2026). Winners are built in and their switch deleted as before. */
+  entschieden?: string;
 }
 export interface Element {
   id: string;
@@ -32,6 +35,7 @@ export const ELEMENTE: Element[] = [
     regler: [
       {
         id: 'ergebnis-knoepfe',
+        entschieden: '05.12.2026',
         name: 'Knöpfe unten',
         optionen: [
           { id: 'untereinander', name: 'Untereinander', text: 'Wie heute: „Truhe öffnen“, „Nächste Runde“, „Zur Karte“ übereinander – auf kleinen Handys halb so hoch wie der Bildschirm.' },
@@ -48,6 +52,7 @@ export const ELEMENTE: Element[] = [
     regler: [
       {
         id: 'kleine-titel',
+        entschieden: '05.12.2026',
         name: 'Kleine Überschriften',
         optionen: [
           { id: 'gross', name: 'GROSS gesperrt', text: 'Wie heute: „STATION 1 · AT SCHOOL“, „ERFAHRUNG“, „DEINE TRUHE“ in Großbuchstaben mit Abstand.' },
@@ -63,6 +68,7 @@ export const ELEMENTE: Element[] = [
     regler: [
       {
         id: 'laden-faecher',
+        entschieden: '05.12.2026',
         name: 'Bereiche im Laden',
         optionen: [
           { id: 'reihe', name: 'Eine Reihe', text: 'Wie heute: eine Reihe zum Wischen; auf dem Handy sind Werkzeug, Begleiter, Hintergrund und Frisur rechts verdeckt.' },
@@ -78,6 +84,7 @@ export const ELEMENTE: Element[] = [
     regler: [
       {
         id: 'truhe-platz',
+        entschieden: '05.12.2026',
         name: 'Wo die Karte steht',
         optionen: [
           { id: 'beide', name: 'Karte und Aufgaben', text: 'Wie heute: oben auf der Karte und unter den Tagesaufgaben – zweimal dasselbe.' },
@@ -87,6 +94,7 @@ export const ELEMENTE: Element[] = [
       },
       {
         id: 'truhe-bereit',
+        entschieden: '05.12.2026',
         name: 'Wenn eine Truhe wartet',
         optionen: [
           { id: 'zaehlen', name: 'Nächste Truhe', text: 'Wie heute: „Nächste Truhe · Noch 3 Sterne“ und daneben „Öffnen“ – zwei Botschaften auf einmal.' },
@@ -102,6 +110,7 @@ export const ELEMENTE: Element[] = [
     regler: [
       {
         id: 'rueckmeldung',
+        entschieden: '05.12.2026',
         name: 'Wie die Rückmeldung erscheint',
         optionen: [
           { id: 'gleiten', name: 'Gleitet hoch', text: 'Wie heute: die Leiste gleitet kurz von unten herein.' },
@@ -111,6 +120,7 @@ export const ELEMENTE: Element[] = [
       },
       {
         id: 'richtig-funken',
+        entschieden: '05.12.2026',
         name: 'Extra bei „Richtig“',
         optionen: [
           { id: 'held', name: 'Held jubelt', text: 'Wie heute: der eigene Held jubelt in der Leiste.' },
@@ -120,6 +130,7 @@ export const ELEMENTE: Element[] = [
       },
       {
         id: 'antworten-gleiten',
+        entschieden: '05.12.2026',
         name: 'Antworten über der Rückmeldung',
         text: 'Auf kleinen Handys deckt die Rückmeldung untere Antworten zu.',
         optionen: [
@@ -137,6 +148,7 @@ export const ELEMENTE: Element[] = [
     regler: [
       {
         id: 'wochen-video',
+        entschieden: '05.12.2026',
         name: 'Wo das Video läuft',
         optionen: [
           { id: 'vollbild', name: 'Ganz groß', text: 'Wie heute (neu seit 05.12.): über dem Ergebnis, mit „Weiter“; es schließt sich am Ende selbst.' },
@@ -145,6 +157,7 @@ export const ELEMENTE: Element[] = [
       },
       {
         id: 'video-auftritt',
+        entschieden: '05.12.2026',
         name: 'Wie es erscheint',
         optionen: [
           { id: 'plopp', name: 'Ploppt auf', text: 'Wie heute: das Bild springt mit Federn auf.' },
@@ -160,6 +173,7 @@ export const ELEMENTE: Element[] = [
     regler: [
       {
         id: 'advent-platz',
+        entschieden: '05.12.2026',
         name: 'Wo der Kalender sitzt',
         optionen: [
           { id: 'kopf', name: 'Türchen oben', text: 'Wie heute: ein kleines rotes Türchen in der oberen Leiste, immer zu sehen; es wackelt, wenn eins zum Auspacken wartet.' },
@@ -168,6 +182,7 @@ export const ELEMENTE: Element[] = [
       },
       {
         id: 'advent-regel',
+        entschieden: '05.12.2026',
         name: 'Verpasste Türchen',
         optionen: [
           { id: 'nachholen', name: 'Nachholen', text: 'Wie heute (neu seit 04.12.): jeder Lerntag öffnet sein Türchen und dazu ein verpasstes – keiner verliert den Anschluss.' },
@@ -176,6 +191,7 @@ export const ELEMENTE: Element[] = [
       },
       {
         id: 'advent-tueren',
+        entschieden: '05.12.2026',
         name: 'Türchen im Fenster',
         optionen: [
           { id: 'gemischt', name: 'Durcheinander', text: 'Wie heute: wie bei einem echten Kalender, man sucht die Zahl.' },
@@ -184,6 +200,7 @@ export const ELEMENTE: Element[] = [
       },
       {
         id: 'advent-band',
+        entschieden: '05.12.2026',
         name: 'Farbe des Bands',
         text: 'Nur bei „Band über der Truhe“.',
         optionen: [
@@ -197,6 +214,8 @@ export const ELEMENTE: Element[] = [
 ];
 
 export const REGLER: Regler[] = ELEMENTE.flatMap((e) => e.regler);
+/** The switches still to try: the panel shows only these, and only these change the app. */
+export const OFFEN: Regler[] = REGLER.filter((r) => !r.entschieden);
 
 /** Only the deviations from today: regler id → option id. */
 export type Wahl = Record<string, string>;
@@ -206,10 +225,10 @@ export const WAHL_SCHLUESSEL = 'lernquest:varianten';
 export const LABOR_ZEIGEN = 'lernquest:labor';
 
 /** A choice as stored, cleaned: unknown regler and options and the standard itself are left out. */
-export function bereinigt(x: unknown): Wahl {
+export function bereinigt(x: unknown, regler: Regler[] = OFFEN): Wahl {
   const out: Wahl = {};
   if (!x || typeof x !== 'object') return out;
-  for (const r of REGLER) {
+  for (const r of regler) {
     const v = (x as Record<string, unknown>)[r.id];
     if (typeof v === 'string' && v !== r.optionen[0].id && r.optionen.some((o) => o.id === v)) out[r.id] = v;
   }
@@ -228,6 +247,7 @@ export function ladeWahl(): Wahl {
 export function wendeAn(wahl: Wahl) {
   if (typeof document === 'undefined') return;
   const html = document.documentElement;
+  // all of them, so a decided switch also loses a value stored before
   for (const r of REGLER) {
     if (wahl[r.id]) html.setAttribute(`data-v-${r.id}`, wahl[r.id]);
     else html.removeAttribute(`data-v-${r.id}`);
@@ -246,8 +266,8 @@ export function speichereWahl(wahl: Wahl) {
 }
 
 /** The choice as text for the chat: names for people, ids for Claude. */
-export function wahlText(wahl: Wahl, tag = new Date().toLocaleDateString('de-DE')): string {
-  const zeilen = REGLER.filter((r) => wahl[r.id]).map((r) => {
+export function wahlText(wahl: Wahl, tag = new Date().toLocaleDateString('de-DE'), regler: Regler[] = OFFEN): string {
+  const zeilen = regler.filter((r) => wahl[r.id]).map((r) => {
     const o = r.optionen.find((x) => x.id === wahl[r.id])!;
     return `- ${r.name}: ${o.name} (${r.id}=${o.id})`;
   });

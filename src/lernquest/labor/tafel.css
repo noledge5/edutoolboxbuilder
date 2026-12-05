@@ -226,3 +226,30 @@
   padding: 16px;
   background: var(--lq-grund);
 }
+
+/* Only what is new (05.12.2026): a word when there is nothing, the count of hidden ones, the video tool folded away. */
+.lqv-leer {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--lq-grund);
+}
+.lqv-entschieden {
+  margin: 0;
+}
+.lqv-werkzeug summary {
+  cursor: pointer;
+  list-style: none;
+}
+.lqv-werkzeug summary::-webkit-details-marker {
+  display: none;
+}
+.lqv-werkzeug summary h3 {
+  display: inline;
+}
+.lqv-werkzeug summary::after {
+  content: ' ▸';
+}
+.lqv-werkzeug[open] summary::after {
+  content: ' ▾';
+}
