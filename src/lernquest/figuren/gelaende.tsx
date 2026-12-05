@@ -168,6 +168,10 @@ export function BurgBild({ f, boss }: { f: BurgFarben; boss: boolean }) {
       {s.poly([s.P3(i, i, H), s.P3(W - i, i, H), s.P3(W - i, W - i, H), s.P3(i, W - i, H)], f.hof)}
       {s.poly([s.P3(i, i, H), s.P3(W - i, i, H), s.P3(W - i, i, H - 14), s.P3(i, i, H - 14)], f.mauer.links)}
       {s.poly([s.P3(i, i, H), s.P3(i, W - i, H), s.P3(i, W - i, H - 14), s.P3(i, i, H - 14)], f.mauer.rechts)}
+      {/* The wall walk on the two back walls, before the keep: the keep stands in front of them (05.12.2026: drawn as one
+          ring after the keep, the back of the ring cut across it). */}
+      {s.poly([s.P3(0, 0, H), s.P3(W, 0, H), s.P3(W, i, H), s.P3(0, i, H)], f.mauer.top)}
+      {s.poly([s.P3(0, 0, H), s.P3(i, 0, H), s.P3(i, W, H), s.P3(0, W, H)], f.mauer.top)}
       {/* The keep. */}
       {s.box(k, k, 0, 36, 36, kh, f.mauer)}
       {s.tiefe(k, k, 0, 36, 36, kh)}
@@ -181,11 +185,9 @@ export function BurgBild({ f, boss }: { f: BurgFarben; boss: boolean }) {
       {s.poly([s.P3(0, W, 0), s.P3(W, W, 0), s.P3(W, W, H), s.P3(0, W, H)], f.mauer.links)}
       {s.poly([s.P3(W, 0, 0), s.P3(W, W, 0), s.P3(W, W, H), s.P3(W, 0, H)], f.mauer.rechts)}
       {s.tiefe(0, 0, 0, W, W, H)}
-      <path
-        d={`M${[s.P3(0, 0, H), s.P3(W, 0, H), s.P3(W, W, H), s.P3(0, W, H)].map((p) => p.join(' ')).join(' L')} Z M${[s.P3(i, i, H), s.P3(i, W - i, H), s.P3(W - i, W - i, H), s.P3(W - i, i, H)].map((p) => p.join(' ')).join(' L')} Z`}
-        fill={f.mauer.top}
-        fillRule="evenodd"
-      />
+      {/* The wall walk on the two front walls, in front of the keep. */}
+      {s.poly([s.P3(0, W - i, H), s.P3(W, W - i, H), s.P3(W, W, H), s.P3(0, W, H)], f.mauer.top)}
+      {s.poly([s.P3(W - i, 0, H), s.P3(W, 0, H), s.P3(W, W, H), s.P3(W - i, W, H)], f.mauer.top)}
       {zinnen.map((x) => (
         <g key={`l${x}`}>{s.box(x, W - 5, H, 8, 5, 7, f.mauer)}</g>
       ))}

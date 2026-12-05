@@ -8,6 +8,18 @@ Prüfung bei jedem Schritt: `npx vitest run`, `npm run typecheck`, `npm run buil
 `npm run spieltest` oder `npm run demo` mit `LQ_URL`) auf Handy, kleinem Handy, iPad hoch und quer und am Beamer, und
 Bildschirmfotos, die angesehen wurden.
 
+## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
+
+### Burg und Haare richtig übereinander (PR folgt)
+- **Was:** Burg: der Wehrgang der hinteren Mauern lag als ein Ring über dem Bergfried (nach ihm gezeichnet) → hintere
+  Hälfte vor dem Bergfried, vordere danach; gilt für Burg, Boss-Burg, Eisburg und Feuerfestung. Held: das Haar hinter
+  dem Kopf war Teil der Kopfzeichnung und lag so über Schultern und Armen (lange Haare, Bob, Regenbogen, Zöpfe) →
+  eigene Ebene `haar` hinter Körper und Armen, ein Umhang als Ebene `umhang` ganz hinten. Neu im Gerüst:
+  `Teil.wie` (bewegt sich wie ein anderer Teil), damit das Haar mit dem Kopf nickt.
+- **Warum:** der Nutzer: „backwall peaks through front“, „hair is in front of the characters neck“.
+- **Geprüft:** große Bilder aller 19 Frisuren mit vier Kleidungen, aller 11 Kleidungen mit sechs Frisuren, Halspartie
+  aller Kleidungen, Jubel-Pose; Kartenvorschau aller Welten; alle Prüfungen.
+
 ## 05.12.2026 (mit dem Nutzer: „ok go on“)
 
 ### Video beim Wochenziel (PR folgt, aus dem Plan: Videos des Nutzers für Wochenziele)

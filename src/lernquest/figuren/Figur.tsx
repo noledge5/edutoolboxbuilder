@@ -84,7 +84,7 @@ function lageVon(teil: Teil, platz: string, anker: Punkt, i: Item): string {
 
 /** A part with its children. `oben`: the second pass, only the transforms and the items held in front. */
 function TeilG({ teil, k, oben = false }: { teil: Teil; k: Kontext; oben?: boolean }): ReactNode {
-  const lage = k.st.teile[teil.id] ?? RUHE;
+  const lage = k.st.teile[teil.wie ?? teil.id] ?? RUHE;
   const stand = { gesicht: k.st.gesicht, augenZu: k.st.augenZu, zeit: k.st.zeit };
   const amAnker = (hinten: boolean) =>
     Object.entries(teil.anker ?? {}).flatMap(([platz, [ax, ay]]) =>

@@ -22,6 +22,10 @@ export interface Teil {
   zeichnung: (s: Stand) => ReactNode;
   /** Children follow this part (upper arm → forearm), drawn after it. */
   kinder?: Teil[];
+  /** Moves exactly like that other top-level part (give it the same pivot): a layer of it drawn elsewhere in the
+   *  order, like the hero's back hair behind the body that still turns with the head (05.12.2026). Poses and moves
+   *  never name such a part. */
+  wie?: string;
   /** Places for items (`hut`, `hand-rechts`, …) in figure coordinates of the rest pose. They follow the part. */
   anker?: Record<string, Punkt>;
   /** Scale for the items on an anchor (Held 4: hats 15 % larger on the wider block head). */

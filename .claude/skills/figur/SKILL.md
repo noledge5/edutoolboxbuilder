@@ -78,3 +78,7 @@ Quick look without the workshop: `VORSCHAU=<ordner> VORSCHAU_TEIL=held|kopf|werk
 - „Bewegung reduzieren“ turns moves off in the app (not in the workshop); every pose must read on its own.
 - A move that runs a fixed number of times must start and end at rest; an endless one must loop seamlessly (tests).
 - Ids inside a drawing (clipPath, mask) must be unique per drawing: use `useId()` (see `tintenkrake.tsx`).
+- The hero is drawn back to front: `umhang` (cape), `haar` (hair behind the head), `koerper`, arms, `kopf`. A layer
+  that must sit elsewhere in the order but move with another part sets `wie: '<part id>'` and the same pivot (05.12.2026:
+  back hair inside the head drawing lay over shoulders and arms). Hair `hinten` goes behind body and arms, `vorn` over
+  the face.
