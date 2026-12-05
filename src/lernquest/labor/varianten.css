@@ -200,3 +200,7 @@
 .lq-karte-seite:empty {
   display: none;
 }
+/* …and on wide screens the map takes the whole width (else it would land in the narrow side column). */
+.lq-karte-raster:has(> .lq-karte-seite:empty) {
+  grid-template-columns: 1fr;
+}

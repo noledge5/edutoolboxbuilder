@@ -4705,9 +4705,23 @@ button.lq-teil:active {
   color: var(--lq-auf-farbe);
 }
 .lq-stat-stufe .lq-xp {
+  /* gives way first when the row is full (small phones with the Advent door): the row never runs into the hero picture */
   width: 72px;
+  flex-shrink: 1;
+  min-width: 0;
   height: 10px;
   background: var(--lq-linie);
+}
+.lq-stat-stufe {
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  .lq-kopf {
+    gap: var(--lq-a-2);
+  }
+  .lq-stats {
+    gap: var(--lq-a-3);
+  }
 }
 .lq-stat-stufe .lq-xp > span {
   background: var(--lq-primary);

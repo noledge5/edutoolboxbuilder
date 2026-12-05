@@ -26,6 +26,21 @@ export interface Element {
 
 export const ELEMENTE: Element[] = [
   {
+    id: 'held-schaetze',
+    name: 'Held: Reiter „Schätze“',
+    probe: { text: 'Held → zwischen „Anziehen“ und „Schätze“ hin und her tippen (am besten auch auf dem iPad).' },
+    regler: [
+      {
+        id: 'schaetze-held',
+        name: 'Der Held bei den Schätzen',
+        optionen: [
+          { id: 'gross', name: 'Groß mit Titel', text: 'Wie heute: der Titel „Dein Held“ kommt dazu und der Held wird groß – beim Umschalten springt die Seite, die Truhe rutscht nach unten.' },
+          { id: 'gleich', name: 'Wie beim Anziehen', text: 'Der Held bleibt klein oben stehen wie beim Anziehen; nur darunter wechselt der Inhalt, Truhe und Klassenpunkte stehen gleich da.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'laden',
     name: 'Laden und Gutscheine',
     probe: { text: 'Held → bei „Kleidung“ die Kachel „noch zu finden“ (oder Schätze → „Zum Laden“). Die Seite „Gutscheine“ hat denselben Kopf.' },

@@ -10,7 +10,18 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
 
-### Laden, Klassen-Seite und „Nächste Truhe“ im Labor (PR folgt)
+### Kopfzeile auf kleinen Handys, Karte ohne Ruck, Held bei den Schätzen (PR folgt)
+- **Was:** drei Fehler aus den Rundgang-Bildern behoben: (1) auf kleinen Handys (375 px) mit Adventstürchen lag das
+  Stufen-Abzeichen über dem eigenen Gesicht – jetzt gibt der Erfahrungsbalken nach (bis 0 bei 320 px), die Leiste stößt
+  nie an das Bild; (2) die Karte rollte bei jedem Besuch ein Stück (`scrollIntoView` mittig), die Karte „Nächste Truhe“
+  war oben angeschnitten – jetzt beginnt die Karte oben und rollt nur zur Station, wenn die nicht ganz zu sehen ist, und
+  nur im Inhalt; (3) mit leerer Seitenspalte (Labor „Nur bei Aufgaben“) läge die Karte am iPad quer in der schmalen
+  Spalte – sie nimmt dann die ganze Breite. Neu im Labor: der Held im Reiter „Schätze“ groß mit Titel (heute, die Seite
+  springt beim Umschalten: iPad hoch von 176 auf 300 px Höhe, 58 px tiefer) oder so klein wie beim Anziehen.
+- **Geprüft:** Kopfzeile bei 320/360/375/390/430 px mit Offline-Zeichen und Türchen gemessen (Abstand zum Bild, Balken
+  0/20/35/50/70 px); Held-Bühne in beiden Reitern gemessen; alle Prüfungen, Rundgang mit und ohne Wahl.
+
+### Laden, Klassen-Seite und „Nächste Truhe“ im Labor (#154)
 - **Was:** drei Stellen aus der Prüfung vom Morgen als Fassungen im Labor: Laden und Gutscheine mit rundem Zurück-Knopf
   (oder der Kopf bleibt beim Scrollen oben) und allen Bereichen sichtbar, in Reihenfolge und Namen wie in der Umkleide;
   Klassen-Seite mit den Helden als Köpfen oben oder mit Reitern „Dorf | Helden“; „Nächste Truhe“ nur bei Aufgaben (auf
