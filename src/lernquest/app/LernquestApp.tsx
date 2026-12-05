@@ -692,9 +692,16 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   useEffect(() => {
     const el = inhalt.current;
     if (!el) return;
+    el.scrollTo?.(0, 0);
+    // The current station goes to the middle only when it is not fully in view from the top (its name under it too),
+    // and only inside the content: scrollIntoView moved the page a little even when the station was in view (the card on
+    // top of the map was cut) and could move the whole page on phones.
     const ziel = screen.kind === 'karte' ? el.querySelector<HTMLElement>('.lq-knoten.aktuell') : null;
-    if (ziel) ziel.scrollIntoView?.({ block: 'center' });
-    else el.scrollTo?.(0, 0);
+    if (ziel) {
+      const a = el.getBoundingClientRect();
+      const b = ziel.getBoundingClientRect();
+      if (b.top < a.top || b.bottom + 48 > a.bottom) el.scrollTo?.(0, b.top - a.top - (a.height - b.height) / 2);
+    }
     // Also once the first data is there (the map appears only then).
   }, [screen, !daten]);
 

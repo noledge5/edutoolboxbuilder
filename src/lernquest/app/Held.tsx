@@ -365,7 +365,10 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   );
 
   // Signing out lives in the menu at the top (the gear).
-  const umkleide = reiter === 'anziehen';
+  // Varianten-Labor (05.12.2026): under „Schätze“ the hero big with the title (the page jumps when switching tabs) or as
+  // small as while dressing.
+  const schaetzeHeld = useVariante('schaetze-held', 'gross');
+  const umkleide = reiter === 'anziehen' || schaetzeHeld === 'gleich';
   return (
     <div className={`lq-held-raster${umkleide ? ' lq-umkleide' : ''}`}>
       <div className="lq-held-links">
