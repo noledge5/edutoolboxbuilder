@@ -83,9 +83,15 @@ import { weltVon, type WeltId } from '../figuren/welten';
 import { WaechterBild } from './Waechter';
 import { ausbauHinweis, HAUS_MIT_ARTIKEL, HAUS_STUFEN, zeltLeer, type Dorf } from '../dorf';
 import { ZELT_RUNDE } from '../zelt';
-import { SymbolAufgaben, SymbolHeld, SymbolKarte, SymbolKlasse, SymbolMuenze, SymbolOffline, SymbolStufe, SymbolWiederholen } from '../figuren/symbole';
+import { SymbolAufgaben, SymbolHeld, SymbolKarte, SymbolKlasse, SymbolMuenze, SymbolOffline, SymbolStufe, SymbolWiederholen, SymbolZahnrad } from '../figuren/symbole';
+import { MenueBlatt } from './Menue';
+import { useVariante } from '../labor/useVariante';
+import { flushSync } from 'react-dom';
 import { Zaehler } from './Zaehler';
 import type { Wegpunkt } from './Landkarte';
+
+/** The tabs of the bar from left to right (the direction a page slides in, Varianten-Labor „seiten-wechsel“). */
+const TAB_REIHE = ['karte', 'aufgaben', 'wiederholen', 'held', 'klasse'];
 
 export type Screen =
   | { kind: 'karte' }
@@ -668,6 +674,15 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     };
   }, [schauNachBoss, sitzung.token]);
 
+  // Varianten-Labor (05.12.2026): how one page turns into the next (at once, fading, or sliding by the direction of the
+  // tab). View Transitions; where the browser has none, or with "Bewegung reduzieren", the page just changes.
+  const wechselArt = useVariante('seiten-wechsel', 'sofort');
+  const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' = 'vor') => {
+    if (wechselArt === 'sofort' || typeof document.startViewTransition !== 'function' || ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setScreen(s);
+    document.documentElement.dataset.lqRichtung = richtung;
+    document.startViewTransition(() => flushSync(() => setScreen(s)));
+  };
+
   // A new page starts at its top, the map at the current station (not where the page before was scrolled to).
   const inhalt = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1161,6 +1176,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   }
 
   const tab = screen.kind === 'wiederholen' ? 'wiederholen' : screen.kind === 'held' || screen.kind === 'laden' || screen.kind === 'gutscheine' ? 'held' : screen.kind === 'klasse' ? 'klasse' : screen.kind === 'aufgaben' ? 'aufgaben' : 'karte';
+  /** To a tab of the bar: the page slides from the side the tab lies on. */
+  const zuTab = (s: Screen, ziel: string) => wechseln(s, TAB_REIHE.indexOf(ziel) < TAB_REIHE.indexOf(tab) ? 'zurueck' : 'vor');
   /** Sign out after asking; rounds not sent yet would be lost, so that is said. */
   const abmeldenFragen = () => {
     const offen = ladeWarteschlange().length;
@@ -1190,21 +1207,25 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         {seite}
       </div>
       <nav className="lq-leiste" aria-label="Hauptmenü">
-        <button type="button" className={tab === 'karte' ? 'an' : ''} aria-current={tab === 'karte' ? 'page' : undefined} onClick={() => setScreen({ kind: 'karte' })}>
+        <button type="button" className={tab === 'karte' ? 'an' : ''} aria-current={tab === 'karte' ? 'page' : undefined} onClick={() => zuTab({ kind: 'karte' }, 'karte')}>
+          {tab === 'karte' && <span className="lq-tab-pille" aria-hidden />}
           <SymbolKarte groesse={28} />
           Karte
         </button>
-        <button type="button" className={tab === 'aufgaben' ? 'an' : ''} aria-current={tab === 'aufgaben' ? 'page' : undefined} onClick={() => setScreen({ kind: 'aufgaben', ansicht: 'heute' })}>
+        <button type="button" className={tab === 'aufgaben' ? 'an' : ''} aria-current={tab === 'aufgaben' ? 'page' : undefined} onClick={() => zuTab({ kind: 'aufgaben', ansicht: 'heute' }, 'aufgaben')}>
+          {tab === 'aufgaben' && <span className="lq-tab-pille" aria-hidden />}
           <SymbolAufgaben groesse={28} />
           Aufgaben
           {offeneAufgaben > 0 && <span className="lq-zahl lq-zahl-gruen" aria-label={`${offeneAufgaben} Tagesaufgaben offen`}>{offeneAufgaben}</span>}
         </button>
-        <button type="button" className={tab === 'wiederholen' ? 'an' : ''} aria-current={tab === 'wiederholen' ? 'page' : undefined} onClick={() => setScreen({ kind: 'wiederholen' })}>
+        <button type="button" className={tab === 'wiederholen' ? 'an' : ''} aria-current={tab === 'wiederholen' ? 'page' : undefined} onClick={() => zuTab({ kind: 'wiederholen' }, 'wiederholen')}>
+          {tab === 'wiederholen' && <span className="lq-tab-pille" aria-hidden />}
           <SymbolWiederholen groesse={28} />
           Wiederholen
           {dueCount > 0 && <span className="lq-zahl">{dueCount}</span>}
         </button>
-        <button type="button" className={tab === 'held' ? 'an' : ''} aria-current={tab === 'held' ? 'page' : undefined} onClick={() => setScreen({ kind: 'held' })}>
+        <button type="button" className={tab === 'held' ? 'an' : ''} aria-current={tab === 'held' ? 'page' : undefined} onClick={() => zuTab({ kind: 'held' }, 'held')}>
+          {tab === 'held' && <span className="lq-tab-pille" aria-hidden />}
           <SymbolHeld groesse={28} />
           Held
           {stand.truhen > 0 && (
@@ -1213,7 +1234,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             </span>
           )}
         </button>
-        <button type="button" className={tab === 'klasse' ? 'an' : ''} aria-current={tab === 'klasse' ? 'page' : undefined} onClick={() => setScreen({ kind: 'klasse' })}>
+        <button type="button" className={tab === 'klasse' ? 'an' : ''} aria-current={tab === 'klasse' ? 'page' : undefined} onClick={() => zuTab({ kind: 'klasse' }, 'klasse')}>
+          {tab === 'klasse' && <span className="lq-tab-pille" aria-hidden />}
           <SymbolKlasse groesse={28} />
           Klasse
           {umzug && (
@@ -1239,18 +1261,18 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             </button>
           </div>
           <div className="lq-inhalt" ref={inhalt}>
-            <HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={() => setScreen({ kind: 'laden' })} onGutscheine={() => setScreen({ kind: 'gutscheine' })} onAbmelden={abmeldenFragen} />
+            <HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={() => wechseln({ kind: 'laden' })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} onAbmelden={abmeldenFragen} />
           </div>
         </main>
       );
     }
-    return rahmen(<HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={() => setScreen({ kind: 'laden' })} onGutscheine={() => setScreen({ kind: 'gutscheine' })} onAbmelden={abmeldenFragen} />);
+    return rahmen(<HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={() => wechseln({ kind: 'laden' })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} onAbmelden={abmeldenFragen} />);
   }
   if (screen.kind === 'gutscheine') {
-    return rahmen(<GutscheineSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => setScreen({ kind: 'held' })} />);
+    return rahmen(<GutscheineSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held' }, 'zurueck')} />);
   }
   if (screen.kind === 'laden') {
-    return rahmen(<LadenSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => setScreen({ kind: 'held' })} />);
+    return rahmen(<LadenSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held' }, 'zurueck')} />);
   }
   if (screen.kind === 'aufgaben') {
     const ansicht = screen.ansicht;
@@ -1785,8 +1807,14 @@ function Wochenziel({ tage }: { tage: string[] }) {
 function Kopf({ daten, offline, onSignOut, extra }: { daten: Daten; offline: boolean; onSignOut: () => void; extra?: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
   const kopf = useRef<HTMLElement>(null);
+  // Varianten-Labor (05.12.2026): how the menu is found (the hero picture, with a gear on it, or a gear of its own) and
+  // what opens (the small list or a sheet from below).
+  const knopfArt = useVariante('menue-knopf', 'bild');
+  const form = useVariante('menue-form', 'liste');
+  const menuZu = useCallback(() => setMenu(false), []);
   useEffect(() => {
-    if (!menu) return;
+    // The sheet closes itself (Escape, the background, ×); this closes the small list on a tap elsewhere.
+    if (!menu || form === 'blatt') return;
     const zu = (e: Event) => {
       if (e instanceof KeyboardEvent ? e.key === 'Escape' : !kopf.current?.contains(e.target as Node)) setMenu(false);
     };
@@ -1796,15 +1824,20 @@ function Kopf({ daten, offline, onSignOut, extra }: { daten: Daten; offline: boo
       document.removeEventListener('keydown', zu);
       document.removeEventListener('pointerdown', zu);
     };
-  }, [menu]);
+  }, [menu, form]);
   const [tonOn, setTonOn] = useState(tonAn);
   const [ruhigOn, setRuhigOn] = useState(ruhigAn);
   const h = heldenstufe(daten.stand.xp);
   const w = woche(daten.stand.tage);
   return (
     <header className="lq-kopf" ref={kopf}>
-      <button type="button" className="lq-avatar" aria-label="Menü" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+      <button type="button" className={`lq-avatar${knopfArt === 'zeichen' ? ' mit-zeichen' : ''}`} aria-label="Menü" aria-expanded={menu} aria-haspopup={form === 'blatt' ? 'dialog' : undefined} onClick={() => setMenu(!menu)}>
         <AvatarBild avatar={daten.stand.avatar} ausschnitt={AUSSCHNITT_KOPF} className="lq-avatar-bild" />
+        {knopfArt === 'zeichen' && (
+          <span className="lq-avatar-zeichen" aria-hidden>
+            <SymbolZahnrad groesse={20} />
+          </span>
+        )}
       </button>
       {/* One status row (Oberfläche neu, 27.11.2026): level badge with its experience bar, coins, offline. */}
       <div className="lq-stats">
@@ -1833,7 +1866,29 @@ function Kopf({ daten, offline, onSignOut, extra }: { daten: Daten; offline: boo
           </span>
         )}
       </div>
-      {menu && (
+      {knopfArt === 'zahnrad' && (
+        <button type="button" className="lq-zahnrad" aria-label="Menü und Einstellungen" aria-expanded={menu} aria-haspopup={form === 'blatt' ? 'dialog' : undefined} onClick={() => setMenu(!menu)}>
+          <SymbolZahnrad groesse={30} />
+        </button>
+      )}
+      {menu && form === 'blatt' && (
+        <MenueBlatt
+          daten={daten}
+          tonAn={tonOn}
+          setTon={(an) => {
+            setzeTon(an);
+            setTonOn(an);
+          }}
+          ruhigAn={ruhigOn}
+          setRuhig={(an) => {
+            setzeRuhig(an);
+            setRuhigOn(an);
+          }}
+          onSignOut={onSignOut}
+          onClose={menuZu}
+        />
+      )}
+      {menu && form === 'liste' && (
         <div className="lq-menu">
           <p>
             <strong>{daten.name}</strong> · {daten.klasse}

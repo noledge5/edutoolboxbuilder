@@ -729,12 +729,15 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
   Deploy bauen beides. In automatischen Browsern bleibt die Lasche aus (`localStorage['lernquest:labor'] = '1'` zeigt sie).
 - **Neue Fassung:** Regler oder Fassung in `varianten.ts` (erste = heute), Wirkung in `varianten.css` oder per
   `useVariante`, `probe` auf die Stelle. Der Test `labor/varianten.test.ts` meldet unbekannte Regler, falsche
-  Standards und Reste.
+  Standards und Reste. `LQ_VARIANTEN='{"held-aufbau":"reiter"}' npm run rundgang` prüft die App mit einer Wahl.
 - **Nach der Entscheidung:** Gewinnerin fest einbauen (lernquest.css bzw. Komponente), Regler, Regeln und
   `useVariante`-Aufruf löschen, unten eintragen.
 - **Offene Regler:** Rückmeldung erscheint (gleitet, springt, große Bühne), Extra bei „Richtig“ (Held jubelt, Sterne
   fliegen, Konfetti), Antworten über der Rückmeldung (gleiten, springen, nicht verschieben), Adventskalender (Platz,
-  Regel, Anordnung, Farbe des Bands).
+  Regel, Anordnung, Farbe des Bands), Video beim Wochenziel (Ort, Auftritt); seit 05.12.2026 Held-Seite (eine lange
+  Seite | zwei Reiter „Anziehen/Schätze“ | Umkleide mit stehendem Helden; fehlende Teile alle | drei | nur zählen), Menü
+  oben (Heldenbild | Bild mit Zahnrad | Zahnrad rechts; kleine Liste | Blatt von unten), Seiten wechseln (sofort |
+  blenden | schieben, View Transitions).
 
 | Datum | Element | Wahl | Eingebaut in |
 |---|---|---|---|

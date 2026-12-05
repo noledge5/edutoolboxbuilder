@@ -172,3 +172,24 @@ export const SymbolOffline = (p: Props) => (
     <path d="M6 5.5 L26 27" stroke={P.grauTief} strokeWidth={3} strokeLinecap="round" />
   </Rahmen>
 );
+
+/** A gear with flat-topped teeth around (cx, cy). */
+function zahnradPfad(cx: number, cy: number, aussen: number, innen: number, zaehne = 8): string {
+  const s = Math.PI / zaehne;
+  const pkt: string[] = [];
+  for (let i = 0; i < zaehne; i++) {
+    const w = (2 * Math.PI * i) / zaehne - Math.PI / 2;
+    for (const [r, d] of [[innen, -0.62], [aussen, -0.36], [aussen, 0.36], [innen, 0.62]] as const) pkt.push(`${r1(cx + r * Math.cos(w + d * s))} ${r1(cy + r * Math.sin(w + d * s))}`);
+  }
+  return `M${pkt.join(' L')} Z`;
+}
+
+/** Menu and settings (05.12.2026, Varianten-Labor „menue-knopf“): a metal gear, light top left, a dark hub. */
+export const SymbolZahnrad = (p: Props) => (
+  <Rahmen {...p}>
+    <path d={zahnradPfad(16, 16, 14, 10.5)} {...flaeche(P.metallTief)} />
+    <circle cx={16} cy={16} r={8.5} fill={P.metall} />
+    <path d="M10.5 13.2 A6.2 6.2 0 0 1 14.6 9.9" fill="none" stroke={P.metallHell} strokeWidth={2.4} strokeLinecap="round" />
+    <circle cx={16} cy={16} r={3.6} fill={P.grauTief} />
+  </Rahmen>
+);

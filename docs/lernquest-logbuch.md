@@ -10,7 +10,25 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
 
-### Burg und Haare richtig übereinander (PR folgt)
+### Held-Seite, Menü und Seitenwechsel im Labor (PR folgt)
+- **Was:** Durchsicht aller Seiten auf dem Handy (Länge, was unter dem Rand liegt): die Held-Seite war 6,6 Bildschirme
+  lang, die Teile begannen erst auf dem dritten, „Begleiter“ und „Hintergrund“ lagen rechts außer Sicht, „Abmelden“
+  ganz unten; das Menü oben (Tipp aufs Heldenbild) war nicht als Menü zu erkennen, mit zwei Häkchen und einem Link.
+  Neu im Labor, heute bleibt Standard: Held-Seite „Zwei Reiter“ (Anziehen | Schätze, alle Fächer in einer
+  umbrechenden Reihe) und „Umkleide“ (dazu bleibt der Held beim Anziehen oben stehen); fehlende Teile „Drei zeigen“ und
+  „Nur zählen“; Menü mit Zahnrad am Bild oder rechts und als Blatt von unten (Held, Stufe, große Schalter, roter
+  „Abmelden“-Knopf); Seitenwechsel „Weich blenden“ und „Schieben“ (View Transitions, der grüne Rahmen gleitet mit).
+- **Warum:** der Nutzer: „the menus are overly complicated and some things are hidden (scrolling in character view to
+  abmelden …)“, „ui still feel a little amateurisch and not fluent“.
+- **Gefunden beim Prüfen:** das Zahnrad rutschte in eine zweite Zeile (die Kopfleiste hat auf dem Handy zwei Spalten);
+  beim Gleiten deckte der grüne Rahmen das Wort zu (das Bildpaar ist isoliert, die Mischung gehört an die Gruppe);
+  mitten im Wechsel zeigte die Kopfleiste zwei Stände (auf der Karte steht das Advents-Türchen darin) → nur der Inhalt
+  bewegt sich, die Leisten wechseln sofort; „Abmelden“ im Blatt war grün statt rot. Der neue Rundgang-Schritt „menue“
+  fand im heutigen Menü Häkchen von 13 × 13 px → 40 px, die ganze Zeile tippbar (auch in der Fassung „wie heute“).
+- **Geprüft:** Bilder jeder Fassung auf Handy und iPad quer, Fokus ins Blatt und zurück, Escape, Schalter wirken
+  sofort; Rundgang neu auch mit Labor-Wahl (`LQ_VARIANTEN`) und mit Schritt „menue“.
+
+### Burg und Haare richtig übereinander (#151)
 - **Was:** Burg: der Wehrgang der hinteren Mauern lag als ein Ring über dem Bergfried (nach ihm gezeichnet) → hintere
   Hälfte vor dem Bergfried, vordere danach; gilt für Burg, Boss-Burg, Eisburg und Feuerfestung. Held: das Haar hinter
   dem Kopf war Teil der Kopfzeichnung und lag so über Schultern und Armen (lange Haare, Bob, Regenbogen, Zöpfe) →

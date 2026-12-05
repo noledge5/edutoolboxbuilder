@@ -4,6 +4,7 @@
 // Also the projector of a boss fight (16:9 and 4:3). The boss fight goes through waiting, a question, the answer, the reveal and the win with faked server answers.
 // Run `npm run spieltest` first, then `npm run rundgang [ordner]` (screenshots go there; default: the system's temp
 // folder). LQ_URL points elsewhere (e.g. http://localhost:5181/lernquest/ for `npm run demo`). Exit code 1 on findings.
+// LQ_VARIANTEN='{"held-aufbau":"reiter"}' walks with choices of the Varianten-Labor (development server only).
 // Uses the made-up child of scripts/spieltest-daten.js; the dead server's answers for the chest and the class are faked.
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -333,6 +334,11 @@ async function rundgang(browser, [geraet, w, h]) {
 
   await p.goto(URL);
   await p.evaluate(DATEN);
+  if (process.env.LQ_VARIANTEN)
+    await p.evaluate(
+      (w) => localStorage.setItem("lernquest:varianten", w),
+      process.env.LQ_VARIANTEN,
+    );
   await p.reload();
   await p.waitForTimeout(1500);
   stand = await p.evaluate(
@@ -350,6 +356,10 @@ async function rundgang(browser, [geraet, w, h]) {
   );
   await p.keyboard.press("Escape");
   await schritt("held", () => tab("Held").click(), { ganz: true, warte: 1200 });
+  // the hero page in two tabs (Varianten-Labor „held-aufbau“) has chests and the shop under „Schätze“
+  const schaetze = p.getByRole("tab", { name: /Schätze/ });
+  if (await schaetze.count())
+    await schritt("held-schaetze", () => schaetze.click(), { ganz: true });
   await schritt("laden", () => knopf("Laden").click(), {
     ganz: true,
     warte: 1200,
@@ -358,6 +368,10 @@ async function rundgang(browser, [geraet, w, h]) {
   await schritt("wiederholen", () => tab("Wiederholen").click(), {
     ganz: true,
   });
+  await schritt("menue", () => p.locator(".lq-avatar").first().click(), {
+    warte: 600,
+  });
+  await p.keyboard.press("Escape");
   // A boss fight through all its phases (before the round: after a round played offline the app asks the server nothing).
   boss = { phase: "warten", wahl: null };
   await p.reload();
