@@ -10,6 +10,20 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
 
+### Laden, Klassen-Seite und „Nächste Truhe“ im Labor (PR folgt)
+- **Was:** drei Stellen aus der Prüfung vom Morgen als Fassungen im Labor: Laden und Gutscheine mit rundem Zurück-Knopf
+  (oder der Kopf bleibt beim Scrollen oben) und allen Bereichen sichtbar, in Reihenfolge und Namen wie in der Umkleide;
+  Klassen-Seite mit den Helden als Köpfen oben oder mit Reitern „Dorf | Helden“; „Nächste Truhe“ nur bei Aufgaben (auf
+  der Karte nur, wenn eine Truhe wartet) oder nur auf der Karte. Ohne Regler: die Kachel „noch zu finden“ öffnet den
+  Laden im selben Bereich (vorher immer „Kopf“), „Zurück“ führt wieder in diesen Bereich der Umkleide. Das Labor bekommt
+  eine ausgedachte Klasse mit Dorf, damit die Klassen-Seite dort etwas zeigt. Rest aus #153: ein Kommentar zum entfernten
+  `onAbmelden` stand noch in `HeldProps`.
+- **Warum:** im Laden lagen Werkzeug, Begleiter, Hintergrund und Frisur rechts außer Sicht, der Weg zurück war ein kleiner
+  Textlink; auf der Klassen-Seite (2,2 Handy-Bildschirme) standen die Mitschüler erst unter dem ganzen Dorf; die Karte
+  „Nächste Truhe“ stand auf Karte und Aufgaben doppelt.
+- **Geprüft:** alle Prüfungen; Rundgang ohne Wahl und mit zwei Sätzen von Fassungen; Bilder auf dem Handy (Laden aus
+  „Kleidung“, Zurück, Klasse mit nachgestelltem Server, Karte, Aufgaben).
+
 ### Entscheidungen aus dem Labor: Umkleide, Nur zählen, Zahnrad, Blatt, Schieben (PR folgt)
 - **Was:** der Nutzer hat gewählt: Held-Seite „Umkleide“, fehlende Teile „Nur zählen“, Menü „Zahnrad rechts“ als „Blatt
   von unten“, Seitenwechsel „Schieben“. Fest eingebaut; die anderen Fassungen (lange Seite mit „Abmelden“ unten, graue

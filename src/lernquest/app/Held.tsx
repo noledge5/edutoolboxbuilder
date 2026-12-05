@@ -33,7 +33,8 @@ import {
   type Teil,
 } from '../teile';
 import type { Stand } from '../types';
-import { AvatarBild, KopfBild, TeilBild } from './avatar';
+import { AUSSCHNITT_KOPF, AvatarBild, KopfBild, TeilBild } from './avatar';
+import { useVariante } from '../labor/useVariante';
 import { AbzeichenKarte } from './Abzeichen';
 import { WaechterRegal } from './Waechter';
 import { TruheZeichnung } from '../figuren';
@@ -131,12 +132,14 @@ interface HeldProps {
   aktion: Aktion;
   setStand: (s: Stand) => void;
   onTruhe: () => void;
-  onLaden: () => void;
+  /** To the shop; from a place of the wardrobe with that place open (and back to it). */
+  onLaden: (wo?: { slot: LadenSlot; fach: Fach }) => void;
+  /** The place of the wardrobe to open with (coming back from the shop). */
+  startFach?: Fach;
   onGutscheine: () => void;
-  /** Sign out on this device (also in the menu behind the picture in the head bar). */
 }
 
-export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutscheine }: HeldProps) {
+export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutscheine, startFach }: HeldProps) {
   const { stand } = daten;
   const [msg, setMsg] = useState('');
   const [tipp, setTipp] = useState(0);
@@ -147,7 +150,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   // Decided in the Varianten-Labor (05.12.2026, „Umkleide“): dressing and treasures in two tabs; while dressing the hero
   // stays in view, every place to put on in one row that wraps. Before, one page over six phone screens.
   const [reiter, setReiter] = useState<'anziehen' | 'schaetze'>('anziehen');
-  const [fach, setFach] = useState<Fach>('haare');
+  const [fach, setFach] = useState<Fach>(startFach ?? 'haare');
 
   /** Shows the new look at once and sends it; the answer that belongs to the last tap wins, a refusal goes back. */
   const anlegen = (neu: Avatar) => {
@@ -218,7 +221,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
         <div className="lq-teile" role="tabpanel" aria-label={slotName(s)}>
           {meine.map(teilKnopf)}
           {rest > 0 && (
-            <button type="button" className="lq-teil lq-teil-mehr" onClick={onLaden} aria-label={`Noch ${rest} zu finden. Zum Laden`}>
+            <button type="button" className="lq-teil lq-teil-mehr" onClick={() => onLaden({ slot: s, fach })} aria-label={`Noch ${rest} zu finden. Zum Laden`}>
               <strong>{rest}</strong>
               <span className="lq-teil-name">noch zu finden</span>
               <span className="lq-klein">Zum Laden</span>
@@ -255,7 +258,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
         <button type="button" className="lq-knopf lq-gold" disabled={!stand.truhen} onClick={onTruhe}>
           Öffnen
         </button>
-        <button type="button" className="lq-knopf lq-hell" onClick={onLaden}>
+        <button type="button" className="lq-knopf lq-hell" onClick={() => onLaden()}>
           Laden
         </button>
       </section>
@@ -298,7 +301,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
               className="zu"
               aria-label={`${f.name}: ${wo}, ${SELTENHEITEN[ft.seltenheit].name}`}
               disabled={ft.nurTruhe}
-              onClick={onLaden}
+              onClick={() => onLaden()}
             >
               <KopfBild avatar={{ ...stand.avatar, frisur: f.id }} />
               <span>{wo}</span>
@@ -418,7 +421,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
 }
 
 /** The places of the wardrobe (05.12.2026): hair and face first, then the collected parts; eyes sit with the face. */
-type Fach = 'haare' | 'gesicht' | Exclude<Slot, 'augen'>;
+export type Fach = 'haare' | 'gesicht' | Exclude<Slot, 'augen'>;
 const FAECHER: { id: Fach; label: string }[] = [
   { id: 'haare', label: 'Haare' },
   { id: 'gesicht', label: 'Gesicht' },
@@ -429,13 +432,24 @@ const FAECHER: { id: Fach; label: string }[] = [
   { id: 'hintergrund', label: 'Hintergrund' },
 ];
 
-type LadenSlot = Slot | 'frisur';
+export type LadenSlot = Slot | 'frisur';
+
+/** The shop's places like the wardrobe's (Varianten-Labor „laden-faecher“). */
+const UMKLEIDE_REIHE: LadenSlot[] = ['frisur', 'augen', 'kopf', 'kleidung', 'werkzeug', 'begleiter', 'hintergrund'];
+const UMKLEIDE_NAMEN: Partial<Record<LadenSlot, string>> = { frisur: 'Haare', kopf: 'Hüte' };
 
 function SlotTabs<S extends LadenSlot>({ slot, setSlot, label, frisur = false }: { slot: S; setSlot: (s: S) => void; label: string; frisur?: boolean }) {
   const tabs = (frisur ? [...SLOTS, { slot: 'frisur' as const, label: 'Frisur' }] : SLOTS) as { slot: S; label: string }[];
+  // Varianten-Labor (05.12.2026): one row to swipe (the last places cut off on the phone) or all of them, wrapping, in the
+  // order and with the names of the wardrobe (Haare, Augen, Hüte, …), so the same thing stands in the same place.
+  const reihe = useVariante('laden-faecher', 'reihe');
+  const liste =
+    reihe === 'umbrechen'
+      ? [...UMKLEIDE_REIHE.flatMap((s) => tabs.filter((t) => t.slot === s).map((t) => ({ ...t, label: UMKLEIDE_NAMEN[s] ?? t.label }))), ...tabs.filter((t) => !UMKLEIDE_REIHE.includes(t.slot))]
+      : tabs;
   return (
-    <div className="lq-faecher lq-slots" role="tablist" aria-label={label}>
-      {tabs.map((s) => (
+    <div className={`lq-faecher lq-slots${reihe === 'umbrechen' ? ' lq-faecher-alle' : ''}`} role="tablist" aria-label={label}>
+      {liste.map((s) => (
         <button key={s.slot} type="button" role="tab" aria-selected={s.slot === slot} className={s.slot === slot ? 'an' : ''} onClick={() => setSlot(s.slot)}>
           {s.label}
         </button>
@@ -446,9 +460,55 @@ function SlotTabs<S extends LadenSlot>({ slot, setSlot, label, frisur = false }:
 
 // — The shop —
 
-export function LadenSeite({ daten, aktion, setStand, onZurueck }: { daten: Daten; aktion: Aktion; setStand: (s: Stand) => void; onZurueck: () => void }) {
+/** The head of a page reached from the hero (shop, vouchers): the way back and the title. Varianten-Labor (05.12.2026):
+ *  a text link above the title, a round button beside it, or that row staying at the top with `reiter` while scrolling;
+ *  `children` (an intro) stand between title and `reiter`, under the row when it stays. */
+export function SeitenKopf({ titel, onZurueck, reiter, children }: { titel: string; onZurueck: () => void; reiter?: React.ReactNode; children?: React.ReactNode }) {
+  const art = useVariante('laden-zurueck', 'link');
+  if (art === 'link')
+    return (
+      <>
+        <button type="button" className="lq-link lq-links" onClick={onZurueck}>
+          ← Zum Helden
+        </button>
+        <h1 className="lq-seitentitel">{titel}</h1>
+        {children}
+        {reiter}
+      </>
+    );
+  const zeile = (
+    <div className="lq-seitenkopf">
+      <button type="button" className="lq-zurueck-rund" aria-label="Zurück zum Helden" onClick={onZurueck}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M14.5 5 7.5 12l7 7" />
+        </svg>
+      </button>
+      <h1 className="lq-seitentitel">{titel}</h1>
+    </div>
+  );
+  if (art === 'leiste')
+    return (
+      <>
+        <div className="lq-seitenkopf-fest">
+          {zeile}
+          {reiter}
+        </div>
+        {children}
+      </>
+    );
+  return (
+    <>
+      {zeile}
+      {children}
+      {reiter}
+    </>
+  );
+}
+
+export function LadenSeite({ daten, aktion, setStand, onZurueck, start }: { daten: Daten; aktion: Aktion; setStand: (s: Stand) => void; onZurueck: () => void; start?: LadenSlot }) {
   const { stand } = daten;
-  const [slot, setSlot] = useState<LadenSlot>('kopf');
+  // opens on the place the child came from (the tile „noch zu finden“ of that place)
+  const [slot, setSlot] = useState<LadenSlot>(start ?? 'kopf');
   const [wahl, setWahl] = useState<Teil | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -496,23 +556,26 @@ export function LadenSeite({ daten, aktion, setStand, onZurueck }: { daten: Date
 
   return (
     <section className="lq-laden">
-      <button type="button" className="lq-link lq-links" onClick={onZurueck}>
-        ← Zum Helden
-      </button>
-      <h1 className="lq-seitentitel">Laden</h1>
-      <p className="lq-klein">
-        Münzen gibt es für jede Runde. Gekauft wird nur, was du noch nicht hast. Manche Schätze gibt es nur in Truhen. Seltene Teile
-        öffnen sich mit deiner Heldenstufe.
-      </p>
-      <SlotTabs
-        slot={slot}
-        setSlot={(s) => {
-          setSlot(s);
-          setWahl(null);
-        }}
-        label="Bereiche im Laden"
-        frisur
-      />
+      <SeitenKopf
+        titel="Laden"
+        onZurueck={onZurueck}
+        reiter={
+          <SlotTabs
+            slot={slot}
+            setSlot={(s) => {
+              setSlot(s);
+              setWahl(null);
+            }}
+            label="Bereiche im Laden"
+            frisur
+          />
+        }
+      >
+        <p className="lq-klein">
+          Münzen gibt es für jede Runde. Gekauft wird nur, was du noch nicht hast. Manche Schätze gibt es nur in Truhen. Seltene Teile
+          öffnen sich mit deiner Heldenstufe.
+        </p>
+      </SeitenKopf>
       {gekauft && (
         <div className="lq-hinweis-gold" role="status">
           <strong>{gekauft.name} gehört jetzt dir!</strong>
@@ -788,6 +851,10 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
 
 export function KlasseSeite({ aktion, aufgabe, dorf }: { aktion: Aktion; aufgabe?: React.ReactNode; dorf?: (mitschueler: Avatar[]) => React.ReactNode }) {
   const [ansicht, setAnsicht] = useState<KlasseAnsicht | null>(null);
+  // Varianten-Labor (05.12.2026): the heroes of the class at the end of a long page, as small heads right at the top, or
+  // „Dorf | Helden“ in two tabs.
+  const aufbau = useVariante('klasse-aufbau', 'lang');
+  const [teil, setTeil] = useState<'dorf' | 'helden'>('dorf');
   const [msg, setMsg] = useState('');
   const [laedt, setLaedt] = useState(true);
 
@@ -818,10 +885,38 @@ export function KlasseSeite({ aktion, aufgabe, dorf }: { aktion: Aktion; aufgabe
             <strong>{ansicht.tage}</strong>
             <span>{ansicht.tage === 1 ? 'Lerntag' : 'Lerntage'} habt ihr diese Woche zusammen geschafft.</span>
           </div>
+          {aufbau === 'koepfe' && ansicht.kinder.length > 0 && (
+            <section className="lq-box lq-koepfe-box">
+              <h2>
+                Eure Helden <span className="lq-klein">{ansicht.kinder.length}</span>
+              </h2>
+              <ul className="lq-koepfe">
+                {ansicht.kinder.map((k, i) => (
+                  <li key={`${k.name}:${i}`} className={k.ich ? 'ich' : ''}>
+                    <AvatarBild avatar={k.avatar} ausschnitt={AUSSCHNITT_KOPF} className="lq-koepfe-bild" />
+                    <span>{k.ich ? 'Du' : k.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {aufgabe}
-          {/* The village gets the classmates' heroes (not the own one, no names): they walk on its road. */}
-          {dorf?.(ansicht.kinder.filter((k) => !k.ich).map((k) => k.avatar))}
-          {ansicht.kinder.length ? (
+          {aufbau === 'reiter' && (
+            <div className="lq-umschalter lq-klasse-reiter" role="tablist" aria-label="Klasse">
+              <button type="button" role="tab" aria-selected={teil === 'dorf'} className={teil === 'dorf' ? 'an' : ''} onClick={() => setTeil('dorf')}>
+                Dorf
+              </button>
+              <button type="button" role="tab" aria-selected={teil === 'helden'} className={teil === 'helden' ? 'an' : ''} onClick={() => setTeil('helden')}>
+                Helden <span className="lq-zahl lq-zahl-gruen">{ansicht.kinder.length}</span>
+              </button>
+            </div>
+          )}
+          {/* The village gets the classmates' heroes (not the own one, no names): they walk on its road. It stays mounted
+              behind the other tab, so it does not load again. */}
+          <div className="lq-klasse-dorf" hidden={aufbau === 'reiter' && teil !== 'dorf'}>
+            {dorf?.(ansicht.kinder.filter((k) => !k.ich).map((k) => k.avatar))}
+          </div>
+          {aufbau === 'koepfe' || (aufbau === 'reiter' && teil !== 'helden') ? null : ansicht.kinder.length ? (
             <ul className="lq-helden">
               {ansicht.kinder.map((k, i) => (
                 <li key={`${k.name}:${i}`} className={k.ich ? 'ich' : ''}>
