@@ -85,12 +85,11 @@ import { ausbauHinweis, HAUS_MIT_ARTIKEL, HAUS_STUFEN, zeltLeer, type Dorf } fro
 import { ZELT_RUNDE } from '../zelt';
 import { SymbolAufgaben, SymbolHeld, SymbolKarte, SymbolKlasse, SymbolMuenze, SymbolOffline, SymbolStufe, SymbolWiederholen, SymbolZahnrad } from '../figuren/symbole';
 import { MenueBlatt } from './Menue';
-import { useVariante } from '../labor/useVariante';
 import { flushSync } from 'react-dom';
 import { Zaehler } from './Zaehler';
 import type { Wegpunkt } from './Landkarte';
 
-/** The tabs of the bar from left to right (the direction a page slides in, Varianten-Labor „seiten-wechsel“). */
+/** The tabs of the bar from left to right (the direction a page slides in). */
 const TAB_REIHE = ['karte', 'aufgaben', 'wiederholen', 'held', 'klasse'];
 
 export type Screen =
@@ -674,11 +673,10 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     };
   }, [schauNachBoss, sitzung.token]);
 
-  // Varianten-Labor (05.12.2026): how one page turns into the next (at once, fading, or sliding by the direction of the
-  // tab). View Transitions; where the browser has none, or with "Bewegung reduzieren", the page just changes.
-  const wechselArt = useVariante('seiten-wechsel', 'sofort');
+  // One page slides into the next by the direction of the tab (decided in the Varianten-Labor 05.12.2026, „Schieben“).
+  // View Transitions; where the browser has none, or with "Bewegung reduzieren", the page just changes.
   const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' = 'vor') => {
-    if (wechselArt === 'sofort' || typeof document.startViewTransition !== 'function' || ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setScreen(s);
+    if (typeof document.startViewTransition !== 'function' || ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setScreen(s);
     document.documentElement.dataset.lqRichtung = richtung;
     document.startViewTransition(() => flushSync(() => setScreen(s)));
   };
@@ -1261,12 +1259,12 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             </button>
           </div>
           <div className="lq-inhalt" ref={inhalt}>
-            <HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={() => wechseln({ kind: 'laden' })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} onAbmelden={abmeldenFragen} />
+            <HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={() => wechseln({ kind: 'laden' })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} />
           </div>
         </main>
       );
     }
-    return rahmen(<HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={() => wechseln({ kind: 'laden' })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} onAbmelden={abmeldenFragen} />);
+    return rahmen(<HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={() => wechseln({ kind: 'laden' })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} />);
   }
   if (screen.kind === 'gutscheine') {
     return rahmen(<GutscheineSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held' }, 'zurueck')} />);
@@ -1806,38 +1804,16 @@ function Wochenziel({ tage }: { tage: string[] }) {
 
 function Kopf({ daten, offline, onSignOut, extra }: { daten: Daten; offline: boolean; onSignOut: () => void; extra?: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
-  const kopf = useRef<HTMLElement>(null);
-  // Varianten-Labor (05.12.2026): how the menu is found (the hero picture, with a gear on it, or a gear of its own) and
-  // what opens (the small list or a sheet from below).
-  const knopfArt = useVariante('menue-knopf', 'bild');
-  const form = useVariante('menue-form', 'liste');
+  // The menu (decided in the Varianten-Labor 05.12.2026): a gear at the right of the top bar (the hero picture opens it
+  // too) and a sheet from below with hero, level, switches and "Abmelden" – before, a small list behind the picture.
   const menuZu = useCallback(() => setMenu(false), []);
-  useEffect(() => {
-    // The sheet closes itself (Escape, the background, ×); this closes the small list on a tap elsewhere.
-    if (!menu || form === 'blatt') return;
-    const zu = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !kopf.current?.contains(e.target as Node)) setMenu(false);
-    };
-    document.addEventListener('keydown', zu);
-    document.addEventListener('pointerdown', zu);
-    return () => {
-      document.removeEventListener('keydown', zu);
-      document.removeEventListener('pointerdown', zu);
-    };
-  }, [menu, form]);
   const [tonOn, setTonOn] = useState(tonAn);
   const [ruhigOn, setRuhigOn] = useState(ruhigAn);
   const h = heldenstufe(daten.stand.xp);
-  const w = woche(daten.stand.tage);
   return (
-    <header className="lq-kopf" ref={kopf}>
-      <button type="button" className={`lq-avatar${knopfArt === 'zeichen' ? ' mit-zeichen' : ''}`} aria-label="Menü" aria-expanded={menu} aria-haspopup={form === 'blatt' ? 'dialog' : undefined} onClick={() => setMenu(!menu)}>
+    <header className="lq-kopf">
+      <button type="button" className="lq-avatar" aria-label="Menü" aria-expanded={menu} aria-haspopup="dialog" onClick={() => setMenu(!menu)}>
         <AvatarBild avatar={daten.stand.avatar} ausschnitt={AUSSCHNITT_KOPF} className="lq-avatar-bild" />
-        {knopfArt === 'zeichen' && (
-          <span className="lq-avatar-zeichen" aria-hidden>
-            <SymbolZahnrad groesse={20} />
-          </span>
-        )}
       </button>
       {/* One status row (Oberfläche neu, 27.11.2026): level badge with its experience bar, coins, offline. */}
       <div className="lq-stats">
@@ -1866,12 +1842,10 @@ function Kopf({ daten, offline, onSignOut, extra }: { daten: Daten; offline: boo
           </span>
         )}
       </div>
-      {knopfArt === 'zahnrad' && (
-        <button type="button" className="lq-zahnrad" aria-label="Menü und Einstellungen" aria-expanded={menu} aria-haspopup={form === 'blatt' ? 'dialog' : undefined} onClick={() => setMenu(!menu)}>
-          <SymbolZahnrad groesse={30} />
-        </button>
-      )}
-      {menu && form === 'blatt' && (
+      <button type="button" className="lq-zahnrad" aria-label="Menü und Einstellungen" aria-expanded={menu} aria-haspopup="dialog" onClick={() => setMenu(!menu)}>
+        <SymbolZahnrad groesse={30} />
+      </button>
+      {menu && (
         <MenueBlatt
           daten={daten}
           tonAn={tonOn}
@@ -1887,44 +1861,6 @@ function Kopf({ daten, offline, onSignOut, extra }: { daten: Daten; offline: boo
           onSignOut={onSignOut}
           onClose={menuZu}
         />
-      )}
-      {menu && form === 'liste' && (
-        <div className="lq-menu">
-          <p>
-            <strong>{daten.name}</strong> · {daten.klasse}
-          </p>
-          <p className="lq-klein">
-            Heldenstufe {h.stufe} · {titel(h.stufe)}: {h.drin} / {h.noetig} EP bis Stufe {h.stufe + 1}
-          </p>
-          <p className="lq-klein">
-            {w.geschafft} {w.geschafft === 1 ? 'Woche' : 'Wochen'} mit Wochenziel
-          </p>
-          <label>
-            <input
-              type="checkbox"
-              checked={tonOn}
-              onChange={(e) => {
-                setzeTon(e.target.checked);
-                setTonOn(e.target.checked);
-              }}
-            />{' '}
-            Töne
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={ruhigOn}
-              onChange={(e) => {
-                setzeRuhig(e.target.checked);
-                setRuhigOn(e.target.checked);
-              }}
-            />{' '}
-            Bewegung reduzieren
-          </label>
-          <button type="button" className="lq-link" onClick={onSignOut}>
-            Abmelden
-          </button>
-        </div>
       )}
     </header>
   );

@@ -421,7 +421,7 @@ Migration `supabase/migrations/20261122_lernquest_eigene_frisuren.sql` (lokal mi
   Seltenheit und Herkunft (frei, Laden, Truhe, nicht erhältlich).
 - **App:** `lq_frisuren_eigen` wird mit den Bildern geladen (offline in `lernquest:eigeneFrisuren`); Held-Wahl, Laden und
   Truhe kennen eigene Frisuren (`alleFrisuren`).
-- **Abmelden:** Knopf unten auf der Held-Seite und im Menü oben, beide fragen nach (mit Warnung, wenn ungesendete Runden
+- **Abmelden:** seit 05.12.2026 im Menü oben (Zahnrad rechts oder Heldenbild, Blatt von unten; die lange Held-Seite mit dem Knopf ganz unten gibt es nicht mehr), vorher Knopf unten auf der Held-Seite und im Menü oben, beide fragen nach (mit Warnung, wenn ungesendete Runden
   verloren gingen).
 
 ## Die Runde, die lehrt (11.11.2026, „Stufe A“ aus `docs/kritik-und-plan.md`)
@@ -734,14 +734,16 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
   `useVariante`-Aufruf löschen, unten eintragen.
 - **Offene Regler:** Rückmeldung erscheint (gleitet, springt, große Bühne), Extra bei „Richtig“ (Held jubelt, Sterne
   fliegen, Konfetti), Antworten über der Rückmeldung (gleiten, springen, nicht verschieben), Adventskalender (Platz,
-  Regel, Anordnung, Farbe des Bands), Video beim Wochenziel (Ort, Auftritt); seit 05.12.2026 Held-Seite (eine lange
-  Seite | zwei Reiter „Anziehen/Schätze“ | Umkleide mit stehendem Helden; fehlende Teile alle | drei | nur zählen), Menü
-  oben (Heldenbild | Bild mit Zahnrad | Zahnrad rechts; kleine Liste | Blatt von unten), Seiten wechseln (sofort |
-  blenden | schieben, View Transitions).
+  Regel, Anordnung, Farbe des Bands), Video beim Wochenziel (Ort, Auftritt).
 
 | Datum | Element | Wahl | Eingebaut in |
 |---|---|---|---|
 | 04.12.2026 | Gefühl beim Antippen | **Hüpfen** (statt Einsinken, Quetschen): der Knopf gibt nach (`scale(0.93)`), Gewähltes hüpft mit Federn hoch, Kacheln springen in die Lücke | `lernquest.css` (`:active`, `lq-huepfer`) |
+| 05.12.2026 | Held-Seite: Aufbau | **Umkleide** (statt einer langen Seite über 6,6 Handy-Bildschirme, zwei Reiter): „Anziehen \| Schätze“, alle Fächer in einer umbrechenden Reihe, beim Anziehen bleibt der Held oben stehen; „Abmelden“ nur noch im Menü | `Held.tsx` (`HeldSeite`, `FAECHER`), `lernquest.css` (`.lq-umkleide`, `.lq-faecher-alle`) |
+| 05.12.2026 | Noch nicht gefundene Teile | **Nur zählen** (statt alle als graue Kachel, drei zeigen): eine Kachel „N noch zu finden · Zum Laden“ | `Held.tsx` (`raster`), `lernquest.css` (`.lq-teil-mehr`) |
+| 05.12.2026 | Menü oben: wie man es findet | **Zahnrad rechts** (statt nur Heldenbild, Bild mit Zahnrad); das Heldenbild öffnet es weiter | `LernquestApp.tsx` (`Kopf`), `symbole.tsx` (`SymbolZahnrad`), `lernquest.css` (`.lq-zahnrad`) |
+| 05.12.2026 | Menü oben: was aufgeht | **Blatt von unten** (statt kleiner Liste mit Häkchen und Link): Held, Klasse, Stufe, Schalter für Töne und Bewegung, roter Knopf „Abmelden“ | `Menue.tsx`, `lernquest.css` (`.lq-blatt`, `.lq-schalter`) |
+| 05.12.2026 | Seiten wechseln | **Schieben** (statt sofort, weich blenden): die Seite schiebt sich nach der Richtung des Reiters, der grüne Rahmen gleitet mit; ohne View Transitions oder mit „Bewegung reduzieren“ sofort | `LernquestApp.tsx` (`wechseln`, `zuTab`, `.lq-tab-pille`), `lernquest.css` (`::view-transition-…`) |
 | 04.12.2026 | Haken bei „Paare finden“ | **Nur Farbe** (statt Sticker auf der Ecke, im Knopf): kein Haken, gewählt und gefunden zeigt nur die Farbe | `lernquest.css` (`.lq-paare .lq-option::after`) |
 
 ## Aufgaben-Werkstatt: Formate bauen und prüfen (04.12.2026)

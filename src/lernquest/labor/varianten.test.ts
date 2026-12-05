@@ -44,8 +44,9 @@ describe('Varianten-Labor', () => {
   });
 
   it('cleans a stored choice and writes it for the chat', () => {
-    // decided switches (antwort-druck, paare-haken since 04.12.2026) are left out like unknown ones
-    expect(bereinigt({ 'richtig-funken': 'sterne', rueckmeldung: 'gleiten', 'antwort-druck': 'huepfen', 'paare-haken': 'farbe', alt: 'x', 'antworten-gleiten': 'gibt-es-nicht' })).toEqual({ 'richtig-funken': 'sterne' });
+    // decided switches (antwort-druck, paare-haken since 04.12.2026; held-aufbau, menue-form … since 05.12.2026) are left
+    // out like unknown ones
+    expect(bereinigt({ 'richtig-funken': 'sterne', rueckmeldung: 'gleiten', 'antwort-druck': 'huepfen', 'paare-haken': 'farbe', 'held-aufbau': 'umkleide', 'menue-form': 'blatt', 'seiten-wechsel': 'schieben', alt: 'x', 'antworten-gleiten': 'gibt-es-nicht' })).toEqual({ 'richtig-funken': 'sterne' });
     expect(bereinigt(null)).toEqual({});
     expect(wahlText({ 'richtig-funken': 'konfetti' }, '4.12.2026')).toBe('Lernquest-Varianten (Labor, 4.12.2026):\n- Extra bei „Richtig“: Konfetti (richtig-funken=konfetti)\nAlles andere wie heute.');
     expect(wahlText({}, '4.12.2026')).toContain('nichts geändert');
