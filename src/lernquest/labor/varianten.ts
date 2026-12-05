@@ -28,7 +28,7 @@ export const ELEMENTE: Element[] = [
   {
     id: 'feinschliff',
     name: 'Feinschliff',
-    probe: { text: 'Titel: Runde („Station 1 · …“), Karte („Englisch · Region 1“), Truhe, Ergebnis. Karten: Held → Schätze. Texte: Wiederholen, Laden, Held → Schätze.' },
+    probe: { text: 'Runde („Station 1 · …“), Station, Karte („Englisch · Region 1“), Truhe, Ergebnis.' },
     regler: [
       {
         id: 'kleine-titel',
@@ -38,75 +38,19 @@ export const ELEMENTE: Element[] = [
           { id: 'normal', name: 'Normal geschrieben', text: '„Station 1 · At school“, „Erfahrung“ – liest sich leichter, besonders für Leseanfänger.' },
         ],
       },
-      {
-        id: 'karten-buendig',
-        name: 'Karten bei den Schätzen',
-        optionen: [
-          { id: 'heute', name: 'Wie gewachsen', text: 'Wie heute: der Text der Truhen-Karte steht weiter rechts als der der Klassenpunkte, „Öffnen“ ist so schmal wie das Symbol.' },
-          { id: 'buendig', name: 'Bündig', text: 'Symbol, Text und Knöpfe aller Karten an denselben Linien; „Öffnen“ und „Laden“ gleich breit.' },
-        ],
-      },
-      {
-        id: 'texte',
-        name: 'Erklärtexte',
-        optionen: [
-          { id: 'lang', name: 'Ausführlich', text: 'Wie heute: z. B. „2 Aufgaben sind heute dran: Was du schon kannst, kommt seltener, was noch schwer ist, öfter.“' },
-          { id: 'kurz', name: 'Kurz', text: 'Ein Satz statt drei: „2 Aufgaben sind heute dran.“ – bei Wiederholen, Training, Laden und Truhen.' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'held-schaetze',
-    name: 'Held: Reiter „Schätze“',
-    probe: { text: 'Held → zwischen „Anziehen“ und „Schätze“ hin und her tippen (am besten auch auf dem iPad).' },
-    regler: [
-      {
-        id: 'schaetze-held',
-        name: 'Der Held bei den Schätzen',
-        optionen: [
-          { id: 'gross', name: 'Groß mit Titel', text: 'Wie heute: der Titel „Dein Held“ kommt dazu und der Held wird groß – beim Umschalten springt die Seite, die Truhe rutscht nach unten.' },
-          { id: 'gleich', name: 'Wie beim Anziehen', text: 'Der Held bleibt klein oben stehen wie beim Anziehen; nur darunter wechselt der Inhalt, Truhe und Klassenpunkte stehen gleich da.' },
-        ],
-      },
     ],
   },
   {
     id: 'laden',
-    name: 'Laden, Gutscheine, Station',
-    probe: { text: 'Held → bei „Kleidung“ die Kachel „noch zu finden“ (oder Schätze → „Laden“). Denselben Kopf haben „Gutscheine“ und die Seite einer Station (auf der Karte eine Station antippen).' },
+    name: 'Laden',
+    probe: { text: 'Held → bei „Kleidung“ die Kachel „noch zu finden“ (oder Schätze → „Laden“).' },
     regler: [
-      {
-        id: 'laden-zurueck',
-        name: 'Der Weg zurück',
-        optionen: [
-          { id: 'link', name: 'Textlink', text: 'Wie heute: „← Zum Helden“ oder „← Zur Karte“ als grüner Link über dem Titel.' },
-          { id: 'knopf', name: 'Runder Knopf', text: 'Ein runder Pfeil-Knopf links neben dem Titel, beide in einer Zeile.' },
-          { id: 'leiste', name: 'Bleibt oben', text: 'Knopf, Titel und Bereiche bleiben beim Scrollen oben stehen.' },
-        ],
-      },
       {
         id: 'laden-faecher',
         name: 'Bereiche im Laden',
         optionen: [
           { id: 'reihe', name: 'Eine Reihe', text: 'Wie heute: eine Reihe zum Wischen; auf dem Handy sind Werkzeug, Begleiter, Hintergrund und Frisur rechts verdeckt.' },
           { id: 'umbrechen', name: 'Alle sichtbar', text: 'Alle Bereiche in zwei Zeilen, mit Reihenfolge und Namen wie in der Umkleide (Haare, Augen, Hüte …).' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'klasse',
-    name: 'Klassen-Seite',
-    probe: { text: 'Reiter „Klasse“ (im Labor mit einer ausgedachten Klasse 5b und ihrem Dorf).' },
-    regler: [
-      {
-        id: 'klasse-aufbau',
-        name: 'Aufbau',
-        optionen: [
-          { id: 'lang', name: 'Eine lange Seite', text: 'Wie heute: Lerntage, Klassen-Aufgabe, Dorf – die Helden der Klasse ganz unten.' },
-          { id: 'koepfe', name: 'Helden oben', text: 'Die Klasse als kleine Köpfe gleich unter den Lerntagen, dann Aufgabe und Dorf.' },
-          { id: 'reiter', name: 'Zwei Reiter', text: 'Lerntage und Aufgabe oben, darunter „Dorf | Helden“ zum Umschalten.' },
         ],
       },
     ],

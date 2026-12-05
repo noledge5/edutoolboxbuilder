@@ -10,7 +10,16 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
 
-### Feinschliff im Labor: Überschriften, bündige Karten, kurze Texte (PR folgt)
+### Labor-Wahl eingebaut: runder Zurück-Knopf, Klasse in zwei Reitern, bündige Karten, kurze Texte (PR folgt)
+- **Was:** Wahl des Lehrers vom 05.12.2026 fest eingebaut, Regler und verlorene Fassungen gelöscht (Tabelle in
+  docs/lernquest.md): Zurück als runder Knopf (`ZurueckKnopf.tsx`, auch auf „So geht’s“, damit es überall gleich ist),
+  Klassen-Seite „Dorf | Helden“, Held bei den Schätzen wie beim Anziehen, Karten bündig, kurze Erklärtexte.
+- **Fall bedacht:** Klasse ohne Dorf – der Reiter „Dorf“ wäre leer; dann gibt es keine Reiter und die Helden stehen
+  direkt unter der Klassen-Aufgabe (`dorfAn` aus dem geladenen Dorf). Ohne Verbindung genauso.
+- **Geprüft:** Bilder Handy und quer (Klasse mit und ohne Dorf, Schätze, Laden), Spalten 92/92 px, Held springt beim
+  Reiterwechsel nicht (74/74 px), Zurück führt zum Helden; alle Prüfungen; Rundgang auf 6 Größen.
+
+### Feinschliff im Labor: Überschriften, bündige Karten, kurze Texte (#156)
 - **Was:** Durchgang mit dem Skill `unslop` (Wunsch: „make it better“, „wirkt amateurhaft“). Befund: wenig Slop – die
   Marke ist echt (Fredoka, Grün/Gold, gezeichnete Figuren, 3D-Knöpfe) und bleibt, ebenso verspielte Federn und
   Ausrufezeichen (Spiel für Kinder, Nutzerwunsch). Gefunden und als Regler gebaut: Großbuchstaben-Überschriften mit
