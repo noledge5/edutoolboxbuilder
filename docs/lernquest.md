@@ -732,14 +732,14 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
   Standards und Reste. `LQ_VARIANTEN='{"held-aufbau":"reiter"}' npm run rundgang` prüft die App mit einer Wahl.
 - **Nach der Entscheidung:** Gewinnerin fest einbauen (lernquest.css bzw. Komponente), Regler, Regeln und
   `useVariante`-Aufruf löschen, unten eintragen.
-- **Offene Regler:** Rückmeldung erscheint (gleitet, springt, große Bühne), Extra bei „Richtig“ (Held jubelt, Sterne
-  fliegen, Konfetti), Antworten über der Rückmeldung (gleiten, springen, nicht verschieben), Adventskalender (Platz,
-  Regel, Anordnung, Farbe des Bands), Video beim Wochenziel (Ort, Auftritt); seit 05.12.2026 Bereiche im Laden (eine
-  Reihe | alle sichtbar wie in der Umkleide), Nächste Truhe (Karte und Aufgaben | nur Aufgaben | nur Karte) und kleine
-  Überschriften (GROSS gesperrt | normal; aus dem Durchgang mit dem Skill `unslop` im Polier-Modus – die Marke bleibt:
-  Fredoka, Grün/Gold, verspielte Bewegung, Ausrufezeichen); seit dem Abend Knöpfe beim Ergebnis (untereinander |
-  nebeneinander | nebeneinander und kompakt) und Wenn eine Truhe wartet (Nächste Truhe | Truhe bereit!). Das Labor hat eine ausgedachte Klasse 5b mit Dorf
-  (`labor/klasse-beispiel.ts`, nur im Labor-Build; ohne Server sagte die Klassen-Seite dort nur „Keine Verbindung“).
+- **Nur Neues im Labor (05.12.2026, Wunsch des Lehrers):** Nach jeder eingefügten Wahl werden die Gewinner fest
+  eingebaut und ihr Regler gelöscht; alle anderen Regler, die er gesehen hat („Alles andere wie heute“), bekommen
+  `entschieden: '<Datum>'` in `labor/varianten.ts` – sie sind dann im Labor ausgeblendet und ändern nichts mehr (ein
+  früher gespeicherter Wert gilt nicht mehr). Das Labor zeigt so nur, was neu ist; ist nichts neu, sagt es das. Am
+  05.12.2026 so entschieden (wie heute): Ergebnis-Knöpfe, kleine Überschriften, Bereiche im Laden, Nächste Truhe (Platz
+  und „bereit“), Rückmeldung, Extra bei „Richtig“, Antworten gleiten, Wochenziel-Video (Ort, Auftritt), Adventskalender
+  (Platz, Regel, Türen, Band). Soll einer davon zurück ins Labor, die Zeile `entschieden` löschen. Das Labor hat eine
+  ausgedachte Klasse 5b mit Dorf (`labor/klasse-beispiel.ts`, nur im Labor-Build).
 
 | Datum | Element | Wahl | Eingebaut in |
 |---|---|---|---|

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { setzeLaborClips, wochenClips } from '../app/clips';
 import { WochenVideo } from '../app/WochenVideo';
 import { useVariante } from './useVariante';
-import { bereinigt, ELEMENTE, ladeWahl, speichereWahl, WAHL_SCHLUESSEL, wahlText, wendeAn, type Wahl } from './varianten';
+import { bereinigt, ELEMENTE, ladeWahl, OFFEN, REGLER, speichereWahl, WAHL_SCHLUESSEL, wahlText, wendeAn, type Wahl } from './varianten';
 import './tafel.css';
 
 export function Tafel({ testdaten = false }: { testdaten?: boolean }) {
@@ -51,6 +51,9 @@ export function Tafel({ testdaten = false }: { testdaten?: boolean }) {
     }
   };
   const n = Object.keys(wahl).length;
+  // only what is new (05.12.2026): decided switches stay out of sight
+  const neu = ELEMENTE.map((e) => ({ ...e, regler: e.regler.filter((r) => !r.entschieden) })).filter((e) => e.regler.length);
+  const entschieden = REGLER.length - OFFEN.length;
 
   // „Wochenziel-Video ausprobieren“ (05.12.2026): an own file on this device, checked at once, played as for the children
   const videoArt = useVariante('wochen-video', 'vollbild');
@@ -96,7 +99,12 @@ export function Tafel({ testdaten = false }: { testdaten?: boolean }) {
             </button>
           </header>
           <p className="lqv-klein">Tippe eine Fassung an – sie gilt sofort in der ganzen App und bleibt auf diesem Gerät. Fertig? „Wahl kopieren“ und in den Chat einfügen.</p>
-          {ELEMENTE.map((e) => (
+          {!neu.length && (
+            <p className="lqv-leer">
+              Gerade gibt es nichts Neues zum Ausprobieren. Neue Vorschläge erscheinen hier, sobald es welche gibt.
+            </p>
+          )}
+          {neu.map((e) => (
             <section key={e.id} className="lqv-element">
               <div className="lqv-element-kopf">
                 <h3>{e.name}</h3>
@@ -127,10 +135,11 @@ export function Tafel({ testdaten = false }: { testdaten?: boolean }) {
               })}
             </section>
           ))}
-          <section className="lqv-element">
-            <div className="lqv-element-kopf">
+          {entschieden > 0 && <p className="lqv-klein lqv-entschieden">{entschieden} frühere Regler sind entschieden und ausgeblendet.</p>}
+          <details className="lqv-element lqv-werkzeug">
+            <summary>
               <h3>Wochenziel-Video ausprobieren</h3>
-            </div>
+            </summary>
             <p className="lqv-klein">Hochformat (9:16), 5 bis 8 Sekunden, ohne Schrift, MP4. Dein Video bleibt auf diesem Gerät, bis die Seite neu lädt. Ohne eigenes läuft ein Platzhalter.</p>
             <div className="lqv-video-knoepfe">
               <label className="lqv-knopf lqv-leise lqv-datei">
@@ -161,7 +170,7 @@ export function Tafel({ testdaten = false }: { testdaten?: boolean }) {
                 {videoFehler}
               </p>
             )}
-          </section>
+          </details>
           <footer>
             <button type="button" className="lqv-knopf" onClick={() => void kopieren()}>
               Wahl kopieren
