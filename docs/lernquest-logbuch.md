@@ -10,7 +10,14 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
 
-### Held-Seite, Menü und Seitenwechsel im Labor (PR folgt)
+### Entscheidungen aus dem Labor: Umkleide, Nur zählen, Zahnrad, Blatt, Schieben (PR folgt)
+- **Was:** der Nutzer hat gewählt: Held-Seite „Umkleide“, fehlende Teile „Nur zählen“, Menü „Zahnrad rechts“ als „Blatt
+  von unten“, Seitenwechsel „Schieben“. Fest eingebaut; die anderen Fassungen (lange Seite mit „Abmelden“ unten, graue
+  Kacheln „Noch nicht gefunden“, kleine Liste, Zahnrad am Bild, Überblenden), ihre Regeln und die fünf Regler sind weg.
+  Entscheidungstabelle in `lernquest.md`, „Abmelden“-Abschnitt dort nachgezogen.
+- **Geprüft:** alle Prüfungen, Rundgang auf 6 Größen, Bilder auf Handy und iPad quer.
+
+### Held-Seite, Menü und Seitenwechsel im Labor (#152)
 - **Was:** Durchsicht aller Seiten auf dem Handy (Länge, was unter dem Rand liegt): die Held-Seite war 6,6 Bildschirme
   lang, die Teile begannen erst auf dem dritten, „Begleiter“ und „Hintergrund“ lagen rechts außer Sicht, „Abmelden“
   ganz unten; das Menü oben (Tipp aufs Heldenbild) war nicht als Menü zu erkennen, mit zwei Häkchen und einem Link.

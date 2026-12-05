@@ -45,7 +45,6 @@ import { BilderNeuLaden, useAlleFrisuren, useAlleTeile } from './bilderKontext';
 import { GutscheinLeiste } from './Gutscheine';
 import { ladeMeilensteine, type Daten } from './speicher';
 import { ton } from './ton';
-import { useVariante } from '../labor/useVariante';
 
 /** What the hero does when tapped on the stage, in turn. */
 const TIPP_BEWEGUNG = ['hallo', 'huepfen', 'jubeln', 'nicken'];
@@ -135,25 +134,20 @@ interface HeldProps {
   onLaden: () => void;
   onGutscheine: () => void;
   /** Sign out on this device (also in the menu behind the picture in the head bar). */
-  onAbmelden: () => void;
 }
 
-export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutscheine, onAbmelden }: HeldProps) {
+export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutscheine }: HeldProps) {
   const { stand } = daten;
-  const [slot, setSlot] = useState<Slot>('kopf');
   const [msg, setMsg] = useState('');
   const [tipp, setTipp] = useState(0);
   const letzte = useRef(0);
   const kette = useRef<Promise<unknown>>(Promise.resolve());
   const h = heldenstufe(stand.xp);
   const bonus = bonusText(bonusVon(stand.avatar));
-  // Varianten-Labor (05.12.2026): one long page as before, or "Anziehen | Schätze" (with the hero staying in view while
-  // dressing), and how many parts not found yet show.
-  const aufbau = useVariante('held-aufbau', 'lang');
-  const zuArt = useVariante('held-teile-zu', 'alle');
+  // Decided in the Varianten-Labor (05.12.2026, „Umkleide“): dressing and treasures in two tabs; while dressing the hero
+  // stays in view, every place to put on in one row that wraps. Before, one page over six phone screens.
   const [reiter, setReiter] = useState<'anziehen' | 'schaetze'>('anziehen');
   const [fach, setFach] = useState<Fach>('haare');
-  const [alleZu, setAlleZu] = useState<Partial<Record<Slot, boolean>>>({});
 
   /** Shows the new look at once and sends it; the answer that belongs to the last tap wins, a refusal goes back. */
   const anlegen = (neu: Avatar) => {
@@ -191,24 +185,6 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   // Own parts taken out of the game show only to those who have them.
   const teileVon = (s: Slot) => alle.filter((t) => t.slot === s && (!t.aus || hat(stand.inventar, t))).sort((a, b) => Number(!hat(stand.inventar, a)) - Number(!hat(stand.inventar, b)) || a.seltenheit - b.seltenheit);
 
-  const zuKachel = (t: Teil) => (
-    <div
-      key={t.id}
-      className="lq-teil zu"
-      aria-label={`${t.nurTruhe ? 'Truhen-Schatz, nur in Truhen zu finden' : t.nurLaden ? 'Nur im Laden' : 'Noch nicht gefunden'}, ${SELTENHEITEN[t.seltenheit].name}`}
-      role="img"
-    >
-      <span className={`lq-platte lq-platte-zu lq-s-${t.seltenheit}`} aria-hidden>
-        <TeilBild teil={t} avatar={stand.avatar} className="lq-teil-bild lq-silhouette" />
-      </span>
-      <span className="lq-teil-name" aria-hidden>
-        {t.nurTruhe ? 'Nur in Truhen' : t.nurLaden ? 'Nur im Laden' : 'Noch nicht gefunden'}
-      </span>
-      <span aria-hidden>
-        <Seltenheit s={t.seltenheit} />
-      </span>
-    </div>
-  );
   const teilKnopf = (t: Teil) => {
     const an = (stand.avatar[t.slot] ?? standardTeil(t.slot)?.id ?? '') === t.id;
     return (
@@ -230,34 +206,26 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
       </button>
     );
   };
-  /** The grid of one place: own parts, then the ones not found yet (all, three and "Alle zeigen", or only a count). */
+  /** The grid of one place: own parts and one tile that counts the ones still to find and leads to the shop (decided
+   *  05.12.2026, „Nur zählen“; before, every missing part was a grey tile). */
   const raster = (s: Slot) => {
     const liste = teileVon(s);
     const meine = liste.filter((t) => hat(stand.inventar, t));
-    const zu = liste.filter((t) => !hat(stand.inventar, t));
-    const gezeigt = zuArt === 'alle' || alleZu[s] ? zu : zuArt === 'wenige' ? zu.slice(0, 3) : [];
-    const rest = zu.length - gezeigt.length;
+    const rest = liste.length - meine.length;
     const eigene = meine.filter((t) => !t.start).length;
     return (
       <>
         <div className="lq-teile" role="tabpanel" aria-label={slotName(s)}>
           {meine.map(teilKnopf)}
-          {gezeigt.map(zuKachel)}
-          {rest > 0 &&
-            (zuArt === 'wenige' ? (
-              <button type="button" className="lq-teil lq-teil-mehr" onClick={() => setAlleZu({ ...alleZu, [s]: true })}>
-                <strong>+{rest}</strong>
-                <span className="lq-teil-name">Alle zeigen</span>
-              </button>
-            ) : (
-              <button type="button" className="lq-teil lq-teil-mehr" onClick={onLaden} aria-label={`Noch ${rest} zu finden. Zum Laden`}>
-                <strong>{rest}</strong>
-                <span className="lq-teil-name">noch zu finden</span>
-                <span className="lq-klein">Zum Laden</span>
-              </button>
-            ))}
+          {rest > 0 && (
+            <button type="button" className="lq-teil lq-teil-mehr" onClick={onLaden} aria-label={`Noch ${rest} zu finden. Zum Laden`}>
+              <strong>{rest}</strong>
+              <span className="lq-teil-name">noch zu finden</span>
+              <span className="lq-klein">Zum Laden</span>
+            </button>
+          )}
         </div>
-        {!eigene && !(zuArt === 'zaehler' && rest > 0) && <p className="lq-leer">Hier hast du noch nichts gefunden. Öffne Truhen oder schau in den Laden.</p>}
+        {!eigene && !rest && <p className="lq-leer">Hier hast du noch nichts gefunden. Öffne Truhen oder schau in den Laden.</p>}
       </>
     );
   };
@@ -393,34 +361,10 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
     </div>
   );
 
-  if (aufbau === 'lang')
-    return (
-      <div className="lq-held-raster">
-        <div className="lq-held-links">
-          <h1 className="lq-seitentitel">Dein Held</h1>
-          {buehne}
-          <Meldung text={msg} />
-          {schaetze}
-        </div>
-        <div className="lq-held-rechts">
-          <SlotTabs slot={slot} setSlot={setSlot} label="Teile" />
-          {raster(slot)}
-          {hautWahl}
-          {frisurWahl}
-          {haarfarbeWahl}
-          {mundWahl}
-          <button type="button" className="lq-knopf lq-hell lq-abmelden" onClick={onAbmelden}>
-            Abmelden
-          </button>
-        </div>
-      </div>
-    );
-
-  // "Zwei Reiter" and "Umkleide": dressing and treasures apart, everything to put on in one row of places that wraps
-  // (nothing hidden to the right); signing out lives in the menu at the top.
-  const umkleide = aufbau === 'umkleide' && reiter === 'anziehen';
+  // Signing out lives in the menu at the top (the gear).
+  const umkleide = reiter === 'anziehen';
   return (
-    <div className={`lq-held-raster lq-held-neu${umkleide ? ' lq-umkleide' : ''}`}>
+    <div className={`lq-held-raster${umkleide ? ' lq-umkleide' : ''}`}>
       <div className="lq-held-links">
         <h1 className={`lq-seitentitel${umkleide ? ' lq-unsichtbar' : ''}`}>Dein Held</h1>
         {buehne}
@@ -473,8 +417,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   );
 }
 
-/** The places of the wardrobe in the new hero page (Varianten-Labor „held-aufbau“, 05.12.2026): hair and face first,
- *  then the collected parts; eyes sit with the face. */
+/** The places of the wardrobe (05.12.2026): hair and face first, then the collected parts; eyes sit with the face. */
 type Fach = 'haare' | 'gesicht' | Exclude<Slot, 'augen'>;
 const FAECHER: { id: Fach; label: string }[] = [
   { id: 'haare', label: 'Haare' },
