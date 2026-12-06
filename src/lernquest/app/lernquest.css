@@ -3855,7 +3855,7 @@ button.lq-teil:active {
   width: 14px;
   height: 14px;
 }
-/* The rounds of a station as a ring around its button (Varianten-Labor 06.12.2026, StationsRing in KartenNeu.tsx):
+/* The rounds of a station as a ring around its button (Varianten-Labor, decided 06.12.2026; StationsRing in KartenNeu.tsx):
    one part per round, golden once done; the stars move up to make room. */
 .lq-landkarte .lq-knoten svg.lq-ring {
   position: absolute;
@@ -3893,90 +3893,6 @@ button.lq-teil:active {
 }
 .lq-wegpunkt.mit-ring .lq-knoten-titel {
   margin-top: var(--lq-a-3);
-}
-/* The bubble of a station (variant „blase“): next round, stars, start – on the map, no page of its own. */
-.lq-wegpunkt.blase-offen {
-  z-index: 6;
-}
-.lq-station-blase {
-  position: absolute;
-  top: calc(100% + var(--lq-a-2));
-  left: 50%;
-  width: 236px;
-  transform: translateX(-50%);
-  display: grid;
-  gap: var(--lq-a-2);
-  padding: var(--lq-a-4);
-  border-radius: var(--lq-r);
-  background: var(--lq-karte);
-  color: var(--lq-schrift);
-  box-shadow:
-    0 0 0 2px var(--lq-linie),
-    var(--lq-shadow);
-  text-align: center;
-  animation: lq-blase-auf var(--lq-dauer) var(--lq-feder) both;
-}
-.lq-wegpunkt.links .lq-station-blase {
-  left: 0;
-  transform: none;
-}
-.lq-wegpunkt.rechts .lq-station-blase {
-  left: auto;
-  right: 0;
-  transform: none;
-}
-.lq-station-blase::before {
-  content: '';
-  position: absolute;
-  top: -9px;
-  left: calc(50% - 9px);
-  width: 18px;
-  height: 18px;
-  background: var(--lq-karte);
-  transform: rotate(45deg);
-  box-shadow: -2px -2px 0 0 var(--lq-linie);
-}
-.lq-wegpunkt.links .lq-station-blase::before {
-  left: 67px;
-}
-.lq-wegpunkt.rechts .lq-station-blase::before {
-  left: auto;
-  right: 67px;
-}
-.lq-station-blase strong {
-  font:
-    600 var(--lq-t-gross) Fredoka,
-    sans-serif;
-}
-.lq-station-blase small {
-  font-size: var(--lq-t-klein);
-  color: var(--lq-gedaempft);
-}
-.lq-station-blase .lq-knopf {
-  width: 100%;
-}
-.lq-blase-hilfe {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--lq-a-1);
-  min-height: var(--lq-tippen);
-  border: 0;
-  background: none;
-  color: var(--lq-primary-tief);
-  font: inherit;
-  font-weight: 800;
-}
-.lq-blase-hilfe svg {
-  width: 20px;
-  height: 20px;
-}
-@keyframes lq-blase-auf {
-  from {
-    opacity: 0;
-    translate: 0 -8px;
-    scale: 0.92;
-  }
 }
 
 /* The hero stands beside the current station, on the side away from the edge. */

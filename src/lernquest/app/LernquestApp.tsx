@@ -682,26 +682,10 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   // Varianten-Labor (05.12.2026): where the card „Nächste Truhe“ stands – map and tasks, only the tasks (on the map only
   // while a chest waits), only the map.
   const truhePlatz = useVariante('truhe-platz', 'beide');
-  // Varianten-Labor (06.12.2026, the teacher: „eher so ein Kreis auf dem gleichen Symbol, der sich füllt, als ein extra
-  // Untermenü“): the rounds of a station as a ring on its button; tapping starts the next round (`ring`) or opens a small
-  // bubble beside it (`blase`) instead of the station's page (`seite`, as before).
-  const stationRing = useVariante('station-ring', 'seite');
-  const [blase, setBlase] = useState<string | null>(null);
-  useEffect(() => {
-    if (!blase) return;
-    const zu = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element | null)?.closest?.('.lq-station-blase, .lq-knoten')) setBlase(null);
-    };
-    document.addEventListener('pointerdown', zu);
-    document.addEventListener('keydown', zu);
-    return () => {
-      document.removeEventListener('pointerdown', zu);
-      document.removeEventListener('keydown', zu);
-    };
-  }, [blase]);
-  useEffect(() => {
-    if (screen.kind !== 'karte') setBlase(null);
-  }, [screen.kind]);
+  // The rounds of a station as a ring on its button; tapping starts the next round (decided in the Varianten-Labor
+  // 06.12.2026, „Ring, sofort los“; the teacher: „eher so ein Kreis auf dem gleichen Symbol, der sich füllt, als ein
+  // extra Untermenü“). `seite`: the station's own page with its rounds, as until 05.12.
+  const stationRing = useVariante('station-ring', 'ring');
   /** Where a station's own page was: with the ring the map (there is no station page then). */
   const zurStation = (stunde: string): Screen => (stationRing === 'seite' ? { kind: 'station', stunde } : { kind: 'karte' });
   const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' = 'vor') => {
@@ -1481,10 +1465,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     else if (stationRing === 'ring') starte(p, naechste(p));
     else setScreen({ kind: 'station', stunde: p.stunde });
   };
-  const tippen = (s: Station) => {
-    if (stationRing === 'blase' && s.stunde) setBlase((b) => (b === s.stunde ? null : s.stunde!));
-    else los(s);
-  };
+  const tippen = los;
   // Stufe C: what is due in this subject waits as a node on the path, right before the current station (or at the end).
   const fachDran = regionen.flatMap((r) => r.stationen.flatMap((s) => s.faellig));
   const wdhBei = regionen.findIndex((r) => r.stationen.some((s) => s.zustand === 'aktuell'));
@@ -1611,10 +1592,9 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             const runden = sp ? rundenZahl(sp.uebungen.length) : 0;
             const fertig = sp ? rundenGeschafft(stand.bestwerte[sp.stunde], runden) : 0;
             const mitRing = stationRing !== 'seite' && !!sp && runden > 0;
-            const offen = stationRing === 'blase' && !!sp && blase === sp.stunde;
             return {
               key: `s${st.nummer}`,
-              klasse: `ist-${st.zustand}${mitRing ? ' mit-ring' : ''}${offen ? ' blase-offen' : ''}`,
+              klasse: `ist-${st.zustand}${mitRing ? ' mit-ring' : ''}`,
               inhalt: (
                 <>
                   {st.zustand === 'aktuell' && <PfadHeld stunde={st.stunde} avatar={stand.avatar} />}
@@ -1624,33 +1604,11 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
                     className={`lq-knoten ${st.zustand}${blass ? ' faellig' : ''}${mitRing ? ' mit-ring' : ''}`}
                     disabled={st.zustand === 'gesperrt'}
                     aria-label={`${st.zustand === 'gesperrt' ? 'Gesperrt' : st.zustand === 'aktuell' ? 'Station starten' : blass ? 'Auffrischen' : 'Station'}: ${st.titel}${st.zustand === 'gesperrt' ? '' : `, ${st.sterne} von 3 Sternen`}${mitRing ? `, ${fertig} von ${runden} ${runden === 1 ? 'Runde' : 'Runden'} geschafft` : ''}`}
-                    aria-expanded={stationRing === 'blase' && !!sp ? offen : undefined}
                     onClick={() => tippen(st)}
                   >
                     {mitRing && <StationsRing stunde={sp.stunde} fertig={fertig} runden={runden} />}
                     {blass ? <WiederholenIcon /> : st.zustand === 'erledigt' ? <HakenIcon /> : st.zustand === 'gesperrt' ? <SchlossIcon /> : st.zustand === 'aktuell' ? <SternIcon /> : <span className="lq-knoten-nr">{st.nummer}</span>}
                   </button>
-                  {offen && sp && (
-                    <div className="lq-station-blase" role="group" aria-label={st.titel}>
-                      <strong>{fertig >= runden ? (runden === 1 ? 'Runde geschafft' : 'Alle Runden geschafft') : runden === 1 ? 'Eine Runde' : `Runde ${fertig + 1} von ${runden}`}</strong>
-                      <small>
-                        {st.sterne} von 3 Sternen{blass ? ` · ${mitZahl(st.faellig.length, 'Aufgabe', 'Aufgaben')} zum Auffrischen` : ''}
-                      </small>
-                      {blass && (
-                        <button type="button" className="lq-knopf" onClick={() => wiederholen(st.faellig)}>
-                          Auffrischen
-                        </button>
-                      )}
-                      <button type="button" className={`lq-knopf${blass ? ' lq-hell' : ''}`} onClick={() => starte(sp, naechste(sp))}>
-                        {fertig >= runden ? (st.sterne < 3 ? 'Für mehr Sterne üben' : 'Nochmal spielen') : 'Los geht’s!'}
-                      </button>
-                      {!!sp.hilfe?.length && (
-                        <button type="button" className="lq-blase-hilfe" onClick={() => setScreen({ kind: 'hilfe', stunde: sp.stunde })}>
-                          <GluehbirneIcon /> So geht’s
-                        </button>
-                      )}
-                    </div>
-                  )}
                   <span className="lq-knoten-titel">{st.titel}</span>
                   {blass && <span className="lq-klein">{st.faellig.length} zum Auffrischen</span>}
                 </>
