@@ -967,6 +967,7 @@ Lehrkraft- und Testkonto, Stufe 2 nur als Server und Regeln ohne Oberfläche).
 
 ## Offene Punkte
 
+- Duolingo-Studie (06.12.2026): Mechaniken, Forschung und Vorschläge in Paketen, siehe `docs/lernquest-duolingo.md`.
 - ✅ Freigabe der Schule für Klarnamen auf dem Server: liegt vor (Lehrkraft, 06.11.2026).
 - Supabase-Tabellen und -Funktionen für Stufe 1: von der Lehrkraft am 06.11.2026 freigegeben (Projekt „baukasten“).
   Spätere Stufen, die den Server ändern, wieder kurz ankündigen.

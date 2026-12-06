@@ -8,6 +8,16 @@ Prüfung bei jedem Schritt: `npx vitest run`, `npm run typecheck`, `npm run buil
 `npm run spieltest` oder `npm run demo` mit `LQ_URL`) auf Handy, kleinem Handy, iPad hoch und quer und am Beamer, und
 Bildschirmfotos, die angesehen wurden.
 
+## 06.12.2026 (mit dem Nutzer: „studiere Duolingos Funktionsmodell … schlage vor, was wir daraus noch ziehen können“)
+
+### Duolingo-Studie: Mechaniken, Pläne, Forschung, Vorschläge (PR folgt)
+- **Wunsch:** Verbesserungen über die Oberfläche hinaus; Duolingos Modell, Mechaniken und Pläne gründlich recherchieren.
+- **Was:** Vier Recherchen (Lern-Engine, Motivation, Strategie 2024–2026, Studienlage) mit Primärquellen (Aktionärsbriefe,
+  Blog, Fachartikel), abgeglichen mit dem Bestand. Ergebnis in `docs/lernquest-duolingo.md` und als Seite
+  (https://claude.ai/artifact/DwKwBdCiE3TkcTTDe8MHMh): 45 Mechaniken (15 hat Lernquest, 7 teilweise,
+  17 Vorschläge, 6 bewusst nicht), fünf Hebel, Pakete in Reihenfolge. Nichts gebaut; Sichtbares
+  kommt als Varianten ins Labor, Server-Teile erst nach Freigabe.
+
 ## 05.12.2026 (mit dem Nutzer: „go on with improvements“: Burg, Haare, Menüs)
 
 ### Labor zeigt nur Neues (PR folgt)
