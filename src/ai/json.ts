@@ -1,7 +1,7 @@
 // Reading the JSON out of Claude's answer: a code fence, text around it, two blocks, backticks inside a string (code in
 // Informatik), a comma left before a closing bracket or a raw line break inside a string all still read.
 
-export type JsonFound = { ok: true; value: unknown } | { ok: false; error: string };
+export type JsonFound = { ok: true; value: unknown } | { ok: false; error: string; truncated?: boolean };
 
 /** End of the balanced {…} that starts at `start` (strings respected), or -1 when it never closes. */
 function closingBrace(text: string, start: number): number {
@@ -104,7 +104,7 @@ export function extractJson(text: string): JsonFound {
     }
   }
   if (best && !(truncated && best.size < 200)) return { ok: true, value: best.value };
-  if (truncated) return { ok: false, error: 'Die Antwort bricht mitten im JSON ab (zu lang oder abgeschnitten). Bitte Claude, das Paket noch einmal vollständig auszugeben.' };
+  if (truncated) return { ok: false, truncated: true, error: 'Die Antwort bricht mitten im JSON ab (zu lang oder abgeschnitten). Bitte Claude, das Paket noch einmal vollständig auszugeben.' };
   if (failed) return { ok: false, error: `Das JSON ist fehlerhaft${where(failed.body, failed.error)}.` };
   return { ok: false, error: 'In der Antwort steht kein JSON.' };
 }

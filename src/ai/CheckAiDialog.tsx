@@ -9,7 +9,7 @@ import type { Doc } from '../model/types';
 import { AiSettingsDialog } from './AiSettingsDialog';
 import { checkPrompt, checkSystem, findingsFromAnswer, KINDS, type CheckContext, type Finding } from './check';
 import { ClassNotesLine } from './ClassNotesDialog';
-import { AiBusy, ChatPath, useAiJob } from './parts';
+import { AiBusy, AiErrorNote, ChatPath, useAiJob } from './parts';
 import { dollars } from './prices';
 import { modelLabel } from './settings';
 import { useAiSettings } from './useAi';
@@ -30,7 +30,7 @@ interface CheckAiDialogProps {
 export function CheckAiDialog({ doc, context, findings, onFindings, onShow, onFix, onClose }: CheckAiDialogProps) {
   const settings = useAiSettings();
   const job = useAiJob();
-  const { busy, error, answer } = job;
+  const { busy, answer } = job;
   const [chatOpen, setChatOpen] = useState(false);
   const [pasted, setPasted] = useState('');
   const [keyOpen, setKeyOpen] = useState(false);
@@ -110,7 +110,7 @@ export function CheckAiDialog({ doc, context, findings, onFindings, onShow, onFi
               <p className="check-ok">Claude hat nichts gefunden, was die Stunde scheitern lässt.</p>
             )
           )}
-          {error && <p className="json-err">{error}</p>}
+          <AiErrorNote job={job} showBusy={false} />
           {answer && findings && (
             <p className="ai-cost">
               Kosten etwa {dollars(answer.usd)} · {modelLabel(answer.model)}

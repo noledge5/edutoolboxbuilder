@@ -374,6 +374,10 @@ span.check-ref { cursor: default; }
 .json-text { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; line-height: 1.45; border-radius: 16px; }
 .dialog .json-text.input { border-radius: var(--radius-control); }
 .json-err { font-size: 13px; font-weight: 600; color: var(--color-accent-700); }
+.json-err-box { display: flex; flex-direction: column; gap: 8px; }
+.json-err-box .json-err { margin: 0; }
+.json-err-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.json-err-actions small { flex-basis: 100%; font-size: 12.5px; color: var(--ui-muted); }
 .json-copy { margin-right: auto; }
 
 /* — Narrow screens (iPad portrait): toolbox and panel become sheets over the canvas — */

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { BookA, Check, ClipboardPaste, Image as ImageIcon } from 'lucide-react';
 import { Icon } from '../icons';
 import type { Lang, Page } from '../model/types';
-import { ChatPath, useAiJob } from './parts';
+import { AiErrorNote, ChatPath, useAiJob } from './parts';
 import { draftWords, vocabFromAnswer, vocabPages, vocabPrompt, vocabSystem, type VocabDraft, type VocabSource } from './vocab';
 import { useDialog } from '../ui/useDialog';
 
@@ -24,7 +24,6 @@ interface VocabAiDialogProps {
 
 export function VocabAiDialog(p: VocabAiDialogProps) {
   const job = useAiJob();
-  const { error } = job;
   const [wishes, setWishes] = useState('');
   const [draft, setDraft] = useState<VocabDraft | null>(null);
   /** Words left out ("field index:word index"). */
@@ -70,7 +69,7 @@ export function VocabAiDialog(p: VocabAiDialogProps) {
             </>
           )}
 
-          {error && <p className="json-err">{error}</p>}
+          <AiErrorNote job={job} />
 
           {draft && chosen && (
             <div className="ai-result">
