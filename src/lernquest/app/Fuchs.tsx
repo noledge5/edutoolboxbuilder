@@ -1,7 +1,11 @@
 // The fox who guides the children through Lernquest (Stufe E). Drawn by the figure system (src/lernquest/figuren/);
 // this file only keeps the app's short names for it.
-import type { ReactNode } from 'react';
-import { FigurBild, FUCHS } from '../figuren';
+import { createContext, useContext, type ReactNode } from 'react';
+import { FigurBild, FUCHS, ITEMS } from '../figuren';
+
+/** The hat the fox wears for the weekly goals reached (Varianten-Labor 06.12.2026, `WOCHEN_MEILENSTEINE` in selbst.ts):
+ *  an item id of figuren/items-kopf.tsx, or null. Set once for the whole app (KinderApp). */
+export const FuchsHut = createContext<string | null>(null);
 
 export type FuchsPose = 'stehen' | 'winken' | 'jubeln' | 'denken' | 'troesten';
 
@@ -21,16 +25,22 @@ export function Fuchs({
   animation,
   className,
   titel,
+  hut,
 }: {
   pose?: FuchsPose;
   groesse?: number;
   animation?: string;
   className?: string;
   titel?: string;
+  /** A hat for this picture only (else the app's `FuchsHut`). */
+  hut?: string | null;
 }) {
+  const kontext = useContext(FuchsHut);
+  const id = hut === undefined ? kontext : hut;
   return (
     <FigurBild
       figur={FUCHS}
+      items={id ? ITEMS.filter((i) => i.id === id) : []}
       pose={pose}
       key={pose}
       animation={animation ?? BEWEGUNG[pose].zuerst ?? BEWEGUNG[pose].danach}

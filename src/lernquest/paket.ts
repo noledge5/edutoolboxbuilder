@@ -271,6 +271,7 @@ export function buildPaket(m: Module, l: Lesson, lessons: Lesson[] = [l], verste
     fach: m.subject,
     lang: m.lang,
     hilfe: [...hilfeAusStunde(l.doc.pages), ...(l.poolHilfe ?? [])].slice(0, 4),
+    ...kannVon(m, l),
     // Only the released exercises of the KI-Fragenpool (decision of the teacher, 19.11.2026): tasks taken 1:1 from the
     // sheet were often not solvable without its pictures or layout. Easy to hard over the whole station (Stufe E).
     uebungen: (l.pool ?? []).filter((e) => e.frei).map((e) => e.u).sort((a, b) => (a.niveau ?? 2) - (b.niveau ?? 2)),
@@ -310,6 +311,20 @@ export function hilfeAusStunde(pages: Page[]): Lernkarte[] {
   return out.slice(0, 4);
 }
 
+/** Whether lesson `n` is among the competence's lessons ("2, 3" or "1–4"). */
+export const inStunden = (lessons: string, n: number) =>
+  lessons.split(',').some((teil) => {
+    const [von, bis = von] = teil.split(/[-–]/).map((x) => Number.parseInt(x.trim(), 10));
+    return n >= von && n <= bis;
+  });
+
+/** „Ich kann …“ of a lesson (06.12.2026): the areas of the module's competences linked to it, at most five. */
+export const KANN_MAX = 5;
+function kannVon(m: Module, l: Lesson): { kann?: string[] } {
+  const kann = [...new Set((m.competences ?? []).filter((k) => inStunden(String(k.lessons ?? ''), l.number)).map((k) => String(k.area ?? '').trim()).filter(Boolean))].slice(0, KANN_MAX);
+  return kann.length ? { kann } : {};
+}
+
 /** A Lernpaket from the server, or null when it is not one (an older or broken one is skipped, not shown). */
 export function readPaket(x: unknown): Paket | null {
   if (!x || typeof x !== 'object') return null;
@@ -324,7 +339,8 @@ export function readPaket(x: unknown): Paket | null {
     return true;
   });
   const hilfe = Array.isArray(p.hilfe) ? p.hilfe.map(readLernkarte).filter((k): k is Lernkarte => !!k).slice(0, 6) : [];
-  return { ...(p as Paket), uebungen, bilder, hilfe };
+  const kann = Array.isArray(p.kann) ? p.kann.filter((k): k is string => typeof k === 'string' && !!k.trim()).map((k) => k.trim().slice(0, 160)).slice(0, KANN_MAX) : [];
+  return { ...(p as Paket), uebungen, bilder, hilfe, kann: kann.length ? kann : undefined };
 }
 
 /**

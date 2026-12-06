@@ -40,6 +40,7 @@ import {
   woche,
   wochenStart,
   WOCHENZIEL,
+  tagNummer,
   laengsteSerie,
   merksatz,
   LADEN_AB,
@@ -58,6 +59,7 @@ import { readPaket } from '../paket';
 import { SELTENHEITEN, bonusVon, HERZEN } from '../teile';
 import type { Paket, Stand, Uebung } from '../types';
 import { HeldSeite, KlasseIcon, KlasseSeite, LadenSeite, Meldung as MeldungText, Muenzen, SeitenKopf, TruheIcon, TruheSeite, type Aktion, type Fach, type LadenSlot } from './Held';
+import { ladeRekorde, merkeRekorde, ladeSaetze, merkeSatz } from './speicher';
 import { allesWeg, ladeDaten, ladeHausHinweis, merkeHausHinweis, ladeMeilensteine, ladeSitzung, ladeWarteschlange, setzeTon, speichereDaten, speichereMeilenstein, speichereSitzung, speichereWarteschlange, hilfeGesehen, merkeHilfe, merkeWiederholt, wiederholtHeute, ruhigAn, setzeRuhig, tonAn, type Daten, type Meldung, type Sitzung } from './speicher';
 import { ton } from './ton';
 import { Jubel } from './Jubel';
@@ -74,7 +76,9 @@ import { ProbeApp } from './Probe';
 import { gemischterTest, probeAusUrl } from '../probe';
 import { AUSSCHNITT_KOPF, AvatarBild } from './avatar';
 import { useVariante } from '../labor/useVariante';
-import { Fuchs, FuchsSagt } from './Fuchs';
+import { Fuchs, FuchsHut, FuchsSagt } from './Fuchs';
+import { DuGegenDich, IchKann, KannListe, WochenHuete, WochenZusage } from './Selbst';
+import { kannDerRegion, kannListe, meilensteinErreicht, meilensteinNeu, neueRekorde, neuSitzend, rekordeNach, SATZ_ERGEBNIS, waehleSatz, wochenzieleGesamt, type ErgebnisArt } from '../selbst';
 import { Landschaft } from './Landschaft';
 import { Landkarte } from './Landkarte';
 import { EventBanner } from './EventBanner';
@@ -164,6 +168,11 @@ export type Screen =
       waechterTruhe?: boolean;
       /** A training round: no experience, coins or stars to show. */
       training?: boolean;
+      /** Paket 1 (Varianten-Labor 06.12.2026): records beaten with this round, the fox's sentence after it, and the
+       *  weeks with the goal reached so far (for the hats). */
+      rekordNeu?: { serie?: number; sitzt?: number };
+      fuchsSatz?: string;
+      wochenziele?: number;
     };
 
 interface Meilenstein {
@@ -212,6 +221,9 @@ function KinderApp() {
   const [sitzung, setSitzung] = useState<Sitzung | null>(ladeSitzung);
   const [daten, setDaten] = useState<Daten | null>(ladeDaten);
   const [hinweis, setHinweis] = useState('');
+  // Varianten-Labor (06.12.2026, Paket 1): the fox wears a hat from the 1st, 5th, 10th and 25th weekly goal on.
+  const huete = useVariante('wochen-meilenstein', 'aus');
+  const hut = huete === 'hut' && sitzung && daten ? (meilensteinErreicht(wochenzieleGesamt(ladeRekorde(sitzung.kind)?.wochen, daten.stand.tage).length)?.hut ?? null) : null;
 
   const signOut = useCallback((msg = '') => {
     const s = ladeSitzung();
@@ -234,7 +246,11 @@ function KinderApp() {
       />
     );
   }
-  return <Spiel sitzung={sitzung} daten={daten} setDaten={setDaten} onSignOut={signOut} />;
+  return (
+    <FuchsHut.Provider value={hut}>
+      <Spiel sitzung={sitzung} daten={daten} setDaten={setDaten} onSignOut={signOut} />
+    </FuchsHut.Provider>
+  );
 }
 
 // — Sign in —
@@ -686,6 +702,12 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   // 06.12.2026, „Ring, sofort los“; the teacher: „eher so ein Kreis auf dem gleichen Symbol, der sich füllt, als ein
   // extra Untermenü“). `seite`: the station's own page with its rounds, as until 05.12.
   const stationRing = useVariante('station-ring', 'ring');
+  // Varianten-Labor (06.12.2026): Paket 1 of the Duolingo study on the child's side (docs/lernquest-duolingo.md).
+  const ichKann = useVariante('ich-kann', 'aus');
+  const selbstV = useVariante('selbst-vergleich', 'aus');
+  const zusageV = useVariante('wochen-zusage', 'aus');
+  const fuchsSaetze = useVariante('fuchs-saetze', 'wie-heute');
+  const huete = useVariante('wochen-meilenstein', 'aus');
   /** Where a station's own page was: with the ring the map (there is no station page then). */
   const zurStation = (stunde: string): Screen => (stationRing === 'seite' ? { kind: 'station', stunde } : { kind: 'karte' });
   const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' = 'vor') => {
@@ -769,8 +791,20 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     if (heldenstufe(r.stand.xp).stufe > heldenstufe(stand.xp).stufe) window.setTimeout(() => ton('aufstieg'), 1300);
     // A new star rings once more after the fanfare.
     if (paket && sterneVon(r.stand, paket) > vorher) window.setTimeout(() => ton('stern'), 800);
+    // Paket 1: the device's records against oneself (kept whatever the lab shows), and the fox's sentence after the round.
+    const altRekorde = ladeRekorde(sitzung.kind);
+    const jetzt = { serie: laengsteSerie(ergebnisse), neuSitzt: neuSitzend(r.stand.leitner) };
+    const rekorde = rekordeNach(altRekorde, { ...jetzt, tage: r.stand.tage });
+    merkeRekorde(sitzung.kind, rekorde);
+    const sieg = !!meilenstein && m.richtig * 100 >= m.gesamt * MEILENSTEIN_GUT;
+    const art: ErgebnisArt = meilenstein ? (sieg ? 'sieg' : 'nochNicht') : !stunde ? 'wiederholt' : rundenFazit(m.richtig, m.gesamt);
+    const fuchsSatz = fuchsSaetze === 'wachstum' ? waehleSatz(SATZ_ERGEBNIS[art], ladeSaetze(sitzung.kind), tagNummer(heute())) : undefined;
+    if (fuchsSatz) merkeSatz(sitzung.kind, fuchsSatz, tagNummer(heute()));
     setScreen({
       kind: 'ergebnis',
+      rekordNeu: neueRekorde(altRekorde, jetzt),
+      fuchsSatz,
+      wochenziele: rekorde.wochen?.length ?? 0,
       stunde,
       runde,
       richtig: m.richtig,
@@ -824,6 +858,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     speichereWarteschlange([...ladeWarteschlange(), { stunde: '', runde: 0, richtig: ergebnisse.filter(Boolean).length, gesamt: ergebnisse.length, leitner: {}, sekunden, training: true }]);
     void flush();
     ton('fertig');
+    const fuchsSatz = fuchsSaetze === 'wachstum' ? waehleSatz(SATZ_ERGEBNIS.training, ladeSaetze(sitzung.kind), tagNummer(heute())) : undefined;
+    if (fuchsSatz) merkeSatz(sitzung.kind, fuchsSatz, tagNummer(heute()));
     setScreen({
       kind: 'ergebnis',
       stunde: '',
@@ -844,6 +880,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
       sternePlus: 0,
       sterneRest: stand.sterneRest,
       training: true,
+      fuchsSatz,
     });
   };
 
@@ -1035,6 +1072,11 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
           {p ? `${p.titel} · ` : ms ? `${ms.titel} · ` : ''}
           {screen.richtig} von {screen.gesamt} beim ersten Versuch richtig
         </p>
+        {screen.fuchsSatz && (
+          <p className="lq-fuchs-satz">
+            <Fuchs pose="stehen" groesse={40} /> {screen.fuchsSatz}
+          </p>
+        )}
         <ol className="lq-punkte-reihe" aria-hidden>
           {screen.ergebnisse.map((r, i) => (
             <li key={i} className={r ? 'ok' : 'nein'} style={{ animationDelay: `${i * 60}ms` }}>
@@ -1044,7 +1086,15 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         </ol>
         {laengsteSerie(screen.ergebnisse) >= 3 && (
           <p className="lq-serie-zeile">
-            <span className="lq-serie-marke">Beste Serie: {laengsteSerie(screen.ergebnisse)} richtig in Folge</span>
+            {/* Varianten-Labor „selbst-vergleich“: a run longer than ever before on this device says so. */}
+            <span className="lq-serie-marke">
+              {selbstV === 'karte-ergebnis' && screen.rekordNeu?.serie ? 'Neuer Rekord' : 'Beste Serie'}: {laengsteSerie(screen.ergebnisse)} richtig in Folge
+            </span>
+          </p>
+        )}
+        {selbstV === 'karte-ergebnis' && !!screen.rekordNeu?.sitzt && (
+          <p className="lq-rekord" role="status">
+            Neuer Wochenrekord: {screen.rekordNeu.sitzt} Aufgaben sitzen jetzt fest!
           </p>
         )}
         {screen.training ? (
@@ -1096,6 +1146,12 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
               : `Mit ${waechterLeben(screen.gesamt)} von ${screen.gesamt} richtig beim ersten Versuch fällt er. Übe die Stationen der Region und versuch es nochmal.`}
           </p>
         )}
+        {ichKann !== 'aus' &&
+          (() => {
+            // „Ich kann …“: after the last open round of a station, and after beating the region's guard.
+            const liste = ms && msGut ? kannDerRegion(Object.values(daten.pakete), ms.id) : p && !schwach && !screen.wiederholung && offeneRunde === undefined ? (p.kann ?? []) : [];
+            return liste.length ? <IchKann titel="Das kannst du jetzt" liste={liste.map((text) => ({ text, ok: true }))} /> : null;
+          })()}
         {!!screen.aufstieg && (
           <div className="lq-aufstieg" role="status">
             <span className="lq-stufe-abzeichen lq-aufstieg-abzeichen" aria-hidden>
@@ -1151,6 +1207,20 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             <TicketIcon /> +{screen.punktePlus} Klassenpunkte fürs Wochenziel – einlösbar unter „Held“ → „Gutscheine“.
           </p>
         )}
+        {huete === 'hut' &&
+          screen.punktePlus > 0 &&
+          (() => {
+            const neu = meilensteinNeu(screen.wochenziele ?? 0);
+            return neu ? (
+              <div className="lq-hinweis-gold lq-mit-icon lq-hut-neu" role="status">
+                <Fuchs pose="jubeln" groesse={84} hut={neu.hut} />
+                <div>
+                  <strong>{neu.n === 1 ? 'Dein erstes Wochenziel!' : `Dein ${neu.n}. Wochenziel!`}</strong>
+                  <span>Dein Fuchs trägt ab jetzt {neu.akk}.</span>
+                </div>
+              </div>
+            ) : null;
+          })()}
         {screen.truhenPlus > 0 ? (
           <div className="lq-hinweis-gold lq-mit-icon">
             <TruheIcon />
@@ -1312,6 +1382,9 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         ) : (
           <>
             <Wochenziel tage={stand.tage} />
+            {zusageV === 'zusagen' && <WochenZusage kind={sitzung.kind} tage={stand.tage} />}
+            {huete === 'hut' && <WochenHuete kind={sitzung.kind} tage={stand.tage} />}
+            {selbstV !== 'aus' && <DuGegenDich kind={sitzung.kind} stand={stand} />}
             <KlassenAufgabeBox stand={stand} />
           </>
         )}
@@ -1635,6 +1708,18 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
                       {sterne} / {3 * r.stationen.length}
                     </small>
                     {r.stationen.some((st) => st.zustand === 'gesperrt') && <p className="lq-klein">Graue Stationen öffnen sich, sobald ihr sie im Unterricht hattet.</p>}
+                    {ichKann === 'karte' &&
+                      (() => {
+                        const liste = kannListe(Object.values(daten.pakete), r.id, stand.bestwerte);
+                        return liste.length ? (
+                          <details className="lq-ich-kann-band">
+                            <summary>
+                              Ich kann: {liste.filter((k) => k.ok).length} von {liste.length}
+                            </summary>
+                            <KannListe liste={liste} />
+                          </details>
+                        ) : null;
+                      })()}
                   </div>
                 }
               />

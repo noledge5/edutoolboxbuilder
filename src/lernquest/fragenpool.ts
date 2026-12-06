@@ -10,7 +10,7 @@ import type { Lesson, Module } from '../library/types';
 import { BLOCK_TYPES } from '../model/blockTypes';
 import { seeded, shuffle } from '../model/language';
 import { isObj, str } from '../model/text';
-import { BILD_KEY, KARTE_KEY, readLernkarte, sentenceTiles, shuffledTiles } from './paket';
+import { BILD_KEY, inStunden, KARTE_KEY, readLernkarte, sentenceTiles, shuffledTiles } from './paket';
 import type { Lernkarte, Niveau, PoolEintrag, Uebung } from './types';
 
 export const POOL_FORMAT = 'lernquest-fragenpool';
@@ -356,12 +356,7 @@ export function bilderFuerClaude(l: Lesson): { id: string; zeigt: string }[] {
   return out;
 }
 
-/** Whether lesson `n` is among the competence's lessons ("2, 3" or "1–4"). */
-export const inStunden = (lessons: string, n: number) =>
-  lessons.split(',').some((teil) => {
-    const [von, bis = von] = teil.split(/[-–]/).map((x) => Number.parseInt(x.trim(), 10));
-    return n >= von && n <= bis;
-  });
+export { inStunden };
 
 /** The module's competence grid, the ones of this lesson marked. */
 export function kompetenzText(m: Module, l: Lesson): string {

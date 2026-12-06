@@ -1,6 +1,7 @@
 // A round: every exercise once, then the missed ones again until they sit (`nachAntwort`). Only the first try of an
 // exercise counts for the result, hearts and the repetition boxes; the second meeting is there to learn it. Leaving a
 // round that has answers asks first, so a slip of the finger (or the phone's back key) does not throw them away.
+import { naechsterSatz, SATZ_FALSCH, SATZ_RICHTIG } from '../selbst';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { fastRichtig, fehlgriffHinweis, heute, istRichtig, karteKey, karteNach, loesungText, nachAntwort, serieMeilenstein, tagNummer, type Antwort } from '../rules';
 import type { Avatar } from '../teile';
@@ -98,6 +99,9 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
   const fussRef = useRef<HTMLElement>(null);
   // Varianten-Labor (04.12.2026): how the answers move above the feedback, and an extra for „Richtig“
   const gleiten = useVariante('antworten-gleiten', 'gleiten');
+  // Varianten-Labor (06.12.2026, Paket 1): the heading after an answer varies and praises the practice (selbst.ts).
+  const saetze = useVariante('fuchs-saetze', 'wie-heute');
+  const [satz, setSatz] = useState<string | null>(null);
   const funken = useVariante('richtig-funken', 'held');
   useEffect(() => {
     if (ok === null || gleiten === 'aus') return;
@@ -123,6 +127,7 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
   const pruefen = (a = antwort) => {
     if (!a || ok !== null || !item) return;
     const right = istRichtig(item.u, a);
+    if (saetze === 'wachstum') setSatz((alt) => naechsterSatz(right ? SATZ_RICHTIG : SATZ_FALSCH, alt));
     ton(right ? (!nochmal && serieMeilenstein(serie + 1) ? 'serie' : 'richtig') : 'falsch');
     // Right in the tap, not later: an iPad lets a page speak only then.
     if (hoerSatz && tonAn()) vorlesen(hoerSatz);
@@ -262,7 +267,7 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
               {feiern ? (
                 <strong className="lq-serie-marke lq-serie-neu">{serie} in Folge!</strong>
               ) : (
-                <strong>{ok ? (nochmal ? 'Jetzt sitzt es!' : serie >= 3 ? `${serie} in Folge!` : 'Richtig!') : 'Nicht ganz.'}</strong>
+                <strong>{ok ? (nochmal ? 'Jetzt sitzt es!' : serie >= 3 ? `${serie} in Folge!` : saetze === 'wachstum' && satz ? satz : 'Richtig!') : saetze === 'wachstum' && satz ? satz : 'Nicht ganz.'}</strong>
               )}
               {!ok && fehlgriffHinweis(item.u, antwort) && <span>{fehlgriffHinweis(item.u, antwort)}</span>}
               {!ok && fastRichtig(item.u, antwort) > 0 && <span>Fast! Nur {fastRichtig(item.u, antwort) === 1 ? 'ein Buchstabe' : 'zwei Buchstaben'} anders.</span>}

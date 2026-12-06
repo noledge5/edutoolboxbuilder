@@ -108,6 +108,9 @@ export interface Paket {
   uebungen: Uebung[];
   /** Help cards of the station (absent in older packages). */
   hilfe?: Lernkarte[];
+  /** „Ich kann …“ (06.12.2026): the competences of the module's grid this lesson works on, as the teacher wrote them;
+   *  absent in older packages and modules without a grid. */
+  kann?: string[];
   /** Pictures as JPEG data URLs: small ones for „Bild wählen“ ("img:<id>"), larger ones for places ("karte:<id>"). */
   bilder?: Record<string, string>;
 }
