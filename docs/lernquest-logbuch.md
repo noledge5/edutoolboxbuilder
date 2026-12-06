@@ -10,7 +10,17 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 06.12.2026 (mit dem Nutzer: „studiere Duolingos Funktionsmodell … schlage vor, was wir daraus noch ziehen können“)
 
-### Labor-Wahl: Ring, sofort los (PR folgt)
+### Paket 1, Kinderseite: fünf Regler im Labor (PR folgt)
+- **Was:** Neues Labor-Element „Paket 1: Du gegen dich“ mit fünf Reglern, jeder zuerst „wie heute“: „Ich kann …“ als
+  Belohnung nach Station und Wächter (und auf der Karte), die Karte „Du gegen dich“ mit „Neuer Rekord“, Wochenziel
+  zusagen, Sätze vom Fuchs, die das Üben loben, Hüte für den Fuchs beim 1., 5., 10. und 25. Wochenziel. Ohne Server;
+  Einzelheiten in `docs/lernquest.md` „Paket 1 der Duolingo-Studie: Kinderseite“.
+- **Lernziele im Paket:** `Paket.kann` aus dem Kompetenzraster (höchstens 5); alte Pakete bekommen sie beim nächsten
+  Freigeben.
+- **Migration 20261213 eingespielt:** am 06.12.2026 live auf dem Server („spiel ein“), `lq_runden` und `lq_stufen`
+  geprüft, Rechte unverändert.
+
+### Labor-Wahl: Ring, sofort los (#165)
 - **Wahl der Lehrkraft:** „Runden einer Station: Ring, sofort los“. Der Ring um das Stationssymbol ist jetzt Standard:
   Antippen startet gleich die nächste Runde (eine verblasste Station frischt auf), die Stationsseite gibt es nur noch
   hinter dem entschiedenen Regler. Die Fassung „Ring mit Sprechblase“ ist wieder entfernt.

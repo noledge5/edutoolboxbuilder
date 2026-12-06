@@ -3,6 +3,7 @@
 import { readEvent, type KlassenEvent } from '../event';
 import { readPaket } from '../paket';
 import { readExtra, type ExtraWiederholen } from '../rules';
+import type { Rekorde, Zusage } from '../selbst';
 import { LEERER_STAND, type Paket, type Stand } from '../types';
 
 export interface Sitzung {
@@ -153,6 +154,23 @@ export function ladeHausHinweis(kind: string): number | null {
 }
 export const merkeHausHinweis = (kind: string, stufe: number) => write(K_HAUS, { kind, stufe });
 
+/** Paket 1 der Duolingo-Studie (06.12.2026), per child like the village: the weekly promise, the records against
+ *  oneself and when the fox last said each sentence after a round (src/lernquest/selbst.ts). */
+const K_ZUSAGE = 'lernquest:zusage';
+const K_REKORDE = 'lernquest:rekorde';
+const K_SAETZE = 'lernquest:fuchs-saetze';
+function proKind<T>(key: string, kind: string): T | null {
+  const x = read<{ kind?: string; wert?: T }>(key);
+  return x && x.kind === kind && x.wert !== undefined ? x.wert : null;
+}
+export const ladeZusage = (kind: string) => proKind<Zusage>(K_ZUSAGE, kind);
+export const merkeZusage = (kind: string, z: Zusage) => write(K_ZUSAGE, { kind, wert: z });
+export const ladeRekorde = (kind: string) => proKind<Rekorde>(K_REKORDE, kind);
+export const merkeRekorde = (kind: string, r: Rekorde) => write(K_REKORDE, { kind, wert: r });
+export const ladeSaetze = (kind: string) => proKind<Record<string, number>>(K_SAETZE, kind) ?? {};
+export const merkeSatz = (kind: string, satz: string, tagNr: number) =>
+  write(K_SAETZE, { kind, wert: Object.fromEntries(Object.entries({ ...ladeSaetze(kind), [satz]: tagNr }).filter(([, t]) => t > tagNr - 60)) });
+
 export function allesWeg() {
-  for (const k of [K_SITZUNG, K_DATEN, K_WARTE, K_MEILENSTEINE, K_WDH, K_DORF, K_HAUS]) write(k, null);
+  for (const k of [K_SITZUNG, K_DATEN, K_WARTE, K_MEILENSTEINE, K_WDH, K_DORF, K_HAUS, K_ZUSAGE, K_REKORDE, K_SAETZE]) write(k, null);
 }

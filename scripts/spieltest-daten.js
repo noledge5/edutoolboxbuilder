@@ -37,13 +37,13 @@
       { art: 'waehlen', id: 'a10', frage: 'Wo geht die Sonne unter?', optionen: ['Im Westen', 'Im Osten'], richtig: [0] },
       { art: 'punkt', id: 'a11', frage: 'Finde die Orte auf der Karte.', bild: 'karte:k1', punkte: [[64, 35, 'Berg'], [46, 69, 'See']] },
       { art: 'luecke', id: 'a12', frage: 'Ergänze die Lücke.', teile: ['Die Nadel im Kompass zeigt nach ', 'Norden', '.'], kacheln: ['Norden', 'Süden', 'Osten'] },
-    ], { bilder: { 'karte:k1': karte } }),
+    ], { bilder: { 'karte:k1': karte }, kann: ['Die vier Himmelsrichtungen nennen', 'Mich mit dem Kompass orientieren'] }),
     s2: paket('s2', 2, 'Kontinente und Ozeane', modulE, 'Geographie', [
       { art: 'waehlen', id: 'b1', frage: 'Wie viele Kontinente gibt es?', optionen: ['7', '5', '3'], richtig: [0] },
       { art: 'richtigfalsch', id: 'b2', frage: 'Stimmt das?', aussage: 'Der Pazifik ist der größte Ozean.', richtig: true },
       { art: 'gruppen', id: 'b3', frage: 'Kontinent oder Ozean?', gruppen: ['Kontinent', 'Ozean', 'Keins'], karten: [['Afrika', 0], ['Atlantik', 1], ['Bodensee', 2], ['Asien', 0], ['Pazifik', 1]] },
       { art: 'paare', id: 'b4', frage: 'Finde die Paare.', paare: [['big', 'groß'], ['large', 'groß'], ['small', 'klein']] },
-    ]),
+    ], { kann: ['Die sieben Kontinente nennen', 'Die großen Ozeane auf der Karte finden'] }),
     e1: paket('e1', 1, 'At school', modulEn, 'Englisch', [
       { art: 'bild', id: 'c1', frage: 'Welches Bild passt?', wort: 'apple', bilder: ['🍎', '🐕', '📚', 'img:x'], richtig: 0 },
       { art: 'waehlen', id: 'c2', frage: 'Hör zu. Was hörst du?', hoeren: 'Open your books, please.', optionen: ['Open your books, please.', 'Close the door, please.', 'Sit down, please.'], richtig: [0] },
@@ -51,7 +51,7 @@
       { art: 'luecke', id: 'c4', frage: 'Fill in.', teile: ['There ', 'are', ' two pens.'], kacheln: ['is', 'are', 'am'] },
       { art: 'richtigfalsch', id: 'c5', frage: 'Stimmt das?', aussage: '12 = twelve', richtig: true },
       { art: 'schreiben', id: 'c6', frage: 'Schreib das Wort auf Englisch.', aussage: 'das Buch', loesungen: ['book', 'the book'], niveau: 3, erklaerung: 'book = Buch. Im Englischen schreibt man es klein.' },
-    ], { lang: 'en', bilder: { 'img:x': bild('#e8b04a') } }),
+    ], { lang: 'en', bilder: { 'img:x': bild('#e8b04a') }, kann: ['Dinge im Klassenzimmer auf Englisch benennen'] }),
   };
   const heute = Math.floor(Date.now() / 86400000);
   const montag = new Date((heute - ((new Date(heute * 86400000).getUTCDay() + 6) % 7)) * 86400000).toISOString().slice(0, 10);

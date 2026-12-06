@@ -702,6 +702,34 @@ Das Labor zeigt die Kinder-App, Lehrerseite und Beamer sieht die Lehrkraft am PR
   Tastatur durch den Rückblick (Bild ab startet, Enter zeigt die Lösung, „Fertig“ führt zurück); die Lehrerkarten als Bild mit den echten Stilen bei
   1180, 820 und 390 px. Nicht geprüft: echter Server, echtes Excel.
 
+
+## Paket 1 der Duolingo-Studie: Kinderseite (06.12.2026, im Labor)
+
+Der Teil für die Kinder, alles im Varianten-Labor (Element „Paket 1: Du gegen dich“); die erste Option jedes Reglers
+ist die App von heute, bis die Lehrkraft wählt. Ohne Server-Änderung: Was nur das Gerät kennt (Rekorde, Wochen mit
+Wochenziel, Versprechen, gesagte Sätze), steht im Speicher des Geräts je Kind (`app/speicher.ts`). Logik in
+`selbst.ts` (getestet in `selbst.test.ts`), Anzeige in `app/Selbst.tsx`.
+
+- **„Ich kann …“** (`ich-kann`): Die Lernziele kommen aus dem Kompetenzraster des Moduls ins Paket (`Paket.kann`,
+  `kannVon` in `paket.ts`: die „Ich kann“-Sätze der Kompetenzen, die diese Stunde üben, höchstens 5). „Als Belohnung“:
+  nach der letzten offenen Runde einer Station und nach dem Sieg über den Wächter „Das kannst du jetzt“ mit Haken.
+  „Belohnung und Karte“: dazu im Regionskopf „Ich kann: 2 von 4“ zum Aufklappen; ein Haken, wenn jede Station mit
+  diesem Lernziel alle Runden geschafft hat (`kannListe`). Pakete von vor dem 06.12. haben noch keine Lernziele, bis die
+  Lehrkraft sie neu freigibt.
+- **Du gegen dich** (`selbst-vergleich`): unter Aufgaben → Woche die Karte mit Lerntagen dieser und letzter Woche, „neu
+  im Kopf“ (Karten, die diese Woche in Kasten 4 kamen), Wochenzielen, bester Woche und längster Serie. Mit „Neuer
+  Rekord“ heißt die Serien-Pille nach einer Runde „Neuer Rekord“, wenn die Serie die längste auf dem Gerät ist, und
+  ein neuer Wochenrekord beim Behalten wird gefeiert (beides erst ab 3 und nicht bei der ersten Runde auf dem Gerät).
+- **Wochenziel zusagen** (`wochen-zusage`): 3, 4 oder 5 Tage für diese Woche versprechen, Punkte bis dahin. Belohnt
+  wird weiter das Wochenziel von 3 Tagen; mehr ist das eigene Extra.
+- **Was der Fuchs sagt** (`fuchs-saetze`): nach jeder Antwort wechselnde Sätze (nie zweimal derselbe hintereinander),
+  nach der Runde ein Satz vom Fuchs je nach Ergebnis, der das Üben lobt und nie das Schlausein (Mueller und Dweck
+  1998); kein Satz zweimal in 14 Tagen (`waehleSatz`).
+- **Meilensteine beim Wochenziel** (`wochen-meilenstein`): beim 1., 5., 10. und 25. Wochenziel ein Hut für den Fuchs
+  (Wollmütze, Entdeckerhut, Kapitänsmütze, Phönixkrone), den er ab dann überall trägt (`FuchsHut` in `app/Fuchs.tsx`);
+  unter Aufgaben → Woche die Reihe der Hüte. Gezählt werden die Wochen aus den Lerntagen und die schon gemerkten
+  (der Server hält nur 70 Lerntage, das Gerät vergisst keine Woche).
+
 ## Video beim Wochenziel (05.12.2026)
 
 - Erreicht ein Kind mit einer Runde sein Wochenziel (3 Lerntage), läuft über dem Ergebnis ein kurzes Video:

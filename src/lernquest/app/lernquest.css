@@ -6619,3 +6619,193 @@ button.lq-teil:active {
   align-items: center;
   gap: var(--lq-a-1);
 }
+
+/* Paket 1 der Duolingo-Studie, Kinderseite (Varianten-Labor 06.12.2026; app/Selbst.tsx, selbst.ts). */
+/* The fox's sentence after a round: praise for the practice, a little bubble with the fox. */
+.lq-fuchs-satz {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-a-2);
+  margin: var(--lq-a-2) auto 0;
+  padding: var(--lq-a-2) var(--lq-a-4) var(--lq-a-2) var(--lq-a-2);
+  max-width: 100%;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-karte);
+  box-shadow: var(--lq-shadow);
+  color: var(--lq-schrift);
+  font-weight: 700;
+  text-align: left;
+}
+.lq-fuchs-satz .lq-fuchs {
+  flex: none;
+}
+.lq-rekord {
+  width: fit-content;
+  margin: var(--lq-a-2) auto 0;
+  padding: var(--lq-a-1) var(--lq-a-4);
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-gold-flaeche);
+  color: var(--lq-gold-schrift);
+  font-weight: 800;
+  text-align: center;
+  animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) both;
+}
+/* „Ich kann …“: the competences with a tick where they sit. */
+.lq-ich-kann h2 {
+  margin-top: 0;
+}
+.lq-kann-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--lq-a-2);
+  text-align: left;
+}
+.lq-kann-liste li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lq-a-2);
+  line-height: 1.35;
+}
+.lq-kann-marke {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--lq-r-pille);
+  border: 2px solid var(--lq-linie);
+  background: var(--lq-karte);
+}
+.lq-kann-liste li.ok .lq-kann-marke {
+  border-color: var(--lq-ok);
+  background: var(--lq-ok);
+  color: var(--lq-auf-farbe);
+}
+.lq-ich-kann-band {
+  margin-top: var(--lq-a-2);
+}
+/* The band's own label style (uppercase) must not reach the list. */
+.lq-region-band .lq-kann-text {
+  font-size: inherit;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  opacity: 1;
+  color: var(--lq-schrift);
+}
+.lq-region-band .lq-kann-marke {
+  opacity: 1;
+}
+.lq-ich-kann-band summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--lq-tippen);
+  color: var(--lq-primary-tief);
+  font-weight: 800;
+  cursor: pointer;
+}
+.lq-ich-kann-band[open] summary {
+  margin-bottom: var(--lq-a-2);
+}
+/* The weekly promise. */
+.lq-zusage-wahl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--lq-a-2);
+  margin: var(--lq-a-3) 0;
+}
+.lq-zusage-wahl .lq-knopf {
+  padding-inline: var(--lq-a-2);
+  white-space: nowrap;
+}
+.lq-zusage-punkte {
+  display: flex;
+  gap: var(--lq-a-2);
+  margin: var(--lq-a-3) 0;
+}
+.lq-zusage-punkte span {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-linie);
+}
+.lq-zusage-punkte span.an {
+  background: var(--lq-primary);
+}
+.lq-zusage.gehalten {
+  box-shadow:
+    inset 0 0 0 3px var(--lq-gold),
+    var(--lq-shadow);
+}
+.lq-zusage.gehalten .lq-zusage-punkte span.an {
+  background: var(--lq-gold);
+}
+.lq-zusage.gehalten strong {
+  color: var(--lq-gold-schrift);
+}
+/* The hats of the weekly goals. */
+.lq-huete ol {
+  list-style: none;
+  margin: var(--lq-a-3) 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--lq-a-2);
+}
+.lq-huete li {
+  display: grid;
+  place-items: center;
+  gap: var(--lq-a-1);
+  padding: var(--lq-a-2);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-grund);
+  color: var(--lq-gedaempft);
+  font-weight: 800;
+}
+.lq-huete li:not(.da) svg {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.lq-huete li.da {
+  background: var(--lq-gold-flaeche);
+  color: var(--lq-gold-schrift);
+}
+.lq-hut-neu .lq-fuchs {
+  flex: none;
+}
+/* „Du gegen dich“. */
+.lq-selbst dl {
+  margin: 0;
+  display: grid;
+}
+.lq-selbst dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--lq-a-3);
+  padding: var(--lq-a-2) 0;
+  border-bottom: 2px solid var(--lq-linie);
+}
+.lq-selbst dl div:last-child {
+  border-bottom: 0;
+}
+.lq-selbst dt {
+  color: var(--lq-gedaempft);
+}
+.lq-selbst dd {
+  margin: 0;
+  font:
+    600 var(--lq-t-gross) Fredoka,
+    sans-serif;
+  text-align: right;
+}
+.lq-selbst dd small {
+  display: block;
+  font:
+    600 var(--lq-t-klein) Nunito,
+    sans-serif;
+  color: var(--lq-gedaempft);
+}
