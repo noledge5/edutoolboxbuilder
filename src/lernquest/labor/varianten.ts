@@ -239,46 +239,51 @@ export const ELEMENTE: Element[] = [
     regler: [
       {
         id: 'ich-kann',
+        entschieden: '06.12.2026',
         name: '„Ich kann …“',
         text: 'Die Lernziele aus dem Kompetenzraster des Moduls, so wie du sie geschrieben hast.',
         optionen: [
-          { id: 'aus', name: 'Aus', text: 'Wie heute: Die Kinder sehen keine Lernziele.' },
-          { id: 'sieg', name: 'Als Belohnung', text: 'Nach der letzten Runde einer Station und nach dem Sieg über den Wächter: „Das kannst du jetzt“ mit Haken.' },
+          { id: 'sieg', name: 'Als Belohnung', text: 'Wie heute (seit 06.12.): Nach der letzten Runde einer Station und nach dem Sieg über den Wächter: „Das kannst du jetzt“ mit Haken.' },
+          { id: 'aus', name: 'Aus', text: 'Wie bis 05.12.: Die Kinder sehen keine Lernziele.' },
           { id: 'karte', name: 'Belohnung und Karte', text: 'Dazu im Kopf jeder Region „Ich kann: 2 von 6“ zum Aufklappen, mit Haken bei dem, was schon geschafft ist.' },
         ],
       },
       {
         id: 'selbst-vergleich',
+        entschieden: '06.12.2026',
         name: 'Du gegen dich',
         text: 'Fortschritt gegen dich selbst statt Rangliste.',
         optionen: [
-          { id: 'aus', name: 'Aus', text: 'Wie heute: keine Rekorde.' },
-          { id: 'karte', name: 'Rekord-Karte', text: 'Unter Aufgaben → Woche: Lerntage diese und letzte Woche, diese Woche neu im Kopf, Wochenziele, beste Woche, längste Serie.' },
-          { id: 'karte-ergebnis', name: 'Karte und „Neuer Rekord!“', text: 'Dazu nach einer Runde „Neuer Rekord“, wenn du dich selbst übertriffst (erst ab der zweiten Runde auf dem Gerät).' },
+          { id: 'karte-ergebnis', name: 'Karte und „Neuer Rekord!“', text: 'Wie heute (seit 06.12.): Unter Aufgaben → Woche die Karte „Du gegen dich“, und nach einer Runde „Neuer Rekord“, wenn du dich selbst übertriffst.' },
+          { id: 'aus', name: 'Aus', text: 'Wie bis 05.12.: keine Rekorde.' },
+          { id: 'karte', name: 'Rekord-Karte', text: 'Nur die Karte unter Aufgaben → Woche, ohne „Neuer Rekord“ nach der Runde.' },
         ],
       },
       {
         id: 'wochen-zusage',
+        entschieden: '06.12.2026',
         name: 'Wochenziel zusagen',
         optionen: [
-          { id: 'aus', name: 'Aus', text: 'Wie heute: Das Wochenziel ist 3 Tage, ohne Versprechen.' },
-          { id: 'zusagen', name: 'Versprechen', text: 'Unter Aufgaben → Woche wählst du 3, 4 oder 5 Lerntage und siehst, wie weit du bist. Belohnt wird weiter ab 3 Tagen.' },
+          { id: 'zusagen', name: 'Versprechen', text: 'Wie heute (seit 06.12.): Unter Aufgaben → Woche wählst du 3, 4 oder 5 Lerntage und siehst, wie weit du bist. Belohnt wird weiter ab 3 Tagen.' },
+          { id: 'aus', name: 'Aus', text: 'Wie bis 05.12.: Das Wochenziel ist 3 Tage, ohne Versprechen.' },
         ],
       },
       {
         id: 'fuchs-saetze',
+        entschieden: '06.12.2026',
         name: 'Was der Fuchs sagt',
         optionen: [
-          { id: 'wie-heute', name: 'Wie heute', text: 'Wie heute: „Richtig!“ und „Nicht ganz.“, nach der Runde kein Satz vom Fuchs.' },
-          { id: 'wachstum', name: 'Lob fürs Üben', text: 'Abwechselnde Sätze nach jeder Antwort („Gut hingeschaut!“, „Fehler gehören zum Lernen.“) und nach der Runde ein Satz vom Fuchs, der das Üben lobt – nie „du bist schlau“. Kein Satz zweimal in 14 Tagen.' },
+          { id: 'wachstum', name: 'Lob fürs Üben', text: 'Wie heute (seit 06.12.): Abwechselnde Sätze nach jeder Antwort und nach der Runde ein Satz vom Fuchs, der das Üben lobt. Kein Satz zweimal in 14 Tagen.' },
+          { id: 'wie-heute', name: 'Wie bis 05.12.', text: 'Wie bis 05.12.: „Richtig!“ und „Nicht ganz.“, nach der Runde kein Satz vom Fuchs.' },
         ],
       },
       {
         id: 'wochen-meilenstein',
+        entschieden: '06.12.2026',
         name: 'Meilensteine beim Wochenziel',
         optionen: [
-          { id: 'aus', name: 'Aus', text: 'Wie heute: Jedes Wochenziel ist gleich.' },
-          { id: 'hut', name: 'Hüte für den Fuchs', text: 'Beim 1., 5., 10. und 25. Wochenziel bekommt der Fuchs einen Hut, den er ab dann überall trägt. Unter Aufgaben → Woche die Reihe der Hüte.' },
+          { id: 'hut', name: 'Hüte für den Fuchs', text: 'Wie heute (seit 06.12.): Beim 1., 5., 10. und 25. Wochenziel bekommt der Fuchs einen Hut, den er ab dann überall trägt. Unter Aufgaben → Woche die Reihe der Hüte.' },
+          { id: 'aus', name: 'Aus', text: 'Wie bis 05.12.: Jedes Wochenziel ist gleich.' },
         ],
       },
     ],
