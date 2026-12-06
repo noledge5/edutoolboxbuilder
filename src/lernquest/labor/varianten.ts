@@ -220,12 +220,12 @@ export const ELEMENTE: Element[] = [
     regler: [
       {
         id: 'station-ring',
+        entschieden: '06.12.2026',
         name: 'Runden einer Station',
         text: 'Deine Idee: ein Kreis auf dem Symbol, der sich füllt, statt einer Extraseite.',
         optionen: [
-          { id: 'seite', name: 'Stationsseite', text: 'Wie heute: Eine geschaffte Station öffnet ihre eigene Seite mit den Runden zum Auswählen.' },
-          { id: 'ring', name: 'Ring, sofort los', text: 'Ein Ring aus 3 Teilen um das Symbol füllt sich golden, Runde für Runde. Antippen startet gleich die nächste Runde, ohne Extraseite.' },
-          { id: 'blase', name: 'Ring mit Sprechblase', text: 'Der gleiche Ring. Antippen öffnet eine kleine Blase an der Station: „Runde 2 von 3“, Sterne und „Los geht’s!“ – wie bei Duolingo.' },
+          { id: 'ring', name: 'Ring, sofort los', text: 'Wie heute (seit 06.12.): Ein Ring aus 3 Teilen um das Symbol füllt sich golden, Runde für Runde. Antippen startet gleich die nächste Runde, ohne Extraseite.' },
+          { id: 'seite', name: 'Stationsseite', text: 'Wie bis 05.12.: Eine geschaffte Station öffnet ihre eigene Seite mit den Runden zum Auswählen.' },
         ],
       },
     ],

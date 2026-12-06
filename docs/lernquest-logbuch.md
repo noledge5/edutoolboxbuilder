@@ -10,7 +10,12 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 06.12.2026 (mit dem Nutzer: „studiere Duolingos Funktionsmodell … schlage vor, was wir daraus noch ziehen können“)
 
-### Höchstens 3 Runden je Station, Ring auf der Karte im Labor (PR folgt, Migration 20261213)
+### Labor-Wahl: Ring, sofort los (PR folgt)
+- **Wahl der Lehrkraft:** „Runden einer Station: Ring, sofort los“. Der Ring um das Stationssymbol ist jetzt Standard:
+  Antippen startet gleich die nächste Runde (eine verblasste Station frischt auf), die Stationsseite gibt es nur noch
+  hinter dem entschiedenen Regler. Die Fassung „Ring mit Sprechblase“ ist wieder entfernt.
+
+### Höchstens 3 Runden je Station, Ring auf der Karte im Labor (#164, Migration 20261213)
 - **Wunsch der Lehrkraft:** „ich mag auch nicht so dass es pro station auf der landkarte mehrere runden gibt. … es sollten
   maximal 3 runden sein wie bei duolingo, und eher so ein kreis auf dem gleichen symbol der sich füllt als ein extra
   untermenü mit stationen.“
