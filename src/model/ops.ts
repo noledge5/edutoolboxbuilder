@@ -153,13 +153,23 @@ export function addPage(doc: Doc, like = doc.pages.length - 1): Doc {
   });
 }
 
-/** Moves blocks `i`… of page `p` onto a new page right after it, with the same header (a continuation). */
+/** Whether the rest of page `p` would go on the back of its sheet (a front page whose back is still free). */
+export const splitsToBack = (doc: Doc, p: number): boolean => {
+  const page = doc.pages[p];
+  return !!page && !page.back && page.type !== 'lehrkraft' && !doc.pages[p + 1]?.back;
+};
+
+/**
+ * Moves blocks `i`… of page `p` onto a new page right after it, with the same header (a continuation). The rest of a
+ * front page goes on its back (`back: true`) while that is free, so one sheet holds it; else it starts a new sheet.
+ */
 export function splitPage(doc: Doc, p: number, i: number): Doc {
   const page = doc.pages[p];
   if (!page || i <= 0 || i >= page.blocks.length) return doc;
+  const back = splitsToBack(doc, p);
   return produce(doc, (d) => {
     const moved = d.pages[p].blocks.splice(i);
-    d.pages.splice(p + 1, 0, { ...createPage(page), title: page.title, blocks: moved });
+    d.pages.splice(p + 1, 0, { ...createPage(page), title: page.title, blocks: moved, ...(back ? { back: true } : {}) });
   });
 }
 

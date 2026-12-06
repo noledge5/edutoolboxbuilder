@@ -109,10 +109,15 @@ const holidays = () =>
   BW_2026_27.holidays.map((h) => `${h.name} ${dayText(h.from, true)}–${dayText(h.to, true)}`).join(', ') +
   `; erster Schultag ${dayText(BW_2026_27.start, true)}, letzter ${dayText(BW_2026_27.end, true)}.`;
 
+/** The date of this Anleitung. A chat request names it, so Claude says when its copy in the project is older. */
+export const INSTRUCTIONS_DATE = '06.12.2026';
+export const VERSION_NOTE = `Diese Anfrage gehört zur Anleitung „Arbeitsblatt-Baukasten“ vom ${INSTRUCTIONS_DATE}. Nennt deine Anleitung einen älteren Stand oder keinen, sag es mir in einem Satz, bevor du baust (die neue lädt man im Baukasten unter „Mit KI bauen“).`;
+
 /** The full instructions as Markdown. */
 export function claudeInstructions(): string {
   const fill: Record<string, string> = {
     APP_URL,
+    STAND: INSTRUCTIONS_DATE,
     BEREICHE: FOREIGN_LANGUAGE_DOMAINS.map((d) => `„${d}“`).join(', '),
     SCHULJAHR: BW_2026_27.name,
     SCHULWOCHEN: String(schoolWeekCount(schoolWeeks(BW_2026_27))),
@@ -126,5 +131,5 @@ export function claudeInstructions(): string {
 }
 
 /** The placeholders the template must contain (checked by the tests). */
-export const PLACEHOLDERS = ['APP_URL', 'BEREICHE', 'SCHULJAHR', 'SCHULWOCHEN', 'FERIEN', 'BAUSTEINE', 'SYMBOLE', 'BEISPIEL'];
+export const PLACEHOLDERS = ['STAND', 'APP_URL', 'BEREICHE', 'SCHULJAHR', 'SCHULWOCHEN', 'FERIEN', 'BAUSTEINE', 'SYMBOLE', 'BEISPIEL'];
 export { template as instructionsTemplate };

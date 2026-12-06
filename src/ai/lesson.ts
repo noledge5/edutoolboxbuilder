@@ -6,6 +6,8 @@ import type { Competence, Lesson, Module } from '../library/types';
 import { DocFormatError } from '../model/normalize';
 import type { Doc, Page } from '../model/types';
 import { isObj } from '../model/text';
+import { materialsOf } from './context';
+import { VERSION_NOTE } from '../claude/instructions';
 
 /**
  * full: teacher page and sheets in one go. sheet: one more sheet for the lesson that is there, after the teacher's
@@ -37,7 +39,11 @@ export function lessonPrompt(m: Module, l: Lesson, context: string, mode: Lesson
       '',
       mode === 'revise'
         ? 'Ist ein Wunsch unklar, frag kurz nach (höchstens zwei Fragen), sonst überarbeite gleich.'
-        : '**Frag mich zuerst aus** (siehe „Erst fragen, dann bauen“): eine Frage nach der anderen, jede mit deinem Vorschlag; erst nach meinem „ok“ zur Zusammenfassung baust du. Mit „bau einfach“ entscheidest du selbst.',
+        : context.includes('- Wünsche der Lehrkraft:')
+          ? 'Meine Wünsche stehen unten. Frag nur, was danach noch offen ist (höchstens zwei Fragen, jede mit deinem Vorschlag); dann fasse die Stunde in 3–4 Zeilen zusammen und baue nach meinem „ok“. Mit „bau einfach“ entscheidest du selbst.'
+          : '**Frag mich zuerst aus** (siehe „Erst fragen, dann bauen“): eine Frage nach der anderen, jede mit deinem Vorschlag; erst nach meinem „ok“ zur Zusammenfassung baust du. Mit „bau einfach“ entscheidest du selbst.',
+      '',
+      VERSION_NOTE,
     );
   }
   else
@@ -46,7 +52,11 @@ export function lessonPrompt(m: Module, l: Lesson, context: string, mode: Lesson
       '',
       `**Auftrag:** ${TASK[mode]}`,
     );
-  if (mode !== 'revise') out.push('', `Halte dich an die „Didaktischen Leitlinien“ und an die „Fachdidaktik“ für ${m.subject}${l.role ? `; die Stunde hat im Modul die Rolle „${roleLabel(l.role)}“` : ''}.`);
+  if (mode !== 'revise')
+    out.push(
+      '',
+      `Halte dich an „Wie du planst“ und die „Festen Regeln“, besonders „Vom Einfachen zum Schweren“ und „Anschluss an die Stunden davor“${l.role ? `. Die Stunde hat im Modul die Rolle „${roleLabel(l.role)}“ (siehe „Rolle der Stunde“)` : ''}. Plane den Platz nach „Platz auf der Seite“.`,
+    );
   out.push(
     '',
     `**Form der Antwort:** genau ein JSON-Codeblock mit einem Stundenpaket („${PACKAGE_FORMAT}“, Version ${PACKAGE_VERSION}) und darin genau einem Modul (subject „${m.subject}“, grade ${m.grade}, number ${m.number}, title „${m.title}“) mit genau dieser einen Stunde (\`"number": ${l.number}\`, title „${l.title}“). ` +
@@ -62,6 +72,11 @@ export function lessonPrompt(m: Module, l: Lesson, context: string, mode: Lesson
     context,
   );
   const pages = l.doc.pages.filter(hasBlocks);
+  if (mode === 'sheet') {
+    const mats = materialsOf(l.doc);
+    const next = `M${mats.length ? Math.max(...mats.map((x) => Number(x.slice(1)))) + 1 : 1}`;
+    out.push('', mats.length ? `Material, das es schon gibt: ${mats.join(', ')}; neues Material beginnt bei ${next}.` : 'Die Stunde hat noch kein nummeriertes Material; neues beginnt bei M1.');
+  }
   if (mode === 'sheet' || mode === 'revise') out.push('', '## Die Stunde, wie sie jetzt ist', '```json', JSON.stringify(packagePages(pages)), '```');
   return out.join('\n');
 }

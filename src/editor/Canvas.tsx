@@ -2,12 +2,13 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEve
 import { useDraggable } from '@dnd-kit/core';
 import { ChevronDown, ChevronUp, ClipboardCopy, Copy, FilePlus2, ListChecks, Plus, Send, Trash2 } from 'lucide-react';
 import { Icon } from '../icons';
-import { canMoveBy, pageLabel, sheetNumbers } from '../model/ops';
+import { canMoveBy, pageLabel, sheetNumbers, splitsToBack } from '../model/ops';
 import type { Block, DragItem, Page } from '../model/types';
 import { BlockContent } from '../sheet/BlockContent';
-import { PAGE_H, PAGE_W, SheetPage, taskNumbers } from '../sheet/SheetPage';
+import { PAGE_H, PAGE_W, SheetPage, taskNumbers, taskStart } from '../sheet/SheetPage';
 import { SheetModeContext } from '../sheet/sheetMode';
 import type { EditorApi } from './api';
+import { firstCutBlock, overflows } from './fit';
 
 interface CanvasProps {
   ref: Ref<HTMLElement>;
@@ -56,17 +57,6 @@ interface PageFrameProps {
 /** The text field under a click, if it is one that can be edited on the page. */
 const editTarget = (e: MouseEvent) => (e.target as Element).closest('[data-edit]')?.getAttribute('data-edit') ?? null;
 
-/**
- * Index of the first block that does not fit on the page, moved back to the start of its row,
- * so side-by-side blocks stay together. Null when everything fits or only the first row is too tall.
- */
-function firstCutBlock(body: HTMLElement): number | null {
-  const blocks = Array.from(body.querySelectorAll<HTMLElement>(':scope > [data-block-id]'));
-  let k = blocks.findIndex((b) => b.offsetTop + b.offsetHeight > body.clientHeight + 1);
-  if (k < 0) return null;
-  while (k > 0 && blocks[k - 1].offsetTop === blocks[k].offsetTop) k--;
-  return k > 0 ? k : null;
-}
 
 function PageFrame({ api, page, p, zoom, draggingId }: PageFrameProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -77,7 +67,7 @@ function PageFrame({ api, page, p, zoom, draggingId }: PageFrameProps) {
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
-    const check = () => setOverflow(body.scrollHeight > body.clientHeight + 2);
+    const check = () => setOverflow(overflows(body));
     check();
     const ro = new ResizeObserver(check);
     for (const child of Array.from(body.children)) ro.observe(child);
@@ -101,21 +91,21 @@ function PageFrame({ api, page, p, zoom, draggingId }: PageFrameProps) {
   };
   const moveOverflow = () => {
     const i = bodyRef.current ? firstCutBlock(bodyRef.current) : null;
-    if (i === null) window.alert('Das erste Element ist allein schon zu groß für die Seite. Verkleinere es im Panel.');
+    if (i === null) window.alert('Der erste Baustein ist allein schon zu hoch für die Seite. Verkleinere ihn im Panel (Höhe, Zeilen oder Text).');
     else api.splitPage(p, i);
   };
-  const nums = taskNumbers(page);
+  const nums = taskNumbers(page, taskStart(api.doc.pages, p));
   const drop = api.drop;
 
   return (
     <div className="page-frame">
       <div className="page-label" data-noprint="1">
         <span>{pageLabel(api.doc, p)}</span>
-        {overflow && <span className="page-warn">Seite ist voll: Inhalt wird unten abgeschnitten</span>}
+        {overflow && <span className="page-warn">Seite ist zu voll: unten wird abgeschnitten</span>}
         {overflow && api.editing && (
           <button type="button" className="page-warn-btn" onClick={moveOverflow}>
             <Icon icon={FilePlus2} size={14} />
-            Überlauf auf neue Seite
+            {splitsToBack(api.doc, p) ? 'Rest auf die Rückseite' : 'Rest auf ein neues Blatt'}
           </button>
         )}
       </div>

@@ -4,14 +4,17 @@ import { ClipboardPaste, Download, FolderOpen } from 'lucide-react';
 import { Icon } from '../icons';
 import { claudeInstructions, INSTRUCTIONS_FILE_NAME } from '../claude/instructions';
 import { downloadBlob } from '../storage/backup';
+import { extractJson } from '../ai/json';
 
 interface ClaudeDialogProps {
   onOpenFile(file: File): void;
   onClose(): void;
 }
 
-/** Claude's answer copied from the chat may carry a ```json fence or text around the object. */
+/** Claude's answer copied from the chat may carry a ```json fence, text or a second block around the object (json.ts). */
 export function jsonFromPaste(text: string): string {
+  const r = extractJson(text);
+  if (r.ok) return JSON.stringify(r.value);
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
   return start >= 0 && end > start ? text.slice(start, end + 1) : text;

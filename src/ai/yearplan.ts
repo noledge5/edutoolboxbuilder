@@ -8,6 +8,7 @@ import { dayText, planModules, schoolWeekCount, schoolWeeks, type PlannedModule 
 import { roleLabel } from '../library/planning';
 import { classNotes } from './classNotes';
 import { isObj, flat } from '../model/text';
+import { VERSION_NOTE } from '../claude/instructions';
 
 export interface PlanWishes {
   /** Lessons per week. */
@@ -67,7 +68,7 @@ export function yearPlanPrompt(subject: string, grade: number, context: string, 
     'Klassenarbeiten (Rolle `leistung`, mit Wiederholungsstunde davor und Rückgabe danach) in der Zahl, die die Lehrkraft nennt, sonst wo sie im Fach üblich sind; feste Termine der Lehrkraft beachten. ' +
     'Module, die es schon gibt, behalten ihre Nummer und ihre Stunden; ergänze sie nur, wo noch Stunden fehlen, und plane die übrigen Module drumherum.';
   const out: string[] = [];
-  if (chat) out.push(`Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ im Projektwissen: ${task}`);
+  if (chat) out.push(`Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ im Projektwissen: ${task}`, '', VERSION_NOTE);
   else out.push('Du arbeitest diesmal direkt im Baukasten, nicht im Chat: Es gibt keine Rückfragen und keine Dateien. Entscheide selbst, was fehlt, im Sinne der Anleitung.', '', `**Auftrag:** ${task}`);
   out.push(
     '',
