@@ -1,40 +1,59 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: dose (dealt 1/3, seed worksheet-lesson-builder-teachers-d8c2·eb728414·2026-11-26·r0) · redesign: full
- * paper: oklch(97.6% 0.011 88) · accent: oklch(50% 0.13 160) · display: Schibsted Grotesk · body: Instrument Sans · outlier: DM Mono
- * nav: sidebar (subjects, classes, modules) · signature: each subject a tinted plastic band, the real first sheet on every module · states: empty, planned, notices
- * axes: light/grotesk-sans/chromatic-green · posture: committed · dose: white · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, the sheets and slides keep their old system until stage 5 */
-/* Hallmark · waive 37 · Caprasimo, Figtree, Noto Sans, Kalam and the subject faces · they belong to the worksheets and slides, the chrome uses the three Dose faces only */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Ultraviolet (deal 2/3, seed worksheet-lesson-builder-teacher-d13c·eb728414·2026-12-06·r0) · redesign: full
+ * nav: sidebar kept (subjects, classes, modules) · signature: the white A4 sheet as the only white on a lavender desk, the violet only for the next step and the current place · states: empty, planned, loading, notices
+ * ultraviolet: lavender · axes: light/geometric-sans/cool · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, an app has no photographs; the sheets themselves carry the screen */
+/* Hallmark · theme rule set aside: Ultraviolet sets heads in lowercase; German capitalises nouns, so lowercasing would change the teacher's words: heads and controls stay in sentence case */
+/* Hallmark · waive 37 · Caprasimo, Figtree, Noto Sans, Kalam and the subject faces · they belong to the worksheets and slides, the chrome uses Outfit, Onest and JetBrains Mono only */
+/* Hallmark · waive 24b · older 6, 10 and 14 px gaps in src/styles/app.css and src/library/library.css · the editor, sync and print panels were restyled, not re-laid; their gaps keep the A4 page fit and the iPad bars as tested */
+/* Hallmark · waive 39b · button.rcard at 92px · a recent lesson is a whole card that opens the lesson, not a control */
+/* Hallmark · waive 72 · button.rcard meta line · the subject and module line is cut with an ellipsis on purpose */
+/* Hallmark · dismissed 20 on the URL · the demo build strips comments; the stamp heads this file */
 /* The scaffold's base.css is not imported: its global h1 to h3 and p rules would restyle the printed A4 sheets. */
 
-/* The app's own system (Dose, 26.11.2026): warm paper, green-black ink, one green for every signal, Schibsted
-   Grotesk titles over Instrument Sans, DM Mono for codes and numbers. The worksheets and slides keep the Organic
-   system (src/styles/tokens.css): the chrome re-points the shared names on <body>, the documents point them back. */
+/* The app's own system (Ultraviolet, 06.12.2026; before: Dose, 26.11.2026): lavender paper, violet-black ink, one
+   saturated violet in two strengths for the next step and the current place, Outfit heads over Onest, pills for every
+   control, depth held to a hairline. The worksheets and slides keep the Organic system (src/styles/tokens.css): the
+   chrome re-points the shared names on <body>, the documents point them back. */
 
 :root {
-  --ui-paper: oklch(97.6% 0.011 88);
-  --ui-paper-2: oklch(96.5% 0.02 160);
-  --ui-paper-3: oklch(93% 0.036 160);
-  --ui-desk: oklch(93.4% 0.012 96);
-  --ui-surface: oklch(99.5% 0.004 90);
-  --ui-ink: oklch(21% 0.025 170);
-  --ui-ink-2: oklch(31% 0.02 170);
-  --ui-muted: oklch(49% 0.024 165);
-  --ui-rule: oklch(86.5% 0.022 140);
-  --ui-accent: oklch(50% 0.13 160);
-  --ui-accent-deep: oklch(42% 0.11 162);
-  --ui-accent-soft: oklch(88% 0.08 160);
-  --ui-on-accent: oklch(99% 0.006 160);
-  --ui-focus: oklch(45% 0.14 160);
-  --ui-danger: oklch(45% 0.13 30);
-  --ui-glint: oklch(99.8% 0.004 90);
-  --ui-font-display: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --ui-font: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-  --ui-font-mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --ui-radius-control: 10px;
-  --ui-radius-card: 14px;
-  --ui-shadow-card: 0 1px 2px oklch(30% 0.03 165 / 0.08), 0 24px 48px -24px oklch(40% 0.08 165 / 0.35);
-  --ui-shadow-lift: 0 1px 1px oklch(30% 0.03 165 / 0.1), 8px 18px 28px -14px oklch(36% 0.06 165 / 0.32), 18px 40px 60px -30px oklch(40% 0.08 165 / 0.3);
-  --ui-shadow-pop: 0 1px 2px oklch(30% 0.03 165 / 0.12), 0 12px 32px -8px oklch(36% 0.06 165 / 0.3);
+  --ui-paper: oklch(96% 0.016 300);
+  --ui-paper-2: oklch(93.2% 0.024 300);
+  --ui-paper-3: oklch(90% 0.032 300);
+  --ui-desk: oklch(91.5% 0.022 300);
+  --ui-surface: oklch(99.3% 0.005 300);
+  --ui-ink: oklch(19% 0.02 300);
+  --ui-ink-2: oklch(30% 0.03 300);
+  --ui-muted: oklch(46% 0.05 300);
+  --ui-rule: oklch(86% 0.035 300);
+  --ui-rule-2: oklch(70% 0.08 295);
+  --ui-accent: oklch(50% 0.25 290);
+  --ui-accent-deep: oklch(43% 0.22 290);
+  --ui-accent-soft: oklch(88% 0.07 295);
+  --ui-accent-wash: oklch(94% 0.035 295);
+  --ui-on-accent: oklch(98% 0.01 300);
+  --ui-focus: oklch(50% 0.25 290);
+  --ui-danger: oklch(50% 0.19 27);
+  --ui-scrim: oklch(19% 0.02 300 / 0.36);
+  --ui-hover: oklch(19% 0.02 300 / 0.06);
+  --ui-glint: transparent;
+  --ui-font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --ui-font: 'Onest', ui-sans-serif, system-ui, sans-serif;
+  --ui-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --ui-tracking-display: -0.03em;
+  --ui-radius-control: 999px;
+  --ui-radius-box: 10px;
+  --ui-radius-card: 16px;
+  --ui-shadow-card: 0 1px 2px oklch(19% 0.02 300 / 0.06);
+  --ui-shadow-lift: 0 1px 2px oklch(19% 0.02 300 / 0.08), 0 12px 28px -16px oklch(30% 0.08 295 / 0.35);
+  --ui-shadow-pop: 0 1px 2px oklch(19% 0.02 300 / 0.1), 0 16px 40px -12px oklch(30% 0.08 295 / 0.32);
+  --ui-shadow-sheet: 0 1px 2px oklch(19% 0.02 300 / 0.14), 0 10px 22px -14px oklch(30% 0.06 295 / 0.45);
+  /* Presenting on a beamer: a near-black that still reads as a blank screen, white for chalk-light controls. */
+  --ui-beamer-black: oklch(9% 0.012 300);
+  --ui-beamer-white: oklch(99.5% 0.003 300);
+  --ui-on-dark: oklch(98% 0.006 300);
+  --ui-veil-dark: oklch(9% 0.012 300 / 0.78);
+  --ui-veil-light: oklch(99.5% 0.003 300 / 0.85);
+  --ui-shade-soft: oklch(9% 0.012 300 / 0.25);
 
   /* The documents' own values, taken here while the shared names still hold them (see the top of this file). */
   --doc-text: var(--color-text);
@@ -52,7 +71,7 @@
   --doc-neutral-900: var(--color-neutral-900);
 }
 
-/* The chrome: the shared names take the Dose values. Greys lean to the ink's green, the signal ramp is the green. */
+/* The chrome: the shared names take the Ultraviolet values. Greys lean to the ink's violet, the signal ramp is the violet. */
 body {
   --color-text: var(--ui-ink);
   --color-bg: var(--ui-paper);
@@ -60,32 +79,34 @@ body {
   --color-ui: var(--ui-surface);
   --color-divider: var(--ui-rule);
   --color-ui-rule: var(--ui-rule);
-  --color-ui-hover: oklch(21% 0.025 170 / 0.06);
-  --color-neutral-100: oklch(97.2% 0.008 110);
-  --color-neutral-200: oklch(94.4% 0.012 120);
-  --color-neutral-300: oklch(90.4% 0.016 130);
-  --color-neutral-400: oklch(84% 0.02 140);
-  --color-neutral-500: oklch(71% 0.022 150);
-  --color-neutral-600: oklch(59% 0.024 160);
-  --color-neutral-700: oklch(49% 0.024 165);
-  --color-neutral-800: oklch(33% 0.022 168);
-  --color-neutral-900: oklch(24% 0.024 170);
+  --color-ui-hover: var(--ui-hover);
+  --color-neutral-100: oklch(97.4% 0.008 300);
+  --color-neutral-200: oklch(94.5% 0.014 300);
+  --color-neutral-300: oklch(90.5% 0.02 300);
+  --color-neutral-400: oklch(84% 0.026 300);
+  --color-neutral-500: oklch(71% 0.03 300);
+  --color-neutral-600: oklch(59% 0.036 300);
+  --color-neutral-700: oklch(48% 0.04 300);
+  --color-neutral-800: oklch(33% 0.032 300);
+  --color-neutral-900: oklch(24% 0.026 300);
   --color-accent: var(--ui-accent);
   --color-accent-ink: var(--ui-accent-deep);
-  --color-accent-100: var(--ui-paper-2);
-  --color-accent-200: var(--ui-paper-3);
+  --color-accent-100: var(--ui-accent-wash);
+  --color-accent-200: oklch(91% 0.05 295);
   --color-accent-300: var(--ui-accent-soft);
-  --color-accent-400: oklch(74% 0.11 160);
-  --color-accent-500: oklch(60% 0.13 160);
+  --color-accent-400: oklch(74% 0.14 292);
+  --color-accent-500: oklch(60% 0.21 290);
   --color-accent-600: var(--ui-accent);
   --color-accent-700: var(--ui-accent-deep);
-  --color-accent-800: oklch(35% 0.09 164);
-  --color-accent-900: oklch(27% 0.06 166);
+  --color-accent-800: oklch(36% 0.17 290);
+  --color-accent-900: oklch(27% 0.11 292);
   --font-ui: var(--ui-font);
   background: var(--ui-paper);
   color: var(--ui-ink);
   font-family: var(--ui-font);
 }
+::selection { background: color-mix(in oklab, var(--ui-accent) 25%, transparent); }
+html { scrollbar-color: var(--ui-rule-2) transparent; }
 
 /* The worksheets and the slides keep their own system wherever they are drawn (editor, previews, print). */
 .ws-page,
@@ -106,5 +127,5 @@ body {
   color: var(--doc-text);
 }
 
-/* A subject's identity in the chrome: its pale ramp step as a tinted band (set by subjectTint, never a signal). */
-:root, .subject-scope { --subject-tint: oklch(91% 0.03 100); --subject-tint-2: oklch(95.5% 0.02 100); --subject-mark: oklch(60% 0.06 100); }
+/* A subject's identity in the chrome: a small swatch of its pale ramp step (set by subjectTint), never a band or a signal. */
+:root, .subject-scope { --subject-tint: oklch(91% 0.03 300); --subject-tint-2: oklch(95.5% 0.02 300); --subject-mark: oklch(60% 0.06 300); }

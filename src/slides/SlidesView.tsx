@@ -708,7 +708,8 @@ export function SlidesView(p: SlidesViewProps) {
             />
           ) : (
             <div className="sl-empty">
-              <p className="lib-empty">Noch keine Folien für diese Stunde. Neue Präsentationen entstehen in Canva: im Arbeitsblatt „KI“ → „Präsi in Canva …“.</p>
+              <h2 className="sl-empty-title">Noch keine Folien</h2>
+              <p className="lib-empty">Hol die Aufgaben des Arbeitsblatts als Folien her oder beginne mit einer leeren. Eine ganze Präsentation entsteht in Canva: im Arbeitsblatt unter „KI“.</p>
               <button type="button" className="btn btn-primary ui-btn" onClick={suggest}>
                 <Icon icon={FileText} />
                 Aus dem Arbeitsblatt einfügen
