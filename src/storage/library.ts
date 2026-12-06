@@ -6,6 +6,7 @@ import type { ExtraPaket, Lesson, LessonVersion, Library, Module, Settings, Tras
 import type { Handout } from '../share/assignment';
 import { clipImages, readClips, type Clip } from '../model/clips';
 import { slideImages } from '../model/slides';
+import { extraBilder } from '../lernquest/extra';
 import { deleteOldDoc, deleteUnusedImages, kv, loadDoc } from './db';
 
 const SETTINGS = 'lib:einstellungen';
@@ -153,7 +154,7 @@ export function keepVersion(lesson: Lesson, reason = ''): Promise<void> {
 export const loadClips = async (): Promise<Clip[]> => readClips(await get(CLIPS, kv()));
 export const saveClips = (clips: Clip[]) => set(CLIPS, clips, kv());
 
-/** Removes images that nothing uses any more: not the library, the trash, an earlier version or the Ablage. */
+/** Removes images that nothing uses any more: not the library (with the Extra-Pakete), the trash, an earlier version or the Ablage. */
 export async function cleanUpImages(lib: Library): Promise<void> {
   const trash = await loadTrash();
   const clips = await loadClips();
@@ -162,6 +163,6 @@ export async function cleanUpImages(lib: Library): Promise<void> {
   const all = [...lib.lessons, ...trash.flatMap((e) => e.lessons), ...versions];
   await deleteUnusedImages(
     all.map((l) => l.doc),
-    [...all.flatMap((l) => slideImages(l.slides)), ...clipImages(clips)],
+    [...all.flatMap((l) => slideImages(l.slides)), ...clipImages(clips), ...extraBilder(lib.extras)],
   );
 }

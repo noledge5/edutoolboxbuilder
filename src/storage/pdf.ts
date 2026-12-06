@@ -165,17 +165,21 @@ function annotate(canvas: HTMLCanvasElement, candidates: PdfCandidate[]) {
 
 const base64Of = (canvas: HTMLCanvasElement, quality = 0.82) => canvas.toDataURL('image/jpeg', quality).split(',')[1];
 
-/** Reads the first pages of a PDF: pictures for Claude, text, found pictures. */
-export async function readPdf(file: File): Promise<PdfRead> {
+/** Opens a PDF file (German errors for a password or a file that is no PDF). */
+async function openPdf(file: File) {
   const lib = await pdfjs();
-  let doc: PDFDocumentProxy;
   const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
   try {
-    doc = await task.promise;
+    return { lib, task, doc: await task.promise };
   } catch (e) {
     const name = e instanceof Error ? e.name : '';
     throw new Error(name === 'PasswordException' ? 'Das PDF ist mit einem Passwort geschützt.' : 'Die Datei lässt sich nicht als PDF lesen.');
   }
+}
+
+/** Reads the first pages of a PDF: pictures for Claude, text, found pictures. */
+export async function readPdf(file: File): Promise<PdfRead> {
+  const { lib, task, doc } = await openPdf(file);
   const pages: PdfPage[] = [];
   const candidates: PdfCandidate[] = [];
   const OPS = lib.OPS as unknown as Record<string, number>;
@@ -200,6 +204,29 @@ export async function readPdf(file: File): Promise<PdfRead> {
     page.cleanup();
   }
   return { pages, candidates, pageCount: doc.numPages, doc, close: () => void task.destroy() };
+}
+
+/**
+ * The first `max` pages of a PDF as plain pictures (JPEG, long edge `side`), without the marks of readPdf: material
+ * that is kept and shown as it is (a Lernquest Extra-Paket's worksheet pages and maps). `pageCount`: pages in the file.
+ */
+export async function pdfPageImages(file: File, max: number, side = 1600): Promise<{ images: Blob[]; pageCount: number }> {
+  const { task, doc } = await openPdf(file);
+  try {
+    const images: Blob[] = [];
+    for (let n = 1; n <= Math.min(doc.numPages, max); n++) {
+      const page = await doc.getPage(n);
+      const base = page.getViewport({ scale: 1 });
+      const canvas = await renderPage(page, side / Math.max(base.width, base.height));
+      const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
+      canvas.width = canvas.height = 0;
+      page.cleanup();
+      if (blob) images.push(blob);
+    }
+    return { images, pageCount: doc.numPages };
+  } finally {
+    void task.destroy();
+  }
 }
 
 /** Cuts a figure out of a page (box in percent, with a small margin) as a JPEG data URL. */

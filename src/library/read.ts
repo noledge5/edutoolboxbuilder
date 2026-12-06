@@ -7,7 +7,7 @@ import type { Lang } from '../model/types';
 import type { AssignmentPage, Handout } from '../share/assignment';
 import { isLessonRole } from './planning';
 import { readSubjectColors } from './subjectColor';
-import type { Competence, ExtraPaket, Holiday, Lesson, LessonVersion, Module, SchoolYear, Settings, TrashEntry } from './types';
+import { EXTRA_ANLEITUNG_MAX, EXTRA_BILDER_MAX, EXTRA_MATERIAL_MAX, type Competence, type ExtraPaket, type Holiday, type Lesson, type LessonVersion, type Module, type SchoolYear, type Settings, type TrashEntry } from './types';
 import { isObj } from '../model/text';
 import { readPool } from '../lernquest/fragenpool';
 import { readLernkarte } from '../lernquest/paket';
@@ -196,19 +196,29 @@ export function readDeleted(raw: unknown): Record<string, number> {
   return out;
 }
 
-/** A Lernquest Extra-Paket as stored or synced (null when it does not hold up). */
+/** Ids of the image store an Extra-Paket's pictures may have (as a lesson's: no paths, no URLs). */
+const BILD_ID = /^[\w-]{1,64}$/;
+
+/** A Lernquest Extra-Paket as stored or synced (null when it does not hold up). Older ones without material read as
+ *  before; material, instructions and pictures only when there are some (cut to their limits). */
 export function readExtra(raw: unknown): ExtraPaket | null {
   if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id) return null;
   const grade = Number(raw.grade);
   const subject = str(raw.subject).trim();
   if (!subject || !Number.isInteger(grade)) return null;
+  const material = str(raw.material).slice(0, EXTRA_MATERIAL_MAX);
+  const anleitung = str(raw.anleitung).slice(0, EXTRA_ANLEITUNG_MAX);
+  const bilder = Array.isArray(raw.bilder) ? [...new Set(raw.bilder.filter((x): x is string => typeof x === 'string' && BILD_ID.test(x)))].slice(0, EXTRA_BILDER_MAX) : [];
   return {
     id: raw.id,
     subject,
     grade,
-    art: raw.art === 'wortschatz' ? 'wortschatz' : 'grammatik',
+    art: raw.art === 'wortschatz' || raw.art === 'thema' ? raw.art : 'grammatik',
     title: str(raw.title).slice(0, 120),
     words: str(raw.words).slice(0, 4000),
+    ...(material.trim() ? { material } : {}),
+    ...(anleitung.trim() ? { anleitung } : {}),
+    ...(bilder.length ? { bilder } : {}),
     lang: raw.lang === 'en' ? 'en' : 'de',
     ...poolOf(raw.pool),
     ...poolHilfeOf(raw.poolHilfe),

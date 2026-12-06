@@ -820,6 +820,43 @@ Damit neue Aufgabenformate (z. B. Zahlenstrahl, Brüche, Hör-Diktat) und neue P
   Sätze, fünf Paare, viele Optionen) – jetzt gleitet die Seite, bis die Antworten über der Rückmeldung stehen; bei Paaren
   verdeckte der Haken lange Wörter („Rheinland-Pfal…“) – er sitzt jetzt als Sticker auf der Ecke.
 
+## Extra-Pakete (12.11.2026; eigenes Material 06.12.2026)
+
+Übungen ohne Stunde, je Fach und Klassenstufe als eigene Regionen hinter den Modulen der Karte; jedes freigeschaltete
+Paket ist dort eine Station, nie die „aktuelle“ (der Lernweg der Stunden führt). Code: `src/lernquest/extra.ts`,
+Lehrerseite `teacher/ExtraPakete.tsx`, in der Bibliothek die Liste `extras` (Abgleich-Schlüssel `x:`), beim Server
+unter `extra-<id>` statt einer Stunden-Id (keine Migration).
+
+- **Drei Arten**, jede eine Region: **Eigenes Material** → „Entdecker-Insel“ (in jedem Fach, Welt „Strand“ mit
+  Leuchtturm, Symbol Kompass), **Grammatik** → „Grammatik-Turm“, **Wortschatz** → „Wortschatz-Wald“. Region-Id
+  `extra-<art>-<klasse>-<fach>`, Nummern 1001–1003 (dahinter sortiert), über dem Band „Extra“.
+- **Eigenes Material (06.12.2026, Wunsch der Lehrkraft: „Arbeitsblätter oder Inhalte, die nicht aus dem Baukasten
+  sind … für Geo“):** „Neues Paket“ → Art „Eigenes Material“, Thema, **Material** (Text einfügen, bis 15 000 Zeichen),
+  **Anleitung für Claude** (bis 2 000 Zeichen, z. B. „Karte lesen üben, keine Paare“), **Bilder oder PDF** (Fotos JPEG/PNG;
+  ein PDF wird zu Bildern seiner ersten 6 Seiten, `pdfPageImages` in `storage/pdf.ts` mit derselben pdf.js-Darstellung
+  wie „PDF einpflegen“, ohne Marken; höchstens 8 Bilder je Paket). Ohne Text und ohne Bild lässt sich ein solches Paket
+  nicht anlegen. „Bearbeiten“ (Stift) ändert später Thema, Material, Anleitung und Bilder; ein neuer Titel geht sofort an
+  die Klasse (die Stationen der Region werden neu gesendet). Ein Bild, das eine Aufgabe im Pool zeigt, lässt sich erst
+  entfernen, wenn die Aufgabe gelöscht ist.
+- **Alle Arten** können Material, Anleitung und Bilder haben (`material`, `anleitung`, `bilder` am `ExtraPaket`, alle
+  freiwillig). Ältere Pakete ohne diese Felder lesen sich wie bisher (`readExtra`); unbekannte Arten werden Grammatik.
+- **Claude** (`extraInhalt`): Thema, Wortliste, Anleitung („gilt vor den allgemeinen Regeln zu Formaten und Aufbau,
+  nicht vor ‚Ohne das Blatt lösbar‘“) und Material. Bei eigenem Material: Übungen nur aus dem Material, jede Frage ohne
+  das Blatt lösbar, Stand der Klassenstufe; die Lernkarten „So geht’s“ fassen die wichtigsten Fakten zusammen.
+  **Bilder:** Mit Schlüssel gehen sie als Bilder mit der Anfrage (`poolAnfrage(a, images)`, `imageForClaude` in
+  `storage/images.ts`: JPEG/PNG, anderes oder sehr Großes als JPEG); fehlt eins auf dem Gerät, sagt der Dialog das,
+  statt ohne zu fragen. **Über den Chat** sagt der Auftrag, dass die Lehrkraft das Material anhängt, und der Dialog
+  bittet sie, die Bilder oder das PDF im Chat anzuhängen; dann nimmt „Bild wählen“ nur Emoji.
+- **Bilder wie die einer Stunde:** `extraAlsStunde` gibt dem Paket eine Seite „Material“ mit einem Baustein „Abbildung“
+  je Bild („Bild 1“, „Bild 2“ …). So finden `bilderDerStunde`, `bilderFuerClaude`, „Bild wählen“ und **„Punkte im
+  Bild“** (Orte auf einer Karte antippen, von der Lehrkraft gesetzt) sie unverändert. Die Seite macht keine eigenen
+  Übungen und keine Lernkarten (`buildPaket` nimmt nur den freigegebenen Pool, Lernkarten nur aus Merksatz, Grammatik-
+  und Hinweis-Box). Die Bilder liegen im Bilderspeicher wie die der Stunden: Abgleich (`libraryImages`), Sicherung der
+  Bibliothek und Aufräumen (`cleanUpImages`) nehmen sie mit (`extraBilder`).
+- Prüfen: `extra.test.ts` (Region, Inhalt, Bilder-Seite, Anfrage mit und ohne Chat, Grenzen, ältere Pakete, Abgleich),
+  `figuren/welten.test.tsx` (Welt der Entdecker-Insel); Dialog im Browser angesehen (Anlegen mit PDF und Foto,
+  Bearbeiten, Fragenpool, Chat, Punkte im Bild).
+
 ## Training ohne Belohnung (28.11.2026, Server-Vorschlag freigegeben)
 
 - **Was:** Unter „Wiederholen“ steht die Karte **Training**: „5 Aufgaben fallen dir noch schwer.“ und „Schwere Aufgaben

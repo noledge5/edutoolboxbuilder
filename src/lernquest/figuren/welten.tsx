@@ -2,7 +2,7 @@
 // the landmark at the top (instead of the castle) and what grows beside the path: the map plans the places (weg.ts:
 // big `baum`/`tanne` at the edge, small `busch`/`blume`/`stein` near the path) and the world puts its own drawings
 // there. Modules take the module worlds in turn by their number; the regions of the Extra-Pakete have fixed ones
-// (Wortschatz-Wald, Grammatik-Turm). Same style as gelaende.tsx (19.11.2026): landmarks isometric from the village kit
+// (Wortschatz-Wald, Grammatik-Turm; the Entdecker-Insel of the own material takes the beach with its lighthouse). Same style as gelaende.tsx (19.11.2026): landmarks isometric from the village kit
 // (iso.tsx), small pieces flat from the front, no outline, centre bottom at (0, 0) (for a landmark: its door).
 import type { ReactNode } from 'react';
 import { Baum, Blume, BurgBild, Burg, Busch, Klumpen, Stein, Tanne, bodenSchatten, farbStein, type BurgFarben, type GelaendeTeil } from './gelaende';
@@ -498,6 +498,7 @@ export const MODUL_WELTEN: WeltId[] = ['wiese', 'wueste', 'schnee', 'strand', 'v
 export function weltVon(regionId: string, nummer: number): Welt {
   if (regionId.startsWith('extra-wortschatz-')) return WELTEN.wald;
   if (regionId.startsWith('extra-grammatik-')) return WELTEN.turm;
+  if (regionId.startsWith('extra-thema-')) return WELTEN.strand;
   const n = Number.isFinite(nummer) && nummer > 0 ? Math.floor(nummer) : 1;
   return WELTEN[MODUL_WELTEN[(n - 1) % MODUL_WELTEN.length]];
 }

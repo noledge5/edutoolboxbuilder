@@ -10,7 +10,20 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 06.12.2026 (mit dem Nutzer: „studiere Duolingos Funktionsmodell … schlage vor, was wir daraus noch ziehen können“)
 
-### Paket 1 der Duolingo-Studie, Lehrerseite: Wochenüberblick, Boss-Rückblick, Datenexport (PR folgt)
+### Extra-Pakete: eigenes Material (#163)
+- **Wunsch der Lehrkraft:** „extra pakete müssen flexibel sein. da hab ich oft arbeitsblätter oder inhalte die nicht aus
+  dem baukasten sind aber claude mit anleitung kann zu aufgabenpaket machen … ich will jetzt zum beispiel für geo was
+  reinmachen.“
+- **Was:** dritte Art „Eigenes Material“ (in jedem Fach, Region „Entdecker-Insel“, Welt Strand mit Leuchtturm). Jedes
+  Extra-Paket kann jetzt Material (Text), eine Anleitung für Claude und Bilder haben; ein PDF wird zu Bildern seiner
+  ersten 6 Seiten, höchstens 8 Bilder. Claude baut die Übungen nur aus dem Material, die Bilder gehen mit der Anfrage
+  mit (über den Chat hängt die Lehrkraft sie an). Die Bilder stehen dem Fragenpool wie Bilder einer Stunde zur Verfügung,
+  auch für „Punkte im Bild“ (Orte auf der Karte). „Bearbeiten“ ändert Thema, Material, Anleitung und Bilder später.
+  Bilder gleichen sich zwischen den Geräten ab und kommen in die Sicherung. Keine Server-Änderung.
+- **Geprüft:** neue Tests in `extra.test.ts` und `welten.test.tsx`; alle Tests, Typprüfung, `build`, `build:labor`;
+  der Dialog im Browser (Anlegen mit PDF und Foto, Bearbeiten, Fragenpool, Chat, Punkte im Bild).
+
+### Paket 1 der Duolingo-Studie, Lehrerseite: Wochenüberblick, Boss-Rückblick, Datenexport (#162)
 - **Wunsch:** „mach sofort paket 1“ (Studie `docs/lernquest-duolingo.md`); dieser Teil ist alles für die Lehrkraft, ohne
   Server und ohne Änderung an der Kinder-App.
 - **Was:** Karte „Wochenüberblick“ oben in jeder Klasse (Wochenziele mit Vorwoche, wer Hilfe braucht, wer seit 7 Tagen
