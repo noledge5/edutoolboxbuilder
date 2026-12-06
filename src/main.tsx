@@ -42,7 +42,17 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import '@fontsource/jetbrains-mono/latin-ext-700.css';
 import '@fontsource/space-grotesk/latin-700.css';
 import '@fontsource/space-grotesk/latin-ext-700.css';
-// The app's own faces (Dose): titles, interface text, codes and numbers.
+// The app's own faces (Ultraviolet, 06.12.2026): Outfit for heads, Onest for the interface; JetBrains Mono (above) for
+// codes and numbers.
+import '@fontsource/outfit/latin-500.css';
+import '@fontsource/outfit/latin-ext-500.css';
+import '@fontsource/onest/latin-400.css';
+import '@fontsource/onest/latin-ext-400.css';
+import '@fontsource/onest/latin-500.css';
+import '@fontsource/onest/latin-ext-500.css';
+import '@fontsource/onest/latin-600.css';
+import '@fontsource/onest/latin-ext-600.css';
+// The worksheets' faces (src/sheet/blatt.css): titles, labels and the lesson code.
 import '@fontsource/schibsted-grotesk/latin-700.css';
 import '@fontsource/instrument-sans/latin-400.css';
 import '@fontsource/instrument-sans/latin-500.css';

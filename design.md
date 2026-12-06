@@ -1,45 +1,48 @@
 # Design: Arbeitsblatt-Baukasten
 
-The locked system of the app around the worksheets. Every Hallmark run reads this first and screens share it. Change it on purpose; the file is the rule. The worksheets and slides have their own system (`src/styles/tokens.css`, Organic) until step 5 of the redesign.
+The locked system of the app around the worksheets. Every Hallmark run reads this first and screens share it. Change it on purpose; the file is the rule. The worksheets and slides have their own system (`src/styles/tokens.css`, Organic, and `src/sheet/blatt.css`); the chrome never reaches into them.
 
 ## System
 - Genre: modern-minimal
 - Shape of the first page: app screen (sidebar + class board)
-- Theme: Dose (dealt 1/3, seed worksheet-lesson-builder-teachers-d8c2·eb728414·2026-11-26·r0)
-- Axes: light/grotesk-sans/chromatic-green · posture: committed · ground: white
+- Theme: Ultraviolet, lavender colourway (dealt 2/3, seed worksheet-lesson-builder-teacher-d13c·eb728414·2026-12-06·r0), since 06.12.2026; before: Dose (26.11.2026)
+- Axes: light/geometric-sans/cool · posture: committed · ground: lavender paper, the A4 sheet the only true white
 
 ## Tokens
 `src/ui/tokens.css` is the source of truth. The roles:
 ```css
 :root {
-  --ui-paper: oklch(97.6% 0.011 88);  --ui-paper-2: oklch(96.5% 0.02 160);  --ui-paper-3: oklch(93% 0.036 160);  --ui-desk: oklch(93.4% 0.012 96);
-  --ui-surface: oklch(99.5% 0.004 90);  --ui-ink: oklch(21% 0.025 170);  --ui-ink-2: oklch(31% 0.02 170);  --ui-muted: oklch(49% 0.024 165);  --ui-rule: oklch(86.5% 0.022 140);
-  --ui-accent: oklch(50% 0.13 160);  --ui-accent-deep: oklch(42% 0.11 162);  --ui-accent-soft: oklch(88% 0.08 160);  --ui-on-accent: oklch(99% 0.006 160);  --ui-focus: oklch(45% 0.14 160);  --ui-danger: oklch(45% 0.13 30);
-  --ui-font-display: "Schibsted Grotesk";  --ui-font: "Instrument Sans";  --ui-font-mono: "DM Mono";
-  --ui-radius-control: 10px;  --ui-radius-card: 14px;  --ui-shadow-lift: (see tokens.css);
+  --ui-paper: oklch(96% 0.016 300);  --ui-paper-2: oklch(93.2% 0.024 300);  --ui-paper-3: oklch(90% 0.032 300);  --ui-desk: oklch(91.5% 0.022 300);
+  --ui-surface: oklch(99.3% 0.005 300);  --ui-ink: oklch(19% 0.02 300);  --ui-ink-2: oklch(30% 0.03 300);  --ui-muted: oklch(46% 0.05 300);
+  --ui-rule: oklch(86% 0.035 300);  --ui-rule-2: oklch(70% 0.08 295);
+  --ui-accent: oklch(50% 0.25 290);  --ui-accent-deep: oklch(43% 0.22 290);  --ui-accent-soft: oklch(88% 0.07 295);  --ui-accent-wash: oklch(94% 0.035 295);
+  --ui-on-accent: oklch(98% 0.01 300);  --ui-focus: oklch(50% 0.25 290);  --ui-danger: oklch(50% 0.19 27);
+  --ui-font-display: "Outfit" 500;  --ui-font: "Onest" 400/500/600;  --ui-font-mono: "JetBrains Mono" 400;
+  --ui-radius-control: 999px;  --ui-radius-box: 10px;  --ui-radius-card: 16px;  depth: a hairline and one soft shadow (--ui-shadow-*).
 }
 ```
 On `<body>` the shared Organic names (`--color-text`, `--color-neutral-*`, `--color-accent-*`) are re-pointed to these; `.ws-page` and `.sl-slide` point them back, so a sheet looks the same in the app and in print.
 
 ## Subjects
-- A subject is identity, never a signal: `subjectTint()` gives `--subject-tint` (band, tray), `--subject-tint-2` and `--subject-mark` from the subject's ramp. The green does every signal.
+- A subject is identity, never a signal: `subjectTint()` gives `--subject-mark`, shown only as a small square swatch (sidebar, class head). No tinted bands or trays. The violet does every signal.
 
 ## Controls
-- Primary: green plastic (accent to accent-deep), 10px, 36px, a 2px rim below; sinks 2px on press.
-- Secondary: clear plastic (surface, 1px rule rim, 2px rim below), same radius and height; quiet (no rim) in a top bar.
-- Choices: keys, mint (`--ui-accent-soft`) when chosen. Fields: surface, 1px edge at 3:1, green focus ring.
-- Codes and numbers (K9 · M1 · S2, counts, weeks): DM Mono. Titles: Schibsted Grotesk 700. Labels: Instrument Sans 500, sentence case, never tracked capitals.
+- Every control is a pill, 32 to 40 px. Primary: filled violet, deep violet on hover. Secondary: an inset ring of the second rule, ink on hover; quiet (no ring) in a top bar. Press: scale 0.97.
+- Choices: pills, pale violet with a violet ring when chosen. Fields: a pill for one line, a 10 px box for several; ring of the second rule, ink on hover, violet on focus.
+- Disabled: a paler ink, no ring, the not-allowed cursor; never only faded.
+- Codes and numbers (K9 · M1 · S2, counts, weeks): JetBrains Mono 400. Heads: Outfit 500, tracked -0.02 to -0.03 em. Labels: Onest 500, sentence case, never tracked capitals. German capitalises nouns, so the theme's lowercase heads are set aside.
 
 ## Screens
-- Every library screen opens with the band: the subject's tint, a path (Fach › Klasse › here), the title in Schibsted Grotesk, figures in DM Mono, then the actions with one primary (the thing the screen creates: Neues Modul, Neue Stunde; on the year plan Drucken). No top bar on these screens; the sidebar is the navigation.
-- Module page: lessons first, one row each with its real sheets fanned in a tray of the subject's tint (a planned lesson: a blank dashed sheet and the grey stamp "geplant"); title, Lehrwerk, role and plan are quiet fields that show their edge on hover. The module's data sits in a side panel ("Moduldaten"), open at once for a new module. Tabs are underlined in green.
-- Year plan: the year as a strip of weeks (months on top, holidays hatched, a green line at this week), each module a bar in the subject's tint (dashed while only planned); below it the modules and the weeks as tables.
-- Editor: a paper bar (back, topic key, path over the lesson's title, undo, the view as two keys Bearbeiten and Vorschau, then Suchen, Datei, Folien, Digital, KI and the one primary Drucken / PDF). The toolbox is the kit: each block a moulded key, two to a row, a neutral icon on a small key (no group colours); the subject's favourites on a tray of its tint; the Ablage a dashed tray. The properties panel keeps choices as a grid of keys and the shortcuts as a list with keys. Zoom is a dock at the bottom right of the desk. Selection on the page is the green.
-- Worksheets (since 27.11.2026): the header as a label in the subject's tint, task numbers as keys, the lesson code in DM Mono, and under each number the task's action symbol and, where set, its social form (src/sheet/blatt.css, src/sheet/symbols.ts). The principles behind them, with sources: docs/design/arbeitsblatt-prinzipien.md.
-- Ranges in the chrome are written with "bis" (KW 38 bis 42), never with a dash. The A4 prints keep their own wording until step 5.
+- Every library screen opens with a plain head on the paper: the subject's swatch and name, the title in Outfit, figures in muted Onest, the actions at the right with one primary (Neues Modul, Neue Stunde; on the year plan Drucken), then a hairline. The sidebar is the navigation; where you are is the one violet-ringed row.
+- Class board: modules as white cards, each with its first real sheet on a lavender tray; a planned or empty module carries a quiet pill tag.
+- Module page: lessons first, one white row each with its real sheets fanned on a lavender tray (a planned lesson: a blank dashed sheet, an outlined row); title, Lehrwerk, role and plan are quiet fields that show their ring on hover. Module data in a side panel. Tabs underlined in violet.
+- Year plan: the year as a strip of weeks (holidays hatched, a violet line at this week), each module a pale violet pill bar (dashed while only planned); below it the modules and weeks as tables.
+- Editor: a lavender bar (back, topic key, path over the lesson's title, undo, Bearbeiten/Vorschau, the menus, the one primary Drucken / PDF). The toolbox is a grid of white keys, two to a row, a violet ring on hover; the subject's favourites on a lavender tray; the Ablage a dashed tray. The page's guide columns show only while a block is dragged. Selection on the page is the violet.
+- Slides view: the same bar, rail and panel as the editor; an empty lesson says what to do in one head and one sentence.
+- Ranges in the chrome are written with "bis" (KW 38 bis 42), never with a dash.
 
 ## Motion
-- Character: calm; press and hover only, 120 to 220 ms, one easing; under reduced motion everything ends at once.
+- Character: calm; press and hover only, 120 to 220 ms, one easing; rings appear at once; under reduced motion everything ends at once.
 
 ## Exports
 `src/ui/tokens.css` and `src/ui/controls.css` in this project.

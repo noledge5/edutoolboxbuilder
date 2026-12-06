@@ -166,7 +166,7 @@ export function ToolOverlays({ timer, now, ampel }: { timer: Timer | null; now: 
           className={'sl-timebar' + (left === 0 ? ' is-over' : left <= 60_000 ? ' is-last' : '') + (timer.since === null && left > 0 ? ' is-paused' : '')}
           aria-label={`Restzeit ${clockText(left)}`}
         >
-          <div className="sl-timebar-fill" style={{ width: `${leftShare(timer, now) * 100}%` }} />
+          <div className="sl-timebar-fill" style={{ transform: `scaleX(${leftShare(timer, now)})` }} />
           <span className="sl-timebar-time">{clockText(left)}</span>
         </div>
       )}

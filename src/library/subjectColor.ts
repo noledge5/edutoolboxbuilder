@@ -49,8 +49,8 @@ export function subjectVars(color: SubjectColor): CSSProperties {
   return vars as CSSProperties;
 }
 
-/** The subject's identity in the chrome (Dose, 26.11.2026): a pale band, a paler ground and a mark. Never a signal;
- *  the app's green does those. Read by src/ui/tokens.css (--subject-tint, --subject-tint-2, --subject-mark). */
+/** The subject's identity in the chrome (Ultraviolet, 06.12.2026): a small square swatch of --subject-mark; the pale
+ *  steps stay available. Never a signal; the app's violet does those. Read by src/ui/tokens.css. */
 export function subjectTint(color: SubjectColor): CSSProperties {
   const ramp = color === 'accent' ? '--color-accent-1' : `--color-${color}`;
   return { '--subject-tint': `var(${ramp}-200)`, '--subject-tint-2': `var(${ramp}-100)`, '--subject-mark': `var(${ramp}-600)` } as CSSProperties;
