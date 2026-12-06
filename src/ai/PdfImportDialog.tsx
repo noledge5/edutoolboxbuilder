@@ -15,7 +15,7 @@ import { ClassNotesLine } from './ClassNotesDialog';
 import { isTeacherPage, lessonFromAnswer } from './lesson';
 import type { LessonAi } from './LessonAiDialog';
 import { PagePreview } from './LessonAiDialog';
-import { ChatPath, useAiJob } from './parts';
+import { AiErrorNote, ChatPath, useAiJob } from './parts';
 import { figuresOf, pdfPrompt, placePages, titleOf, withFigures } from './pdfImport';
 import { useDialog } from '../ui/useDialog';
 
@@ -46,7 +46,6 @@ interface Draft extends PdfResult {
 
 export function PdfImportDialog({ file, doc, ai, onApply, onClose }: PdfImportDialogProps) {
   const job = useAiJob();
-  const { error } = job;
   const [pdf, setPdf] = useState<PdfRead | null>(null);
   const [readError, setReadError] = useState('');
   const filled = hasBlocks(doc);
@@ -175,7 +174,7 @@ export function PdfImportDialog({ file, doc, ai, onApply, onClose }: PdfImportDi
               <span>Die Abbildungen werden ausgeschnitten …</span>
             </div>
           )}
-          {error && <p className="json-err">{error}</p>}
+          <AiErrorNote job={job} />
 
           {draft && (
             <div className="ai-result">

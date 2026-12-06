@@ -60,7 +60,10 @@ export function PropertiesPanel({ api, open, compact, onClose }: PanelProps) {
             {KEY_HINTS.map(([k, what]) => (
               <div key={k}>
                 <dt>
-                  <kbd>{k}</kbd>
+                  {/* "⌘-Klick, ⇧-Klick": one key each, so a narrow panel can break between them. */}
+                  {k.split(', ').map((x) => (
+                    <kbd key={x}>{x}</kbd>
+                  ))}
                 </dt>
                 <dd>{what}</dd>
               </div>

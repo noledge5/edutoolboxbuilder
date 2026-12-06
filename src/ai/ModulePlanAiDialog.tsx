@@ -9,7 +9,7 @@ import { roleLabel } from '../library/planning';
 import type { Library, Module } from '../library/types';
 import { ClassNotesLine } from './ClassNotesDialog';
 import { hoursOf, MODULE_ENDS, moduleContext, modulePlanFromAnswer, modulePlanPrompt, type ModuleEnd, type ModulePlan } from './moduleplan';
-import { ChatPath, useAiJob } from './parts';
+import { AiErrorNote, ChatPath, useAiJob } from './parts';
 import { useDialog } from '../ui/useDialog';
 
 interface ModulePlanAiDialogProps {
@@ -23,7 +23,6 @@ const STATUS: Record<'neu' | 'geÃ¤ndert' | 'bleibt', string> = { neu: 'Neu', geÃ
 
 export function ModulePlanAiDialog({ lib, module: m, onApply, onClose }: ModulePlanAiDialogProps) {
   const job = useAiJob();
-  const { error } = job;
   const lessons = useMemo(() => lessonsOf(lib, m.id), [lib, m.id]);
   const [hours, setHours] = useState(() => hoursOf(m, lessons));
   const [end, setEnd] = useState<ModuleEnd>('');
@@ -92,7 +91,7 @@ export function ModulePlanAiDialog({ lib, module: m, onApply, onClose }: ModuleP
             </>
           )}
 
-          {error && <p className="json-err">{error}</p>}
+          <AiErrorNote job={job} />
 
           {plan && (
             <div className="ai-result">

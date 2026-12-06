@@ -15,7 +15,7 @@ import { PAGE_H, PAGE_W, SheetPage, taskNumbers, taskStart } from '../sheet/Shee
 import { SheetModeContext, type SheetMode } from '../sheet/sheetMode';
 import { ClassNotesLine } from './ClassNotesDialog';
 import { isTeacherPage, lessonFromAnswer, lessonPrompt, type LessonDraft, type LessonMode, hasBlocks } from './lesson';
-import { ChatPath, useAiJob } from './parts';
+import { AiErrorNote, ChatPath, useAiJob } from './parts';
 import { useDialog } from '../ui/useDialog';
 
 /** What the editor knows about the lesson's place in the library. */
@@ -95,7 +95,6 @@ export function LessonAiDialog({ doc, ai, initial, onPdf, onVocab, onSlides, onA
   const [draft, setDraft] = useState<LessonDraft | null>(null);
   const [pasted, setPasted] = useState('');
   const [big, setBig] = useState<number | null>(null);
-  const { error } = job;
 
   const modes = MODES.filter((x) => (x.v === 'sheet' || x.v === 'revise' ? filled.length > 0 : x.v === 'slides' ? !!onSlides && filled.length > 0 : x.v === 'pdf' ? !!onPdf : x.v === 'vocab' ? !!onVocab : true));
   const pick = (v: What) => {
@@ -159,7 +158,7 @@ export function LessonAiDialog({ doc, ai, initial, onPdf, onVocab, onSlides, onA
           </>
         )}
 
-        {error && <p className="json-err">{error}</p>}
+        <AiErrorNote job={job} />
 
         {draft && (
           <div className="ai-result">

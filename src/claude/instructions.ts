@@ -89,13 +89,17 @@ export function blockEntry(t: BlockType): string {
   return `- **\`${t}\`** ${T.label}${T.task ? ' (Aufgabe)' : ''}, Breite ${T.span}. ${BLOCK_USE[t]} Felder: ${fields.join(', ') || '–'}.${mat}`;
 }
 
-/** The didactic guidelines in short, for the requests that do not carry the whole Anleitung (Stunde prüfen). */
+/**
+ * The didactic guidelines in short, for the requests that do not carry the whole Anleitung (Stunde prüfen). Keep it in
+ * step with „Wie du planst“ and the „Feste Regeln“ in anleitung.md.
+ */
 export const DIDACTICS_BRIEF =
   'Didaktisch (Kurzfassung der Leitlinien): Jeder Auftrag beginnt mit einem Operator und verlangt genau, was er sagt. Niveau G vor allem Wiedergeben (AFB I: nennen, beschreiben, zuordnen), ' +
   'M Anwenden und Zusammenhänge herstellen (AFB II: erklären, vergleichen, auswerten), E Beurteilen und Gestalten (AFB III: beurteilen, begründet Stellung nehmen, entwickeln). ' +
   'Aufgaben verlangen Denken statt Abschreiben (vergleichen, begründen, vorhersagen, Fehler finden); falsche Antworten beim Ankreuzen sind typische Fehlvorstellungen. ' +
   'Hilfen in Stufen als `tip` (erst den Blick lenken, dann eine Strategie, dann ein Teil der Lösung), sprachliche Hilfen (Wortspeicher, Satzanfänge), einfache Sprache: ein Auftrag je Satz. ' +
   'Jede Aufgabe ist allein mit dem lösbar, was davor auf dem Blatt steht (Infotext, Material, Abbildung) oder aus früheren Stunden sicher bekannt ist; das Wissen kommt vor der Aufgabe. ' +
+  'Die Aufgaben steigen vom Einfachen zum Schweren (erst AFB I, dann II, dann III). Neue Fachbegriffe werden eingeführt (Infotext, Merksatz), gesichert und danach benutzt; was die Klasse aus den Stunden davor kennt, wird aufgegriffen statt neu erklärt. ' +
   'Steht ein Klassenprofil oder stehen Grundsätze der Lehrkraft im Auftrag, richte dich danach.';
 
 function blockReference(): string {

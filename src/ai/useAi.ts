@@ -1,6 +1,6 @@
 // The KI settings of this device for the whole app, and a request with its cost counted and the monthly limit asked.
 import { useEffect, useState } from 'react';
-import { askClaude, type AiAnswer, type AiRequest } from './client';
+import { AiError, askClaude, type AiAnswer, type AiRequest } from './client';
 import { dollars } from './prices';
 import { loadAiSettings, overLimit, saveAiSettings, withSpent, type AiSettings } from './settings';
 
@@ -45,7 +45,16 @@ export async function runAi(r: AiRequest): Promise<AiAnswer | null> {
   const s = await getAiSettings();
   if (!s) return null;
   if (overLimit(s) && !window.confirm(`Diesen Monat hast du auf diesem Gerät schon ${dollars(s.spent)} für Claude ausgegeben (Limit ${dollars(s.limit)}). Trotzdem fortfahren?`)) return null;
-  const answer = await askClaude(s, r);
+  let answer: AiAnswer;
+  try {
+    answer = await askClaude(s, r);
+  } catch (e) {
+    // No usable answer, but the provider bills what ran: count it and say so.
+    if (!(e instanceof AiError) || !e.spent || e.spent.usd <= 0) throw e;
+    const now = (await getAiSettings()) ?? s;
+    await setAiSettings(withSpent(now, `${r.what} (ohne Ergebnis)`, e.spent.model, e.spent.usd));
+    throw new AiError(e.kind, `${e.message} ${e.spent.atLeast ? 'Bis dahin hat die Anfrage mindestens etwa' : 'Die Anfrage hat trotzdem etwa'} ${dollars(e.spent.usd)} gekostet.`, e.spent);
+  }
   const now = (await getAiSettings()) ?? s;
   await setAiSettings(withSpent(now, r.what, answer.model, answer.usd));
   return answer;

@@ -8,7 +8,7 @@ import { defaultLang, modulesOf } from '../library/model';
 import type { ParsedPackage } from '../library/package';
 import type { Library } from '../library/types';
 import { ClassNotesLine } from './ClassNotesDialog';
-import { ChatPath, useAiJob } from './parts';
+import { AiErrorNote, ChatPath, useAiJob } from './parts';
 import { planPreview, yearPlanContext, yearPlanFromAnswer, yearPlanPrompt } from './yearplan';
 import { useDialog } from '../ui/useDialog';
 
@@ -22,7 +22,6 @@ interface YearPlanAiDialogProps {
 
 export function YearPlanAiDialog({ lib, subject, grade, onApply, onClose }: YearPlanAiDialogProps) {
   const job = useAiJob();
-  const { error } = job;
   const [hours, setHours] = useState(defaultLang(subject) === 'en' ? 4 : 2);
   const [textbook, setTextbook] = useState(() => modulesOf(lib, subject, grade).find((m) => m.textbook)?.textbook.replace(/,.*$/, '') ?? '');
   const [wishes, setWishes] = useState('');
@@ -103,7 +102,7 @@ export function YearPlanAiDialog({ lib, subject, grade, onApply, onClose }: Year
             </>
           )}
 
-          {error && <p className="json-err">{error}</p>}
+          <AiErrorNote job={job} />
 
           {plan && preview && (
             <div className="ai-result">
