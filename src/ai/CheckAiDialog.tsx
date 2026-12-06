@@ -36,7 +36,7 @@ export function CheckAiDialog({ doc, context, findings, onFindings, onShow, onFi
   const prompt = useMemo(() => checkPrompt(doc, context), [doc, context]);
   const local = useMemo(() => coherence(doc), [doc]);
   const read = (raw: unknown) => onFindings(findingsFromAnswer(raw, doc));
-  const run = () => job.run({ job: 'big', what: 'Stunde prüfen', system: checkSystem(), user: prompt, maxTokens: 8000, effort: 'medium' }, read);
+  const run = () => job.run({ job: 'big', what: 'Stunde prüfen', system: checkSystem(), user: prompt, maxTokens: 24000, effort: 'medium' }, read);
   const close = () => {
     if (busy && !window.confirm('Claude arbeitet noch. Abbrechen und schließen?')) return;
     job.stop();

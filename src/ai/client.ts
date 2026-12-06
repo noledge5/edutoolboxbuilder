@@ -2,6 +2,7 @@
 // OpenRouter. The long instructions go first and are cached, so the second request of a session costs much less for
 // them. The answer streams in; `onText` tells how far it got. What it cost is counted on this device.
 import { costOf, type Usage } from './prices';
+import { extractJson } from './json';
 import { AI_MODELS, type AiJob, type AiSettings, type Provider } from './settings';
 
 export interface AiRequest {
@@ -220,16 +221,9 @@ export async function checkKey(provider: Provider, key: string): Promise<string>
   }
 }
 
-/** The JSON object in an answer (Claude may put text or a code fence around it). */
+/** The JSON object in an answer (Claude may put text, a code fence or a second block around it); see json.ts. */
 export function jsonOf(text: string): unknown {
-  const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
-  const body = fence ? fence[1] : text;
-  const a = body.indexOf('{');
-  const b = body.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new AiError('other', 'In der Antwort steht kein JSON.');
-  try {
-    return JSON.parse(body.slice(a, b + 1));
-  } catch {
-    throw new AiError('other', 'Das JSON in der Antwort ist unvollständig oder fehlerhaft.');
-  }
+  const r = extractJson(text);
+  if (!r.ok) throw new AiError('other', r.error);
+  return r.value;
 }

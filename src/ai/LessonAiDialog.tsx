@@ -1,7 +1,7 @@
 // "Mit KI bauen" in the worksheet: the whole lesson, one more sheet or a revision, with the lesson's place in the
-// year plan; from here also the slides, "PDF einpflegen" and the vocabulary list. Two ways: with a key on this device Claude
-// answers right here; without one the request is copied for a chat (Claude, ChatGPT …) and the answer pasted back.
-// Either way the result is shown before it is applied.
+// year plan; from here also the slides, "PDF einpflegen" and the vocabulary list. Building runs through the chat (since
+// b6c8198): the request is copied for the Claude project and the answer pasted back; a key on this device serves only
+// "Stunde prüfen" and pictures. The result is shown before it is applied, and too-full pages split after applying.
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ClipboardPaste, Sparkles, X } from 'lucide-react';
 import { SegField } from '../editor/fields';
@@ -11,7 +11,7 @@ import { sheetNumbers } from '../model/ops';
 import type { Doc } from '../model/types';
 import { BlockContent } from '../sheet/BlockContent';
 import { CompetenceNamesContext } from '../sheet/competences';
-import { PAGE_H, PAGE_W, SheetPage, taskNumbers } from '../sheet/SheetPage';
+import { PAGE_H, PAGE_W, SheetPage, taskNumbers, taskStart } from '../sheet/SheetPage';
 import { SheetModeContext, type SheetMode } from '../sheet/sheetMode';
 import { ClassNotesLine } from './ClassNotesDialog';
 import { isTeacherPage, lessonFromAnswer, lessonPrompt, type LessonDraft, type LessonMode, hasBlocks } from './lesson';
@@ -72,7 +72,7 @@ const THUMB = 0.3;
 /** A page as on the sheet, scaled down (read-only). */
 export function PagePreview({ doc, p, scale }: { doc: Doc; p: number; scale: number }) {
   const page = doc.pages[p];
-  const nums = taskNumbers(page);
+  const nums = taskNumbers(page, taskStart(doc.pages, p));
   return (
     <div className="ai-page" style={{ width: PAGE_W * scale, height: PAGE_H * scale }}>
       <SheetPage doc={doc} page={page} index={p} number={sheetNumbers(doc)[p]} editing={false} style={{ transform: `scale(${scale})`, transformOrigin: '0 0' }}>

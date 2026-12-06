@@ -10,6 +10,7 @@ import { uid } from '../model/ops';
 import { DocFormatError } from '../model/normalize';
 import { classNotes } from './classNotes';
 import { isObj, flat, clip } from '../model/text';
+import { VERSION_NOTE } from '../claude/instructions';
 
 /** How a unit ends: the proof that the class can do what it learnt. '' = Claude decides. */
 export type ModuleEnd = '' | 'klassenarbeit' | 'test' | 'lernaufgabe' | 'keins';
@@ -99,7 +100,7 @@ export function modulePlanPrompt(m: Module, context: string, chat = false): stri
     'dann das Kompetenzraster (G/M/E), dann den Lernweg als geplante Stunden mit `number`, `title`, `role`, `competences` (IDs aus dem Raster) und `plan` (ein, zwei Sätze: was passiert, mit Einstiegsidee). ' +
     'Ausgearbeitete Stunden bleiben mit Nummer und Titel; plane die übrigen drumherum. Geplante Stunden darfst du ersetzen, umstellen oder weglassen.';
   const out: string[] = [];
-  if (chat) out.push(`Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ im Projektwissen: ${task}`);
+  if (chat) out.push(`Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ im Projektwissen: ${task}`, '', VERSION_NOTE);
   else out.push('Du arbeitest diesmal direkt im Baukasten, nicht im Chat: Es gibt keine Rückfragen und keine Dateien. Entscheide selbst, was fehlt, im Sinne der Anleitung.', '', `**Auftrag:** ${task}`);
   out.push(
     '',

@@ -7,6 +7,8 @@ import type { Lesson, Library, Module } from '../library/types';
 import { roleLabel } from '../library/planning';
 import { addDays, dayText, planModules, schoolWeeks, type PlanWeek } from '../library/yearplan';
 import { classNotes } from './classNotes';
+import { vocabOf } from '../model/language';
+import { matNumber } from '../model/coherence';
 
 
 /** The week a lesson falls in, from the year plan: its module's school weeks shared out among its lessons. */
@@ -56,6 +58,36 @@ export function lessonSummary(doc: Doc): string {
 }
 
 /**
+ * Terms a worked-out lesson brought in: its Wortspeicher, the gaps of its Merksatz, **bold** words, picture labels and
+ * the words of its vocabulary lists. For "Was die Klasse schon kennt": the next lessons use them instead of starting over.
+ */
+export function lessonTerms(doc: Doc): string[] {
+  const out: string[] = [];
+  const add = (t: string) => {
+    const w = flat(t).replace(/^[-–•*\s]+|[.,;:!?\s]+$/g, '');
+    if (w && w.length <= 40 && !out.some((x) => x.toLowerCase() === w.toLowerCase())) out.push(w);
+  };
+  for (const b of doc.pages.filter((p) => p.type !== 'lehrkraft').flatMap((p) => p.blocks)) {
+    if (b.type === 'wordbank') str(b.props.words).split('\n').forEach(add);
+    if (b.type === 'merksatz') for (const m of str(b.props.text).matchAll(/\[\[(.*?)\]\]/g)) m[1].split('/').forEach(add);
+    if (b.type === 'image') str(b.props.labels).split('\n').forEach(add);
+    for (const v of Object.values(b.props)) if (typeof v === 'string') for (const m of v.matchAll(/\*\*(.+?)\*\*/g)) add(m[1]);
+  }
+  for (const w of vocabOf([doc])) add(w.en);
+  return out.slice(0, 30);
+}
+
+/** The materials a worksheet already numbers (M1, M2 …), in order. */
+export function materialsOf(doc: Doc): string[] {
+  const out: string[] = [];
+  for (const b of doc.pages.flatMap((p) => p.blocks)) {
+    const n = matNumber(str(b.props.mat));
+    if (n && !out.includes(n)) out.push(n);
+  }
+  return out.sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
+/**
  * The lesson in its year plan, as Markdown for Claude. `wishes` are the teacher's words for this lesson.
  * The competence ids are the module's own: tasks link to them.
  */
@@ -94,6 +126,26 @@ export function lessonContext(lib: Library, m: Module, l: Lesson, wishes = ''): 
   if (!before.length) out.push('- Keine, dies ist die erste Stunde des Moduls.');
   for (const x of before)
     out.push(isWorkedOut(x) ? `- Stunde ${x.number} „${x.title}“${roleOf(x)}: ${lessonSummary(x.doc) || 'ausgearbeitet'}` : `- Stunde ${x.number} „${x.title}“ (geplant${roleOf(x, ', ')})${x.plan ? `: ${clip(flat(x.plan))}` : ''}`);
+
+  // Where each competence stands before this lesson: worked on in which lessons, in which role.
+  const progress = m.competences
+    .map((c) => {
+      const uses = before.filter((x) => x.competences.includes(c.id)).map((x) => `${x.role ? roleLabel(x.role) : 'Arbeit'} in Stunde ${x.number}`);
+      const today = l.competences.includes(c.id);
+      if (!uses.length && !today) return '';
+      return `- \`${c.id}\` ${c.area}: ${uses.length ? uses.join(', ') : 'noch nicht bearbeitet'}${today ? (uses.length ? ' → heute weiterführen (üben, anwenden, vertiefen), nicht neu einführen' : ' → heute zum ersten Mal') : ''}`;
+    })
+    .filter(Boolean);
+  if (progress.length) out.push('', '## Kompetenzen bis hierher', ...progress);
+
+  const known = before.filter(isWorkedOut).flatMap((x) => lessonTerms(x.doc).map((t) => ({ t, n: x.number })));
+  if (known.length) {
+    out.push('', '## Was die Klasse schon kennt (wieder benutzen, nicht neu einführen)');
+    for (const x of before.filter(isWorkedOut)) {
+      const terms = lessonTerms(x.doc);
+      if (terms.length) out.push(`- aus Stunde ${x.number}: ${clip(terms.join(', '), 300)}`);
+    }
+  }
 
   out.push('', '## Die Stunden danach');
   if (!after.length) out.push('- Keine, dies ist die letzte Stunde des Moduls.');

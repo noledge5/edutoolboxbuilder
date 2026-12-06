@@ -7,6 +7,7 @@ import { DocFormatError } from '../model/normalize';
 import type { Doc, Page } from '../model/types';
 import type { Box, PdfCandidate } from '../storage/pdf';
 import { isObj } from '../model/text';
+import { VERSION_NOTE } from '../claude/instructions';
 
 export interface PdfImportOptions {
   /** Claude adds a page "Für die Lehrkraft". */
@@ -38,12 +39,12 @@ export function pdfPrompt(m: Module, pdf: PdfSummary, context: string, o: PdfImp
     '  - ein im PDF erkanntes Bild: `"f1": "B2"` (auf den Seitenbildern rot umrandet und beschriftet, Liste unten),',
     '  - sonst ein Ausschnitt der Seite: `"f2": { "page": 1, "box": [x, y, w, h] }` in Prozent der Seitenbreite und -höhe, x und y links oben (am Seitenrand stehen Marken alle 10 %). Nimm Beschriftungen, Legende und Pfeile mit, die zum Bild gehören, aber keinen Aufgabentext; lieber etwas zu groß als zu klein. Mehrere erkannte Bilder, die eine Abbildung bilden, fasst du so als einen Ausschnitt zusammen.',
     o.teacher
-      ? '- Schreib dazu eine Seite „Für die Lehrkraft“ als erste Seite: Kernziel und Bildungsplanbezug, ein Einstieg mit Leitfrage, Verlauf für 45 Minuten mit den Schülerseiten als „AB S. 1“ …, Erwartungshorizont mit typischen Fehlern, Abruffragen; nach den „Didaktischen Leitlinien“, passend zu diesem Material.'
+      ? '- Schreib dazu eine Seite „Für die Lehrkraft“ als erste Seite: Kernziel und Bildungsplanbezug, ein Einstieg mit Leitfrage, Verlauf für 45 Minuten mit den Schülerseiten als „AB S. 1“ …, Erwartungshorizont mit typischen Fehlern, Abruffragen; nach „Wie du planst“ und „Die Lehrkraft-Seite“, passend zu diesem Material.'
       : '- Keine Seite „Für die Lehrkraft“.',
     '- Verknüpfe die Aufgaben über `competence` mit dem Kompetenzraster des Moduls (fehlt eine passende Kompetenz, lege sie mit eigener ID an) und setze die Niveau-Sterne (`level`).',
   ];
   const out: string[] = [];
-  if (chat) out.push('Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ im Projektwissen. Das PDF ist an diese Nachricht angehängt.', '');
+  if (chat) out.push('Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ im Projektwissen. Das PDF ist an diese Nachricht angehängt.', '', VERSION_NOTE, '');
   else out.push('Du arbeitest diesmal direkt im Baukasten, nicht im Chat: Es gibt keine Rückfragen und keine Dateien. Die Seiten des PDFs hängen als Bilder an.', '');
   out.push('**Auftrag:**', ...task, '');
   if (o.wishes.trim()) out.push(`**Hinweise der Lehrkraft zu dieser Datei:** ${o.wishes.trim()}`, '');

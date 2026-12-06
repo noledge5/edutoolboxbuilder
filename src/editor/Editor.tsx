@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, type Announcements, type DragStartEvent } from '@dnd-kit/core';
 import { ClipboardCopy, Copy, Scissors, Send, Trash2, X } from 'lucide-react';
@@ -28,6 +28,7 @@ import { PdfImportDialog } from '../ai/PdfImportDialog';
 import { vocabOf } from '../model/language';
 import type { EditorApi } from './api';
 import { Canvas } from './Canvas';
+import { nextCut } from './fit';
 import { dropTargetAt, sameDrop } from './drop';
 import { ghostBesideCursor } from './ghostModifier';
 import { coherence } from '../model/coherence';
@@ -190,6 +191,13 @@ export function Editor({
   const [dragItem, setDragItem] = useState<DragItem | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /**
+   * For a moment after the lesson opened or new pages came in (KI, PDF, JSON), pages that are too full split by
+   * themselves: the rest goes on the back of the sheet or a new sheet (fit.ts). One undo step takes it back.
+   */
+  const [autoFit, setAutoFit] = useState(true);
+  const [fitTick, setFitTick] = useState(0);
+  const fitted = useRef<{ splits: { page: string; back: boolean }[]; stuck: Set<number> }>({ splits: [], stuck: new Set() });
   const [toolboxOpen, setToolboxOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [inline, setInline] = useState<string | null>(null);
@@ -285,6 +293,7 @@ export function Editor({
     anchor.current = blocks[0].id;
     setPicking(false);
     setInline(null);
+    startFit();
   };
 
   /** The selected blocks removed. */
@@ -403,15 +412,18 @@ export function Editor({
       const at = ops.insertionPoint(doc, sel);
       const block = ops.createBlock(type);
       commit(ops.insertBlock(doc, at.p, at.i, block), { select: { kind: 'block', id: block.id } });
+      startFit();
     },
     insertAfter: (id, blocks) => {
       const loc = ops.findBlock(doc, id);
       if (loc) commit(ops.insertBlocks(doc, loc.p, loc.i + 1, blocks), { select: ops.selectionOf(blocks.map((b) => b.id)) });
+      startFit();
     },
     replaceBlock: (id, blocks) => commit(ops.replaceBlock(doc, id, blocks), { select: ops.selectionOf(blocks.map((b) => b.id)) }),
     duplicateBlock: (id) => {
       const r = ops.duplicateBlock(doc, id);
       commit(r.doc, { select: { kind: 'block', id: r.id } });
+      startFit();
     },
     deleteBlock: (id) => {
       const loc = ops.findBlock(doc, id);
@@ -447,7 +459,11 @@ export function Editor({
       commit(ops.addPage(doc, like), { select: { kind: 'page', p: doc.pages.length } });
     },
     deletePage: (p) => commit(ops.deletePage(doc, p), { select: { kind: 'page', p: Math.max(0, p - 1) } }),
-    splitPage: (p, i) => commit(ops.splitPage(doc, p, i), { select: { kind: 'page', p: p + 1 } }),
+    splitPage: (p, i) => {
+      const back = ops.splitsToBack(doc, p);
+      commit(ops.splitPage(doc, p, i), { select: { kind: 'page', p: p + 1 } });
+      setNotice(`Der Rest von ${ops.pageLabel(doc, p)} steht jetzt ${back ? 'auf der Rückseite' : 'auf einem neuen Blatt'}.`);
+    },
   };
 
   // Text edited right on the page goes through the same operations as the panel, so undo works.
@@ -533,7 +549,60 @@ export function Editor({
   }, [openFile]);
 
   /** The notice after taking over a lesson, with the number of findings of the check without AI. */
+  const startFit = () => {
+    fitted.current = { splits: [], stuck: new Set() };
+    setAutoFit(true);
+    setFitTick((t) => t + 1);
+  };
+
+  // Each pass splits the first page that is too full; the next render measures again, until all fit. Measured only
+  // once the fonts are in: a fallback font is wider or narrower and would cut in the wrong place.
+  useLayoutEffect(() => {
+    if (!autoFit || !editing || !canvasRef.current) return;
+    const { cut, stuck } = nextCut(canvasRef.current);
+    if (document.fonts && document.fonts.status !== 'loaded') return;
+    for (const p of stuck) fitted.current.stuck.add(p);
+    if (cut && fitted.current.splits.length < 20) {
+      fitted.current.splits.push({ page: ops.pageLabel(doc, cut.p), back: ops.splitsToBack(doc, cut.p) });
+      commit(ops.splitPage(doc, cut.p, cut.i), { mergeKey: 'autofit' });
+      // A block just added may have moved on: bring it into view where it is now.
+      const s = latest.current.sel;
+      if (s?.kind === 'block') requestAnimationFrame(() => document.querySelector(`[data-block-id="${s.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+    }
+  }, [autoFit, editing, doc, fitTick, commit]);
+
+  // The window closes once the fonts are in and the pages stood still; then one notice says what happened.
+  useEffect(() => {
+    if (!autoFit) return;
+    let alive = true;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const settle = (rounds: number) =>
+      (document.fonts?.ready ?? Promise.resolve()).then(() => {
+        if (!alive) return;
+        setFitTick((x) => x + 1);
+        t = setTimeout(() => {
+          if (rounds > 0 && document.fonts && document.fonts.status !== 'loaded') return void settle(rounds - 1);
+          close();
+        }, 900);
+      });
+    const close = () => {
+        setAutoFit(false);
+        const { splits, stuck } = fitted.current;
+        const parts: string[] = [];
+        if (splits.length === 1) parts.push(`${splits[0].page} war zu voll: Der Rest steht jetzt ${splits[0].back ? 'auf der Rückseite' : 'auf einem neuen Blatt'}. Rückgängig nimmt das zurück.`);
+        else if (splits.length) parts.push(`${splits.length} Seiten waren zu voll: Der Rest steht jetzt auf Rückseiten oder neuen Blättern. Rückgängig nimmt das zurück.`);
+        if (stuck.size) parts.push(`Auf Seite ${[...stuck].map((p) => p + 1).join(', ')} ist der erste Baustein allein schon zu hoch; verkleinere ihn im Panel.`);
+        if (parts.length) setNotice((n) => [n, ...parts].filter(Boolean).join(' '));
+    };
+    settle(3);
+    return () => {
+      alive = false;
+      if (t) clearTimeout(t);
+    };
+  }, [autoFit]);
+
   const appliedNotice = (d: Doc, text: string) => {
+    startFit();
     const n = ai ? coherence(d).length : 0;
     setNotice(n ? `${text} Die Prüfung ohne KI hat ${n === 1 ? 'einen Hinweis' : `${n} Hinweise`} zum Aufbau, siehe „Stunde prüfen“.`.trim() : text || null);
   };
@@ -753,10 +822,12 @@ export function Editor({
     if (item.kind === 'new') {
       const r = ops.dropNewBlock(doc, item.type, target);
       commit(r.doc, { select: { kind: 'block', id: r.id } });
+      startFit();
     } else if (item.kind === 'clip') {
       paste(item.id, target);
     } else {
       commit(ops.moveBlockTo(doc, item.id, target), { select: { kind: 'block', id: item.id } });
+      startFit();
     }
   };
 
@@ -1071,6 +1142,7 @@ export function Editor({
               const d = latest.current.doc;
               commit({ ...d, pages: [...d.pages, ...pages] }, { select: { kind: 'page', p: d.pages.length } });
               setAiOpen(null);
+              startFit();
               setNotice(`${pages.length === 1 ? 'Seite' : `${pages.length} Seiten`} „Vocabulary“ angelegt. Bilder setzt du im Panel der Listen ein; Rückgängig nimmt sie wieder heraus.`);
             }}
           />

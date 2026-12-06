@@ -7,7 +7,7 @@ import { Icon } from '../icons';
 import type { Doc } from '../model/types';
 import { BlockContent } from '../sheet/BlockContent';
 import { SheetDocContext } from '../sheet/lang';
-import { taskNumbers, themeOf, themeVars } from '../sheet/SheetPage';
+import { taskNumbers, taskStart, themeOf, themeVars } from '../sheet/SheetPage';
 import { SheetModeContext } from '../sheet/sheetMode';
 import { provideImages } from '../storage/images';
 import { topicIcon } from '../topicIcons';
@@ -330,7 +330,7 @@ function SolutionSheet({ a, doc }: { a: Assignment; doc: Doc }) {
         <SheetDocContext.Provider value={doc}>
           <SheetModeContext.Provider value={SOLUTIONS_SHOWN}>
             {doc.pages.map((page, pi) => {
-              const nums = taskNumbers(page);
+              const nums = taskNumbers(page, taskStart(doc.pages, pi));
               return (
                 <section key={pi} className="ws-page st-sheet" style={themeVars(themeOf(page))}>
                   <div className="st-band">

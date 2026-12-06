@@ -98,6 +98,19 @@ describe('other operations', () => {
     expect(ops.splitPage(doc, 0, 0)).toBe(doc);
   });
 
+  it('puts the rest of a front page on its back while that is free, else on a new sheet', () => {
+    const doc = seedDoc();
+    const front = ops.splitPage(doc, 0, 5);
+    expect(front.pages[1].back).toBe(true);
+    // The back is taken now: its own rest starts a new sheet, and so does the rest of the front again.
+    const many = { ...front, pages: [{ ...front.pages[0], blocks: [...front.pages[0].blocks, ...front.pages[1].blocks] }, front.pages[1], ...front.pages.slice(2)] };
+    expect(ops.splitsToBack(many, 0)).toBe(false);
+    expect(ops.splitPage(many, 0, 5).pages[1].back).toBeUndefined();
+    expect(ops.splitsToBack(front, 1)).toBe(false);
+    const teacher = { ...doc, pages: [{ ...doc.pages[0], type: 'lehrkraft' as const }, ...doc.pages.slice(1)] };
+    expect(ops.splitPage(teacher, 0, 5).pages[1].back).toBeUndefined();
+  });
+
   it('keeps at least one page', () => {
     const one = ops.deletePage(seedDoc(), 1);
     expect(one.pages).toHaveLength(1);

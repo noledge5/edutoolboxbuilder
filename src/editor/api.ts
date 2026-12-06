@@ -39,9 +39,8 @@ export interface EditorApi {
   setMeta(patch: Partial<Pick<Doc, 'icon' | 'footer' | 'code' | 'lang' | 'help'>>): void;
   addPage(): void;
   deletePage(p: number): void;
-  /** Moves blocks `i`… of page `p` to a new page right after it. */
-  splitPage(p: number, i: number): void;
-  /** Puts `blocks` right after block `id` (one undo step) and selects them. */
+  /** Moves blocks `i`… of page `p` to a new page right after it (its back while that is free). */
+  splitPage(p: number, i: number): void;  /** Puts `blocks` right after block `id` (one undo step) and selects them. */
   insertAfter(id: string, blocks: Block[]): void;
   /** Puts `blocks` in place of block `id` (one undo step). */
   replaceBlock(id: string, blocks: Block[]): void;
