@@ -9,11 +9,14 @@ import type { KlassenAufgabe, Niveau, Stand, TagesStand, Uebung, Zaehler } from 
 
 /** Exercises per round. */
 export const RUNDE_GROESSE = 5;
-/** Rounds per station: 3–5 (a station with only a few exercises has one round). */
+/** Rounds per station: 3 (a station with only a few exercises has one). At most 3 like Duolingo, the teacher's wish
+ *  of 06.12.2026 (before: 3–5); `lq_runden` on the server counts the same (20261213_lernquest_drei_runden.sql). */
 export const RUNDEN_MIN = 3;
-export const RUNDEN_MAX = 5;
-/** Most exercises in one round. */
-export const RUNDE_MAX = 8;
+export const RUNDEN_MAX = 3;
+/** Most exercises in one round (10 since 06.12.2026, so a pool of 30 fits into the three rounds; before 8). */
+export const RUNDE_MAX = 10;
+/** Most cards in one round of „Wiederholen“ (stays at 8). */
+export const WDH_RUNDE = 8;
 
 /** A round counts as done from this percent right (Stufe C; `lq_runde_melden` uses the same). */
 export const GESCHAFFT_AB = 60;
@@ -42,7 +45,7 @@ export function rundeVon(uebungen: Uebung[], r: number): Uebung[] {
   const n = uebungen.length;
   const runden = rundenZahl(n);
   if (!runden || r < 0 || r >= runden) return [];
-  // Usually 5; a station with many exercises takes up to 8 per round, so all of them come up.
+  // Usually 5; a station with many exercises takes up to RUNDE_MAX per round, so all of them come up.
   const take = Math.min(RUNDE_MAX, Math.max(Math.min(RUNDE_GROESSE, n), Math.ceil(n / runden)));
   const start = Math.floor((r * n) / runden);
   return Array.from({ length: take }, (_, k) => uebungen[(start + k) % n]);

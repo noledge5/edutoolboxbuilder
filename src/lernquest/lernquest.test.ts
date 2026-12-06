@@ -128,17 +128,19 @@ describe('Runden', () => {
         }) as Uebung,
     );
 
-  it('hat 1 Runde bis 5 Übungen, sonst 3–5', () => {
-    expect([0, 3, 5, 6, 15, 16, 40].map(rundenZahl)).toEqual([0, 1, 1, 3, 3, 4, 5]);
+  it('hat 1 Runde bis 5 Übungen, sonst höchstens 3 (wie Duolingo, 06.12.2026)', () => {
+    expect([0, 3, 5, 6, 15, 16, 40].map(rundenZahl)).toEqual([0, 1, 1, 3, 3, 3, 3]);
   });
 
   it('bringt jede Übung mindestens einmal', () => {
-    for (const n of [3, 6, 11, 23, 40]) {
+    for (const n of [3, 6, 11, 23, 30]) {
       const seen = new Set<string>();
       for (let r = 0; r < rundenZahl(n); r++) for (const u of rundeVon(ex(n), r)) seen.add(u.id);
       expect(seen.size).toBe(n);
     }
     expect(rundeVon(ex(6), 0)).toHaveLength(5);
+    // 30 exercises (the KI-Pool's aim): three rounds of 10
+    expect([0, 1, 2].map((r) => rundeVon(ex(30), r).length)).toEqual([10, 10, 10]);
   });
 });
 

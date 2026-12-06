@@ -7,7 +7,7 @@ import { useId } from 'react';
 import { BossBurg } from '../figuren';
 import { Wimpelkette, type WimpelFarbe } from '../figuren/fest';
 import { weltVon } from '../figuren/welten';
-import { wegPlan } from '../weg';
+import { SCHRITT_RING, wegPlan } from '../weg';
 
 const BURG_MASS = 0.8;
 
@@ -20,9 +20,10 @@ export interface Wegpunkt {
 
 /** `kopf`: the region's title card above the castle; `mitBoss`: the last waypoint is the Meilenstein; `nummer`: the
  *  region's number, which picks its world (figuren/welten.tsx; the Extra-Pakete regions have fixed ones); `wimpel`: the
- *  colours of a running class event, strung across the top (src/lernquest/event.ts). */
-export function Landkarte({ id, nummer = 1, kopf, punkte, mitBoss, wimpel }: { id: string; nummer?: number; kopf: ReactNode; punkte: Wegpunkt[]; mitBoss: boolean; wimpel?: readonly WimpelFarbe[] }) {
-  const plan = wegPlan(punkte.length, mitBoss, id);
+ *  colours of a running class event, strung across the top (src/lernquest/event.ts); `weit`: stations wear a ring of
+ *  rounds, so the waypoints stand further apart. */
+export function Landkarte({ id, nummer = 1, kopf, punkte, mitBoss, wimpel, weit = false }: { id: string; nummer?: number; kopf: ReactNode; punkte: Wegpunkt[]; mitBoss: boolean; wimpel?: readonly WimpelFarbe[]; weit?: boolean }) {
+  const plan = wegPlan(punkte.length, mitBoss, id, weit ? SCHRITT_RING : undefined);
   const welt = weltVon(id, nummer);
   const clip = useId();
   const { breite, hoehe } = plan;

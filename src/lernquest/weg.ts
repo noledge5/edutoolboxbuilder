@@ -35,6 +35,8 @@ const MITTE = WEG_BREITE / 2;
 /** Room for the castle and the region's title card above the first waypoint. */
 const KOPF = 200;
 const SCHRITT = 132;
+/** A wider step for stations with a ring of rounds (Varianten-Labor 06.12.2026): room for the stars above the ring. */
+export const SCHRITT_RING = 156;
 /** Extra room above the Meilenstein for the boss castle behind it. */
 const BOSS_RAUM = 130;
 const FUSS = 120;
@@ -77,13 +79,13 @@ const abstand = (a: Punkt, b: Punkt) => Math.hypot(a.x - b.x, a.y - b.y);
  * The plan of one region. `n`: the waypoints (stations, the „Wiederholen“ node, the Meilenstein); `mitBoss`: the last
  * one is the Meilenstein in front of the boss castle; `saat`: the region's id, for the trees.
  */
-export function wegPlan(n: number, mitBoss: boolean, saat: string): WegPlan {
+export function wegPlan(n: number, mitBoss: boolean, saat: string, schritt = SCHRITT): WegPlan {
   const burg = { x: MITTE, y: KOPF - 44 };
   const punkte: Punkt[] = [];
   let y = KOPF + 24;
   for (let i = 0; i < n; i++) {
     const boss = mitBoss && i === n - 1;
-    if (i > 0) y += SCHRITT + (boss ? BOSS_RAUM : 0);
+    if (i > 0) y += schritt + (boss ? BOSS_RAUM : 0);
     punkte.push({ x: boss ? MITTE : MITTE + SCHWUNG[i % 4], y });
   }
   const hoehe = (punkte.at(-1)?.y ?? KOPF) + FUSS;
