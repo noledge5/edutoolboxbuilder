@@ -1,9 +1,10 @@
 // Progress per child and competence (Stufe 4), for the teacher's page. The server only knows the review cards of each
 // child (Leitner box 1–5 per exercise); which competence an exercise trains is known only here, from the task's
 // `competence` field in the module. So the link never goes to the server. Pure, so it is tested without a browser.
-import type { Lesson, Module } from '../library/types';
+import type { Lesson, Library, Module } from '../library/types';
+import { istExtraModul, mitExtras } from './extra';
 import { inStunden } from './fragenpool';
-import { exercisesOf } from './paket';
+import { buildPaket, exercisesOf } from './paket';
 import { karteKey, merksatz } from './rules';
 import type { Paket, Stand, Uebung } from './types';
 
@@ -157,12 +158,58 @@ export function schwersteAufgaben(pakete: Pick<Paket, 'stunde' | 'uebungen'>[], 
       if (geuebt.length >= ab && falsch.length >= 2 && falsch.length * 5 >= geuebt.length * 2)
         out.push({ key, stunde: p.stunde, u, geuebt: geuebt.length, falsch: falsch.length, namen: falsch.map((k) => k.name) });
     }
-  return out.sort((a, b) => b.falsch / b.geuebt - a.falsch / a.geuebt || b.falsch - a.falsch).slice(0, n);
+  return out.sort(schwerer).slice(0, n);
 }
+
+/** The order of the hard exercises: the highest share wrong last time first, then the most children wrong. */
+export const schwerer = (a: SchwereAufgabe, b: SchwereAufgabe) => b.falsch / b.geuebt - a.falsch / a.geuebt || b.falsch - a.falsch;
 
 /** The exercise in one line for the teacher: the statement and its answer where a line can show them, else the question. */
 export function aufgabeKurz(u: Uebung): string {
   const m = merksatz(u);
   const ohne = (s: string) => s.replace(/\*\*|\{\{|\}\}/g, '').replace(/\s+/g, ' ').trim();
   return m ? `${ohne(m.frage)} → ${ohne(m.antwort)}` : ohne(u.frage);
+}
+
+// — The whole class (Paket 1 der Duolingo-Studie, 06.12.2026): one way to count, so the evaluation on the page, the
+//   weekly overview and the export always agree. —
+
+/** A child as the evaluation needs it. */
+export interface AuswertungKind {
+  id: string;
+  name: string;
+  leitner?: Stand['leitner'];
+}
+
+/** One region of a class as the teacher's evaluation shows it. */
+export interface RegionAuswertung extends Auswertung {
+  m: Module;
+  /** The exercises the class finds hard (`schwersteAufgaben`). */
+  schwer: SchwereAufgabe[];
+}
+
+/** The regions of a class: modules with unlocked lessons, by subject, grade and number. `lib` holds the unlocked
+ *  Extra-Pakete as modules (`mitExtras`). */
+export function regionenDerKlasse(lib: Pick<Library, 'modules' | 'lessons'>, stunden: readonly string[]): Module[] {
+  return lib.modules
+    .filter((m) => lib.lessons.some((l) => l.moduleId === m.id && stunden.includes(l.id)))
+    .sort((a, b) => a.subject.localeCompare(b.subject, 'de') || a.grade - b.grade || a.number - b.number);
+}
+
+/** One region: progress per competence (per topic in an Extra-Region) and the exercises the class finds hard. */
+export function regionAuswerten(lib: Pick<Library, 'lessons'>, m: Module, stunden: readonly string[], kinder: AuswertungKind[]): RegionAuswertung {
+  const lessons = lib.lessons.filter((l) => l.moduleId === m.id && stunden.includes(l.id)).sort((a, b) => a.number - b.number);
+  const k = kinder.map((x) => ({ id: x.id, leitner: x.leitner ?? {} }));
+  const pakete = lessons.map((l) => buildPaket(m, l, lessons));
+  return {
+    ...(istExtraModul(m.id) ? auswertenThemen(pakete, k) : auswerten(m, lessons, k)),
+    m,
+    schwer: schwersteAufgaben(pakete, kinder.map((x) => ({ id: x.id, name: x.name, leitner: x.leitner ?? {} }))),
+  };
+}
+
+/** Every region of a class, its unlocked Extra-Pakete included (for the evaluation, the weekly overview and the export). */
+export function klassenAuswertung(bib: Library, stunden: readonly string[], kinder: AuswertungKind[]): RegionAuswertung[] {
+  const lib = mitExtras(bib, stunden);
+  return regionenDerKlasse(lib, stunden).map((m) => regionAuswerten(lib, m, stunden, kinder));
 }

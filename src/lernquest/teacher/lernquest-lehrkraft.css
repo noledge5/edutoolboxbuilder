@@ -1263,3 +1263,82 @@
 .lqt-schwer .lqt-hint {
   margin: 0;
 }
+
+/* Wochenüberblick (Paket 1 der Duolingo-Studie, 06.12.2026): the first card of a class, three figures and the
+   exercises that wobble, read without a click. */
+.lqt-woche-zahlen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.lqt-zahl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-ui);
+}
+.lqt-zahl-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-neutral-700);
+}
+.lqt-zahl-wert {
+  font-family: var(--font-ui);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-text);
+}
+.lqt-zahl-wert small {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-neutral-700);
+}
+.lqt-zahl-mehr {
+  font-size: 13px;
+  color: var(--color-neutral-700);
+  overflow-wrap: anywhere;
+}
+/* The share with the weekly goal: one ramp, the track a lighter step of it. */
+.lqt-meter {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-accent-2-200);
+  overflow: hidden;
+}
+.lqt-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent-2-600);
+}
+.lqt-woche-wackelt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-ui);
+}
+.lqt-woche-wackelt ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.4em;
+}
+.lqt-woche-wackelt li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.lqt-woche-wackelt li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lqt-woche-wackelt .ev-share {
+  flex: none;
+}
