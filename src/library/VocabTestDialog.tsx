@@ -1,9 +1,10 @@
 // Vocabulary test from the unit's vocabulary lists: a random choice of words becomes a new lesson with a test page.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Shuffle } from 'lucide-react';
 import { NumberField, SegField } from '../editor/fields';
 import { Icon } from '../icons';
 import type { TestDirection } from '../model/language';
+import { useDialog } from '../ui/useDialog';
 
 export interface VocabTestOptions {
   count: number;
@@ -21,11 +22,7 @@ interface VocabTestDialogProps {
 
 export function VocabTestDialog({ available, onCreate, onClose }: VocabTestDialogProps) {
   const [o, setO] = useState<VocabTestOptions>({ count: Math.min(10, available), direction: 'de-en', fold: false, gradeScale: true });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
   return (
     <div className="dialog-backdrop" onClick={onClose}>
       <div className="dialog" role="dialog" aria-modal="true" aria-label="Vokabeltest erstellen" onClick={(e) => e.stopPropagation()}>

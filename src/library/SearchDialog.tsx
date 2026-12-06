@@ -7,6 +7,7 @@ import { topicIcon } from '../topicIcons';
 import { recentLessons } from './recent';
 import { findWords, hitPlace, queryWords, searchIndex, searchLibrary, type Here, type SearchEntry, type Snippet } from './search';
 import type { Library } from './types';
+import { useDialog } from '../ui/useDialog';
 
 /** Opens the search; provided by the App, used by the magnifier buttons. */
 export const SearchContext = createContext<(() => void) | null>(null);
@@ -75,11 +76,7 @@ export function SearchDialog({ lib, here, onOpen, onClose }: SearchDialogProps) 
   useEffect(() => {
     list.current?.querySelector(`[data-row="${active}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [active]);
-  useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
 
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

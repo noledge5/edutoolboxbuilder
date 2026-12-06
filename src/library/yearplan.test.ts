@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedLibrary } from './model';
 import type { Module } from './types';
-import { addDays, BW_2026_27, dayText, isoWeek, mondayOf, planModules, schoolWeekCount, schoolWeeks } from './yearplan';
+import { addDays, BW_2026_27, dayText, freeWeeks, isoWeek, mondayOf, planModules, planOverlaps, schoolWeekCount, schoolWeeks } from './yearplan';
 
 const mod = (number: number, weeks: number, start = ''): Module => ({ ...seedLibrary().modules[0], id: 'm' + number, number, weeks, start });
 
@@ -55,5 +55,22 @@ describe('year plan', () => {
     const plan = planModules([mod(1, 38), mod(2, 3)], weeks);
     expect(plan[0].short).toBe(false);
     expect(plan[1].short).toBe(true);
+  });
+
+  it('finds modules that run into each other and counts the weeks left over', () => {
+    const weeks = schoolWeeks(BW_2026_27);
+    const total = schoolWeekCount(weeks);
+    const inOrder = planModules([mod(1, 4), mod(2, 3)], weeks);
+    expect(planOverlaps(inOrder, weeks)).toEqual([]);
+    expect(freeWeeks(inOrder, weeks)).toBe(total - 7);
+    // Module 2 starts in the second week of module 1.
+    const second = weeks[inOrder[0].first + 1].monday;
+    const clash = planModules([mod(1, 4), mod(2, 3, second)], weeks);
+    const found = planOverlaps(clash, weeks);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ a: 1, b: 2 });
+    expect(found[0].kw).toMatch(/^KW \d+ bis \d+$/);
+    // Shared weeks count once: fewer weeks are planned than the modules add up to.
+    expect(freeWeeks(clash, weeks)).toBe(total - 4);
   });
 });

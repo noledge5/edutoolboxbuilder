@@ -1,8 +1,9 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { Eye, Printer } from 'lucide-react';
 import { Icon } from '../icons';
 import { ALL_LEVELS, type TestGroup } from '../model/variants';
 import { SegField } from './fields';
+import { useDialog } from '../ui/useDialog';
 
 export interface PrintMode {
   solutions: boolean;
@@ -22,6 +23,8 @@ interface PrintDialogProps {
   hasLevels: boolean;
   /** Tasks whose answers or entries group B gets in another order. */
   canShuffle: boolean;
+  /** Pages (labels) with a picture block that has no picture yet: it prints as an empty space. */
+  emptyImages?: string[];
   onPreview(mode: PrintMode): void;
   onPrint(mode: PrintMode): void;
   onClose(): void;
@@ -34,14 +37,10 @@ const LEVELS = [
 ];
 
 /** Choose student or solution sheet, colour or black-and-white copy master, levels and test group before printing. */
-export function PrintDialog({ mode, hasTeacherPages, hasLevels, canShuffle, onPreview, onPrint, onClose }: PrintDialogProps) {
+export function PrintDialog({ mode, hasTeacherPages, hasLevels, canShuffle, emptyImages = [], onPreview, onPrint, onClose }: PrintDialogProps) {
   const [m, setM] = useState(mode);
   const levelsId = useId();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
   const toggleLevel = (l: string) => {
     const levels = m.levels.includes(l) ? m.levels.filter((x) => x !== l) : [...m.levels, l].sort();
     if (levels.length) setM({ ...m, levels });
@@ -51,6 +50,11 @@ export function PrintDialog({ mode, hasTeacherPages, hasLevels, canShuffle, onPr
     <div className="dialog-backdrop" data-noprint="1" onClick={onClose}>
       <div className="dialog" role="dialog" aria-modal="true" aria-label="Drucken" onClick={(e) => e.stopPropagation()}>
         <div className="dialog-title">Drucken / PDF</div>
+        {emptyImages.length > 0 && (
+          <p className="dialog-body print-warn" role="status">
+            {emptyImages.length === 1 ? 'Ein Bildfeld ist' : `${emptyImages.length} Bildfelder sind`} noch leer ({[...new Set(emptyImages)].join(', ')}). Auf dem Blatt bleibt dort eine leere Fläche.
+          </p>
+        )}
         <SegField<boolean>
           label="Fassung"
           value={m.solutions}

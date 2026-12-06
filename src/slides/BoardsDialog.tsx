@@ -1,11 +1,12 @@
 // The Tafelbilder of a lesson: what was written on the slides while presenting, kept to show again or print.
-import { useEffect } from 'react';
+
 import { Play, Printer, Trash2 } from 'lucide-react';
 import { Icon } from '../icons';
 import { boardPagesWithInk, type Board } from '../model/ink';
 import type { Slide } from '../model/slides';
 import { BoardView, InkSvg } from './Ink';
 import { SlideBox, type SlideContext } from './SlideView';
+import { useDialog } from '../ui/useDialog';
 
 interface BoardsDialogProps {
   boards: Board[];
@@ -35,11 +36,7 @@ function Thumb({ b, slides, ctx }: { b: Board; slides: Slide[]; ctx: SlideContex
 }
 
 export function BoardsDialog({ boards, slides, ctx, onShow, onPrint, onRename, onDelete, onClose }: BoardsDialogProps) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
   return (
     <div className="dialog-backdrop" onClick={onClose}>
       <div className="dialog sl-boards" role="dialog" aria-modal="true" aria-label="Tafelbilder" onClick={(e) => e.stopPropagation()}>

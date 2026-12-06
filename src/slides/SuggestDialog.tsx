@@ -1,10 +1,11 @@
 // Single slides from the worksheet to put in after the slide shown ("Aus dem Arbeitsblatt einfügen").
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Icon } from '../icons';
 import type { Slide } from '../model/slides';
 import type { SuggestSection } from './fromDoc';
 import { SlideBox, type SlideContext } from './SlideView';
+import { useDialog } from '../ui/useDialog';
 
 interface SuggestDialogProps {
   sections: SuggestSection[];
@@ -15,11 +16,7 @@ interface SuggestDialogProps {
 
 export function SuggestDialog({ sections, ctx, onDone, onClose }: SuggestDialogProps) {
   const [on, setOn] = useState<Set<string>>(() => new Set());
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
   const toggle = (id: string) =>
     setOn((x) => {
       const n = new Set(x);
@@ -28,6 +25,8 @@ export function SuggestDialog({ sections, ctx, onDone, onClose }: SuggestDialogP
       return n;
     });
   const picked = sections.flatMap((s) => s.items.filter((i) => on.has(i.id)).map((i) => i.slide));
+  const ids = sections.flatMap((s) => s.items.map((i) => i.id));
+  const allOn = ids.length > 0 && ids.every((id) => on.has(id));
   const count = `${picked.length} ${picked.length === 1 ? 'Folie' : 'Folien'}`;
   let all = 0;
   return (
@@ -62,6 +61,11 @@ export function SuggestDialog({ sections, ctx, onDone, onClose }: SuggestDialogP
         </div>
         <div className="dialog-actions">
           <span className="sl-suggest-count">{count}</span>
+          {ids.length > 1 && (
+            <button type="button" className="btn btn-secondary ui-btn" onClick={() => setOn(allOn ? new Set() : new Set(ids))}>
+              {allOn ? 'Keine' : 'Alle'}
+            </button>
+          )}
           <button type="button" className="btn btn-secondary ui-btn" onClick={onClose}>
             Abbrechen
           </button>

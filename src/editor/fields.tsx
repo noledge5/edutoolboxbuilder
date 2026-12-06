@@ -191,8 +191,9 @@ export function NumberField({ label, value, min, max, onChange }: NumberFieldPro
           setText(String(value));
         }}
         onChange={(e) => {
-          setText(e.target.value);
           const n = parseInt(e.target.value, 10);
+          // Above the top the field shows the top at once, instead of a number that is quietly not kept.
+          setText(Number.isFinite(n) && n > max ? String(max) : e.target.value);
           if (Number.isFinite(n)) onChange(Math.max(min, Math.min(max, n)));
         }}
       />

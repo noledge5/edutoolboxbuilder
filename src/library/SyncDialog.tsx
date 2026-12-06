@@ -8,6 +8,7 @@ import type { SyncStatus } from '../sync/engine';
 import { createLibraryBackup, downloadBlob, LIBRARY_FILE_NAME } from '../storage/backup';
 import { changedSince, lastChange } from './model';
 import type { Library } from './types';
+import { useDialog } from '../ui/useDialog';
 
 const fmt = (t: number) =>
   new Date(t).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -53,11 +54,7 @@ export function SyncDialog({ lib, inSyncUntil, onSaved, onOpenFile, onClose, aut
     };
   }, [lib]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
 
   const save = () => {
     if (!ready) return;

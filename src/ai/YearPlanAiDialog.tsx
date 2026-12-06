@@ -1,6 +1,6 @@
 // "Jahresplan mit Claude": Claude plans the school year of a subject and grade (modules with weeks, competences and
 // planned lessons) around the modules already there. Shown first as a preview, then added like an imported package.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, ClipboardPaste, Sparkles } from 'lucide-react';
 import { NumberField } from '../editor/fields';
 import { Icon } from '../icons';
@@ -10,6 +10,7 @@ import type { Library } from '../library/types';
 import { ClassNotesLine } from './ClassNotesDialog';
 import { ChatPath, useAiJob } from './parts';
 import { planPreview, yearPlanContext, yearPlanFromAnswer, yearPlanPrompt } from './yearplan';
+import { useDialog } from '../ui/useDialog';
 
 interface YearPlanAiDialogProps {
   lib: Library;
@@ -38,11 +39,7 @@ export function YearPlanAiDialog({ lib, subject, grade, onApply, onClose }: Year
   const close = () => {
     onClose();
   };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  useDialog(() => close());
 
 
   return (

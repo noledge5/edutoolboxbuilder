@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { parseDocJson } from '../model/normalize';
 import type { Doc } from '../model/types';
+import { useDialog } from '../ui/useDialog';
 
 interface JsonDialogProps {
   doc: Doc;
@@ -15,11 +16,7 @@ export function JsonDialog({ doc, onApply, onClose }: JsonDialogProps) {
   const [copied, setCopied] = useState(false);
   const titleId = useId();
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
 
   const apply = () => {
     try {

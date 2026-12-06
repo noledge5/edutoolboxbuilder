@@ -74,6 +74,30 @@ export interface PlannedModule {
  * begins in that week (or the next school week); without one it follows the previous module. Modules without planned
  * weeks are left out.
  */
+/** Modules whose school weeks run into each other (a later start set too early), as pairs of numbers with the shared KW. */
+export function planOverlaps(planned: PlannedModule[], weeks: PlanWeek[]): { a: number; b: number; kw: string }[] {
+  const out: { a: number; b: number; kw: string }[] = [];
+  for (let i = 0; i < planned.length; i++)
+    for (let j = i + 1; j < planned.length; j++) {
+      const x = planned[i];
+      const y = planned[j];
+      const from = Math.max(x.first, y.first);
+      const to = Math.min(x.last, y.last);
+      if (from > to) continue;
+      const kw = weeks[from].kw === weeks[to].kw ? `KW ${weeks[from].kw}` : `KW ${weeks[from].kw} bis ${weeks[to].kw}`;
+      out.push({ a: x.module.number, b: y.module.number, kw });
+    }
+  return out;
+}
+
+/** School weeks no module covers. */
+export function freeWeeks(planned: PlannedModule[], weeks: PlanWeek[]): number {
+  const isSchool = (i: number) => !weeks[i].holiday && weeks[i].days > 0;
+  let n = 0;
+  for (let i = 0; i < weeks.length; i++) if (isSchool(i) && !planned.some((p) => !p.short && i >= p.first && i <= p.last)) n++;
+  return n;
+}
+
 export function planModules(modules: Module[], weeks: PlanWeek[]): PlannedModule[] {
   const isSchool = (i: number) => !weeks[i].holiday && weeks[i].days > 0;
   const nextSchool = (i: number) => {

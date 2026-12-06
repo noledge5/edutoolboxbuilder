@@ -1,6 +1,6 @@
 // "Modul mit Claude planen": Claude plans a unit from its end (competence grid, way there as planned lessons with
 // role and competences). A preview first; applying keeps the worked-out lessons and replaces the planned ones.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, ClipboardPaste, Sparkles } from 'lucide-react';
 import { NumberField } from '../editor/fields';
 import { Icon } from '../icons';
@@ -10,6 +10,7 @@ import type { Library, Module } from '../library/types';
 import { ClassNotesLine } from './ClassNotesDialog';
 import { hoursOf, MODULE_ENDS, moduleContext, modulePlanFromAnswer, modulePlanPrompt, type ModuleEnd, type ModulePlan } from './moduleplan';
 import { ChatPath, useAiJob } from './parts';
+import { useDialog } from '../ui/useDialog';
 
 interface ModulePlanAiDialogProps {
   lib: Library;
@@ -38,11 +39,7 @@ export function ModulePlanAiDialog({ lib, module: m, onApply, onClose }: ModuleP
   const close = () => {
     onClose();
   };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  useDialog(() => close());
 
 
   return (

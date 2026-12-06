@@ -1,10 +1,11 @@
 // The trash: deleted modules and lessons stay on this device for TRASH_DAYS days and can come back.
-import { useEffect } from 'react';
+
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { Icon } from '../icons';
 import { lessonSize, trashDaysLeft, TRASH_DAYS } from './model';
 import type { Module, TrashEntry } from './types';
 import { daysAgo } from './when';
+import { useDialog } from '../ui/useDialog';
 
 interface TrashDialogProps {
   trash: TrashEntry[];
@@ -17,11 +18,7 @@ interface TrashDialogProps {
 }
 
 export function TrashDialog({ trash, modules, onRestore, onPurge, onEmpty, onClose }: TrashDialogProps) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
   const now = Date.now();
   const moduleName = (id: string) => {
     const m = modules.find((x) => x.id === id) ?? trash.find((e) => e.module?.id === id)?.module;

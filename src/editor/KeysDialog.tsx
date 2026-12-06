@@ -1,4 +1,5 @@
 import { useEffect, useId } from 'react';
+import { useDialog } from '../ui/useDialog';
 
 const KEYS: [string, string][] = [
   ['⌘Z / ⇧⌘Z', 'Rückgängig / Wiederholen'],
@@ -20,8 +21,10 @@ const KEYS: [string, string][] = [
 /** The editor's keyboard shortcuts, opened with "?" or from the Datei menu. */
 export function KeysDialog({ onClose }: { onClose(): void }) {
   const titleId = useId();
+  useDialog(onClose);
+  // "?" opened it, "?" closes it again.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => (e.key === 'Escape' || e.key === '?') && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === '?' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);

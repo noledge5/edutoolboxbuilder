@@ -10,6 +10,7 @@ import { downloadBlob, safeFileName } from '../storage/backup';
 import { preloadImages } from '../storage/images';
 import { buildPptx } from './pptx';
 import { SlideView, type SlideContext } from './SlideView';
+import { useDialog } from '../ui/useDialog';
 
 interface PptxDialogProps {
   slides: Slide[];
@@ -28,11 +29,7 @@ export function PptxDialog({ slides, ctx, title, onClose }: PptxDialogProps) {
   const [error, setError] = useState('');
   const host = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [busy, onClose]);
+  useDialog(() => !busy && onClose());
 
   // Once the slides are drawn off screen: wait for fonts and pictures, then build the file.
   useEffect(() => {
@@ -134,11 +131,7 @@ interface PptxImportDialogProps {
 
 /** What was read from a PowerPoint file, and whether it joins or replaces the slides of the lesson. */
 export function PptxImportDialog({ fileName, count, kept, notes, hasSlides, onAppend, onReplace, onClose }: PptxImportDialogProps) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(onClose);
   return (
     <div className="dialog-backdrop" onClick={onClose}>
       <div className="dialog" role="dialog" aria-modal="true" aria-label="PowerPoint öffnen" onClick={(e) => e.stopPropagation()}>

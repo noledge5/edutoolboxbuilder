@@ -7,6 +7,7 @@ import { loadVersions } from '../storage/library';
 import { lessonSize, MAX_VERSIONS, VERSION_DAYS } from './model';
 import type { Lesson, LessonVersion } from './types';
 import { whenText } from './when';
+import { useDialog } from '../ui/useDialog';
 
 interface VersionsDialogProps {
   lesson: Lesson;
@@ -26,11 +27,7 @@ export function VersionsDialog({ lesson, onRestore, onCopy, onClose }: VersionsD
       alive = false;
     };
   }, [lesson.id]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
   return (
     <div className="dialog-backdrop" onClick={onClose}>
       <div className="dialog trash-dialog" role="dialog" aria-modal="true" aria-label="Frühere Fassungen" onClick={(e) => e.stopPropagation()}>
