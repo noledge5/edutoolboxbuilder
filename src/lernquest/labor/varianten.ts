@@ -211,6 +211,25 @@ export const ELEMENTE: Element[] = [
       },
     ],
   },
+  {
+    id: 'station-ring',
+    name: 'Station auf der Karte',
+    probe: {
+      text: 'Auf der Karte eine Station antippen, die schon angefangen oder geschafft ist. Höchstens 3 Runden je Station gilt in allen Fassungen (06.12.2026).',
+    },
+    regler: [
+      {
+        id: 'station-ring',
+        name: 'Runden einer Station',
+        text: 'Deine Idee: ein Kreis auf dem Symbol, der sich füllt, statt einer Extraseite.',
+        optionen: [
+          { id: 'seite', name: 'Stationsseite', text: 'Wie heute: Eine geschaffte Station öffnet ihre eigene Seite mit den Runden zum Auswählen.' },
+          { id: 'ring', name: 'Ring, sofort los', text: 'Ein Ring aus 3 Teilen um das Symbol füllt sich golden, Runde für Runde. Antippen startet gleich die nächste Runde, ohne Extraseite.' },
+          { id: 'blase', name: 'Ring mit Sprechblase', text: 'Der gleiche Ring. Antippen öffnet eine kleine Blase an der Station: „Runde 2 von 3“, Sterne und „Los geht’s!“ – wie bei Duolingo.' },
+        ],
+      },
+    ],
+  },
 ];
 
 export const REGLER: Regler[] = ELEMENTE.flatMap((e) => e.regler);

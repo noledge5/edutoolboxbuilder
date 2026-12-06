@@ -12,6 +12,8 @@ const SCHLUESSEL = 'lernquest:karte-gesehen';
 interface Gesehen {
   sterne: Record<string, number>;
   aktuell?: string;
+  /** Rounds done per station, for the ring (Varianten-Labor 06.12.2026). */
+  ringe?: Record<string, number>;
 }
 
 function gesehen(): Gesehen | null {
@@ -65,6 +67,46 @@ export function StationsSterne({ stunde, sterne, icon }: { stunde?: string; ster
         );
       })}
     </span>
+  );
+}
+
+/** The rounds of a station as a ring around its button (Varianten-Labor 06.12.2026, the teacher: „eher so ein Kreis auf
+ *  dem gleichen Symbol, der sich füllt, als ein extra Untermenü“): one part per round, golden once done; a part won
+ *  since the child last saw the map draws itself in. Lies inside the button, so it moves with it. */
+export function StationsRing({ stunde, fertig, runden }: { stunde?: string; fertig: number; runden: number }) {
+  const [vorher] = useState(() => (stunde ? gesehen()?.ringe?.[stunde] : undefined));
+  const neu = vorher === undefined ? 0 : Math.max(0, fertig - vorher);
+  useMerken(
+    (g) => {
+      if (stunde) g.ringe = { ...g.ringe, [stunde]: fertig };
+    },
+    [stunde, fertig],
+  );
+  const n = Math.max(1, runden);
+  // Degrees between the parts (the round caps eat about ten of them)
+  const luecke = n > 1 ? 24 : 0;
+  const teil = 360 / n - luecke;
+  return (
+    <svg className="lq-ring" viewBox="0 0 100 100" aria-hidden focusable="false">
+      {Array.from({ length: n }, (_, i) => {
+        const an = i < fertig;
+        const frisch = an && i >= fertig - neu;
+        return (
+          <circle
+            key={i}
+            className={[an && 'an', frisch && 'neu'].filter(Boolean).join(' ') || undefined}
+            cx={50}
+            cy={50}
+            r={44}
+            pathLength={360}
+            strokeDasharray={`${teil} ${360 - teil}`}
+            strokeDashoffset={-(i * (360 / n) + luecke / 2)}
+            transform="rotate(-90 50 50)"
+            style={frisch ? { animationDelay: `${450 + (i - (fertig - neu)) * 300}ms` } : undefined}
+          />
+        );
+      })}
+    </svg>
   );
 }
 

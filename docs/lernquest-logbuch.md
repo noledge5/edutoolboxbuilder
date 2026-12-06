@@ -10,6 +10,20 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 06.12.2026 (mit dem Nutzer: „studiere Duolingos Funktionsmodell … schlage vor, was wir daraus noch ziehen können“)
 
+### Höchstens 3 Runden je Station, Ring auf der Karte im Labor (PR folgt, Migration 20261213)
+- **Wunsch der Lehrkraft:** „ich mag auch nicht so dass es pro station auf der landkarte mehrere runden gibt. … es sollten
+  maximal 3 runden sein wie bei duolingo, und eher so ein kreis auf dem gleichen symbol der sich füllt als ein extra
+  untermenü mit stationen.“
+- **Was:** Eine Station hat jetzt höchstens 3 Runden (vorher 3–5), eine Runde bis zu 10 Übungen (vorher 8), so passen
+  die etwa 30 Fragen des KI-Pools hinein; „Wiederholen“ bleibt bei 8. Der Server zählt gleich (`lq_runden`,
+  `lq_stufen`, Migration 20261213); verdiente Sterne bleiben (`sterneStationen`). Im Varianten-Labor der Regler
+  „Runden einer Station“: wie heute die Stationsseite, „Ring, sofort los“ (ein Ring aus 3 Teilen um das Symbol füllt
+  sich golden, Antippen startet die nächste Runde) oder „Ring mit Sprechblase“ (Antippen öffnet eine Blase an der
+  Station: „Runde 2 von 3“, Sterne, „Los geht’s!“, „So geht’s“). Mit Ring stehen die Stationen etwas weiter auseinander,
+  damit die Sterne über dem Ring Platz haben; ein neu geschaffter Teil des Rings zeichnet sich ein.
+- **Geprüft:** Tests (Runden, Übungen je Runde), Typprüfung; die Karte in allen drei Fassungen auf dem Handy angesehen
+  (Ring, Blase, Sterne, Beschriftungen ohne Überlappung).
+
 ### Extra-Pakete: eigenes Material (#163)
 - **Wunsch der Lehrkraft:** „extra pakete müssen flexibel sein. da hab ich oft arbeitsblätter oder inhalte die nicht aus
   dem baukasten sind aber claude mit anleitung kann zu aufgabenpaket machen … ich will jetzt zum beispiel für geo was

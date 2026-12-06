@@ -34,7 +34,7 @@ const ARTEN: Record<UebungsArt, string> = {
   punkt: 'Punkte im Bild',
   schreiben: 'Selbst schreiben',
 };
-/** Exercises the rounds of one station show at most (5 rounds × 8). */
+/** Exercises the rounds of one station show at most (3 rounds × 10). */
 const RUNDEN_PLATZ = RUNDEN_MAX * RUNDE_MAX;
 const artName = (u: Uebung) => (u.art === 'waehlen' && u.hoeren ? 'Hören' : ARTEN[u.art]);
 /** A question in a few words, for the title of the preview window. */

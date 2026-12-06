@@ -29,7 +29,8 @@ import {
   sterneVon,
   geschafft,
   rundeVon,
-  RUNDE_MAX,
+  rundenGeschafft,
+  WDH_RUNDE,
   heuteDran,
   imUmbau,
   morgenDran,
@@ -63,7 +64,7 @@ import { Jubel } from './Jubel';
 import { WissenKarte } from './Wissen';
 import { AbzeichenNeu } from './Abzeichen';
 import { Rich } from './Uebungen';
-import { PfadHeld, StationsSterne } from './KartenNeu';
+import { PfadHeld, StationsRing, StationsSterne } from './KartenNeu';
 import { GluehbirneIcon, HilfeSeite } from './Hilfe';
 import { HakenIcon, KreuzIcon, Runde } from './Runde';
 import { useZurueck } from './zurueck';
@@ -681,6 +682,28 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   // Varianten-Labor (05.12.2026): where the card „Nächste Truhe“ stands – map and tasks, only the tasks (on the map only
   // while a chest waits), only the map.
   const truhePlatz = useVariante('truhe-platz', 'beide');
+  // Varianten-Labor (06.12.2026, the teacher: „eher so ein Kreis auf dem gleichen Symbol, der sich füllt, als ein extra
+  // Untermenü“): the rounds of a station as a ring on its button; tapping starts the next round (`ring`) or opens a small
+  // bubble beside it (`blase`) instead of the station's page (`seite`, as before).
+  const stationRing = useVariante('station-ring', 'seite');
+  const [blase, setBlase] = useState<string | null>(null);
+  useEffect(() => {
+    if (!blase) return;
+    const zu = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element | null)?.closest?.('.lq-station-blase, .lq-knoten')) setBlase(null);
+    };
+    document.addEventListener('pointerdown', zu);
+    document.addEventListener('keydown', zu);
+    return () => {
+      document.removeEventListener('pointerdown', zu);
+      document.removeEventListener('keydown', zu);
+    };
+  }, [blase]);
+  useEffect(() => {
+    if (screen.kind !== 'karte') setBlase(null);
+  }, [screen.kind]);
+  /** Where a station's own page was: with the ring the map (there is no station page then). */
+  const zurStation = (stunde: string): Screen => (stationRing === 'seite' ? { kind: 'station', stunde } : { kind: 'karte' });
   const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' = 'vor') => {
     if (typeof document.startViewTransition !== 'function' || ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setScreen(s);
     document.documentElement.dataset.lqRichtung = richtung;
@@ -792,7 +815,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const wiederholen = (nur?: string[]) => {
     const karten = new Map<string, { u: Uebung; stunde: string }>();
     for (const p of pakete) for (const u of p.uebungen) karten.set(karteKey(p.stunde, u.id), { u, stunde: p.stunde });
-    const due = (nur ?? heuteDran(stand.leitner, [...karten.keys()], daten?.extra, heute(), wiederholtHeute(heute()))).filter((k) => karten.has(k)).slice(0, RUNDE_MAX);
+    const due = (nur ?? heuteDran(stand.leitner, [...karten.keys()], daten?.extra, heute(), wiederholtHeute(heute()))).filter((k) => karten.has(k)).slice(0, WDH_RUNDE);
     setScreen({
       kind: 'runde',
       nr: Date.now(),
@@ -857,7 +880,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         stand={stand}
         herzen={HERZEN + bonusVon(stand.avatar).herz}
         titel={screen.willkommen ? 'Deine erste Runde' : screen.stunde && daten.pakete[screen.stunde] ? `Station ${daten.pakete[screen.stunde].nummer} · ${daten.pakete[screen.stunde].titel}` : screen.meilenstein ? `Wächter · ${screen.meilenstein.titel}` : screen.training ? 'Training · ohne Belohnung' : 'Wiederholen'}
-        onAbbruch={() => setScreen(screen.stunde ? { kind: 'station', stunde: screen.stunde } : { kind: 'karte' })}
+        onAbbruch={() => setScreen(screen.stunde ? zurStation(screen.stunde) : { kind: 'karte' })}
         onFertig={(st, r, e, l) => {
           if (screen.training) return trainingFertig(e);
           // A round of „Wiederholen“ (not the Meilenstein or the welcome, also sent without a lesson): counts for the daily limit.
@@ -1174,7 +1197,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
           </button>
         )}
         {screen.stunde && p && !weiter && screen.sterneJetzt < 3 && (
-          <button type="button" className="lq-knopf lq-hell" onClick={() => setScreen({ kind: 'station', stunde: screen.stunde })}>
+          <button type="button" className="lq-knopf lq-hell" onClick={() => (stationRing === 'seite' ? setScreen({ kind: 'station', stunde: screen.stunde! }) : starte(p, naechste(p)))}>
             Für mehr Sterne nochmal
           </button>
         )}
@@ -1396,8 +1419,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         titel={p.titel}
         karten={p.hilfe!}
         knopf={dann !== undefined ? 'Verstanden – los geht’s!' : 'Verstanden'}
-        onWeiter={() => (dann !== undefined ? starte(p, dann, true) : setScreen({ kind: 'station', stunde: p.stunde }))}
-        onZurueck={() => setScreen({ kind: 'station', stunde: p.stunde })}
+        onWeiter={() => (dann !== undefined ? starte(p, dann, true) : setScreen(zurStation(p.stunde)))}
+        onZurueck={() => setScreen(zurStation(p.stunde))}
       />
     );
   }
@@ -1447,13 +1470,20 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const aktiv = faecher.includes(fach) ? fach : (faecher[0] ?? '');
   // During an event no Meilenstein: it would test only the event's stations of a region and count for the whole region.
   const regionen = regionenVon(pakete, aktiv, stand, new Set(dran)).map((r) => (event ? { ...r, meilenstein: false } : r));
-  const tippen = (s: Station) => {
+  /** What a station does when it goes: the current one starts its next round, a faded one is refreshed; the others
+   *  open their page (or, with the ring, start their next round too). */
+  const los = (s: Station) => {
     const p = s.stunde ? daten.pakete[s.stunde] : undefined;
     if (!p) return;
     if (s.zustand === 'aktuell') starte(p, naechste(p));
     // A faded station is refreshed at once; its rounds stay a tap away on the station page.
     else if (s.zustand === 'erledigt' && s.faellig.length) wiederholen(s.faellig);
+    else if (stationRing === 'ring') starte(p, naechste(p));
     else setScreen({ kind: 'station', stunde: p.stunde });
+  };
+  const tippen = (s: Station) => {
+    if (stationRing === 'blase' && s.stunde) setBlase((b) => (b === s.stunde ? null : s.stunde!));
+    else los(s);
   };
   // Stufe C: what is due in this subject waits as a node on the path, right before the current station (or at the end).
   const fachDran = regionen.flatMap((r) => r.stationen.flatMap((s) => s.faellig));
@@ -1462,7 +1492,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   // „Jetzt eine Runde spielen“ in the Advent calendar: the current station, else what is due, else the first station.
   const adventRunde = () => {
     const s = regionen.flatMap((r) => r.stationen).find((x) => x.zustand === 'aktuell');
-    if (s) return tippen(s);
+    if (s) return los(s);
     if (dueCount > 0) return wiederholen();
     if (pakete[0]) starte(pakete[0], naechste(pakete[0]));
   };
@@ -1577,22 +1607,50 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             }
             const st = x;
             const blass = st.zustand === 'erledigt' && st.faellig.length > 0;
+            const sp = st.stunde ? daten.pakete[st.stunde] : undefined;
+            const runden = sp ? rundenZahl(sp.uebungen.length) : 0;
+            const fertig = sp ? rundenGeschafft(stand.bestwerte[sp.stunde], runden) : 0;
+            const mitRing = stationRing !== 'seite' && !!sp && runden > 0;
+            const offen = stationRing === 'blase' && !!sp && blase === sp.stunde;
             return {
               key: `s${st.nummer}`,
-              klasse: `ist-${st.zustand}`,
+              klasse: `ist-${st.zustand}${mitRing ? ' mit-ring' : ''}${offen ? ' blase-offen' : ''}`,
               inhalt: (
                 <>
                   {st.zustand === 'aktuell' && <PfadHeld stunde={st.stunde} avatar={stand.avatar} />}
                   {st.zustand !== 'gesperrt' && <StationsSterne stunde={st.stunde} sterne={st.sterne} icon={<SternIcon />} />}
                   <button
                     type="button"
-                    className={`lq-knoten ${st.zustand}${blass ? ' faellig' : ''}`}
+                    className={`lq-knoten ${st.zustand}${blass ? ' faellig' : ''}${mitRing ? ' mit-ring' : ''}`}
                     disabled={st.zustand === 'gesperrt'}
-                    aria-label={`${st.zustand === 'gesperrt' ? 'Gesperrt' : st.zustand === 'aktuell' ? 'Station starten' : blass ? 'Auffrischen' : 'Station'}: ${st.titel}${st.zustand === 'gesperrt' ? '' : `, ${st.sterne} von 3 Sternen`}`}
+                    aria-label={`${st.zustand === 'gesperrt' ? 'Gesperrt' : st.zustand === 'aktuell' ? 'Station starten' : blass ? 'Auffrischen' : 'Station'}: ${st.titel}${st.zustand === 'gesperrt' ? '' : `, ${st.sterne} von 3 Sternen`}${mitRing ? `, ${fertig} von ${runden} ${runden === 1 ? 'Runde' : 'Runden'} geschafft` : ''}`}
+                    aria-expanded={stationRing === 'blase' && !!sp ? offen : undefined}
                     onClick={() => tippen(st)}
                   >
+                    {mitRing && <StationsRing stunde={sp.stunde} fertig={fertig} runden={runden} />}
                     {blass ? <WiederholenIcon /> : st.zustand === 'erledigt' ? <HakenIcon /> : st.zustand === 'gesperrt' ? <SchlossIcon /> : st.zustand === 'aktuell' ? <SternIcon /> : <span className="lq-knoten-nr">{st.nummer}</span>}
                   </button>
+                  {offen && sp && (
+                    <div className="lq-station-blase" role="group" aria-label={st.titel}>
+                      <strong>{fertig >= runden ? (runden === 1 ? 'Runde geschafft' : 'Alle Runden geschafft') : runden === 1 ? 'Eine Runde' : `Runde ${fertig + 1} von ${runden}`}</strong>
+                      <small>
+                        {st.sterne} von 3 Sternen{blass ? ` · ${mitZahl(st.faellig.length, 'Aufgabe', 'Aufgaben')} zum Auffrischen` : ''}
+                      </small>
+                      {blass && (
+                        <button type="button" className="lq-knopf" onClick={() => wiederholen(st.faellig)}>
+                          Auffrischen
+                        </button>
+                      )}
+                      <button type="button" className={`lq-knopf${blass ? ' lq-hell' : ''}`} onClick={() => starte(sp, naechste(sp))}>
+                        {fertig >= runden ? (st.sterne < 3 ? 'Für mehr Sterne üben' : 'Nochmal spielen') : 'Los geht’s!'}
+                      </button>
+                      {!!sp.hilfe?.length && (
+                        <button type="button" className="lq-blase-hilfe" onClick={() => setScreen({ kind: 'hilfe', stunde: sp.stunde })}>
+                          <GluehbirneIcon /> So geht’s
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <span className="lq-knoten-titel">{st.titel}</span>
                   {blass && <span className="lq-klein">{st.faellig.length} zum Auffrischen</span>}
                 </>
@@ -1606,6 +1664,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
                 nummer={r.nummer}
                 mitBoss={pfad.at(-1) === 'meilenstein'}
                 wimpel={event ? EVENT_FARBEN[event.art] : undefined}
+                weit={stationRing !== 'seite'}
                 punkte={punkte}
                 kopf={
                   <div className="lq-region-band">
