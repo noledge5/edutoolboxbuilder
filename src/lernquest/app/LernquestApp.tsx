@@ -222,7 +222,7 @@ function KinderApp() {
   const [daten, setDaten] = useState<Daten | null>(ladeDaten);
   const [hinweis, setHinweis] = useState('');
   // Varianten-Labor (06.12.2026, Paket 1): the fox wears a hat from the 1st, 5th, 10th and 25th weekly goal on.
-  const huete = useVariante('wochen-meilenstein', 'aus');
+  const huete = useVariante('wochen-meilenstein', 'hut');
   const hut = huete === 'hut' && sitzung && daten ? (meilensteinErreicht(wochenzieleGesamt(ladeRekorde(sitzung.kind)?.wochen, daten.stand.tage).length)?.hut ?? null) : null;
 
   const signOut = useCallback((msg = '') => {
@@ -702,12 +702,12 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   // 06.12.2026, „Ring, sofort los“; the teacher: „eher so ein Kreis auf dem gleichen Symbol, der sich füllt, als ein
   // extra Untermenü“). `seite`: the station's own page with its rounds, as until 05.12.
   const stationRing = useVariante('station-ring', 'ring');
-  // Varianten-Labor (06.12.2026): Paket 1 of the Duolingo study on the child's side (docs/lernquest-duolingo.md).
-  const ichKann = useVariante('ich-kann', 'aus');
-  const selbstV = useVariante('selbst-vergleich', 'aus');
-  const zusageV = useVariante('wochen-zusage', 'aus');
-  const fuchsSaetze = useVariante('fuchs-saetze', 'wie-heute');
-  const huete = useVariante('wochen-meilenstein', 'aus');
+  // Paket 1 of the Duolingo study on the child's side (docs/lernquest-duolingo.md), chosen in the Varianten-Labor on 06.12.2026.
+  const ichKann = useVariante('ich-kann', 'sieg');
+  const selbstV = useVariante('selbst-vergleich', 'karte-ergebnis');
+  const zusageV = useVariante('wochen-zusage', 'zusagen');
+  const fuchsSaetze = useVariante('fuchs-saetze', 'wachstum');
+  const huete = useVariante('wochen-meilenstein', 'hut');
   /** Where a station's own page was: with the ring the map (there is no station page then). */
   const zurStation = (stunde: string): Screen => (stationRing === 'seite' ? { kind: 'station', stunde } : { kind: 'karte' });
   const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' = 'vor') => {

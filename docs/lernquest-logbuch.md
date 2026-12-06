@@ -10,7 +10,12 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 06.12.2026 (mit dem Nutzer: „studiere Duolingos Funktionsmodell … schlage vor, was wir daraus noch ziehen können“)
 
-### Paket 1, Kinderseite: fünf Regler im Labor (PR folgt)
+### Labor-Wahl Paket 1 (PR folgt)
+- **Wahl der Lehrkraft:** „Ich kann …“ als Belohnung, „Du gegen dich“ mit „Neuer Rekord“, Wochenziel zusagen, Lob
+  fürs Üben, Hüte für den Fuchs. Alle fünf Regler sind entschieden und damit Standard für alle Kinder; die
+  Lernziele im Regionskopf („Belohnung und Karte“) wurden nicht gewählt.
+
+### Paket 1, Kinderseite: fünf Regler im Labor (#166)
 - **Was:** Neues Labor-Element „Paket 1: Du gegen dich“ mit fünf Reglern, jeder zuerst „wie heute“: „Ich kann …“ als
   Belohnung nach Station und Wächter (und auf der Karte), die Karte „Du gegen dich“ mit „Neuer Rekord“, Wochenziel
   zusagen, Sätze vom Fuchs, die das Üben loben, Hüte für den Fuchs beim 1., 5., 10. und 25. Wochenziel. Ohne Server;

@@ -100,7 +100,7 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
   // Varianten-Labor (04.12.2026): how the answers move above the feedback, and an extra for „Richtig“
   const gleiten = useVariante('antworten-gleiten', 'gleiten');
   // Varianten-Labor (06.12.2026, Paket 1): the heading after an answer varies and praises the practice (selbst.ts).
-  const saetze = useVariante('fuchs-saetze', 'wie-heute');
+  const saetze = useVariante('fuchs-saetze', 'wachstum');
   const [satz, setSatz] = useState<string | null>(null);
   const funken = useVariante('richtig-funken', 'held');
   useEffect(() => {

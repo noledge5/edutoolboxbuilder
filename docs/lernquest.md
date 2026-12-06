@@ -703,22 +703,23 @@ Das Labor zeigt die Kinder-App, Lehrerseite und Beamer sieht die Lehrkraft am PR
   1180, 820 und 390 px. Nicht geprüft: echter Server, echtes Excel.
 
 
-## Paket 1 der Duolingo-Studie: Kinderseite (06.12.2026, im Labor)
+## Paket 1 der Duolingo-Studie: Kinderseite (06.12.2026, Labor-Wahl 06.12.2026)
 
-Der Teil für die Kinder, alles im Varianten-Labor (Element „Paket 1: Du gegen dich“); die erste Option jedes Reglers
-ist die App von heute, bis die Lehrkraft wählt. Ohne Server-Änderung: Was nur das Gerät kennt (Rekorde, Wochen mit
+Der Teil für die Kinder, im Varianten-Labor gebaut (Element „Paket 1: Du gegen dich“) und am selben Tag gewählt:
+„Ich kann …“ als Belohnung, „Du gegen dich“ mit „Neuer Rekord“, Wochenziel zusagen, Lob fürs Üben, Hüte für den Fuchs.
+Die nicht gewählten Fassungen bleiben hinter den entschiedenen Reglern. Ohne Server-Änderung: Was nur das Gerät kennt (Rekorde, Wochen mit
 Wochenziel, Versprechen, gesagte Sätze), steht im Speicher des Geräts je Kind (`app/speicher.ts`). Logik in
 `selbst.ts` (getestet in `selbst.test.ts`), Anzeige in `app/Selbst.tsx`.
 
 - **„Ich kann …“** (`ich-kann`): Die Lernziele kommen aus dem Kompetenzraster des Moduls ins Paket (`Paket.kann`,
   `kannVon` in `paket.ts`: die „Ich kann“-Sätze der Kompetenzen, die diese Stunde üben, höchstens 5). „Als Belohnung“:
-  nach der letzten offenen Runde einer Station und nach dem Sieg über den Wächter „Das kannst du jetzt“ mit Haken.
-  „Belohnung und Karte“: dazu im Regionskopf „Ich kann: 2 von 4“ zum Aufklappen; ein Haken, wenn jede Station mit
+  nach der letzten offenen Runde einer Station und nach dem Sieg über den Wächter „Das kannst du jetzt“ mit Haken
+  (gewählt). „Belohnung und Karte“ (nicht gewählt): dazu im Regionskopf „Ich kann: 2 von 4“ zum Aufklappen; ein Haken, wenn jede Station mit
   diesem Lernziel alle Runden geschafft hat (`kannListe`). Pakete von vor dem 06.12. haben noch keine Lernziele, bis die
   Lehrkraft sie neu freigibt.
 - **Du gegen dich** (`selbst-vergleich`): unter Aufgaben → Woche die Karte mit Lerntagen dieser und letzter Woche, „neu
   im Kopf“ (Karten, die diese Woche in Kasten 4 kamen), Wochenzielen, bester Woche und längster Serie. Mit „Neuer
-  Rekord“ heißt die Serien-Pille nach einer Runde „Neuer Rekord“, wenn die Serie die längste auf dem Gerät ist, und
+  Rekord“ (gewählt) heißt die Serien-Pille nach einer Runde „Neuer Rekord“, wenn die Serie die längste auf dem Gerät ist, und
   ein neuer Wochenrekord beim Behalten wird gefeiert (beides erst ab 3 und nicht bei der ersten Runde auf dem Gerät).
 - **Wochenziel zusagen** (`wochen-zusage`): 3, 4 oder 5 Tage für diese Woche versprechen, Punkte bis dahin. Belohnt
   wird weiter das Wochenziel von 3 Tagen; mehr ist das eigene Extra.
