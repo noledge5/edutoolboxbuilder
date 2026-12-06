@@ -9,6 +9,7 @@ import { dollars } from './prices';
 import { imageModels } from './images';
 import { AI_MODELS, ANTHROPIC_CHOICES, IMAGE_CHOICES, IMAGE_MODEL, monthOf, type AiJob, type AiSettings, type Provider } from './settings';
 import { setAiSettings, useAiSettings } from './useAi';
+import { useDialog } from '../ui/useDialog';
 
 const KEY_PAGES: Record<Provider, string> = {
   anthropic: 'https://console.anthropic.com/settings/keys',
@@ -72,11 +73,7 @@ export function AiSettingsDialog({ onClose }: { onClose(): void }) {
     };
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
 
   const pickProvider = (p: Provider) => {
     setProvider(p);

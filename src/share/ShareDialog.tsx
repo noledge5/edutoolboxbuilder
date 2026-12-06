@@ -13,6 +13,7 @@ import { newKeyPair, randomId } from './crypto';
 import { DIGITAL_TASKS, wordBanks } from './grade';
 import { DEFAULT_REPO, assignmentPath, checkSetup, publishFiles } from './github';
 import { KEEP_DAYS } from './server';
+import { useDialog } from '../ui/useDialog';
 
 /** The link students open: the student page next to the Baukasten, with the assignment id. */
 export function studentUrl(repo: string, id: string): string {
@@ -106,11 +107,7 @@ export function ShareDialog({ pages, defaultTitle, lessonId, meta, onDone, onOpe
       () => setStep({ kind: 'setup' }),
     );
   }, []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && step.kind !== 'busy' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, step.kind]);
+  useDialog(() => step.kind !== 'busy' && onClose());
 
   const tasks = handoutTasks(pages);
   const digital = tasks.filter((t) => DIGITAL_TASKS.has(t.block.type)).length;

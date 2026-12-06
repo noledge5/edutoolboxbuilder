@@ -562,7 +562,7 @@ export function SlidesView(p: SlidesViewProps) {
           type="button"
           className="btn btn-primary ui-btn sl-present-btn"
           disabled={!slides.length}
-          title="Präsentieren ab dieser Folie"
+          title={slides.length ? 'Präsentieren ab dieser Folie' : 'Erst eine Folie anlegen, dann präsentieren'}
           onClick={() => {
             enterFullscreen();
             setPresenting(i);

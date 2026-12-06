@@ -6,6 +6,7 @@ import { ImageAiPane } from '../ai/ImageAiPane';
 import type { ImageAspect } from '../ai/images';
 import { Icon } from '../icons';
 import { creditOf, downloadImage, searchImages, SearchError, type FoundImage, type ImageKind, type ImageSource, type SearchOptions } from '../storage/imageSearch';
+import { useDialog } from '../ui/useDialog';
 
 interface ImageSearchDialogProps {
   /** First search words, e.g. from the caption or the vocabulary word. */
@@ -58,11 +59,7 @@ export function ImageSearchDialog({ initialQuery, freeOnly = false, describe = '
   const run = useRef(0);
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
 
   const search = async (src = source, o = opts, q = query) => {
     const words = q.trim();

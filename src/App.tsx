@@ -776,9 +776,24 @@ export function App() {
           go({ view: 'overview', subject: m.subject, grade: m.grade });
         }}
         onAddLesson={() => {
+          // The new lesson waits on the module page with its title field ready: name it first, then "Ausarbeiten".
           const l = newLesson(lib, m);
           putLesson(l).catch(failed);
-          go({ view: 'lesson', id: l.id });
+          let tries = 0;
+          const focus = () => {
+            const input = document.querySelector<HTMLInputElement>(`[data-lesson-title="${l.id}"]`);
+            if (!input) return void (++tries < 30 && requestAnimationFrame(focus));
+            // Scroll only the module page itself: scrollIntoView also moved the whole window when the row sat at the end.
+            const box = input.closest<HTMLElement>('.board');
+            if (box) {
+              const r = input.getBoundingClientRect();
+              const b = box.getBoundingClientRect();
+              box.scrollTo({ top: box.scrollTop + r.top - b.top - b.height / 2 + r.height / 2, behavior: 'smooth' });
+            }
+            input.focus({ preventScroll: true });
+            input.select();
+          };
+          requestAnimationFrame(focus);
         }}
         onOpenLesson={(l) => go({ view: 'lesson', id: l.id })}
         onOpenSlides={(l) => go({ view: 'slides', id: l.id })}

@@ -10,8 +10,10 @@ import { SUBJECT_COLORS, subjectColor, swatch } from '../library/subjectColor';
 import type { SchoolYear, Settings } from '../library/types';
 import { BW_2026_27, holidaysText } from '../library/yearplan';
 import { SperreEinstellung } from '../sperre/SperreRahmen';
+import { useDialog } from '../ui/useDialog';
 
 export function SettingsDialog({ settings, subjects, onSave, onClose }: { settings: Settings; subjects: string[]; onSave(s: Settings): void; onClose(): void }) {
+  useDialog(onClose);
   const [footerBase, setFooterBase] = useState(settings.footerBase);
   const [colors, setColors] = useState(settings.subjectColors);
   const y = settings.schoolYear;

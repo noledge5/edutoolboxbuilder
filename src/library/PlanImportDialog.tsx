@@ -1,6 +1,6 @@
 // Importing a year plan: a Stundenpaket from Claude (file or pasted JSON) or a plan typed elsewhere
 // (Word, Excel, notes) as text. Shows beforehand which modules are new and which get completed.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { CalendarPlus, FolderOpen } from 'lucide-react';
 import { errorText } from '../editor/Editor';
 import { Icon } from '../icons';
@@ -8,6 +8,7 @@ import { jsonFromPaste } from './ClaudeDialog';
 import { addPackage, readPackage, type ImportResult, type ParsedPackage } from './package';
 import { readPlanText } from './plantext';
 import type { Library } from './types';
+import { useDialog } from '../ui/useDialog';
 
 interface PlanImportDialogProps {
   lib: Library;
@@ -36,11 +37,7 @@ export function PlanImportDialog({ lib, subject, grade, onImport, onClose }: Pla
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
 
   const parsed = useMemo((): { pkg: ParsedPackage; preview: ImportResult[] } | { error: string } | null => {
     if (!text.trim()) return null;

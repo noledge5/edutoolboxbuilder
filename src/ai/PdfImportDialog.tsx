@@ -17,6 +17,7 @@ import type { LessonAi } from './LessonAiDialog';
 import { PagePreview } from './LessonAiDialog';
 import { ChatPath, useAiJob } from './parts';
 import { figuresOf, pdfPrompt, placePages, titleOf, withFigures } from './pdfImport';
+import { useDialog } from '../ui/useDialog';
 
 export interface PdfResult {
   doc: Doc;
@@ -111,11 +112,7 @@ export function PdfImportDialog({ file, doc, ai, onApply, onClose }: PdfImportDi
     job.stop();
     onClose();
   };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  useDialog(() => close());
 
   return (
     <>

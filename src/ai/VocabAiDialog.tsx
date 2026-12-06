@@ -1,11 +1,12 @@
 // "Vokabelliste mit Claude": the new words of a lesson's or a unit's worksheets in word fields, with a picture where
 // one suits. Shown as a list to untick first; then the Vocabulary page(s) are made.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BookA, Check, ClipboardPaste, Image as ImageIcon } from 'lucide-react';
 import { Icon } from '../icons';
 import type { Lang, Page } from '../model/types';
 import { ChatPath, useAiJob } from './parts';
 import { draftWords, vocabFromAnswer, vocabPages, vocabPrompt, vocabSystem, type VocabDraft, type VocabSource } from './vocab';
+import { useDialog } from '../ui/useDialog';
 
 interface VocabAiDialogProps {
   scope: 'lesson' | 'module';
@@ -38,11 +39,7 @@ export function VocabAiDialog(p: VocabAiDialogProps) {
   const close = () => {
     p.onClose();
   };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  useDialog(() => close());
 
   const chosen: VocabDraft | null = draft && { ...draft, fields: draft.fields.map((f, i) => ({ ...f, words: f.words.filter((_, k) => !off.has(`${i}:${k}`)) })) };
   const toggle = (key: string) => setOff((s) => (s.has(key) ? new Set([...s].filter((x) => x !== key)) : new Set([...s, key])));

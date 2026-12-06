@@ -1,7 +1,7 @@
 // "Stunde prüfen": first the check without AI (material numbers, task types, learning path), right away and without
 // a key; then Claude lists what would break the lesson in class. Each finding jumps to its block; "Beheben" opens the
 // revision in "Mit KI bauen" with one finding or all of them as the wishes.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ClipboardCopy, ClipboardPaste, KeyRound, ListChecks, Wand2 } from 'lucide-react';
 import { Icon } from '../icons';
 import { coherence, COHERENCE_KINDS } from '../model/coherence';
@@ -13,6 +13,7 @@ import { AiBusy, ChatPath, useAiJob } from './parts';
 import { dollars } from './prices';
 import { modelLabel } from './settings';
 import { useAiSettings } from './useAi';
+import { useDialog } from '../ui/useDialog';
 
 interface CheckAiDialogProps {
   doc: Doc;
@@ -42,11 +43,7 @@ export function CheckAiDialog({ doc, context, findings, onFindings, onShow, onFi
     job.stop();
     onClose();
   };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !keyOpen && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  useDialog(() => !keyOpen && close());
 
   return (
     <>

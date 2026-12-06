@@ -15,7 +15,7 @@ import type { ParsedPackage } from './package';
 import { PlanImportDialog } from './PlanImportDialog';
 import { SettingsDialog } from '../shell/SettingsDialog';
 import type { Library, Module, Settings } from './types';
-import { addDays, BW_2026_27, dayText, planModules, schoolWeekCount, schoolWeeks, type PlannedModule, type PlanWeek } from './yearplan';
+import { addDays, BW_2026_27, dayText, freeWeeks, planModules, planOverlaps, schoolWeekCount, schoolWeeks, type PlannedModule, type PlanWeek } from './yearplan';
 import './board.css';
 import './module.css';
 
@@ -83,6 +83,8 @@ export function YearPlanView(p: YearPlanViewProps) {
   const total = schoolWeekCount(weeks);
   const used = modules.reduce((n, m) => n + m.weeks, 0);
   const planCount = modules.filter((m) => m.weeks > 0).length;
+  const overlaps = planOverlaps(planned, weeks);
+  const free = freeWeeks(planned, weeks);
   const progress = new Map(modules.map((m) => [m.id, progressOf(lessonsOf(p.lib, m.id))]));
   const onlyPlanned = (m: Module) => progress.get(m.id)!.done === 0;
 
@@ -118,7 +120,12 @@ export function YearPlanView(p: YearPlanViewProps) {
                 <span>
                   verplant: {used} {used === 1 ? 'Woche' : 'Wochen'} in {planCount} {planCount === 1 ? 'Modul' : 'Modulen'}
                 </span>
-                <span className={used > total ? 'is-over' : undefined}>{used > total ? `${used - total} Wochen zu viel` : `frei: ${total - used}`}</span>
+                <span className={used > total ? 'is-over' : undefined}>{used > total ? `${used - total} Wochen zu viel` : `frei: ${free}`}</span>
+              </p>
+            )}
+            {overlaps.length > 0 && (
+              <p className="yp-warn" role="status">
+                {overlaps.map((o) => `Modul ${o.a} und ${o.b} überschneiden sich (${o.kw})`).join('; ')}. Leg den Beginn des späteren Moduls hinter das Ende des früheren oder lass ihn leer.
               </p>
             )}
             <div className="board-actions">

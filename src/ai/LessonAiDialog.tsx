@@ -2,7 +2,7 @@
 // year plan; from here also the slides, "PDF einpflegen" and the vocabulary list. Building runs through the chat (since
 // b6c8198): the request is copied for the Claude project and the answer pasted back; a key on this device serves only
 // "Stunde prüfen" and pictures. The result is shown before it is applied, and too-full pages split after applying.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, ClipboardPaste, Sparkles, X } from 'lucide-react';
 import { SegField } from '../editor/fields';
 import { Icon } from '../icons';
@@ -16,6 +16,7 @@ import { SheetModeContext, type SheetMode } from '../sheet/sheetMode';
 import { ClassNotesLine } from './ClassNotesDialog';
 import { isTeacherPage, lessonFromAnswer, lessonPrompt, type LessonDraft, type LessonMode, hasBlocks } from './lesson';
 import { ChatPath, useAiJob } from './parts';
+import { useDialog } from '../ui/useDialog';
 
 /** What the editor knows about the lesson's place in the library. */
 export interface LessonAi {
@@ -111,15 +112,7 @@ export function LessonAiDialog({ doc, ai, initial, onPdf, onVocab, onSlides, onA
   const close = () => {
     onClose();
   };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (big !== null) setBig(null);
-      else close();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  useDialog(() => (big !== null ? setBig(null) : close()));
 
   const read = (raw: unknown) => {
     setDraft(lessonFromAnswer(raw, ai.module, lessonNow, doc, mode));

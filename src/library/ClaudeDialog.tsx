@@ -1,10 +1,11 @@
 // Working with Claude: download the instructions, then open (or paste) the Stundenpaket Claude made.
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ClipboardPaste, Download, FolderOpen } from 'lucide-react';
 import { Icon } from '../icons';
 import { claudeInstructions, INSTRUCTIONS_FILE_NAME } from '../claude/instructions';
 import { downloadBlob } from '../storage/backup';
 import { extractJson } from '../ai/json';
+import { useDialog } from '../ui/useDialog';
 
 interface ClaudeDialogProps {
   onOpenFile(file: File): void;
@@ -24,11 +25,7 @@ export function ClaudeDialog({ onOpenFile, onClose }: ClaudeDialogProps) {
   const input = useRef<HTMLInputElement>(null);
   const [pasted, setPasted] = useState('');
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useDialog(() => onClose());
 
   const download = () => downloadBlob(new Blob([claudeInstructions()], { type: 'text/markdown;charset=utf-8' }), INSTRUCTIONS_FILE_NAME);
 
@@ -94,7 +91,7 @@ export function ClaudeDialog({ onOpenFile, onClose }: ClaudeDialogProps) {
         </div>
 
         <p className="sync-tip">
-          Aufträge mit dem Zusammenhang aus deinem Jahresplan kopierst du dort, wo du arbeitest: im Jahresplan und im Modul „Mit KI bauen“, im Arbeitsblatt oben „KI“ → „Mit KI bauen“, bei den Folien „Folien“ → „Mit KI bauen“.
+          Aufträge mit dem Zusammenhang aus deinem Jahresplan kopierst du dort, wo du arbeitest: im Jahresplan und im Modul „Mit KI bauen“, im Arbeitsblatt oben „KI“ → „Mit KI bauen“ (die Folien baut Claude dort gleich mit).
         </p>
         <p className="sync-tip">
           Ein vorhandenes Modul gibst du der KI zum Überarbeiten über „Modul“ → „Als Stundenpaket sichern“, einen ganzen Jahrgang über „Jahresplan“ → „Als Stundenpaket sichern“.

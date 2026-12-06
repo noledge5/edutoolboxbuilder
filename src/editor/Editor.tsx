@@ -969,9 +969,16 @@ export function Editor({
               compact={compact}
               lang={doc.lang}
               favorites={favorites}
-              onAdd={api.addBlock}
+              onAdd={(type) => {
+                api.addBlock(type);
+                // On a narrow screen the drawer covers the page: close it, so the new block shows.
+                if (compact) setToolboxOpen(false);
+              }}
               clips={clips}
-              onPaste={(id) => paste(id)}
+              onPaste={(id) => {
+                paste(id);
+                if (compact) setToolboxOpen(false);
+              }}
               onRemoveClip={(id) => putClips(latest.current.clips.filter((c) => c.id !== id))}
               onClearClips={() => window.confirm('Alles aus der Ablage entfernen?') && putClips([])}
               onClose={() => setToolboxOpen(false)}
@@ -1036,6 +1043,7 @@ export function Editor({
             hasTeacherPages={doc.pages.some((pg) => pg.type === 'lehrkraft')}
             hasLevels={hasLevels(doc)}
             canShuffle={hasShuffle(doc)}
+            emptyImages={doc.pages.flatMap((pg, k) => (pg.type === 'lehrkraft' ? [] : pg.blocks.filter((b) => b.type === 'image' && !String(b.props.image ?? '').trim()).map(() => ops.pageLabel(doc, k))))}
             onPreview={showPreview}
             onPrint={print}
             onClose={() => setPrintOpen(false)}

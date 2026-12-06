@@ -68,6 +68,7 @@ button.mod-icon:active { transform: scale(0.96); }
 .mod-h2 { margin: 0; font: 500 19px/1.2 var(--ui-font-display); letter-spacing: -0.02em; color: var(--ui-ink); }
 .mod-h3 { margin: 0; font: 600 14px/1.3 var(--ui-font); color: var(--ui-ink); }
 .mod-hint { margin: 0; max-width: 78ch; font-size: 13.5px; line-height: 1.5; color: var(--ui-muted); text-wrap: pretty; }
+.mod-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .mod-label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--ui-ink-2); }
 
 /* — Tabs: the lessons and the competence grid — */
@@ -150,6 +151,9 @@ button.mod-icon:active { transform: scale(0.96); }
 .lrow-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .lrow-head { display: flex; align-items: center; gap: 2px; }
 .lrow-num { flex: none; display: flex; align-items: center; padding-left: 8px; font: 400 13px var(--ui-font-mono); color: var(--ui-muted); }
+/* The hidden label stays inside its field: without a positioned parent it sat far below the scrolling page and made
+   the whole window scroll. */
+.lrow-num .field, .yp-weeks-cell .field { position: relative; }
 .lrow-num .field > label, .yp-weeks-cell .field > label {
   position: absolute;
   width: 1px;

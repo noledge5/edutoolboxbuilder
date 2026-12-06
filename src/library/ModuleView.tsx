@@ -1,6 +1,6 @@
 // One module: its lessons with their sheets, the competence grid, and the module's data in a side panel; A4 prints of
 // the content overview and the grid. Redesigned 26.11.2026 (Dose, stage 3): lessons first, details on request.
-import { memo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -36,7 +36,7 @@ import { Icon } from '../icons';
 import { THEMES } from '../model/themes';
 import { topicIcon } from '../topicIcons';
 import { ModulePages, ModulePrint, usePageFit, type PrintKind } from './ModulePrint';
-import { competenceLessons, competenceLinks, docForLesson, isWorkedOut, linkLabel, modulesOf, newCompetence, progressOf, progressText, type CompetenceLink } from './model';
+import { competenceLessons, competenceLinks, docForLesson, isWorkedOut, lessonCode, linkLabel, modulesOf, newCompetence, progressOf, progressText, type CompetenceLink } from './model';
 import { domainsFor } from './curriculum';
 import { isLessonRole, LESSON_ROLES } from './planning';
 import { planModules, schoolWeeks } from './yearplan';
@@ -94,6 +94,13 @@ export function ModuleView(p: ModuleViewProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const pdfInput = useRef<HTMLInputElement>(null);
   const set = (patch: Partial<Module>) => p.onChange({ ...m, ...patch, updatedAt: Date.now() });
+  // Esc closes the module's data panel, unless a dialog above it takes the key.
+  useEffect(() => {
+    if (!detailsOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.dialog') && setDetailsOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [detailsOpen]);
 
   const [testOpen, setTestOpen] = useState(false);
   const [vocabAiOpen, setVocabAiOpen] = useState(false);
@@ -368,7 +375,15 @@ function ModuleDetails({ m, subjects, iconOpen, onIconOpen, set }: { m: Module; 
         </h3>
         <div className="field">
           <label htmlFor="m-title">Thema des Moduls</label>
-          <input id="m-title" className="input" value={m.title} onChange={(e) => set({ title: e.target.value })} />
+          <input
+            id="m-title"
+            className="input"
+            value={m.title}
+            // A new module asks for its topic first.
+            autoFocus={m.title === 'Neues Modul'}
+            onFocus={(e) => m.title === 'Neues Modul' && e.currentTarget.select()}
+            onChange={(e) => set({ title: e.target.value })}
+          />
         </div>
         <div className="mod-pair">
           <NumberField label="Modul-Nr." value={m.number} min={1} max={99} onChange={(number) => set({ number })} />
@@ -555,7 +570,7 @@ function LessonList(p: ModuleViewProps & { planned: number; onPlan(): void; onIm
         <div className="mod-empty-actions">
           <button type="button" className="btn btn-secondary ui-btn" onClick={p.onPlan}>
             <Icon icon={Sparkles} />
-            Mit KI planen …
+            Mit KI bauen …
           </button>
           <button type="button" className="btn btn-secondary ui-btn" onClick={p.onImport}>
             <Icon icon={FileInput} />
@@ -567,6 +582,23 @@ function LessonList(p: ModuleViewProps & { planned: number; onPlan(): void; onIm
   return (
     <div className="mod-lessons-wrap">
       {p.planned > 0 && <p className="mod-hint">Geplante Stunden haben noch kein Blatt. „Ausarbeiten“ öffnet das leere Arbeitsblatt.</p>}
+      {p.lessons.some((l, i) => l.number !== i + 1) && (
+        // After a delete (or a lesson moved by hand) the numbers have a gap or a double: one click closes it.
+        <p className="mod-hint mod-gap">
+          Die Stundennummern haben eine Lücke oder doppelte Nummern.
+          <button
+            type="button"
+            className="btn btn-secondary ui-btn"
+            onClick={() =>
+              p.lessons.forEach((l, i) => {
+                if (l.number !== i + 1) p.onChangeLesson({ ...l, number: i + 1, doc: { ...l.doc, code: lessonCode(p.module, i + 1) }, updatedAt: Date.now() });
+              })
+            }
+          >
+            Neu nummerieren (1 bis {p.lessons.length})
+          </button>
+        </p>
+      )}
       <ol className="mod-lessons">
         {p.lessons.map((l) => {
           const planned = !isWorkedOut(l);
@@ -585,7 +617,19 @@ function LessonList(p: ModuleViewProps & { planned: number; onPlan(): void; onIm
                     <span aria-hidden="true">S</span>
                     <NumberField label="Stunde" value={l.number} min={1} max={99} onChange={(number) => set({ number })} />
                   </div>
-                  <input className="input is-quiet lrow-title" aria-label="Thema der Stunde" value={l.title} onChange={(e) => set({ title: e.target.value })} />
+                  <input
+                    className="input is-quiet lrow-title"
+                    aria-label="Thema der Stunde"
+                    data-lesson-title={l.id}
+                    value={l.title}
+                    onChange={(e) => {
+                      const title = e.target.value;
+                      // While the first sheet still carries the lesson's title (or none of its own), it follows.
+                      const first = l.doc.pages[0];
+                      const follows = first && (first.title === l.title || first.title === 'Neues Arbeitsblatt');
+                      set(follows ? { title, doc: { ...l.doc, pages: [{ ...first, title }, ...l.doc.pages.slice(1)] } } : { title });
+                    }}
+                  />
                 </div>
                 {!planned && (
                   <ul className="lrow-pages" aria-label="Seiten">
