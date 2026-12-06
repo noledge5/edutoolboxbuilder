@@ -4,6 +4,7 @@
 // answers and gives the chests. No ranking: the projector shows counts, never names.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BOSSE, FORMEN } from '../boss';
+import { anteilRichtig, frageMerken, prozent, rueckblickWeiter, schwersteFragen, type GemerkteFrage, type RueckblickSchritt } from '../bossRueckblick';
 import { GOLEM, RAETSELDRACHE, TINTENKRAKE, type Figur } from '../figuren';
 import { FigurBild } from '../figuren/Figur';
 import { beitrittsLink } from '../karte';
@@ -207,6 +208,15 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
     if (lpVorher.current !== null && s.lp < lpVorher.current) setKlassenTreffer({ key: `${s.frage}:${s.lp}`, n: lpVorher.current - s.lp });
     lpVorher.current = s.lp;
   }, [s]);
+  // Boss-Rückblick (06.12.2026): every resolved question with its answer counts, in memory; after the fight the hardest
+  // come once more, first without the solution. Only class shares, never names.
+  const [gemerkt, setGemerkt] = useState<GemerkteFrage[]>([]);
+  useEffect(() => {
+    if (s) setGemerkt((g) => frageMerken(g, s));
+  }, [s]);
+  const schwerste = useMemo(() => schwersteFragen(gemerkt), [gemerkt]);
+  const [rueckblick, setRueckblick] = useState<RueckblickSchritt | null>(null);
+  const rueckblickSchritt = useCallback(() => setRueckblick((x) => (x ? rueckblickWeiter(x, schwerste.length) : { i: 0, loesung: false })), [schwerste.length]);
   const link = useMemo(() => (klasse ? beitrittsLink(location.origin + location.pathname, klasse) : ''), [klasse]);
 
   useEffect(() => {
@@ -294,6 +304,23 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
     return () => window.removeEventListener('keydown', key);
   }, [s, weiter]);
 
+  // After the fight: Enter, Space, → or PageDown start the review and go on in it, Escape goes back to the result.
+  const rueckblickBereit = s?.phase === 'ende' && schwerste.length > 0;
+  useEffect(() => {
+    if (!rueckblickBereit) return;
+    const key = (e: KeyboardEvent) => {
+      // A focused button takes Enter and Space itself (one step, not two); → and PageDown always count.
+      const knopf = e.target instanceof HTMLButtonElement;
+      if (e.key === 'Escape') setRueckblick(null);
+      else if (e.key === 'ArrowRight' || e.key === 'PageDown' || ((e.key === ' ' || e.key === 'Enter') && !knopf)) {
+        e.preventDefault();
+        rueckblickSchritt();
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [rueckblickBereit, rueckblickSchritt]);
+
   if (keys === null) {
     return (
       <main className="lq-app lq-nacht lq-beamer-hinweis">
@@ -319,6 +346,7 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
   const offen = s.phase === 'aufloesung' || s.phase === 'ende';
   const karten = s.modus === 'karten';
   const weiterText = s.phase === 'warten' ? 'Los geht’s!' : s.phase === 'frage' ? 'Auflösen' : 'Nächste Frage';
+  const rb = s.phase === 'ende' && rueckblick ? schwerste[rueckblick.i] : undefined;
   return (
     <main className="lq-beamer-rahmen">
       <div className="lq-beamer lq-nacht" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
@@ -327,10 +355,24 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
             <span className="lq-beamer-kicker">
               Bosskampf · {s.titel}
             </span>
-            <h1>{s.phase === 'warten' ? BOSSE[s.boss]?.name : s.phase === 'ende' ? (s.sieg ? 'Gewonnen!' : 'Der Boss ist entkommen') : `Frage ${s.frage + 1} von ${s.fragen}`}</h1>
+            <h1>
+              {rb && rueckblick
+                ? `Rückblick: Frage ${rueckblick.i + 1} von ${schwerste.length}`
+                : s.phase === 'warten'
+                  ? BOSSE[s.boss]?.name
+                  : s.phase === 'ende'
+                    ? s.sieg
+                      ? 'Gewonnen!'
+                      : 'Der Boss ist entkommen'
+                    : `Frage ${s.frage + 1} von ${s.fragen}`}
+            </h1>
           </div>
           <div className="lq-beamer-mitmachen">
-            {karten ? (
+            {rb && rueckblick ? (
+              <>
+                Rückblick: <strong>{rueckblick.loesung ? 'die Lösung' : 'noch einmal überlegen'}</strong>
+              </>
+            ) : karten ? (
               <>
                 Mitmachen: <strong>Karte hochhalten</strong>, deine Antwort oben
               </>
@@ -374,6 +416,8 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
                   </figure>
                 )}
               </div>
+            ) : rb && rueckblick ? (
+              <RueckblickFrage f={rb} loesung={rueckblick.loesung} karten={karten} />
             ) : s.phase === 'ende' ? (
               <>
                 {/* The whole class sees this: confetti and the fox cheers (or comforts) below the text. */}
@@ -485,13 +529,80 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
               </button>
             </>
           ) : (
-            <button type="button" className="lq-knopf lq-nacht-knopf" onClick={() => window.close()}>
-              Schließen
-            </button>
+            <>
+              {/* Own keys: React must not turn the focused „Beenden“ or „Zurück zum Ergebnis“ into „Schließen“, or the next
+                  Enter would close the window. The gold button keeps its key, so the focus stays on it through the review. */}
+              {rb ? (
+                <button key="zurueck" type="button" className="lq-knopf lq-nacht-knopf" onClick={() => setRueckblick(null)}>
+                  Zurück zum Ergebnis
+                </button>
+              ) : (
+                <button key="schliessen" type="button" className="lq-knopf lq-nacht-knopf" onClick={() => window.close()}>
+                  Schließen
+                </button>
+              )}
+              {schwerste.length > 0 && (
+                <button key="rueckblick" type="button" className="lq-knopf lq-gold" onClick={rueckblickSchritt}>
+                  {!rb || !rueckblick ? 'Rückblick: die schwersten Fragen' : !rueckblick.loesung ? 'Lösung zeigen' : rueckblick.i + 1 < schwerste.length ? 'Nächste Frage' : 'Fertig'}
+                </button>
+              )}
+            </>
           )}
         </footer>
       </div>
     </main>
+  );
+}
+
+/** A question of the Boss-Rückblick at the projector: first without the solution, so the class thinks again; then the
+ *  right answer and the share of the class that got it right in the fight (no names, no counts per answer). */
+export function RueckblickFrage({ f, loesung, karten }: { f: GemerkteFrage; loesung: boolean; karten: boolean }) {
+  const anteil = anteilRichtig(f);
+  return (
+    <>
+      <div className="lq-beamer-karte">
+        {f.aussage ? (
+          <>
+            <span className="lq-beamer-klein">
+              <Rich text={f.text} />
+            </span>
+            <span className="lq-beamer-text">
+              <Rich text={f.aussage} />
+            </span>
+          </>
+        ) : (
+          <span className="lq-beamer-text">
+            <Rich text={f.text} />
+          </span>
+        )}
+      </div>
+      <ol className="lq-beamer-antworten">
+        {f.optionen.map((o, i) => (
+          <li key={i} className={`lq-antwort a${i} ${loesung ? (i === f.richtig ? 'richtig' : 'aus') : ''}`}>
+            <Form i={i} />
+            {karten && <span className="lq-antwort-buchstabe">{'ABCD'[i]}</span>}
+            <span className="lq-antwort-text">
+              <Rich text={o} />
+            </span>
+            {loesung && i === f.richtig && (
+              <span className="lq-antwort-zahl" aria-label="richtige Antwort">
+                ✓
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+      {loesung ? (
+        <div className="lq-beamer-geantwortet">
+          <span>Im Kampf richtig: {prozent(anteil)}</span>
+          <div className="lq-balken hell">
+            <div style={{ transform: `scaleX(${anteil})` }} />
+          </div>
+        </div>
+      ) : (
+        <p className="lq-beamer-klein">Überlegt noch einmal: Welche Antwort stimmt?</p>
+      )}
+    </>
   );
 }
 

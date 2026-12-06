@@ -223,6 +223,7 @@ Richtung vergleichbar.
 ## Reihenfolge
 
 - **Paket 1: ohne Server, gleich ins Labor:** Kann-Sätze, Fortschritt gegen dich selbst, Wochenziel zusagen, Fuchs-Texte, Boss-Rückblick, Wochenüberblick für dich, Meilensteine beim Wochenziel. Alles Sichtbare kommt als Varianten ins Labor, du wählst.
+  - *Stand 06.12.2026:* Wochenüberblick, Boss-Rückblick und dazu der Datenexport sind gebaut (Lehrerseite und Beamer, nicht im Labor; `docs/lernquest.md` „Paket 1 der Duolingo-Studie: Lehrerseite“).
 - **Paket 2: die Runde lehrt besser:** Altes in neue Runden mischen, Erklärung je falscher Antwort, „Welche Aufgabe lehrt schlecht“ mit „Frage melden“, Tagesaufgaben geordnet. Braucht kleine Server-Änderungen, die ich vorher mit dir kläre.
 - **Paket 3: fair wiederkommen:** Willkommen zurück, Sammelsets, Quest zu zweit, Aufträge mit Termin. Braucht Server-Änderungen und neue Zeichnungen.
 - **Paket 4: neue Inhalte:** Geschichten-Station, Mathe aus Vorlagen, Goldene Station, Halbjahres-Rückblick, Schwierigkeit im Training, Dialog-Abenteuer. Größer. Den Halbjahres-Rückblick am besten bis Ende Januar.

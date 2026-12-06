@@ -1,7 +1,8 @@
 // Walkthrough of the Lernquest kid app with Playwright: plays it like a child (map, class with village, hero, shop,
 // tasks, review, a chest, a round with a wrong and a right answer, result) on four screens and checks every screen for
 // sideways scrolling, cut text, buttons under 40 px, answers hidden under the check bar and console errors.
-// Also the projector of a boss fight (16:9 and 4:3). The boss fight goes through waiting, a question, the answer, the reveal and the win with faked server answers.
+// Also the projector of a boss fight (16:9 and 4:3). The boss fight goes through waiting, a question, the answer, the reveal and the win with faked server answers,
+// then the Boss-Rückblick by keyboard (Page Down starts it, Enter shows the solution, „Fertig“ goes back to the result).
 // Run `npm run spieltest` first, then `npm run rundgang [ordner]` (screenshots go there; default: the system's temp
 // folder). LQ_URL points elsewhere (e.g. http://localhost:5181/lernquest/ for `npm run demo`). Exit code 1 on findings.
 // LQ_VARIANTEN='{"held-aufbau":"reiter"}' walks with choices of the Varianten-Labor (development server only).
@@ -215,11 +216,15 @@ async function beamerRundgang(browser, [geraet, w, h]) {
   await p.goto(URL + "#beamer=" + ID + "&klasse=ABCDEFGH");
   await p.waitForTimeout(2000);
   let n = 0;
-  for (const [name, knopf] of [
+  // a button to press, or a key ("Taste:Enter"); then what the stage must say
+  for (const [name, knopf, erwartet] of [
     ["beamer-warten", "Los geht’s!"],
     ["beamer-frage", "Auflösen"],
     ["beamer-aufloesung", "Nächste Frage"],
-    ["beamer-ende", null],
+    ["beamer-ende", "Taste:PageDown", "Gewonnen!"],
+    ["beamer-rueckblick", "Taste:Enter", "Überlegt noch einmal"],
+    ["beamer-rueckblick-loesung", "Fertig", "Im Kampf richtig: 42 %"],
+    ["beamer-nach-rueckblick", null, "Gewonnen!"],
   ]) {
     try {
       await p.screenshot({
@@ -229,7 +234,12 @@ async function beamerRundgang(browser, [geraet, w, h]) {
         ),
       });
       for (const b of await p.evaluate(pruefen)) befunde.push(`${name}: ${b}`);
-      if (knopf) {
+      if (erwartet && !(await p.locator(".lq-beamer").innerText()).includes(erwartet))
+        befunde.push(`${name}: „${erwartet}“ fehlt`);
+      if (knopf?.startsWith("Taste:")) {
+        await p.keyboard.press(knopf.slice(6));
+        await p.waitForTimeout(600);
+      } else if (knopf) {
         await p.getByRole("button", { name: knopf }).click();
         await p.waitForTimeout(1800);
       }

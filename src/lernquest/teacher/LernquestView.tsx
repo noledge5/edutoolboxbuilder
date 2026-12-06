@@ -47,6 +47,7 @@ import {
   type KlasseInfo,
 } from '../server';
 import { Auswertung } from './Auswertung';
+import { Wochenueberblick } from './Wochenueberblick';
 import { Belohnungen } from './Belohnungen';
 import { PinCards } from './PinCards';
 import { Antwortkarten, type KartenKind } from './Antwortkarten';
@@ -482,6 +483,8 @@ function KlasseView({ lib, onLessonChange, onExtraChange, onExtraDelete, klasse,
 
   return (
     <>
+      <Wochenueberblick lib={lib} klasse={klasse} />
+
       <section className="lqt-card">
         <div className="lqt-head">
           <div>

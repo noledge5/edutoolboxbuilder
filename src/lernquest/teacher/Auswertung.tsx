@@ -1,40 +1,28 @@
 // Stufe 4 on the teacher's page: progress per child and competence of a region (module), from the children's review
-// cards. Same look as the competence tab of the handout evaluation (`EvaluationView`).
+// cards. Same look as the competence tab of the handout evaluation (`EvaluationView`). Since 06.12.2026 the whole
+// class can be downloaded as a table (CSV for Excel, `datenexport.ts`).
 import { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
+import { Icon } from '../../icons';
 import type { Library } from '../../library/types';
-import { aufgabeKurz, auswerten, auswertenThemen, BOX_SITZT, schwersteAufgaben } from '../auswertung';
-import { istExtraModul, mitExtras, regionLabel } from '../extra';
-import { buildPaket } from '../paket';
+import { downloadBlob } from '../../storage/backup';
+import { aufgabeKurz, BOX_SITZT, klassenAuswertung } from '../auswertung';
+import { auswertungCsv, csvDateiname } from '../datenexport';
+import { istExtraModul, regionLabel } from '../extra';
 import type { KlasseInfo } from '../server';
 
 const pct = (x: number | null) => (x === null ? '–' : `${Math.round(x * 100)} %`);
 const tone = (x: number | null) => (x === null ? '' : x >= 0.8 ? ' is-good' : x >= 0.5 ? ' is-mid' : ' is-low');
 
-export function Auswertung({ lib: bib, klasse }: { lib: Library; klasse: KlasseInfo }) {
-  // Unlocked Extra-Pakete are regions too (one row per topic: they have no competences).
-  const lib = useMemo(() => mitExtras(bib, klasse.stunden), [bib, klasse.stunden]);
-  const regionen = lib.modules
-    .filter((m) => lib.lessons.some((l) => l.moduleId === m.id && klasse.stunden.includes(l.id)))
-    .sort((a, b) => a.subject.localeCompare(b.subject, 'de') || a.grade - b.grade || a.number - b.number);
+export function Auswertung({ lib, klasse }: { lib: Library; klasse: KlasseInfo }) {
+  const kinder = useMemo(() => klasse.kinder.filter((k) => !k.geloescht), [klasse]);
+  // Every region at once (unlocked Extra-Pakete are regions too, one row per topic): the export takes them all. The
+  // class object changes when the server answers.
+  const regionen = useMemo(() => klassenAuswertung(lib, klasse.stunden, kinder), [lib, klasse.stunden, kinder]);
   const [wahl, setWahl] = useState('');
-  const m = regionen.find((x) => x.id === wahl) ?? regionen[0];
-  const kinder = klasse.kinder.filter((k) => !k.geloescht);
-  const r = useMemo(
-    () => {
-      if (!m) return null;
-      const stunden = lib.lessons.filter((l) => l.moduleId === m.id && klasse.stunden.includes(l.id)).sort((a, b) => a.number - b.number);
-      const k = kinder.map((x) => ({ id: x.id, leitner: x.leitner ?? {} }));
-      const pakete = stunden.map((l) => buildPaket(m, l, stunden));
-      return {
-        ...(istExtraModul(m.id) ? auswertenThemen(pakete, k) : auswerten(m, stunden, k)),
-        // 28.11.2026: the single exercises the class answered wrong last time, for a short review in the lesson
-        schwer: schwersteAufgaben(pakete, kinder.map((x) => ({ id: x.id, name: x.name, leitner: x.leitner ?? {} }))),
-      };
-    },
-    // kinder is new on every render; the class object changes when the server answers.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [m, lib.lessons, klasse],
-  );
+  const r = regionen.find((x) => x.m.id === wahl) ?? regionen[0];
+  const m = r?.m;
+  const herunterladen = () => downloadBlob(new Blob([auswertungCsv(kinder, regionen)], { type: 'text/csv;charset=utf-8' }), csvDateiname(klasse.name));
 
   return (
     <section className="lqt-card">
@@ -46,6 +34,18 @@ export function Auswertung({ lib: bib, klasse }: { lib: Library; klasse: KlasseI
             Aufgaben der Stunden; Fragen aus dem Fragenpool zählen für die Kompetenzen, die das Raster bei ihrer Stunde nennt (Feld „Stunde(n)“; leer: die Stunden, deren Aufgaben die Kompetenz verknüpfen). Sie bleibt auf diesem Gerät. Extra-Pakete haben keine Kompetenzen: Dort steht eine Zeile je Thema.
           </p>
         </div>
+        <div className="lqt-actions">
+          <button
+            type="button"
+            className="btn btn-secondary ui-btn"
+            onClick={herunterladen}
+            disabled={!kinder.length}
+            title="CSV-Datei für Excel oder Numbers: eine Zeile je Kind mit Lerntagen, Wochenziel und dem Anteil, der je Kompetenz sitzt (alle Regionen)"
+          >
+            <Icon icon={Download} />
+            Als Tabelle herunterladen
+          </button>
+        </div>
       </div>
       {!m || !r ? (
         <p className="lib-empty">Schalte zuerst Stunden frei.</p>
@@ -54,7 +54,7 @@ export function Auswertung({ lib: bib, klasse }: { lib: Library; klasse: KlasseI
           {regionen.length > 1 && (
             <div className="lqt-filter">
               <select className="input" value={m.id} onChange={(e) => setWahl(e.target.value)} aria-label="Modul">
-                {regionen.map((x) => (
+                {regionen.map(({ m: x }) => (
                   <option key={x.id} value={x.id}>
                     {regionLabel(x)}
                   </option>

@@ -664,6 +664,44 @@ Gesicht weg, Vorschau am Helden; Katalog-Test (App = Server, 155 Teile).
 - **Geprüft:** Logik in `event.test.ts`; SQL lokal mit PGlite (alle Migrationen, 24 Prüfungen: Rechte, Grenzen,
   Auslieferung, Runden während, vor und nach dem Event); Bildschirmfotos mit `npm run demo` (Handy und iPad quer).
 
+## Paket 1 der Duolingo-Studie: Lehrerseite (06.12.2026)
+
+Aus `docs/lernquest-duolingo.md` (von der Lehrkraft am 06.12.2026 freigegeben), der Teil für die Lehrkraft. Ohne
+Server-Änderung (keine Migration, keine neue Funktion); die Kinder-App bleibt, wie sie ist. Nicht im Varianten-Labor:
+Das Labor zeigt die Kinder-App, Lehrerseite und Beamer sieht die Lehrkraft am PR.
+
+- **Wochenüberblick:** die erste Karte einer Klasse auf der Lehrerseite (`teacher/Wochenueberblick.tsx`, gezählt in
+  `ueberblick.ts`). Alles auf einen Blick, ohne Klick. Warum: Duolingo for Schools wird eingestellt, weil Lehrkräfte
+  das Dashboard kaum nutzten. Drei Zahlen und eine Liste:
+  - *Wochenziel geschafft:* Kinder mit mindestens 3 Lerntagen in dieser Woche (`woche`, `WOCHENZIEL`), mit Balken und
+    dem Wert der Vorwoche (sonst stünde montags nur 0).
+  - *Brauchen Hilfe:* wer in mindestens einer Kompetenz „Brauchen Hilfe“ hat, genau wie in der Auswertung (geübt, die
+    Hälfte oder mehr zuletzt falsch); die Kompetenzen stehen im Tooltip am Namen.
+  - *Seit 7 Tagen nicht da:* `zuletzt` 7 Tage oder länger her; Kinder, die sich nie angemeldet haben, mit „(noch nie)“.
+  - *Wackelt am meisten:* die 3 Aufgaben aus „Diese Aufgaben fallen der Klasse schwer“ über alle Regionen, die Namen im
+    Tooltip.
+  Auswertung, Überblick und Export rechnen mit derselben Funktion (`klassenAuswertung` in `auswertung.ts`), damit die
+  Zahlen überall gleich sind.
+- **Boss-Rückblick am Beamer** (`app/Boss.tsx`, Logik in `bossRueckblick.ts`): Der Beamer merkt sich jede aufgelöste
+  Frage mit der Verteilung der Antworten, die er ohnehin bekommt (nur im Speicher; nach dem Neuladen zählen nur die
+  Fragen ab dann). Nach dem Kampf (gewonnen, verloren oder beendet) steht im Fuß „Rückblick: die schwersten Fragen“: bis
+  zu 3 Fragen mit dem kleinsten Anteil richtiger Antworten unter den abgegebenen. Fragen, die alle richtig hatten oder
+  die niemand beantwortet hat, kommen nicht. Jede Frage erst ohne Lösung („Überlegt noch einmal: Welche Antwort
+  stimmt?“); „Lösung zeigen“ markiert die richtige Antwort und zeigt „Im Kampf richtig: 40 %“ mit Balken. Nur
+  Klassenprozente, keine Namen, keine Zahlen je Antwort. Enter, Leertaste, → und Bild ab (Presenter) gehen weiter,
+  Escape führt zurück zum Ergebnis. Die Bühne ist dieselbe wie im Kampf (1080 × 608, skaliert), also passt es bei 16 : 9
+  und 4 : 3. Endet der Kampf über „Beenden“ mitten in einer Frage, zählen deren Antworten bis dahin.
+- **Datenexport:** Knopf „Als Tabelle herunterladen“ bei „Fortschritt je Kompetenz“ (`datenexport.ts`). CSV für
+  deutsches Excel (UTF-8 mit BOM, Semikolon, CRLF), Datei `lernquest-<klasse>-<JJJJ-MM-TT>.csv`. Eine Zeile je Kind:
+  Name, Lerntage gesamt, Lerntage diese Woche, Wochenziel diese Woche (ja/nein), dann je Kompetenz aller Regionen der
+  Anteil, der sitzt, in Prozent (leer heißt noch nicht geübt, auf der Seite „–“). „Lerntage gesamt“ zählt, was der
+  Spielstand aufhebt: höchstens die letzten 70 Lerntage. Text, der wie eine Formel beginnt (=, +, -, @), bekommt ein
+  Apostroph davor. Die Datei entsteht im Browser; nichts geht an einen Server.
+- **Geprüft:** `ueberblick.test.ts`, `datenexport.test.ts`, `bossRueckblick.test.tsx`,
+  `teacher/wochenueberblick.test.tsx`; `npm run rundgang` geht am Beamer (1280 × 720 und 1024 × 768) nach dem Sieg mit der
+  Tastatur durch den Rückblick (Bild ab startet, Enter zeigt die Lösung, „Fertig“ führt zurück); die Lehrerkarten als Bild mit den echten Stilen bei
+  1180, 820 und 390 px. Nicht geprüft: echter Server, echtes Excel.
+
 ## Video beim Wochenziel (05.12.2026)
 
 - Erreicht ein Kind mit einer Runde sein Wochenziel (3 Lerntage), läuft über dem Ergebnis ein kurzes Video:

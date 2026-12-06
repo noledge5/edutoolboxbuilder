@@ -10,6 +10,22 @@ Bildschirmfotos, die angesehen wurden.
 
 ## 06.12.2026 (mit dem Nutzer: „studiere Duolingos Funktionsmodell … schlage vor, was wir daraus noch ziehen können“)
 
+### Paket 1 der Duolingo-Studie, Lehrerseite: Wochenüberblick, Boss-Rückblick, Datenexport (PR folgt)
+- **Wunsch:** „mach sofort paket 1“ (Studie `docs/lernquest-duolingo.md`); dieser Teil ist alles für die Lehrkraft, ohne
+  Server und ohne Änderung an der Kinder-App.
+- **Was:** Karte „Wochenüberblick“ oben in jeder Klasse (Wochenziele mit Vorwoche, wer Hilfe braucht, wer seit 7 Tagen
+  nicht da war, die 3 wackligsten Aufgaben). Am Beamer nach dem Bosskampf „Rückblick: die schwersten Fragen“: bis zu 3
+  Fragen erst ohne Lösung, dann „Lösung zeigen“ mit „Im Kampf richtig: 40 %“, nur Klassenprozente, Enter/Leertaste
+  weiter. In der Auswertung „Als Tabelle herunterladen“ (CSV für Excel, eine Zeile je Kind). Auswertung, Überblick und
+  Export zählen mit einer Funktion (`klassenAuswertung`). Beschreibung: `docs/lernquest.md` „Paket 1 der
+  Duolingo-Studie: Lehrerseite“.
+- **Warum:** Duolingo for Schools endet 2027, weil Lehrkräfte das Dashboard kaum nutzten: Eine Karte muss ohne Klick
+  reichen. Der Rückblick folgt Schachs „Game Review“ (selbst noch einmal suchen, dann die Lösung); Feedback mit
+  Information wirkt am stärksten. Den Export wünschten Lehrkräfte bei Schools für Notenliste und Elterngespräch.
+- **Geprüft:** 4 neue Testdateien; `npm run typecheck`, `npx vitest run src/lernquest`, `npm run build`;
+  `npm run rundgang` (6 Größen, am Beamer 16 : 9 und 4 : 3 mit Rückblick, Bilder angesehen, keine Befunde); die
+  Lehrerkarten als Bild mit den echten Stilen bei 1180, 820 und 390 px. Nicht geprüft: echter Server, echtes Excel.
+
 ### Duolingo-Studie: Mechaniken, Pläne, Forschung, Vorschläge (PR folgt)
 - **Wunsch:** Verbesserungen über die Oberfläche hinaus; Duolingos Modell, Mechaniken und Pläne gründlich recherchieren.
 - **Was:** Vier Recherchen (Lern-Engine, Motivation, Strategie 2024–2026, Studienlage) mit Primärquellen (Aktionärsbriefe,
