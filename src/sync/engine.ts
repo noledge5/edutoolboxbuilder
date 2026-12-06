@@ -11,6 +11,7 @@ import { imagesArrived } from '../storage/images';
 import { decryptBlob, decryptJson, deriveKeys, encryptBlob, encryptJson, serverName, type SyncKeys } from './keys';
 import { mergeRemote, toSend, type Base, type MergeResult } from './merge';
 import { loadLehrkraft, SYNC_KEY as LERNQUEST, takeLehrkraft, readLehrkraft } from '../lernquest/lehrkraft';
+import { extraBilder } from '../lernquest/extra';
 
 /** On this device only (never in backups): the pairing code and how far the sync got. */
 export interface SyncState {
@@ -47,7 +48,7 @@ export interface SyncHost {
   onStatus(s: SyncStatus): void;
 }
 
-/** All pictures the library uses (worksheets, slides, handouts). */
+/** All pictures the library uses (worksheets, slides, handouts, the material of Lernquest Extra-Pakete). */
 export function libraryImages(lib: Library): string[] {
   const ids = new Set<string>();
   for (const l of lib.lessons) {
@@ -55,6 +56,7 @@ export function libraryImages(lib: Library): string[] {
     for (const id of slideImages(l.slides)) ids.add(id);
   }
   for (const h of lib.handouts ?? []) for (const p of h.pages) for (const b of p.blocks) for (const id of blockImages(b)) ids.add(id);
+  for (const id of extraBilder(lib.extras)) ids.add(id);
   return [...ids];
 }
 

@@ -4,6 +4,7 @@
 // (20.11.2026). Only the lesson content goes to Claude, never names or answers of children. Tasks with places on a
 // picture („Punkt auf Karte/Bild“) the teacher makes by hand from a picture of the worksheet. Pure, so it is tested
 // without a browser; the dialog is `teacher/Fragenpool.tsx`.
+import type { AiRequest } from '../ai/client';
 import { blockText } from '../library/search';
 import type { Lesson, Module } from '../library/types';
 import { BLOCK_TYPES } from '../model/blockTypes';
@@ -255,8 +256,11 @@ export interface PoolAuftrag {
   wuensche: string;
   /** Earlier lessons of the module, for repetition mixed in (Stufe E); none = no repetition. */
   frueher?: Lesson[];
-  /** What Claude writes from instead of the lesson's sheets (an Extra-Paket: topic and words). */
+  /** What Claude writes from instead of the lesson's sheets (an Extra-Paket: topic, words, material, instructions). */
   inhalt?: string;
+  /** The request goes over the chat: the teacher attaches the material's pictures there herself, so they have no ids
+   *  for „bild“. Otherwise an Extra-Paket's pictures hang on the request (poolAnfrage). */
+  chat?: boolean;
 }
 
 /** The earlier lessons of the module (number below this one), at most the last five. */
@@ -397,7 +401,7 @@ export function poolSystem(): string {
   return [
     'Du schreibst Übungen für „Lernquest“, eine Lern-App im Stil von Anton und Duolingo für eine Realschule in Baden-Württemberg (Klasse 5–10). Die Kinder üben damit zu Hause und in der Schule, was in einer Stunde behandelt wurde.',
     'Grundlage ist nur der Inhalt der Stunde: die Arbeitsblätter der Kinder als JSON (Bausteine mit Lösungen und Bildbeschreibungen; "legende" sagt, was die Felder bedeuten) und das Kompetenzraster des Moduls. Frag nichts ab, was dort nicht steht oder für die Klassenstufe nicht zu erwarten ist. Die Lehrkraft prüft jede Übung, bevor die Klasse sie sieht.',
-    'Bei einem Extra-Paket (Grammatik oder Wortschatz, ohne Stunde) sind das Thema und die Wortliste der Lehrkraft die Grundlage; dann ist „das Neue der Stunde“ das Thema.',
+    'Bei einem Extra-Paket (ohne Stunde) sind das Thema, die Wortliste, das Material (Text und Bilder) und die Anleitung der Lehrkraft die Grundlage; dann ist „das Neue der Stunde“ das Thema, und das Material ersetzt die Arbeitsblätter.',
     '',
     '## Ohne das Blatt lösbar (wichtigste Regel)',
     '- Die Kinder sehen das Arbeitsblatt in der App nicht, weder Bilder noch Texte noch Tabellen. Jede Übung muss allein mit dem lösbar sein, was in ihr steht, und mit dem, was ein Kind nach der Stunde weiß.',
@@ -454,13 +458,15 @@ export function poolPrompt(a: PoolAuftrag): string {
   if (a.klasse.trim()) kopf.push(`Die Klasse (ohne Namen): ${a.klasse.trim()}`);
   if (a.wuensche.trim()) kopf.push(`Wünsche der Lehrkraft: ${a.wuensche.trim()}`);
   const frueher = (a.frueher ?? []).map((x) => `### Stunde ${x.number}: ${x.title}\n${stundenText(x).slice(0, 1200)}`).join('\n\n').slice(0, 5000);
-  const bilder = a.inhalt ? [] : bilderFuerClaude(l);
+  // An Extra-Paket's pictures (its material) hang on the request in this order; over the chat the teacher attaches them.
+  const material = a.inhalt ? bilderFuerClaude(l) : [];
+  const bilder = a.inhalt && a.chat ? [] : bilderFuerClaude(l);
   const raster = kompetenzText(m, l);
   return [
     ...kopf,
     '',
     ...(a.inhalt
-      ? ['## Thema des Extra-Pakets', a.inhalt.trim()]
+      ? ['## Thema des Extra-Pakets', a.inhalt.trim(), ...(material.length ? ['', '## Bilder des Materials', materialBilder(material.length, !!a.chat)] : [])]
       : ['## Arbeitsblätter der Kinder (JSON)', l.doc.pages.some((p) => p.type !== 'lehrkraft' && p.blocks.length) ? seitenJson(l, m) : '(Auf den Arbeitsblättern steht noch nichts.)']),
     '',
     ...(raster ? ['## Kompetenzraster des Moduls', raster, ''] : []),
@@ -475,8 +481,24 @@ export function poolPrompt(a: PoolAuftrag): string {
   ].join('\n');
 }
 
-/** The whole request, for „Fragen erzeugen“ and for the automatic one after unlocking a lesson. */
-export const poolAnfrage = (a: PoolAuftrag) => ({ job: 'small' as const, what: 'Lernquest-Fragenpool', system: poolSystem(), user: poolPrompt(a), maxTokens: 16000, effort: 'low' as const });
+/** How Claude gets the pictures of an Extra-Paket's material (worksheet pages, maps, photos). */
+function materialBilder(n: number, chat: boolean): string {
+  const lesen = 'Lies sie wie das Material: Was darauf steht, ist Grundlage der Übungen. Die Kinder sehen sie nicht; was sie zum Lösen brauchen, steht in der Frage.';
+  if (chat) return `Das Material hat ${n === 1 ? 'ein Bild' : `${n} Bilder`} (Seiten eines Arbeitsblatts, Karten, Fotos). Die Lehrkraft hängt ${n === 1 ? 'es' : 'sie'} oder das PDF an diese Nachricht an. ${lesen} Im Format „bild“ nur Emoji.`;
+  return `${n === 1 ? 'Das Bild des Materials hängt' : `Die ${n} Bilder des Materials hängen`} an dieser Nachricht, in der Reihenfolge der Liste „Bilder der Stunde“. ${lesen} Im Format „bild“ zeigst du ein Bild nur, wenn es klein (160 Pixel) noch eindeutig ist, nie eine ganze Seite.`;
+}
+
+/** The whole request, for „Fragen erzeugen“ and for the automatic one after unlocking a lesson. `images`: the
+ *  pictures of an Extra-Paket's material, in the order of bilderFuerClaude. */
+export const poolAnfrage = (a: PoolAuftrag, images: NonNullable<AiRequest['images']> = []) => ({
+  job: 'small' as const,
+  what: 'Lernquest-Fragenpool',
+  system: poolSystem(),
+  user: poolPrompt(a),
+  ...(images.length ? { images } : {}),
+  maxTokens: 16000,
+  effort: 'low' as const,
+});
 
 const s = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
 const strs = (x: unknown) => (Array.isArray(x) ? x.map(s).filter(Boolean) : []);

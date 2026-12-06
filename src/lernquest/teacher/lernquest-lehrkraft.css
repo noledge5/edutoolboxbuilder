@@ -348,6 +348,85 @@
   flex-basis: 100%;
   color: var(--muted, inherit);
 }
+/* „Neues Paket“ and „Bearbeiten“ (06.12.2026): topic, material, Anleitung für Claude, pictures, one under the other. */
+.lqt-extra-neu,
+.lqt-extra-bearbeiten {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+}
+.lqt-extra-neu {
+  margin-top: 12px;
+}
+.lqt-module li:has(.lqt-extra-bearbeiten) {
+  flex-wrap: wrap;
+}
+.lqt-extra-bearbeiten {
+  flex-basis: 100%;
+  padding: 8px 0 12px 28px;
+}
+.lqt-extra-neu > .btn,
+.lqt-extra-bearbeiten > .lqt-actions {
+  align-self: flex-start;
+}
+.lqt-extra-anleitung {
+  min-height: 64px;
+}
+.lqt-extra-label {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 5px;
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
+}
+/* ul/li with the class: as specific as the lesson list's `.lqt-module ul` and `.lqt-module li` (the edit form is inside it). */
+ul.lqt-extra-bilder {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+li.lqt-extra-bild {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 96px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--color-ui);
+  box-shadow: inset 0 0 0 1px var(--color-neutral-300);
+}
+.lqt-extra-bild img,
+.lqt-extra-bild > .lqt-hint {
+  width: 88px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lqt-extra-bild small {
+  font-size: 11px;
+}
+.lqt-extra-bild .iconbtn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  background: var(--color-ui);
+  box-shadow: 0 0 0 1px var(--color-neutral-300);
+}
+.lqt-extra-neu .lqt-actions,
+.lqt-extra-bearbeiten .field .lqt-actions {
+  align-items: center;
+}
 .lqt-pool-dialog {
   width: min(760px, 100%);
 }

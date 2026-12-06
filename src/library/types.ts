@@ -86,8 +86,9 @@ export interface Lesson {
   updatedAt: number;
 }
 
-/** Lernquest: a package of exercises on one topic (Grammatik or Wortschatz) that belongs to no lesson. Claude writes
- *  the exercises from the topic (and words from a vocabulary list); the teacher checks them like the KI-Fragenpool. */
+/** Lernquest: a package of exercises on one topic (Grammatik, Wortschatz or the teacher's own material) that belongs to
+ *  no lesson. Claude writes the exercises from the topic, the words of a vocabulary list and the material she brings
+ *  (text, pictures of worksheets or maps, her instructions); the teacher checks them like the KI-Fragenpool. */
 export interface ExtraPaket {
   id: string;
   subject: string;
@@ -97,6 +98,12 @@ export interface ExtraPaket {
   title: string;
   /** Words from a vocabulary list (one per line, „englisch = deutsch“), '' when the topic is enough. */
   words: string;
+  /** Text the teacher pasted from a worksheet or any other source (06.12.2026); absent = none. */
+  material?: string;
+  /** Her instructions for Claude („Fragen zu den Klimazonen, Karte lesen üben, keine Paare“); absent = none. */
+  anleitung?: string;
+  /** Pictures of the material (worksheet pages, maps, photos): ids of the image store, synced like a lesson's. */
+  bilder?: string[];
   lang: Lang;
   pool?: PoolEintrag[];
   poolHilfe?: Lernkarte[];
@@ -104,7 +111,13 @@ export interface ExtraPaket {
   updatedAt: number;
 }
 
-export type ExtraArt = 'grammatik' | 'wortschatz';
+/** 'thema' („Eigenes Material“, 06.12.2026): any subject, built only from the material the teacher brings. */
+export type ExtraArt = 'grammatik' | 'wortschatz' | 'thema';
+
+/** Limits of an Extra-Paket's material: longer text is cut when read, more pictures are left out. */
+export const EXTRA_MATERIAL_MAX = 15000;
+export const EXTRA_ANLEITUNG_MAX = 2000;
+export const EXTRA_BILDER_MAX = 8;
 
 export interface Settings {
   /** Subjects shown on the overview, also those without modules yet. */

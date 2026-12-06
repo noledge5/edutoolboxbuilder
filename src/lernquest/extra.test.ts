@@ -4,8 +4,10 @@ import { readExtra } from '../library/read';
 import type { ExtraPaket, Library } from '../library/types';
 import { entriesOf, mergeRemote, toSend } from '../sync/merge';
 import { auswertenThemen } from './auswertung';
-import { buildExtraPaket, extraAlsStunde, extraInhalt, extraModulId, extraStunde, extraVerschieben, extraZiele, mitExtras, newExtra, regionLabel } from './extra';
-import { poolPrompt } from './fragenpool';
+import { bilderInAufgaben, buildExtraPaket, EXTRA_ARTEN, extraAlsStunde, extraBilder, extraInhalt, extraModulId, extraStunde, extraVerschieben, extraZiele, mitExtras, mitMaterial, newExtra, regionLabel } from './extra';
+import { bilderDerStunde, bilderFuerClaude, poolAnfrage, poolAusAntwort, poolPrompt } from './fragenpool';
+import { libraryImages } from '../sync/engine';
+import { EXTRA_BILDER_MAX, EXTRA_MATERIAL_MAX } from '../library/types';
 import { regionenVon, regionName } from './karte';
 import { buildPaket } from './paket';
 import { freiFuer, vokabelListen } from './teacher/ExtraPakete';
@@ -174,5 +176,144 @@ describe('Extra-Pakete: Lehrkraft-Ansichten', () => {
     expect(r.zeilen[0]).toMatchObject({ id: 'extra-xa', name: 'simple past', aufgaben: 2, anteil: 0.5 });
     expect(r.zeilen[0].kinder.k1).toMatchObject({ geuebt: 2, sitzt: 1, wackelt: 1, hilfe: true });
     expect(r.zeilen[0].kinder.k2.anteil).toBeNull();
+  });
+});
+
+describe('Extra-Pakete: eigenes Material (06.12.2026)', () => {
+  const geo = (bilder: string[] = []) =>
+    mitMaterial(newExtra('Erdkunde', 7, 'thema', 'Klimazonen der Erde', '', 'de', 1), {
+      material: 'Die Tropen liegen am Äquator. Dort ist es das ganze Jahr warm und feucht.',
+      anleitung: 'Karte lesen üben, keine Paare',
+      bilder,
+    });
+
+  it('ist eine eigene Region je Fach und Klassenstufe, hinter den Modulen, in jedem Fach', () => {
+    const e = { ...geo(), id: 'xg' };
+    expect(extraModulId(e)).toBe('extra-thema-7-Erdkunde');
+    const p = buildExtraPaket(e, [e], ['xg']);
+    expect(p).toMatchObject({ stunde: 'extra-xg', fach: 'Erdkunde', modul: { id: 'extra-thema-7-Erdkunde', titel: 'Entdecker-Insel', icon: EXTRA_ARTEN.thema.icon, nummer: 1003 } });
+    expect(regionName(p.modul.id, p.modul.nummer)).toBe('Extra');
+    expect(regionLabel(extraAlsStunde(e).modul)).toBe('Erdkunde 7 · Entdecker-Insel');
+    // Eine Grammatik-Region im selben Fach bleibt eine andere.
+    expect(extraModulId({ ...e, art: 'grammatik' })).not.toBe(extraModulId(e));
+  });
+
+  it('gibt Claude Material und Anleitung, für eigenes Material nur daraus', () => {
+    const t = extraInhalt(geo(['ibild1']));
+    expect(t).toContain('Extra-Paket Eigenes Material');
+    expect(t).toContain('Grundlage ist nur das Thema, das Material und die Bilder des Materials');
+    expect(t).toContain('nur aus dem Material');
+    expect(t).toContain('ohne das Blatt lösbar');
+    expect(t).toContain('## Anleitung der Lehrkraft');
+    expect(t).toContain('Karte lesen üben, keine Paare');
+    expect(t).toContain('## Material der Lehrkraft');
+    expect(t).toContain('Die Tropen liegen am Äquator.');
+    // Grammatik und Wortschatz nehmen Material und Anleitung auch.
+    const g = extraInhalt(mitMaterial(newExtra('Englisch', 6, 'grammatik', 'simple past', '', 'en', 1), { material: 'Yesterday I played football.', anleitung: 'nur regelmäßige Verben' }));
+    expect(g).toContain('Übe die Grammatik des Themas');
+    expect(g).toContain('Nimm sie als Grundlage');
+    expect(g).toContain('Yesterday I played football.');
+    expect(g).toContain('nur regelmäßige Verben');
+    // Ohne Material bleibt alles wie vorher.
+    const ohne = extraInhalt(newExtra('Englisch', 6, 'grammatik', 'going to', '', 'en', 1));
+    expect(ohne).not.toContain('Material');
+    expect(ohne).not.toContain('Anleitung');
+  });
+
+  it('zeigt die Bilder als Seite mit Abbildungen, ohne eigene Übungen und Lernkarten', () => {
+    const e = { ...geo(['ikarte', 'iseite2']), id: 'xg' };
+    const { stunde } = extraAlsStunde(e);
+    expect(stunde.doc.pages).toHaveLength(1);
+    expect(stunde.doc.pages[0].blocks.map((b) => [b.type, b.props.image])).toEqual([
+      ['image', 'ikarte'],
+      ['image', 'iseite2'],
+    ]);
+    expect(bilderDerStunde(stunde)).toEqual([
+      { id: 'ikarte', titel: 'Bild 1' },
+      { id: 'iseite2', titel: 'Bild 2' },
+    ]);
+    expect(bilderFuerClaude(stunde).map((b) => b.id)).toEqual(['ikarte', 'iseite2']);
+    // Das Paket nimmt nur freigegebene Übungen und Lernkarten aus dem Pool, nichts von der Bilder-Seite.
+    const p = buildExtraPaket(e, [e], ['xg']);
+    expect(p.uebungen).toEqual([]);
+    expect(p.hilfe).toEqual([]);
+    // Ohne Bilder: keine Seite.
+    expect(extraAlsStunde(geo()).stunde.doc.pages).toEqual([]);
+  });
+
+  it('hängt die Bilder an die Anfrage und erlaubt sie in „Bild wählen“; im Chat hängt die Lehrkraft sie an', () => {
+    const e = { ...geo(['ikarte']), id: 'xg' };
+    const { modul, stunde } = extraAlsStunde(e);
+    const auftrag = { modul, stunde, klasse: '', vorhanden: [], wuensche: '', inhalt: extraInhalt(e) };
+    const api = poolPrompt(auftrag);
+    expect(api).toContain('## Bilder des Materials');
+    expect(api).toContain('Das Bild des Materials hängt an dieser Nachricht');
+    expect(api).toContain('- img:ikarte: Bild 1');
+    const chat = poolPrompt({ ...auftrag, chat: true });
+    expect(chat).toContain('Die Lehrkraft hängt es oder das PDF an diese Nachricht an.');
+    expect(chat).not.toContain('img:ikarte');
+    const bild = { type: 'image/jpeg' as const, data: 'AAAA' };
+    expect(poolAnfrage(auftrag, [bild]).images).toEqual([bild]);
+    expect('images' in poolAnfrage(auftrag)).toBe(false);
+    // Claudes „Bild wählen“ mit dem Bild des Materials hält, mit einem fremden Bild nicht.
+    const antwort = {
+      uebungen: [
+        { art: 'bild', frage: 'Welches Bild zeigt die Karte?', wort: 'Klimakarte', bilder: ['img:ikarte', '🌧️'], richtig: 0 },
+        { art: 'bild', frage: 'Welches Bild?', wort: 'x', bilder: ['img:fremd', '🌧️'], richtig: 0 },
+      ],
+    };
+    const r = poolAusAntwort(antwort, [], false, bilderFuerClaude(stunde).map((b) => b.id));
+    expect(r.neu).toHaveLength(1);
+    expect(r.verworfen).toBe(1);
+  });
+
+  it('kennt die Bilder, die Aufgaben im Pool zeigen', () => {
+    const pool = [
+      { u: { art: 'punkt' as const, id: 'p1', frage: 'Tippe.', bild: 'karte:ikarte', punkte: [[10, 20, 'Äquator']] as [number, number, string][] }, frei: true },
+      { u: { art: 'bild' as const, id: 'b1', frage: 'Welches?', wort: 'x', bilder: ['img:ifoto', '🌧️'], richtig: 0 }, frei: false },
+      { u: rf('r1'), frei: true },
+    ];
+    expect([...bilderInAufgaben(pool)]).toEqual(['ikarte', 'ifoto']);
+    expect(bilderInAufgaben(undefined).size).toBe(0);
+  });
+
+  it('hält Material, Anleitung und Bilder in ihren Grenzen und lässt Leeres weg', () => {
+    const e = newExtra('Erdkunde', 7, 'thema', 'x', '', 'de', 1);
+    const m = mitMaterial(e, { material: 'a'.repeat(EXTRA_MATERIAL_MAX + 50), anleitung: '   ', bilder: ['i1', 'i1', ...Array.from({ length: 12 }, (_, i) => `b${i}`)] });
+    expect(m.material).toHaveLength(EXTRA_MATERIAL_MAX);
+    expect('anleitung' in m).toBe(false);
+    expect(m.bilder).toHaveLength(EXTRA_BILDER_MAX);
+    expect(m.bilder?.[0]).toBe('i1');
+    // Alles leer: das Paket hat die Felder nicht (wie ältere Pakete).
+    const leer = mitMaterial(m, { material: '', anleitung: '', bilder: [] });
+    expect(['material', 'anleitung', 'bilder'].some((k) => k in leer)).toBe(false);
+  });
+
+  it('liest ältere Pakete ohne die neuen Felder wie bisher und neue mit ihnen', () => {
+    const alt = { id: 'xa', subject: 'Englisch', grade: 6, art: 'wortschatz', title: 'Wetter', words: 'rain = Regen', lang: 'en', createdAt: 1, updatedAt: 2 };
+    const a = readExtra(alt);
+    expect(a).toEqual(alt);
+    expect(['material', 'anleitung', 'bilder'].some((k) => k in (a ?? {}))).toBe(false);
+    const neu = geo(['ikarte', 'iseite']);
+    expect(readExtra(JSON.parse(JSON.stringify(neu)))).toEqual(neu);
+    // Kaputte Bild-Kennungen, doppelte und zu viele fallen weg; unbekannte Arten werden Grammatik wie bisher.
+    const roh = { ...alt, art: 'thema', bilder: ['ok1', '../x', 'ok1', 7, ...Array.from({ length: 10 }, (_, i) => `n${i}`)], material: 'm'.repeat(EXTRA_MATERIAL_MAX + 1) };
+    const r = readExtra(roh)!;
+    expect(r.art).toBe('thema');
+    expect(r.bilder?.[0]).toBe('ok1');
+    expect(r.bilder).toHaveLength(EXTRA_BILDER_MAX);
+    expect(r.bilder).not.toContain('../x');
+    expect(r.material).toHaveLength(EXTRA_MATERIAL_MAX);
+    expect(readExtra({ ...alt, art: 'neu-irgendwas' })?.art).toBe('grammatik');
+  });
+
+  it('gleicht die Bilder der Pakete mit ab wie die der Stunden', () => {
+    const lib: Library = { ...seedLibrary(), extras: [geo(['ikarte']), newExtra('Englisch', 6, 'grammatik', 'x', '', 'en', 1)] };
+    expect(extraBilder(lib.extras)).toEqual(['ikarte']);
+    expect(libraryImages(lib)).toContain('ikarte');
+    // Über den Abgleich kommen Material und Bilder mit.
+    const remote = new Map(entriesOf(lib).map((x) => [x.key, JSON.parse(JSON.stringify(x.value))]));
+    const r = mergeRemote({ ...seedLibrary(), extras: [] }, remote, { s: 1 });
+    expect(r.library.extras?.find((x) => x.art === 'thema')).toMatchObject({ material: lib.extras![0].material, anleitung: lib.extras![0].anleitung, bilder: ['ikarte'] });
   });
 });

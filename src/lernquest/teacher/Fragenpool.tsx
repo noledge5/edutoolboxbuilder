@@ -4,7 +4,7 @@
 // makes here by hand („Punkte im Bild“).
 // Changes are saved at once in the lesson (it syncs like the rest of the lesson); the class gets the released ones
 // with the next sending of the package.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, CheckCheck, ClipboardCopy, ClipboardPaste, Gamepad2, KeyRound, MapPin, Move, Pencil, Play, Sparkles, Trash2, Undo2 } from 'lucide-react';
 import { Icon } from '../../icons';
 import { AiSettingsDialog } from '../../ai/AiSettingsDialog';
@@ -14,7 +14,7 @@ import { dollars } from '../../ai/prices';
 import { modelLabel } from '../../ai/settings';
 import { useAiSettings } from '../../ai/useAi';
 import type { Lesson, Module, Settings } from '../../library/types';
-import { useImageUrl } from '../../storage/images';
+import { imageForClaude, useImageUrl } from '../../storage/images';
 import { RUNDE_MAX, RUNDEN_MAX } from '../rules';
 import { ablenkerVon, bilderDerStunde, bilderFuerClaude, frueherVon, lueckeAus, lueckeText, mitZusatz, neueEintraege, neueId, NIVEAUS, POOL_MAX, poolAnfrage, poolAusAntwort, poolPrompt, poolSystem, POOL_ZIEL, PUNKTE, punktAufgabe, readUebung, reihenfolgeAus } from '../fragenpool';
 import { BILD_KEY, buildPaket, KARTE_KEY, mitBildern } from '../paket';
@@ -81,7 +81,8 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
     inhalt,
   });
   const read = (raw: unknown) => {
-    const { neu, verworfen, hilfe, kompetenzen } = poolAusAntwort(raw, pool.map((e) => e.u.id), modul.lang === 'en', inhalt ? [] : bilderFuerClaude(stunde).map((b) => b.id));
+    // An Extra-Paket's pictures are those of its material (one page of image blocks), so they count like a lesson's.
+    const { neu, verworfen, hilfe, kompetenzen } = poolAusAntwort(raw, pool.map((e) => e.u.id), modul.lang === 'en', bilderFuerClaude(stunde).map((b) => b.id));
     const platz = Math.max(0, POOL_MAX - pool.length);
     const dazu = neueEintraege(neu, kompetenzen, modul).slice(0, platz);
     // New help cards replace the old ones only when Claude wrote some.
@@ -91,9 +92,20 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
     const weg = verworfen + (neu.length - dazu.length);
     setMeldung(`${dazu.length} neue Aufgaben zum Prüfen${weg ? `, ${weg} unbrauchbare oder überzählige weggelassen` : ''}.`);
   };
+  /** Pictures of an Extra-Paket are read before the request starts: no second start meanwhile. */
+  const startet = useRef(false);
   const run = () => {
+    if (startet.current) return;
+    startet.current = true;
     setMeldung('');
-    void job.run(poolAnfrage(auftrag()), read);
+    void (async () => {
+      // An Extra-Paket's material goes along as pictures (worksheet pages, maps, photos), in the order of the request.
+      const images = inhalt ? await Promise.all(bilderFuerClaude(stunde).map((b) => imageForClaude(b.id))) : [];
+      if (images.some((x) => !x)) job.setError('Ein Bild des Materials ist auf diesem Gerät noch nicht da. Warte den Abgleich ab oder lade es beim Paket neu hoch.');
+      else await job.run(poolAnfrage(auftrag(), images.filter((x) => x !== null)), read);
+    })().finally(() => {
+      startet.current = false;
+    });
   };
   const close = () => {
     if (busy && !window.confirm('Claude arbeitet noch. Abbrechen und schließen?')) return;
@@ -128,8 +140,9 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
           </div>
           {inhalt ? (
             <p className="dialog-body">
-              Claude schreibt zum Thema{stunde.title ? ` „${stunde.title}“` : ''} etwa {POOL_ZIEL} Fragen in drei Stufen (leicht, mittel, schwer), jede mit einer kurzen Erklärung, dazu Lernkarten „So geht’s“. Lies sie
-              durch, nimm Schlechtes heraus und gib den Rest frei. Nur Freigegebenes kommt ins Paket. Ist das Paket für eine Klasse freigeschaltet, bekommt sie die Änderungen mit „Freigeschaltete neu senden“.
+              Claude schreibt zum Thema{stunde.title ? ` „${stunde.title}“` : ''} etwa {POOL_ZIEL} Fragen in drei Stufen (leicht, mittel, schwer), jede mit einer kurzen Erklärung, dazu Lernkarten „So geht’s“. Grundlage ist,
+              was beim Paket steht: Thema, Wörter, Material und deine Anleitung{bilder.length ? `, dazu ${bilder.length === 1 ? 'das Bild' : `die ${bilder.length} Bilder`} des Materials` : ''}. Lies die Fragen durch, nimm Schlechtes heraus und gib den Rest frei. Nur Freigegebenes kommt ins Paket. Ist das Paket für eine Klasse
+              freigeschaltet, bekommt sie die Änderungen mit „Freigeschaltete neu senden“.{bilder.length ? ' Mit „Punkte im Bild“ setzt du selbst Stellen auf ein Bild des Materials, z. B. Orte auf einer Karte.' : ''}
             </p>
           ) : (
           <p className="dialog-body">
@@ -177,7 +190,21 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
               Kosten etwa {dollars(answer.usd)} · {modelLabel(answer.model)}
             </p>
           )}
-          {chatOpen && <ChatPath request={() => `${poolSystem()}\n\n${poolPrompt(auftrag())}`} what="Er enthält die Arbeitsblätter der Kinder und die Übungen, die es schon gibt." pasted={pasted} onPaste={setPasted} onError={job.setError} />}
+          {chatOpen && (
+            <ChatPath
+              request={() => `${poolSystem()}\n\n${poolPrompt({ ...auftrag(), chat: true })}`}
+              what={
+                !inhalt
+                  ? 'Er enthält die Arbeitsblätter der Kinder und die Übungen, die es schon gibt.'
+                  : bilder.length
+                    ? 'Er enthält Thema, Material und Anleitung. Häng im Chat zusätzlich die Bilder oder das PDF des Materials an; der Auftrag sagt Claude, dass sie dazugehören.'
+                    : 'Er enthält Thema, Material und Anleitung und die Übungen, die es schon gibt.'
+              }
+              pasted={pasted}
+              onPaste={setPasted}
+              onError={job.setError}
+            />
+          )}
 
           {neuesBild && (
             <div className="lqt-pool-neu">
@@ -299,7 +326,13 @@ export function FragenpoolDialog({ modul, stunde, settings, onChange, onClose, s
                 type="button"
                 className="btn btn-secondary ui-btn"
                 disabled={!bilder.length || neuesBild || !!edit}
-                title={bilder.length ? 'Stellen auf einem Bild vom Arbeitsblatt setzen und benennen' : 'Auf den Arbeitsblättern der Kinder ist noch keine Abbildung mit eigenem Bild.'}
+                title={
+                  bilder.length
+                    ? 'Stellen auf einem Bild vom Arbeitsblatt setzen und benennen'
+                    : inhalt
+                      ? 'Das Paket hat noch kein Bild. Lade beim Paket mit „Bearbeiten“ eins hoch, z. B. eine Karte.'
+                      : 'Auf den Arbeitsblättern der Kinder ist noch keine Abbildung mit eigenem Bild.'
+                }
                 onClick={() => setNeuesBild(true)}
               >
                 <Icon icon={MapPin} />

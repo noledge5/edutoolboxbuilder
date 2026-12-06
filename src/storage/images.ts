@@ -33,6 +33,50 @@ export async function storeImageFile(file: File): Promise<string> {
   return putImage(await shrink(file));
 }
 
+/** Largest picture Claude takes as it is (the API allows 5 MB of base64, that is about 3.75 MB of file). */
+const CLAUDE_MAX_BYTES = 3_500_000;
+/** Long edge of a picture made anew for Claude (larger ones are scaled down by the API anyway). */
+const CLAUDE_SIDE = 1568;
+
+const base64Of = (blob: Blob) =>
+  new Promise<string>((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1] ?? '');
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+
+/**
+ * A stored picture as Claude takes it with a request (e.g. the material of a Lernquest Extra-Paket): JPEG or PNG as
+ * base64 without the data: prefix; other kinds and very large files become a JPEG. null when it is not on this device.
+ */
+export async function imageForClaude(id: string): Promise<{ type: 'image/jpeg' | 'image/png'; data: string } | null> {
+  const blob = await getImage(id).catch(() => undefined);
+  if (!blob) return null;
+  if ((blob.type === 'image/jpeg' || blob.type === 'image/png') && blob.size <= CLAUDE_MAX_BYTES) return { type: blob.type, data: await base64Of(blob) };
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, CLAUDE_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext('2d')!;
+    // JPEG has no transparency: a white ground, as on paper.
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const jpeg = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
+    return jpeg ? { type: 'image/jpeg', data: await base64Of(jpeg) } : null;
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 const urlCache = new Map<string, string>();
 
 /** Loads stored images ahead, so they are drawn at once (e.g. for an export). */

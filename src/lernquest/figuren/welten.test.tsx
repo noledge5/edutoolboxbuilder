@@ -12,6 +12,8 @@ describe('Welten der Karte', () => {
   it('gibt den Extra-Regionen feste Welten und den Modulen reihum eine', () => {
     expect(weltVon('extra-wortschatz-5-Englisch', 1002).id).toBe('wald');
     expect(weltVon('extra-grammatik-5-Englisch', 1001).id).toBe('turm');
+    // Eigenes Material (Entdecker-Insel): der Strand mit dem Leuchtturm, in jedem Fach.
+    expect(weltVon('extra-thema-7-Erdkunde', 1003).id).toBe('strand');
     expect(MODUL_WELTEN.map((_, i) => weltVon(`m${i}`, i + 1).id)).toEqual(['wiese', 'wueste', 'schnee', 'strand', 'vulkan', 'weltall']);
     expect(weltVon('m7', 7).id).toBe('wiese');
     expect(weltVon('m0', 0).id).toBe('wiese');
