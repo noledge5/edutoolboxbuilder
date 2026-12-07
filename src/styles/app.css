@@ -1080,6 +1080,31 @@ span.check-ref { cursor: default; }
 .pdf-pages img { flex: none; height: 220px; width: auto; border-radius: 4px; box-shadow: var(--shadow-md); background: var(--ui-beamer-white); }
 .check-row { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.4; cursor: pointer; }
 .check-row input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+/* Korrekturbogen (print dialog): an A4 page with two slips to cut apart */
+.grading-canvas .pages { display: flex; justify-content: center; padding: 24px; }
+.grading-page { width: 210mm; height: 297mm; box-sizing: border-box; display: flex; flex-direction: column; background: var(--paper, var(--color-neutral-100)); box-shadow: var(--shadow-md); border-radius: 8px; font-family: var(--font-body); color: var(--color-neutral-900); }
+.grading-slip { flex: 1 1 0; min-height: 0; box-sizing: border-box; padding: 10mm 14mm 8mm 20mm; display: flex; flex-direction: column; gap: 3.5mm; font-size: 10pt; }
+.grading-cut { flex: none; border-top: 1px dashed var(--color-neutral-500); }
+.grading-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; }
+.grading-head h2 { margin: 0; font-family: var(--font-body); font-size: 14pt; font-weight: 600; }
+.grading-head p { margin: 0; }
+.grading-name { display: flex; align-items: flex-end; gap: 2mm; flex: 0 0 70mm; }
+.grading-name span, .grading-sign span { flex: 1; border-bottom: 1px solid var(--color-neutral-700); min-height: 5mm; }
+.grading-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.grading-table th, .grading-table td { border: 1px solid var(--color-neutral-500); padding: 1.2mm 2mm; text-align: left; vertical-align: top; }
+.grading-table thead th { font-weight: 600; background: var(--color-neutral-200); }
+.grading-table .is-num { text-align: right; width: 17mm; white-space: nowrap; }
+.grading-table thead th:nth-child(2) { width: 48mm; }
+.grading-table thead th:last-child { width: 18mm; }
+.grading-table tbody td:nth-child(2) { color: var(--color-neutral-800); }
+.grading-table tfoot th, .grading-table tfoot td { font-weight: 600; }
+.grading-grades { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--color-neutral-500); }
+.grading-grades div { display: flex; flex-direction: column; align-items: center; padding: 1mm; border-left: 1px solid var(--color-neutral-500); font-variant-numeric: tabular-nums; }
+.grading-grades div:first-child { border-left: 0; }
+.grading-sign { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3mm 8mm; margin-top: auto; }
+.grading-sign p { margin: 0; display: flex; align-items: flex-end; gap: 2mm; }
+.grading-sign .is-wide { grid-column: 1 / -1; }
+
 /* Klassenarbeit: time, levels and grade scale side by side, the competences below */
 .ai-exam { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
 .ai-exam-comps { grid-column: 1 / -1; margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
