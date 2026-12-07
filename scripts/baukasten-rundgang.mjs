@@ -1,0 +1,152 @@
+// Walkthrough of the Baukasten with Playwright, run in CI on every push: the sample library of `npm run demo`
+// (src/demo), on a Mac screen and an iPad held both ways. It opens the overview, a module, the year plan and a lesson,
+// and on the Mac also the shortcut list, the search, the print dialog and „Mit KI bauen“ with a broken answer pasted
+// (the error box must offer the repair request; nothing is sent anywhere). Every screen is checked for sideways
+// scrolling, things sticking out to the right, pages that are too full and errors in the console.
+// `npm run rundgang:baukasten [ordner]` starts its own demo server (port 5191); BK_URL points at a running one instead.
+// Screenshots go to the folder (default: the system's temp folder). Exit code 1 on findings.
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const ORDNER = process.argv[2] || join(tmpdir(), "baukasten-rundgang");
+const GERAETE = [
+  ["mac", 1280, 800],
+  ["ipad-quer", 1180, 820],
+  ["ipad", 820, 1180],
+];
+const MODUL = "demo-geo9-m1";
+const STUNDE = "demo-geo9-m1-s1";
+
+/** Checks of one screen, run in the page. */
+function pruefen() {
+  const vw = innerWidth;
+  const out = [];
+  if (document.documentElement.scrollWidth > vw + 1) out.push("Seite scrollt seitwärts");
+  const scrollt = (el) => {
+    // html and body clip sideways on purpose, so only boxes inside the page count
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement)
+      if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX)) return true;
+    return false;
+  };
+  for (const el of document.querySelectorAll("body *")) {
+    if (el.closest("svg, [data-noprint-scroll]")) continue;
+    const s = getComputedStyle(el);
+    if (s.display === "none" || s.visibility === "hidden" || +s.opacity < 0.05) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || el.children.length) continue;
+    const text = (el.innerText || "").trim();
+    if (text && r.right > vw + 2 && !scrollt(el))
+      out.push("ragt raus: " + el.tagName.toLowerCase() + " „" + text.slice(0, 30) + "“");
+  }
+  for (const w of document.querySelectorAll(".page-warn")) out.push("Seite zu voll: " + w.textContent.trim());
+  return [...new Set(out)];
+}
+
+async function main() {
+  let server = null;
+  let url = process.env.BK_URL;
+  if (!url) {
+    const { createServer } = await import("vite");
+    server = await createServer({ mode: "demo", server: { port: 5191, strictPort: true }, logLevel: "warn" });
+    await server.listen();
+    url = "http://localhost:5191/";
+  }
+  mkdirSync(ORDNER, { recursive: true });
+  const browser = await chromium.launch();
+  const funde = [];
+  try {
+    for (const [geraet, w, h] of GERAETE) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+      const page = await ctx.newPage();
+      const fehler = [];
+      page.on("pageerror", (e) => fehler.push("Fehler: " + e.message));
+      page.on("console", (m) => {
+        if (m.type() !== "error") return;
+        const t = m.text();
+        // the demo's server address is dead on purpose (no sync, no handouts)
+        if (/127\.0\.0\.1:9|ERR_CONNECTION_REFUSED|Failed to load resource/.test(t)) return;
+        fehler.push("Konsole: " + t.slice(0, 200));
+      });
+      let n = 0;
+      const schau = async (name) => {
+        await page.waitForTimeout(400);
+        const f = [...(await page.evaluate(pruefen)), ...fehler.splice(0)];
+        await page.screenshot({ path: join(ORDNER, `${geraet}-${String(++n).padStart(2, "0")}-${name}.png`) });
+        for (const x of f) funde.push(`${geraet} ${name}: ${x}`);
+        console.log(`${f.length ? "✗" : "✓"} ${geraet} ${name}${f.length ? " – " + f.join("; ") : ""}`);
+      };
+      const zu = async (hash, warte) => {
+        await page.goto(url + hash);
+        await page.waitForSelector(warte, { timeout: 20000 });
+      };
+
+      await zu("#/", ".board-main");
+      await page.waitForSelector(".board-modules", { timeout: 20000 });
+      await schau("uebersicht");
+      await zu(`#/modul/${MODUL}`, ".mod-main");
+      await schau("modul");
+      await zu("#/jahresplan?fach=Geographie&klasse=9", ".yp");
+      await schau("jahresplan");
+      await zu(`#/stunde/${STUNDE}`, ".page-frame [data-page-body]");
+      // the editor moves blocks of a too full page on; give it a moment
+      await page.waitForTimeout(1500);
+      await schau("stunde");
+
+      if (geraet === "mac") {
+        const dialog = page.locator('[role="dialog"]');
+        const offen = async (name) => {
+          await dialog.first().waitFor({ state: "visible", timeout: 10000 });
+          await schau(name);
+          await page.keyboard.press("Escape");
+          await dialog.first().waitFor({ state: "hidden", timeout: 5000 }).catch(() => {
+            funde.push(`${geraet} ${name}: Esc schließt den Dialog nicht`);
+          });
+        };
+        await page.locator("body").click({ position: { x: 5, y: 400 } });
+        await page.keyboard.press("?");
+        await offen("tastenkuerzel");
+
+        await page.keyboard.press("ControlOrMeta+k");
+        await dialog.first().waitFor({ state: "visible", timeout: 10000 });
+        await page.keyboard.type("Klima");
+        await page.waitForTimeout(500);
+        await offen("suche");
+
+        await page.getByRole("button", { name: "Drucken / PDF" }).click();
+        await offen("drucken");
+
+        await page.locator("button.menu-claude").click();
+        await page.getByRole("menuitem", { name: "Mit KI bauen …" }).click();
+        await dialog.first().waitFor({ state: "visible", timeout: 10000 });
+        const feld = page.locator('textarea[aria-label="Antwort aus dem Chat"]');
+        await feld.waitFor({ state: "visible", timeout: 10000 });
+        await feld.fill('{ "format": "arbeitsblatt-baukasten-paket", "stunden": [ { "titel": "Klima" ');
+        await page.getByRole("button", { name: "Antwort einlesen" }).click();
+        const reparatur = page.getByRole("button", { name: "Reparatur-Auftrag kopieren" });
+        await reparatur.waitFor({ state: "visible", timeout: 5000 }).catch(() => {
+          funde.push(`${geraet} ki: kaputte Antwort ohne „Reparatur-Auftrag kopieren“`);
+        });
+        await offen("ki-kaputte-antwort");
+      }
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    await server?.close();
+  }
+  console.log(`\nBilder: ${ORDNER}`);
+  if (funde.length) {
+    console.log(`\n${funde.length} Funde:\n` + funde.map((f) => "- " + f).join("\n"));
+    process.exit(1);
+  }
+  console.log("Keine Funde.");
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -13,3 +13,4 @@ coverage
 
 # Figure workshop build (npm run werkstatt)
 /dist-werkstatt/
+/rundgang-bilder/
