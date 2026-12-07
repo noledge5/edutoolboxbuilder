@@ -137,6 +137,9 @@ export interface EditorProps {
   /** A PDF to bring in right away (chosen in the module for a new lesson). */
   pdf?: File;
   onPdfTaken?(): void;
+  /** Opens „Mit KI bauen“ right away (a new Klassenarbeit from the module); `onAiStarted` says it was opened. */
+  startAi?: boolean;
+  onAiStarted?(): void;
 }
 
 const NO_COMPETENCES: { id: string; area: string }[] = [];
@@ -163,6 +166,8 @@ export function Editor({
   ai,
   pdf,
   onPdfTaken,
+  startAi = false,
+  onAiStarted,
 }: EditorProps) {
   const [noteOpen, setNoteOpen] = useState(true);
   const [hist, dispatch] = useReducer(historyReducer, initialDoc, initHistory);
@@ -176,7 +181,11 @@ export function Editor({
   const [preview, setPreview] = useState(false);
   const [jsonOpen, setJsonOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
-  const [aiOpen, setAiOpen] = useState<'lesson' | 'settings' | 'vocab' | 'check' | null>(null);
+  const [aiOpen, setAiOpen] = useState<'lesson' | 'settings' | 'vocab' | 'check' | null>(startAi && ai ? 'lesson' : null);
+  useEffect(() => {
+    if (startAi) onAiStarted?.();
+    // once, when the editor opens
+  }, []);
   const [findings, setFindings] = useState<Finding[] | null>(null);
   /** "Beheben" from "Stunde prüfen": the revision in "Mit KI bauen" with these wishes. */
   const [fixWishes, setFixWishes] = useState<string | null>(null);

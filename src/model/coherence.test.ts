@@ -17,6 +17,14 @@ describe('materialRefs', () => {
 });
 
 describe('coherence', () => {
+  it('asks a test for no learning path and allows open questions in a row', () => {
+    const open = (n: number) => b('open', { prompt: `Erkläre Punkt ${n}.`, points: 4 });
+    const lesson = doc(page([b('text', { text: 'Erwartungshorizont' })], 'lehrkraft'), page([open(1), open(2), open(3)]));
+    expect(kinds(lesson)).toEqual(['abwechslung S2.3', 'lernweg ']);
+    const test = doc(page([b('text', { text: 'Erwartungshorizont' })], 'lehrkraft'), page([open(1), open(2), open(3)], 'test'));
+    expect(kinds(test)).toEqual([]);
+  });
+
   it('accepts a lesson whose tasks use material that comes before them', () => {
     const d = doc(
       page([b('path', { steps: 'M1 | lesen | Aufgabe 1 | Idee' })], 'lehrkraft'),

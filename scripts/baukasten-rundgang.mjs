@@ -1,7 +1,7 @@
 // Walkthrough of the Baukasten with Playwright, run in CI on every push: the sample library of `npm run demo`
 // (src/demo), on a Mac screen and an iPad held both ways. It opens the overview, a module, the year plan and a lesson,
 // and on the Mac also the shortcut list, the search, the print dialog and „Mit KI bauen“ with a broken answer pasted
-// (the error box must offer the repair request; nothing is sent anywhere). Every screen is checked for sideways
+// (the error box must offer the repair request; nothing is sent anywhere) and a new Klassenarbeit from the module. Every screen is checked for sideways
 // scrolling, things sticking out to the right, pages that are too full and errors in the console.
 // `npm run rundgang:baukasten [ordner]` starts its own demo server (port 5191); BK_URL points at a running one instead.
 // Screenshots go to the folder (default: the system's temp folder). Exit code 1 on findings.
@@ -131,6 +131,16 @@ async function main() {
           funde.push(`${geraet} ki: kaputte Antwort ohne „Reparatur-Auftrag kopieren“`);
         });
         await offen("ki-kaputte-antwort");
+
+        // Klassenarbeit from the module: a new lesson opens with „Mit KI bauen“ set to Klassenarbeit
+        await zu(`#/modul/${MODUL}`, ".mod-main");
+        await page.getByRole("button", { name: "Modul", exact: true }).click();
+        await page.getByRole("menuitem", { name: "Klassenarbeit mit KI …" }).click();
+        await dialog.first().waitFor({ state: "visible", timeout: 15000 });
+        const ka = await page.getByRole("radio", { name: "Klassenarbeit" }).getAttribute("aria-checked").catch(() => null);
+        if (ka !== "true") funde.push(`${geraet} klassenarbeit: „Klassenarbeit“ ist nicht gewählt`);
+        if (!(await page.getByText("Was geprüft wird").isVisible())) funde.push(`${geraet} klassenarbeit: die Kompetenzen fehlen`);
+        await offen("klassenarbeit");
       }
       await ctx.close();
     }

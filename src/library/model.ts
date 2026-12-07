@@ -179,15 +179,15 @@ export function newModule(lib: Library, subject: string, grade: number): Module 
   };
 }
 
-export function newLesson(lib: Library, m: Module): Lesson {
+export function newLesson(lib: Library, m: Module, title = 'Neue Stunde'): Lesson {
   const taken = lessonsOf(lib, m.id).map((l) => l.number);
   const number = taken.length ? Math.max(...taken) + 1 : 1;
-  const page = { ...createPage(), title: 'Neue Stunde', kicker: `${gradeLabel(m)} · ${m.title}` };
+  const page = { ...createPage(), title, kicker: `${gradeLabel(m)} · ${m.title}` };
   return {
     id: uid(),
     moduleId: m.id,
     number,
-    title: 'Neue Stunde',
+    title,
     textbook: '',
     plan: '',
     role: '',
