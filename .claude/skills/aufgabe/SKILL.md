@@ -20,6 +20,7 @@ Claude works like a team of fast junior developers; the user reviews. Follow the
 
 ## 4. Verify deterministically
 - `npm run typecheck`, `npm test`, `npm run build`. After changing blocks, fields or icons: `npm run anleitung`.
+  After a visible change in the Baukasten: `npm run rundgang:baukasten` (runs in CI too; screenshots in the temp folder).
 - Visible changes: `npm run build`, `npx vite preview`, drive it with Playwright (Chromium in `/opt/pw-browsers`), take a screenshot and look at it; check print with `page.pdf({ preferCSSPageSize: true, printBackground: true })`. Check iPad width too when the editor changes.
 
 ## 5. Adversarial review
