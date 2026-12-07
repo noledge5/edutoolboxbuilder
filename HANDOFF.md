@@ -1,39 +1,35 @@
-# Handoff – 07.12.2026 (Baukasten: Rundgang im CI, Klassenarbeit, Druckhelfer; Lernquest ruht)
+# Handoff – 07.12.2026 (Baukasten: KI, Klassenarbeit, Druckhelfer, Rundgang im CI; Lernquest ruht)
 
 ## Ziel
 Arbeitsblatt-Baukasten alltagstauglich machen (Wunsch 06.12.: testen, Fehler beheben, Prompts und KI verbessern, neues
-Aussehen). Lernquest ruht auf Wunsch der Lehrkraft (06.12.2026).
+Aussehen, Benutzbarkeit). Lernquest ruht auf Wunsch der Lehrkraft (06.12.2026).
 
 ## Stand
-- Alles gemergt und live (Pages-Deploy grün): #168 Aussehen „Ultraviolet“ (Hallmark), #169 Seiten passen von selbst,
-  Stunden bauen aufeinander auf, #170 Bedienung (ein Esc pro Dialog, neue Stunden benennen, Jahresplan warnt),
-  #171 KI robuster (Wachhund nach 3 Min. Stille, Kosten auch ohne Ergebnis, „Antwort reparieren“, Preise geprüft),
-  #172 Browser-Rundgang in der CI (`npm run rundgang:baukasten`), #173 Klassenarbeit mit KI aus dem Kompetenzraster,
-  #174 Druckhelfer (zwei Seiten auf ein Blatt A5, Korrekturbogen).
-- Tests grün: 1019 (07.12.), Typecheck, Build, Labor-Build, Browser-Rundgang. KI-Abläufe nur mit nachgebauter API geprüft, noch keine
-  echte Anfrage mit Schlüssel (kostet Geld, nur mit Zustimmung der Lehrkraft).
-- Aufgeräumt 07.12.: nur noch `main` und `archiv` auf GitHub, keine Worktrees. Nie gemergte alte Branches als Tags
-  `archiv/<name>` gesichert (18 Stück), gemergte Branches gelöscht (PRs behalten ihre Commits).
+- Alles gemergt und live (Pages-Deploy grün), Branches gelöscht: #168 Aussehen „Ultraviolet“ (Hallmark), #169 Seiten
+  passen von selbst, Stunden bauen aufeinander auf, #170 Bedienung, #171 KI robuster (Wachhund, Kosten ohne Ergebnis,
+  „Antwort reparieren“, Preise), #172 Browser-Rundgang in der CI, #173 Klassenarbeit mit KI, #174 Druckhelfer (A5, Korrekturbogen).
+- Tests grün: 1019 (07.12.), Typecheck, Build, Labor-Build, `npm run rundgang:baukasten`.
+- KI-Wege nur mit nachgebauter API/Antwort geprüft; echte Anfragen mit Schlüssel kosten Geld, nur mit Zustimmung.
+- Aufgeräumt 07.12.: auf GitHub nur `main` und `archiv`, keine Worktrees; nie gemergte alte Branches als Tags `archiv/<name>`.
 
-## Nächste Schritte Baukasten (je einer pro Session, neuer Branch von `main`)
-1. Die Lehrkraft eine echte Stunde und eine Klassenarbeit mit dem neuen Stand bauen lassen, Rückmeldungen einarbeiten.
-2. Klassen und Kalender („Diese Woche“, gehalten, Nachbereitung, neues Schuljahr übernehmen): vorher mit der Lehrkraft
-   klären (Stundenplan eintragen? Klasse = Fach + Jahrgang + Buchstabe? was heißt „Nachbereitung“ für sie?).
+## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
+1. Klassen und Kalender („Diese Woche“, gehalten, Nachbereitung, neues Schuljahr): erst die drei offenen Fragen an die
+   Lehrkraft klären, Antworten stehen aus: Stundenplan eintragen? Klasse = Fach + Stufe + Buchstabe („Geo 9b“)?
+   Nachbereitung = Notiz, was lief und was offen blieb, die die nächste Stunde und die KI kennen?
+2. Rückmeldungen der Lehrkraft aus einer echten Stunde oder Klassenarbeit einarbeiten.
 3. Lesefreundliche Fassung (größere Schrift braucht neuen Seitenumbruch), Vorlagen je Blatt-Typ, Vorlesen.
-4. Test auf echtem iPad/Mac (Safari) mit der Lehrkraft.
-5. Abgleich: Serverdaten löschen und alte Kopplungen aufräumen (braucht Freigabe für Supabase).
-- Simulationen (Runde 7) sind ausgelagert: Sie entstehen in Claude Code mit dem Skill „visualite“ (07.12.), nicht im
-  Baukasten. Ein Repository dieses Namens war auf GitHub nicht zu finden; Adresse bei der Lehrkraft erfragen.
-
-## Lernquest (wenn es weitergeht)
-- Paket 2 „die Runde lehrt besser“, dann Pakete 3–4 aus `docs/lernquest-duolingo.md`; Einzelheiten in der HANDOFF vom
-  06.12. (`git show a2a74a5:HANDOFF.md`) und in `docs/lernquest.md`.
-- Jede sichtbare Änderung der Kinder-App kommt als Regler ins Varianten-Labor, die Lehrkraft wählt.
+4. Mit der Lehrkraft: Test auf echtem iPad/Mac (Safari); Abgleich-Serverdaten löschen (braucht Supabase-Freigabe).
+5. Lernquest, wenn es weitergeht: Paket 2 „die Runde lehrt besser“ (`git show a2a74a5:HANDOFF.md`, `docs/lernquest.md`).
 
 ## Wichtig zu wissen
-- Bauen mit KI läuft bewusst über den Chat (Auftrag kopieren, Antwort einfügen). Der Schlüssel im Baukasten dient
-  „Stunde prüfen“, Bildern, PDF und der Reparatur. Preise in `src/ai/prices.ts` (Quelle: Preisseite platform.claude.com).
+- Simulationen (Runde 7) sind ausgelagert: Sie entstehen in Claude Code mit dem Skill „visualite“ (Lehrkraft, 07.12.).
+  Ein Repo dieses Namens war auf GitHub nicht zu finden (nächster Treffer `qlawd/visualise`); Link erfragen.
+- Bauen mit KI läuft bewusst über den Chat; der Schlüssel dient „Stunde prüfen“, Bildern, PDF und der Reparatur.
+  Preise in `src/ai/prices.ts` (Preisseite platform.claude.com, geprüft 06.12.).
+- Klassenarbeit = Stunde mit Rolle `leistung`: Auftrag in `src/ai/lesson.ts` (`EXAM_TASK`, `examText`), Prüfung
+  `EXAM_CHECK` in `src/ai/check.ts`, Korrekturbogen `src/editor/grading.ts`, A5-Druck über `print-2up` in `src/styles/print.css`.
 - `DIDACTICS_BRIEF` in `src/claude/instructions.ts` muss zu `src/claude/anleitung.md` passen.
-- Aussehen: Tokens und Stempel in `src/styles/` (Hallmark), `.hallmark/` bleibt ungetrackt.
+- Nach sichtbaren Änderungen `npm run rundgang:baukasten` (läuft auch in der CI; bei Fund Bilder als Artefakt).
+  Demo mit Beispieldaten: `npm run demo` (Port 5181).
 - PRs und Merges darf Claude selbst machen (Freigabe 06.12.). Supabase schreiben nur nach „spiel ein“.
-- Demo mit Beispieldaten: `npm run demo` (Port 5181).
+  `.hallmark/` und `supabase/.temp/` nie committen.
