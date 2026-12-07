@@ -27,6 +27,14 @@
   }
   .page-frame:last-of-type .ws-page { break-after: auto; }
 
+  /* Korrekturbogen: one A4 page, two slips to cut apart */
+  .grading-page { zoom: 1 !important; box-shadow: none !important; border-radius: 0 !important; margin: 0 !important; }
+
+  /* Zwei Seiten auf ein Blatt: A4 landscape (the @page rule comes with the print), each page shrunk to A5, two side by side */
+  .print-2up .pages { display: grid !important; grid-template-columns: 148.5mm 148.5mm; grid-auto-rows: 210mm; gap: 0 !important; }
+  .print-2up .page-scale { width: 148.5mm !important; height: 210mm !important; overflow: hidden !important; }
+  .print-2up .page-scale > .ws-page { zoom: 0.7071; break-after: auto; }
+
   .ws-grid, .ws-empty, .ws-drop-end, .ed-bar, .ed-toolbar { display: none !important; }
   .ed-block, .ws-band { outline: none !important; }
 }

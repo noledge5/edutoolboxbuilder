@@ -35,6 +35,8 @@ import { coherence } from '../model/coherence';
 import { JsonDialog } from './JsonDialog';
 import { KeysDialog } from './KeysDialog';
 import { DEFAULT_PRINT, PrintDialog, type PrintMode } from './PrintDialog';
+import { grading } from './grading';
+import { GradingSheets } from './GradingSheets';
 import { hasLevels, hasShuffle, levelCode, variantDoc } from '../model/variants';
 import { markFound, pulse, type SearchFocus } from '../library/highlight';
 import type { Handout } from '../share/assignment';
@@ -855,7 +857,7 @@ export function Editor({
   };
 
   const print = (mode: PrintMode) => {
-    const full = fullPages()
+    const full = (mode.what === 'grading' ? [] : fullPages())
       .filter((p) => mode.solutions || doc.pages[p]?.type !== 'lehrkraft')
       .map((p) => ops.pageLabel(doc, p));
     if (full.length > 0) {
@@ -864,6 +866,14 @@ export function Editor({
     // Back to editing once the print dialog closes, if that is where printing started.
     if (!preview) window.addEventListener('afterprint', () => setPreview(false), { once: true });
     flushSync(() => showPreview(mode));
+    // Two pages to a sheet: A4 held sideways for this print only.
+    if (mode.what === 'sheet' && mode.twoUp) {
+      const style = document.createElement('style');
+      style.textContent = '@page { size: A4 landscape; margin: 0; }';
+      document.head.append(style);
+      document.documentElement.classList.add('print-2up');
+      window.addEventListener('afterprint', () => (style.remove(), document.documentElement.classList.remove('print-2up')), { once: true });
+    }
     window.print();
   };
 
@@ -917,8 +927,9 @@ export function Editor({
           modeLabel={
             !editing
               ? [
-                  printMode.solutions ? 'Lösungsfassung' : 'Schülerfassung',
-                  printMode.bw ? 'S/W' : 'Farbe',
+                  ...(printMode.what === 'grading'
+                    ? ['Korrekturbogen']
+                    : [printMode.solutions ? 'Lösungsfassung' : 'Schülerfassung', printMode.bw ? 'S/W' : 'Farbe', printMode.twoUp && 'A5']),
                   levelCode(printMode.levels) && `Niveau ${levelCode(printMode.levels)}`,
                   printMode.group && `Gruppe ${printMode.group}`,
                 ]
@@ -997,6 +1008,9 @@ export function Editor({
             <InlineEditContext.Provider value={editing ? inlineEdit : null}>
               <SheetModeContext.Provider value={sheetMode}>
                 <CompetenceNamesContext.Provider value={competenceNames}>
+                  {!editing && printMode.what === 'grading' ? (
+                    <GradingSheets doc={shownDoc} title={doc.pages.find((pg) => pg.type !== 'lehrkraft')?.title || place || ''} names={competenceNames} zoom={zoom} />
+                  ) : (
                   <Canvas
                     ref={canvasRef}
                     api={api}
@@ -1009,6 +1023,7 @@ export function Editor({
                       setToolboxOpen(false);
                     }}
                   />
+                  )}
                 </CompetenceNamesContext.Provider>
               </SheetModeContext.Provider>
             </InlineEditContext.Provider>
@@ -1052,6 +1067,7 @@ export function Editor({
             hasTeacherPages={doc.pages.some((pg) => pg.type === 'lehrkraft')}
             hasLevels={hasLevels(doc)}
             canShuffle={hasShuffle(doc)}
+            canGrade={grading(doc, competenceNames).rows.length > 0}
             emptyImages={doc.pages.flatMap((pg, k) => (pg.type === 'lehrkraft' ? [] : pg.blocks.filter((b) => b.type === 'image' && !String(b.props.image ?? '').trim()).map(() => ops.pageLabel(doc, k))))}
             onPreview={showPreview}
             onPrint={print}
