@@ -1,7 +1,8 @@
 // The check without AI ("Stunde prüfen" and after taking over a lesson): material numbers (M1, M2 …) on material
 // blocks, tasks that name them in their instruction, the learning path ("Lernweg") on the teacher page. It finds
 // references to material that is missing or comes only after the task, unused material, repeated task types and
-// words in a Merksatz the class has not met on the sheets before.
+// words in a Merksatz the class has not met on the sheets before. A test (Klassenarbeit: student pages of the type
+// `test`) needs no learning path and may ask several open questions in a row.
 import { BLOCK_TYPES } from './blockTypes';
 import { rows, str } from './text';
 import { hasOperator } from '../sheet/symbols';
@@ -60,6 +61,8 @@ export function coherence(doc: Doc): CoherenceFinding[] {
   const out: CoherenceFinding[] = [];
   const placed = doc.pages.flatMap((p, pi) => p.blocks.map((block, bi) => ({ block, ref: `S${pi + 1}.${bi + 1}`, teacher: p.type === 'lehrkraft', pi })));
   const student = placed.filter((x) => !x.teacher);
+  const onTest = (pi: number) => doc.pages[pi].type === 'test';
+  const isTest = student.length > 0 && student.every((x) => onTest(x.pi));
   // Material numbers in reading order; the first block with a number wins.
   const where = new Map<string, number>();
   student.forEach((x, i) => {
@@ -89,7 +92,7 @@ export function coherence(doc: Doc): CoherenceFinding[] {
   let lastPage = -1;
   let run = 0;
   student.forEach((x, i) => {
-    if (!BLOCK_TYPES[x.block.type].task) return;
+    if (!BLOCK_TYPES[x.block.type].task || onTest(x.pi)) return;
     const prev = student[i - 1]?.block;
     const beside = prev === last && prev !== undefined && prev.span + x.block.span <= 12;
     if (beside && last?.type === x.block.type) return;
@@ -111,7 +114,7 @@ export function coherence(doc: Doc): CoherenceFinding[] {
   // The learning path on the teacher page.
   const teacher = placed.filter((x) => x.teacher);
   const paths = teacher.filter((x) => x.block.type === 'path');
-  if (teacher.length && !paths.length && tasks) out.push({ blockId: null, ref: '', kind: 'lernweg', problem: 'Die Lehrkraft-Seite hat keinen Lernweg.' });
+  if (teacher.length && !paths.length && tasks && !isTest) out.push({ blockId: null, ref: '', kind: 'lernweg', problem: 'Die Lehrkraft-Seite hat keinen Lernweg.' });
   for (const x of paths) {
     const unknown = materialRefs(rows(x.block.props.steps).map((r) => r[0] ?? '').join(' ')).filter((n) => !where.has(n));
     if (unknown.length) out.push({ blockId: x.block.id, ref: x.ref, kind: 'lernweg', problem: `Der Lernweg nennt ${unknown.join(', ')}, aber auf den Blättern gibt es dieses Material nicht.` });

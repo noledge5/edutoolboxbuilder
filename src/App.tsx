@@ -231,6 +231,9 @@ export function App() {
   // A PDF chosen in the module for a new lesson: the lesson's editor takes it and opens "PDF einpflegen".
   const [pendingPdf, setPendingPdf] = useState<{ lessonId: string; file: File } | null>(null);
   const takePdf = useCallback(() => setPendingPdf(null), []);
+  // A new Klassenarbeit opens with „Mit KI bauen“.
+  const [pendingAi, setPendingAi] = useState<string | null>(null);
+  const takeAi = useCallback(() => setPendingAi(null), []);
 
   const putModule = useCallback((m: Module) => {
     setLib((l) => l && { ...l, modules: l.modules.some((x) => x.id === m.id) ? l.modules.map((x) => (x.id === m.id ? m : x)) : [...l.modules, m] });
@@ -637,6 +640,8 @@ export function App() {
         favorites={{ label: `Oft in ${m.subject}`, types: favoriteBlocks(lib, m.subject) }}
         pdf={pendingPdf?.lessonId === lesson.id ? pendingPdf.file : undefined}
         onPdfTaken={takePdf}
+        startAi={pendingAi === lesson.id}
+        onAiStarted={takeAi}
         onSlides={() => go({ view: 'slides', id: lesson.id })}
         onPresent={() => present(lesson.id)}
         slideCount={lesson.slides.length}
@@ -794,6 +799,14 @@ export function App() {
             input.select();
           };
           requestAnimationFrame(focus);
+        }}
+        onAddExam={() => {
+          // A Klassenarbeit at the end of the module, on the competences its lessons worked on (else the whole grid).
+          const worked = m.competences.filter((c) => lessons.some((x) => x.competences.includes(c.id))).map((c) => c.id);
+          const l: Lesson = { ...newLesson(lib, m, 'Klassenarbeit'), role: 'leistung', competences: worked.length ? worked : m.competences.map((c) => c.id) };
+          putLesson(l).catch(failed);
+          setPendingAi(l.id);
+          go({ view: 'lesson', id: l.id });
         }}
         onOpenLesson={(l) => go({ view: 'lesson', id: l.id })}
         onOpenSlides={(l) => go({ view: 'slides', id: l.id })}

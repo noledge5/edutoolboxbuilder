@@ -30,11 +30,59 @@ const TASK: Record<LessonMode, string> = {
     'Die Stunde ist schon ausgearbeitet (unten). Überarbeite sie nach den Wünschen der Lehrkraft; behalte, was nicht betroffen ist, möglichst wörtlich. Gib die ganze Stunde mit allen Seiten zurück.',
 };
 
-/** The request for one lesson. `context` is `lessonContext()`; `chat`: for pasting into a Claude project. */
-export function lessonPrompt(m: Module, l: Lesson, context: string, mode: LessonMode, chat = false): string {
+/** What the teacher sets for a Klassenarbeit (a lesson with the role `leistung`, worked out as a whole). */
+export interface ExamOptions {
+  /** Working time in minutes. */
+  minutes: 45 | 90;
+  /** Ids of the module's competences the test covers. */
+  competences: string[];
+  /** One sheet with versions for the levels G, M and E instead of one for all. */
+  levels: boolean;
+  /** The grade scale (Notenschlüssel) at the end. */
+  gradeScale: boolean;
+}
+
+/** A Klassenarbeit, test or other Leistungsnachweis. */
+export const isExam = (l: Lesson) => l.role === 'leistung';
+
+/** The settings a Klassenarbeit starts with: the competences it is planned for, else the whole grid. */
+export function examDefaults(m: Module, l: Lesson): ExamOptions {
+  const own = l.competences.filter((id) => m.competences.some((c) => c.id === id));
+  return { minutes: 45, competences: own.length ? own : m.competences.map((c) => c.id), levels: false, gradeScale: true };
+}
+
+const EXAM_TASK =
+  'Erstelle die Klassenarbeit dieser Stunde aus dem Kompetenzraster. Geprüft wird nur, was die Klasse in den Stunden davor erarbeitet und geübt hat (siehe „Stunden davor“ und „Kompetenzen bis hierher“), und nur mit den Kompetenzen unter „Vorgaben für die Klassenarbeit“; kein neuer Stoff. ' +
+  'Die Schülerseiten haben den Blatt-Typ `test` mit `nameField` `"klasse"`. Die Aufgaben steigen vom Einfachen zum Schweren, die Punkte verteilen sich etwa 40/40/20 auf AFB I, II und III; jede Aufgabe hat `points` (in Englisch Inhalt und Sprache: `points` und `langPoints`) und ist über `competence` mit ihrer Kompetenz verknüpft. Aufträge beginnen mit einem Operator und sind ohne Rückfrage lösbar; keine Tipps (`tip` leer) und keine Sozialform. Material (M1 …) nur, wo eine Aufgabe es braucht, etwa ein Diagramm oder ein Text für AFB II und III. ' +
+  'Die Seite „Für die Lehrkraft“ enthält: was geprüft wird (jede Kompetenz mit ihren Aufgaben und Punkten), den Erwartungshorizont je Aufgabe mit Punkten und AFB, Hinweise zur Korrektur (Teilpunkte, typische Fehler) und die Punktsumme.';
+
+/** The teacher's settings for a Klassenarbeit, as Claude reads them. */
+export function examText(m: Module, o: ExamOptions): string {
+  // none chosen: the whole grid
+  const comps = o.competences.length ? o.competences.flatMap((id) => m.competences.filter((c) => c.id === id)) : m.competences;
+  return [
+    '## Vorgaben für die Klassenarbeit',
+    `- Bearbeitungszeit: ${o.minutes} Minuten. Plane etwa ${o.minutes} Punkte (ungefähr einen Punkt pro Minute) und nur so viele Aufgaben, wie in der Zeit gut zu schaffen sind.`,
+    comps.length
+      ? `- Geprüfte Kompetenzen (nur diese; jede mit mindestens einer Aufgabe verknüpft): ${comps.map((c) => `\`${c.id}\` ${c.area}`).join('; ')}`
+      : '- Geprüfte Kompetenzen: das Modul hat noch kein Kompetenzraster; lege die Kompetenzen an, die die Stunden davor erarbeitet haben.',
+    o.levels
+      ? '- Niveaus: ein Blatt mit den Fassungen G, M und E. Aufgaben, die für alle gleich sind, bekommen kein `level`; wo sich die Niveaus unterscheiden, steht je eine Aufgabe mit `level` "1", "2" und "3" zum selben Inhalt mit derselben Punktzahl, damit jede Fassung gleich viele Punkte hat. Der Baukasten druckt daraus die drei Fassungen.'
+      : '- Niveaus: eine Fassung für alle, Aufgaben ohne `level`.',
+    o.gradeScale ? '- Notenschlüssel: als letzter Baustein der letzten Schülerseite (`gradescale`); er zählt die Punkte selbst.' : '- Kein Notenschlüssel auf dem Blatt.',
+  ].join('\n');
+}
+
+/**
+ * The request for one lesson. `context` is `lessonContext()`; `chat`: for pasting into a Claude project. `exam`: the
+ * settings of a Klassenarbeit (only for working out the whole lesson).
+ */
+export function lessonPrompt(m: Module, l: Lesson, context: string, mode: LessonMode, chat = false, exam?: ExamOptions): string {
   const out: string[] = [];
+  const asExam = mode === 'full' && exam ? exam : null;
+  const task = asExam ? EXAM_TASK : TASK[mode];
   if (chat) {
-    out.push(`Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ (im Projektwissen oder als Datei angehängt): ${TASK[mode]}`);
+    out.push(`Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ (im Projektwissen oder als Datei angehängt): ${task}`);
     out.push(
       '',
       mode === 'revise'
@@ -50,7 +98,7 @@ export function lessonPrompt(m: Module, l: Lesson, context: string, mode: Lesson
     out.push(
       'Du arbeitest diesmal direkt im Baukasten, nicht im Chat: Es gibt keine Rückfragen und keine Dateien. Entscheide selbst, was fehlt, im Sinne der Anleitung.',
       '',
-      `**Auftrag:** ${TASK[mode]}`,
+      `**Auftrag:** ${task}`,
     );
   if (mode !== 'revise')
     out.push(
@@ -69,6 +117,7 @@ export function lessonPrompt(m: Module, l: Lesson, context: string, mode: Lesson
         : '') +
       (chat ? 'Gib das Paket als Codeblock im Chat aus, keine Datei.' : 'Kein Text vor oder nach dem Codeblock.'),
     '',
+    ...(asExam ? [examText(m, asExam), ''] : []),
     context,
   );
   const pages = l.doc.pages.filter(hasBlocks);

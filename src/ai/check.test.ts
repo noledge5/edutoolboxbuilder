@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeDoc } from '../model/normalize';
-import { checkPrompt, findingsFromAnswer, fixWishesOf } from './check';
+import { checkPrompt, EXAM_CHECK, findingsFromAnswer, fixWishesOf } from './check';
 
 const doc = normalizeDoc({
   pages: [
@@ -16,6 +16,20 @@ describe('Stunde prüfen', () => {
     expect(p).toContain('S1.2');
     expect(p).toContain('S2.1');
     expect(p).toContain('Lava fließt.');
+  });
+
+  it('checks a Klassenarbeit for points, the rise over AFB I to III and the Erwartungshorizont', () => {
+    expect(checkPrompt(doc, ctx)).not.toContain(EXAM_CHECK);
+    const test = normalizeDoc({
+      pages: [
+        { type: 'lehrkraft', title: 'Erwartungshorizont', blocks: [{ type: 'text', props: { text: 'Aufgabe 1: 4 P.' } }] },
+        { type: 'test', title: 'Klassenarbeit', blocks: [{ type: 'open', props: { prompt: 'Beschreibe.', points: 4 } }] },
+      ],
+    });
+    const p = checkPrompt(test, ctx);
+    expect(p).toContain(EXAM_CHECK);
+    expect(p).toContain('(Test)');
+    expect(p).toContain('4 P.');
   });
 
   it('maps refs to blocks and drops what it cannot read', () => {

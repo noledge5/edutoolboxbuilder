@@ -49,19 +49,25 @@ export function checkSystem(): string {
 
 const refs = (doc: Doc) => doc.pages.flatMap((p, pi) => p.blocks.map((b, bi) => ({ ref: `S${pi + 1}.${bi + 1}`, block: b })));
 
+/** What else to look at when the lesson is a Klassenarbeit (its student pages are tests). */
+export const EXAM_CHECK =
+  '**Das ist eine Klassenarbeit** (Seiten „Test“). Prüfe zusätzlich: Jede Aufgabe hat Punkte; die Aufgaben steigen vom Einfachen zum Schweren (AFB I bis III); die Summe passt zur Zeit (etwa ein Punkt pro Minute); der Erwartungshorizont auf der Lehrkraft-Seite deckt jede Aufgabe mit ihren Punkten ab; verlangt wird nur, was die Klasse vorher gelernt hat. Melde Fehlendes als `sonst`. Lernweg, Merksatz und Abwechslung der Aufgabenarten spielen hier keine Rolle; Infotexte gehören nur auf das Blatt, wenn eine Aufgabe sie als Material braucht.';
+
 export function checkPrompt(doc: Doc, c: CheckContext): string {
   const pages = doc.pages.map((p, pi) => {
     const lines = p.blocks.map((b, bi) => {
       const T = BLOCK_TYPES[b.type];
-      const extra = [b.props.level && `Niveau ${b.props.level}`, b.props.image ? 'Bild gesetzt' : T.fields.some((f) => f.key === 'image') && 'ohne Bild'].filter(Boolean).join(', ');
+      const extra = [b.props.level && `Niveau ${b.props.level}`, Number(b.props.points) > 0 && `${b.props.points} P.`, b.props.image ? 'Bild gesetzt' : T.fields.some((f) => f.key === 'image') && 'ohne Bild'].filter(Boolean).join(', ');
       return `- S${pi + 1}.${bi + 1} ${T.label}${extra ? ` (${extra})` : ''}: ${blockText(b).join(' / ')}`;
     });
-    return `### Seite ${pi + 1}: ${p.title}${p.type === 'lehrkraft' ? ' (für die Lehrkraft)' : ''}\n${lines.join('\n') || '(leer)'}`;
+    return `### Seite ${pi + 1}: ${p.title}${p.type === 'lehrkraft' ? ' (für die Lehrkraft)' : p.type === 'test' ? ' (Test)' : ''}\n${lines.join('\n') || '(leer)'}`;
   });
+  const isTest = doc.pages.some((p) => p.type === 'test') && doc.pages.every((p) => p.type === 'test' || p.type === 'lehrkraft' || !p.blocks.length);
   return [
     `**Stunde:** ${c.subject}, Klasse ${c.grade}, Modul „${c.topic}“, Sprache der Blätter: ${c.lang === 'en' ? 'Englisch' : 'Deutsch'}.`,
     c.competences.length ? `**Kompetenzraster:** ${c.competences.map((k) => `\`${k.id}\` ${k.area}`).join(' · ')}` : '',
     c.notes ? c.notes : '',
+    isTest ? EXAM_CHECK : '',
     '',
     ...pages,
   ]

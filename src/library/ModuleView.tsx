@@ -6,6 +6,7 @@ import {
   ArrowUp,
   BookA,
   ChevronRight,
+  ClipboardCheck,
   Copy,
   Download,
   FileInput,
@@ -55,6 +56,8 @@ interface ModuleViewProps {
   onChange(m: Module): void;
   onDelete(): void;
   onAddLesson(): void;
+  /** A new lesson „Klassenarbeit“ (role Leistungsnachweis), opened with „Mit KI bauen“. */
+  onAddExam(): void;
   onOpenLesson(l: Lesson): void;
   onOpenSlides(l: Lesson): void;
   /** English words of the grade's vocabulary lists; with it, "Vokabelliste mit Claude" makes a lesson of `pages`. */
@@ -218,6 +221,11 @@ export function ModuleView(p: ModuleViewProps) {
                     label: 'Mit KI bauen …',
                     icon: Sparkles,
                     onClick: () => setPlanOpen(true),
+                  },
+                  {
+                    label: 'Klassenarbeit mit KI …',
+                    icon: ClipboardCheck,
+                    onClick: p.onAddExam,
                   },
                   {
                     label: 'PDF als Stunde einpflegen …',

@@ -14,7 +14,7 @@ import { CompetenceNamesContext } from '../sheet/competences';
 import { PAGE_H, PAGE_W, SheetPage, taskNumbers, taskStart } from '../sheet/SheetPage';
 import { SheetModeContext, type SheetMode } from '../sheet/sheetMode';
 import { ClassNotesLine } from './ClassNotesDialog';
-import { isTeacherPage, lessonFromAnswer, lessonPrompt, type LessonDraft, type LessonMode, hasBlocks } from './lesson';
+import { examDefaults, isExam, isTeacherPage, lessonFromAnswer, lessonPrompt, type ExamOptions, type LessonDraft, type LessonMode, hasBlocks } from './lesson';
 import { AiErrorNote, ChatPath, useAiJob } from './parts';
 import { useDialog } from '../ui/useDialog';
 
@@ -66,6 +66,34 @@ const MODE_TEXT: Record<LessonMode, string> = {
   revise: 'Die KI bekommt die Stunde, wie sie jetzt ist, und ändert sie nach deinen Wünschen.',
 };
 
+const EXAM_TEXT =
+  'Die KI stellt die Klassenarbeit aus dem Kompetenzraster zusammen: Schülerseiten als Test mit Punkten (vom Einfachen zum Schweren, AFB I bis III) und die Seite „Für die Lehrkraft“ mit Erwartungshorizont und Punkten je Aufgabe. Geprüft wird nur, was die Stunden davor erarbeitet haben.';
+
+/** Settings of a Klassenarbeit: working time, what it covers, levels, grade scale. */
+function ExamFields({ module: m, value: o, onChange }: { module: Module; value: ExamOptions; onChange(o: ExamOptions): void }) {
+  const toggle = (id: string) =>
+    onChange({ ...o, competences: m.competences.filter((c) => (c.id === id ? !o.competences.includes(id) : o.competences.includes(c.id))).map((c) => c.id) });
+  return (
+    <div className="ai-exam">
+      <SegField<45 | 90> label="Bearbeitungszeit" value={o.minutes} options={[{ v: 45, l: '45 Minuten' }, { v: 90, l: '90 Minuten' }]} onPick={(minutes) => onChange({ ...o, minutes })} />
+      <SegField<boolean> label="Niveaus" value={o.levels} options={[{ v: false, l: 'Eine Fassung' }, { v: true, l: 'G, M und E' }]} onPick={(levels) => onChange({ ...o, levels })} />
+      <SegField<boolean> label="Notenschlüssel" value={o.gradeScale} options={[{ v: true, l: 'Am Ende' }, { v: false, l: 'Ohne' }]} onPick={(gradeScale) => onChange({ ...o, gradeScale })} />
+      {m.competences.length > 0 && (
+        <fieldset className="ai-exam-comps">
+          <legend>Was geprüft wird</legend>
+          {m.competences.map((c) => (
+            <label key={c.id} className="check-row">
+              <input type="checkbox" checked={o.competences.includes(c.id)} onChange={() => toggle(c.id)} />
+              {c.area}
+            </label>
+          ))}
+          {!o.competences.length && <p className="ai-hint is-warn">Nichts gewählt: Dann prüft die Arbeit das ganze Kompetenzraster.</p>}
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
 const SHOWN: SheetMode = { solutions: 'shown', bw: false };
 const THUMB = 0.3;
 
@@ -95,8 +123,12 @@ export function LessonAiDialog({ doc, ai, initial, onPdf, onVocab, onSlides, onA
   const [draft, setDraft] = useState<LessonDraft | null>(null);
   const [pasted, setPasted] = useState('');
   const [big, setBig] = useState<number | null>(null);
+  // A Klassenarbeit (role „Leistungsnachweis“): „Ganze Stunde“ becomes „Klassenarbeit“ with its own settings.
+  const exam = isExam(ai.lesson);
+  const [examOpts, setExamOpts] = useState<ExamOptions>(() => examDefaults(ai.module, ai.lesson));
+  const asExam = exam && mode === 'full';
 
-  const modes = MODES.filter((x) => (x.v === 'sheet' || x.v === 'revise' ? filled.length > 0 : x.v === 'slides' ? !!onSlides && filled.length > 0 : x.v === 'pdf' ? !!onPdf : x.v === 'vocab' ? !!onVocab : true));
+  const modes = MODES.map((x) => (x.v === 'full' && exam ? { ...x, l: 'Klassenarbeit' } : x)).filter((x) => (x.v === 'sheet' || x.v === 'revise' ? filled.length > 0 : x.v === 'slides' ? !!onSlides && filled.length > 0 : x.v === 'pdf' ? !!onPdf : x.v === 'vocab' ? !!onVocab : true));
   const pick = (v: What) => {
     job.setError('');
     if (v === 'slides') onSlides?.();
@@ -106,7 +138,7 @@ export function LessonAiDialog({ doc, ai, initial, onPdf, onVocab, onSlides, onA
   };
   const context = useMemo(() => ai.context(wishes), [ai, wishes]);
   const lessonNow = useMemo(() => ({ ...ai.lesson, doc }), [ai.lesson, doc]);
-  const prompt = (chat: boolean) => lessonPrompt(ai.module, lessonNow, context, mode, chat);
+  const prompt = (chat: boolean) => lessonPrompt(ai.module, lessonNow, context, mode, chat, asExam ? examOpts : undefined);
 
   const close = () => {
     onClose();
@@ -135,11 +167,12 @@ export function LessonAiDialog({ doc, ai, initial, onPdf, onVocab, onSlides, onA
         {!draft && (
           <>
             <SegField<What> label="Was soll die KI bauen?" value={mode} options={modes} onPick={pick} />
-            <p className="ai-hint">{MODE_TEXT[mode]}</p>
+            <p className="ai-hint">{asExam ? EXAM_TEXT : MODE_TEXT[mode]}</p>
             <ClassNotesLine subject={ai.module.subject} grade={ai.module.grade} />
             {(mode === 'full' || mode === 'revise') && filled.length > 0 && (
               <p className="ai-hint is-warn">Die jetzige Fassung wird ersetzt. Sie bleibt unter „Datei“ → „Frühere Fassungen“, und Rückgängig geht auch.</p>
             )}
+            {asExam && <ExamFields module={ai.module} value={examOpts} onChange={setExamOpts} />}
             <div className="field">
               <label htmlFor="ai-wishes">{mode === 'revise' ? 'Was soll anders werden?' : mode === 'sheet' ? 'Was für ein Blatt?' : 'Wünsche (freiwillig)'}</label>
               <textarea
@@ -147,7 +180,7 @@ export function LessonAiDialog({ doc, ai, initial, onPdf, onVocab, onSlides, onA
                 className="input"
                 rows={3}
                 value={wishes}
-                placeholder={mode === 'revise' ? 'z. B. Aufgabe 2 leichter, mehr Bilder, eine Partnerarbeit statt Einzelarbeit' : mode === 'sheet' ? 'z. B. Übungsblatt für Schnelle, Lesetext mit Fragen, Wiederholung für die Klassenarbeit' : 'z. B. Einstieg mit einem Bild, eine Partnerarbeit, Lehrbuch S. 34–35, viel Differenzierung'}
+                placeholder={asExam ? 'z. B. Hilfsmittel Atlas, eine Aufgabe zum Klimadiagramm, eine Schreibaufgabe am Schluss' : mode === 'revise' ? 'z. B. Aufgabe 2 leichter, mehr Bilder, eine Partnerarbeit statt Einzelarbeit' : mode === 'sheet' ? 'z. B. Übungsblatt für Schnelle, Lesetext mit Fragen, Wiederholung für die Klassenarbeit' : 'z. B. Einstieg mit einem Bild, eine Partnerarbeit, Lehrbuch S. 34–35, viel Differenzierung'}
                 onChange={(e) => setWishes(e.target.value)}
               />
             </div>
@@ -206,7 +239,7 @@ export function LessonAiDialog({ doc, ai, initial, onPdf, onVocab, onSlides, onA
         )}
 
         {!draft && (
-          <ChatPath request={() => prompt(true)} what="Er enthält die Stunde im Jahresplan und die Stunden davor und danach." pasted={pasted} onPaste={setPasted} onError={job.setError} />
+          <ChatPath request={() => prompt(true)} what={asExam ? 'Er enthält deine Vorgaben, das Kompetenzraster und was die Stunden davor erarbeitet haben.' : 'Er enthält die Stunde im Jahresplan und die Stunden davor und danach.'} pasted={pasted} onPaste={setPasted} onError={job.setError} />
         )}
 
         <div className="dialog-actions">
