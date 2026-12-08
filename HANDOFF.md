@@ -16,12 +16,13 @@ dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a
   einen Griff; ziehen ändert die Reihenfolge, Nummern passen sich an (`moveModule` in `yearplan.ts`). Der rechte
   Rand eines Balkens zieht die Dauer (`schoolWeeksBetween`). Tastatur, Rückgängig-Knopf und ⌘Z (Verlauf nur in der
   Ansicht, geht beim Verlassen verloren), Esc bricht ab. Ein verschobenes Modul verliert seinen festen Beginn.
-  Ziehen ist selbst gebaut (`follow` in `YearPlanView.tsx`), nicht dnd-kit: Griff und Rand `touch-action: none`,
-  der Balken mit dem Finger erst nach 350 ms Halten.
-- Der Rundgang (`npm run rundgang:baukasten`, auch im CI) zieht jetzt auf dem Mac ein Modul nach oben, den Rand um
-  eine Woche und nimmt beides mit ⌘Z zurück.
+  Ziehen ist selbst gebaut (`follow` in `drag.ts`), nicht dnd-kit: Griffe und Rand `touch-action: none`, der
+  Balken mit dem Finger erst nach 350 ms Halten.
+- Der Rundgang (`npm run rundgang:baukasten`, auch im CI) zieht auf dem Mac ein Modul nach oben und den Rand um eine
+  Woche, im Modul die letzte Stunde nach oben (mit Mitscrollen) und eine per Pfeil runter, und nimmt alles mit ⌘Z
+  zurück.
 - #175 live (Schüler sehen kein Niveau), #176 Doku (`docs/plan-gemeinsam-2027.md`, `CONTEXT.md`, ADR 0002, 0003).
-- Tests grün: 1025, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
+- Tests grün: 1030, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
 1. **A2 Teil 2, Stunde herausnehmen:** statt Löschen in den Materialpool des Moduls (CONTEXT.md). Vorschlag: ein
