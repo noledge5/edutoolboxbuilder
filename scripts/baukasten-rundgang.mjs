@@ -1,7 +1,8 @@
 // Walkthrough of the Baukasten with Playwright, run in CI on every push: the sample library of `npm run demo`
 // (src/demo), on a Mac screen and an iPad held both ways. It opens the overview, a module, the year plan and a lesson,
 // and on the Mac also the shortcut list, the search, the print dialog and „Mit KI bauen“ with a broken answer pasted
-// (the error box must offer the repair request; nothing is sent anywhere) and a new Klassenarbeit from the module. Every screen is checked for sideways
+// (the error box must offer the repair request; nothing is sent anywhere), a new Klassenarbeit from the module, and in
+// the year plan a module dragged to another place and longer, then taken back with ⌘Z. Every screen is checked for sideways
 // scrolling, things sticking out to the right, pages that are too full and errors in the console.
 // `npm run rundgang:baukasten [ordner]` starts its own demo server (port 5191); BK_URL points at a running one instead.
 // Screenshots go to the folder (default: the system's temp folder). Exit code 1 on findings.
@@ -141,6 +142,46 @@ async function main() {
         if (ka !== "true") funde.push(`${geraet} klassenarbeit: „Klassenarbeit“ ist nicht gewählt`);
         if (!(await page.getByText("Was geprüft wird").isVisible())) funde.push(`${geraet} klassenarbeit: die Kompetenzen fehlen`);
         await offen("klassenarbeit");
+
+        // Year plan: drag module 3 to the top by its grip, drag the end of module 1 one week on, take both back
+        await zu("#/jahresplan?fach=Geographie&klasse=9", ".yp-strip");
+        const reihe = () =>
+          page.$$eval(".yp-row-head", (els) =>
+            els
+              .map((h) => [+getComputedStyle(h).gridRowStart, h.querySelector(".yp-row-name").textContent])
+              .sort((a, b) => a[0] - b[0])
+              .map((x) => x[1])
+              .join(" | "),
+          );
+        const vorher = await reihe();
+        const griff = await page.getByRole("button", { name: /^Modul 3 .* verschieben$/ }).boundingBox();
+        const oben = await page.locator(".yp-row-head").first().evaluate((h) => h.parentElement.parentElement.getBoundingClientRect().top + 52);
+        await page.mouse.move(griff.x + griff.width / 2, griff.y + griff.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(griff.x + griff.width / 2, oben, { steps: 8 });
+        await page.mouse.up();
+        const gezogen = await reihe();
+        if (gezogen.split(" | ")[0] !== vorher.split(" | ")[2]) funde.push(`${geraet} jahresplan: Modul 3 lässt sich nicht nach oben ziehen (${gezogen})`);
+        // the rows glide to their new place first
+        await page.waitForTimeout(400);
+        const erstes = gezogen.split(" | ")[0];
+        const dauer = page.getByRole("slider", { name: new RegExp("^Dauer von Modul \\d+ „" + erstes) });
+        const vorWochen = Number(await dauer.getAttribute("aria-valuenow"));
+        const rand = await dauer.boundingBox();
+        const woche = await page.locator(".yp-ticks").evaluate((el) => el.getBoundingClientRect().width / +getComputedStyle(el.parentElement).getPropertyValue("--weeks"));
+        await page.mouse.move(rand.x + rand.width / 2, rand.y + rand.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(rand.x + rand.width / 2 + woche, rand.y + rand.height / 2, { steps: 6 });
+        await page.mouse.up();
+        const laenger = Number(await dauer.getAttribute("aria-valuenow"));
+        if (laenger !== vorWochen + 1) funde.push(`${geraet} jahresplan: der Rand verlängert nicht um eine Woche (${vorWochen} → ${laenger})`);
+        await schau("jahresplan-gezogen");
+        await page.keyboard.press("ControlOrMeta+z");
+        await page.keyboard.press("ControlOrMeta+z");
+        await page.waitForTimeout(300);
+        const zurueck = await reihe();
+        if (Number(await dauer.getAttribute("aria-valuenow")) !== vorWochen) funde.push(`${geraet} jahresplan: ⌘Z nimmt die längere Dauer nicht zurück`);
+        if (zurueck !== vorher) funde.push(`${geraet} jahresplan: ⌘Z stellt die Reihenfolge nicht wieder her (${zurueck})`);
       }
       await ctx.close();
     }

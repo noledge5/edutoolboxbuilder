@@ -131,6 +131,32 @@ export function planModules(modules: Module[], weeks: PlanWeek[]): PlannedModule
   return out;
 }
 
+/** School weeks from week `first` to week `last`, both included, and at least one: the length of a bar whose end is
+ *  dragged to `last`. Holiday weeks in between do not count. */
+export function schoolWeeksBetween(weeks: PlanWeek[], first: number, last: number): number {
+  let n = 0;
+  for (let i = Math.max(0, first); i <= last && i < weeks.length; i++) if (!weeks[i].holiday && weeks[i].days > 0) n++;
+  return Math.max(1, n);
+}
+
+/**
+ * Puts a module of a year plan at another place (0 = first). `modules` are the plan's modules in order; the result is
+ * the new order, numbered 1, 2, 3 … again. A module whose place changed follows its predecessor from now on: a start
+ * it had would pin it to its old weeks. Modules that keep their number and start are returned as they were.
+ */
+export function moveModule(modules: Module[], id: string, to: number, now = Date.now()): Module[] {
+  const from = modules.findIndex((m) => m.id === id);
+  const at = Math.max(0, Math.min(modules.length - 1, to));
+  if (from < 0 || from === at) return modules;
+  const order = modules.filter((m) => m.id !== id);
+  order.splice(at, 0, modules[from]);
+  return order.map((m, i) => {
+    const moved = modules[i] !== m;
+    const start = moved ? '' : m.start;
+    return m.number === i + 1 && m.start === start ? m : { ...m, number: i + 1, start, updatedAt: now };
+  });
+}
+
 /** School weeks in the school year (weeks with lessons). */
 export const schoolWeekCount = (weeks: PlanWeek[]) => weeks.filter((w) => !w.holiday && w.days > 0).length;
 

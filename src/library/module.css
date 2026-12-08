@@ -295,7 +295,21 @@ button.mod-icon:active { transform: scale(0.96); }
 
 /* — Year plan: the year as a strip of weeks — */
 .yp-strip-wrap { overflow-x: auto; padding: 12px 16px 32px; border-radius: var(--ui-radius-card); background: var(--ui-surface); box-shadow: inset 0 0 0 1px var(--ui-rule), var(--ui-shadow-card); }
-.yp-strip { position: relative; min-width: 760px; display: grid; grid-template-columns: minmax(150px, 220px) repeat(var(--weeks), minmax(0, 1fr)); grid-template-rows: 40px repeat(var(--rows), 40px); }
+.yp-strip-head { display: flex; align-items: center; gap: 12px; }
+.yp-strip-head .mod-h2 { flex: none; }
+/* What the last drag did: a quiet line, also read out. */
+.yp-said { flex: 1; min-width: 0; overflow: hidden; color: var(--ui-muted); font-size: 13px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.yp-strip {
+  position: relative;
+  min-width: 760px;
+  display: grid;
+  grid-template-columns: minmax(170px, 240px) repeat(var(--weeks), minmax(0, 1fr));
+  grid-template-rows: 40px repeat(var(--rows), 40px);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.yp-strip.is-dragging, .yp-strip.is-dragging * { cursor: grabbing; }
 .yp-month { grid-row: 1 / -1; display: flex; flex-direction: column; padding: 4px 0 0 8px; border-left: 1px solid var(--ui-rule); overflow: hidden; pointer-events: none; white-space: nowrap; }
 .yp-month-name { color: var(--ui-ink-2); font: 500 12px/16px var(--ui-font); }
 .yp-month-kw { color: var(--ui-muted); font: 400 11px/14px var(--ui-font-mono); white-space: nowrap; }
@@ -312,12 +326,28 @@ button.mod-icon:active { transform: scale(0.96); }
 .yp-now { position: relative; z-index: 3; grid-row: 1 / -1; justify-self: center; width: 2px; border-radius: 1px; background: var(--ui-accent); pointer-events: none; }
 .yp-now-label { position: absolute; bottom: -24px; left: 50%; translate: -50% 0; padding: 0 8px; border-radius: var(--ui-radius-control); background: var(--ui-accent); color: var(--ui-on-accent); font: 500 12px/20px var(--ui-font); white-space: nowrap; }
 .yp-row { display: contents; }
+.yp-row-head { grid-column: 1; align-self: center; min-width: 0; display: flex; align-items: center; margin-right: 12px; border-radius: var(--ui-radius-control); }
+/* The grip moves a module up or down; a finger on it never scrolls the page. */
+.yp-grip {
+  flex: none;
+  width: 28px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: none;
+  color: var(--ui-muted);
+  cursor: grab;
+  touch-action: none;
+}
+.yp-grip:hover { background: var(--ui-hover); color: var(--ui-ink); }
+.yp-grip:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .yp-row-label {
-  grid-column: 1;
-  align-self: center;
+  flex: 1;
   min-width: 0;
   height: 32px;
-  margin-right: 12px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -339,6 +369,7 @@ button.mod-icon:active { transform: scale(0.96); }
   position: relative;
   z-index: 1;
   align-self: center;
+  cursor: grab;
   height: 28px;
   display: flex;
   align-items: center;
@@ -354,7 +385,35 @@ button.mod-icon:active { transform: scale(0.96); }
 .yp-bar-label { position: relative; z-index: 4; grid-column-end: span 4; align-self: center; padding-left: 10px; color: var(--ui-ink); font: 500 12px var(--ui-font); white-space: nowrap; pointer-events: none; }
 .yp-bar.is-planned { border-style: dashed; border-color: var(--ui-rule-2); background: var(--ui-surface); color: var(--ui-ink-2); }
 .yp-bar.is-short { border-right-color: var(--ui-danger); border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.yp-none { grid-column: 2 / -1; align-self: center; padding-left: 8px; color: var(--ui-muted); font-size: 13px; }
+/* Above the hatching of the holidays, like the bar labels. */
+.yp-none { position: relative; z-index: 4; grid-column: 2 / -1; align-self: center; display: flex; align-items: center; gap: 8px; padding-left: 8px; color: var(--ui-muted); font-size: 13px; pointer-events: none; }
+.yp-none > * { pointer-events: auto; }
+.yp-plan-btn { min-height: 32px; padding: 0 10px; border: 1px dashed var(--ui-rule-2); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink); font: 500 13px var(--ui-font); cursor: pointer; }
+.yp-plan-btn:hover { border-style: solid; background: var(--ui-hover); }
+.yp-plan-btn:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+/* The right edge of a bar: drag it, or arrow keys, for a longer or shorter module. */
+.yp-size {
+  position: relative;
+  z-index: 5;
+  justify-self: end;
+  align-self: center;
+  width: 24px;
+  height: 36px;
+  translate: 50% 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ui-radius-control);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.yp-size::before { content: ''; width: 6px; height: 20px; border-radius: 3px; background: var(--ui-surface); box-shadow: inset 0 0 0 1.5px var(--ui-accent); opacity: 0; transition: opacity 120ms; }
+.yp-row:hover .yp-size::before, .yp-size:focus-visible::before, .yp-row.is-dragged .yp-size::before { opacity: 1; }
+.yp-size:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+@media (pointer: coarse) { .yp-size::before { opacity: 1; } }
+/* The module being dragged is lifted. */
+.yp-row.is-dragged .yp-row-head { background: var(--ui-accent-wash); }
+.yp-row.is-dragged .yp-bar { z-index: 4; border-color: var(--ui-accent); box-shadow: var(--ui-shadow-lift); }
+.yp-bar-weeks { color: var(--ui-ink-2); font-weight: 400; }
 
 /* — Year plan: the modules and the weeks as tables — */
 .yp-table-wrap { overflow-x: auto; border-radius: var(--ui-radius-card); background: var(--ui-surface); box-shadow: inset 0 0 0 1px var(--ui-rule), var(--ui-shadow-card); }
@@ -408,8 +467,11 @@ button.mod-icon:active { transform: scale(0.96); }
   .mod-band .board-actions .btn-label { display: none; }
   /* The year strip fits the screen: codes only in the first column. */
   .yp-strip-wrap { padding-inline: 8px; }
-  .yp-strip { min-width: 0; grid-template-columns: 36px repeat(var(--weeks), minmax(0, 1fr)); }
-  .yp-row-label { margin-right: 4px; padding: 0 4px; }
+  .yp-strip { min-width: 0; grid-template-columns: 60px repeat(var(--weeks), minmax(0, 1fr)); }
+  .yp-row-head { margin-right: 4px; }
+  .yp-grip { width: 24px; }
+  .yp-row-label { padding: 0 4px; }
+  .yp-said, .yp-none-text { display: none; }
   .yp-row-name, .yp-bar-label, .yp-month-kw { display: none; }
   .yp-month { padding-left: 2px; }
   .yp-month-name { font-size: 11px; }
@@ -429,6 +491,6 @@ button.mod-icon:active { transform: scale(0.96); }
   .mod-empty { padding: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mod-icon, .mod-tab, .lrow-sheet, .mod-add { transition: none; }
+  .mod-icon, .mod-tab, .lrow-sheet, .mod-add, .yp-size::before { transition: none; }
   button.mod-icon:active { transform: none; }
 }
