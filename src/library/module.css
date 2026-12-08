@@ -260,6 +260,41 @@ button.mod-icon:active { transform: scale(0.96); }
   .lrow-actions { grid-column: 1; }
 }
 
+/* — Wortfelder: a card per field, its words as a small table to type in — */
+.wf-wrap { display: flex; flex-direction: column; gap: 16px; container-type: inline-size; }
+.wf { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 10px; border-radius: var(--ui-radius-card); background: var(--ui-surface); box-shadow: inset 0 0 0 1px var(--ui-rule), var(--ui-shadow-card); }
+.wf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.wf-name { flex: 1 1 200px; min-width: 0; min-height: 36px; padding-inline: 8px; font: 500 19px/1.2 var(--ui-font-display); letter-spacing: -0.02em; color: var(--ui-ink); }
+.wf-count { color: var(--ui-muted); font-size: 13px; white-space: nowrap; }
+.wf-tools { display: flex; align-items: center; gap: 4px; }
+.wf-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.wf-table th { padding: 4px 8px 2px; color: var(--ui-muted); font: 500 12.5px var(--ui-font); text-align: left; }
+.wf-table th:last-child { width: 40px; }
+.wf-table td { padding: 1px 0; vertical-align: middle; }
+.wf-table tbody tr + tr td { box-shadow: inset 0 1px 0 var(--ui-rule); }
+.wf-table .input { width: 100%; min-height: 34px; padding-inline: 8px; font-size: 15px; }
+.wf-en .input { font-weight: 500; color: var(--ui-ink); }
+.wf-example .input { color: var(--ui-ink-2); }
+.wf-del { text-align: right; }
+.wf-del .iconbtn { width: 32px; height: 32px; border-radius: var(--ui-radius-control); color: var(--ui-muted); }
+.wf-del .iconbtn:hover:not(:disabled) { color: var(--ui-ink); }
+.wf-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-accent-deep); font: 500 14px var(--ui-font); cursor: pointer; }
+.wf-add:hover { background: var(--ui-accent-wash); }
+.wf-add:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.wf-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.wf-dialog { width: min(560px, calc(100vw - 32px)); }
+.wf-list { width: 100%; min-height: 200px; resize: vertical; font: 400 14px/1.5 var(--ui-font-mono); }
+/* Narrow: English and German side by side, the example below them. */
+@container (max-width: 560px) {
+  .wf-table thead { display: none; }
+  .wf-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; }
+  .wf-table tbody tr + tr td { box-shadow: none; }
+  .wf-table tbody tr + tr { box-shadow: inset 0 1px 0 var(--ui-rule); }
+  .wf-table td.wf-example .input { min-height: 30px; font-size: 14px; }
+  .wf-table td.wf-example { grid-column: 1 / 3; grid-row: 2; }
+  .wf-table td.wf-del { grid-column: 3; grid-row: 1 / 3; align-self: center; }
+}
+
 /* — Materialpool: lessons taken out of the order, quieter than the lessons — */
 .mod-pool { display: flex; flex-direction: column; gap: 8px; margin-top: 32px; }
 .mod-pool .mod-h3 { display: flex; align-items: center; gap: 8px; }
@@ -494,6 +529,9 @@ button.mod-icon:active { transform: scale(0.96); }
 .ypw-short { color: var(--ui-muted); font-size: 12.5px; }
 
 @media (max-width: 560px) {
+  /* Three tabs fit a phone without their counts. */
+  .mod-tabs { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .mod-tab-count { display: none; }
   .mod-band-head { gap: 12px; }
   .mod-icon { width: 44px; height: 44px; margin-top: 32px; }
   .mod-band-foot { padding-left: 0; }

@@ -161,7 +161,30 @@ export function demoLibrary(): Library {
       ]),
     ], '', 20),
   ];
-  const family = mod('demo-eng6-m2', 'Englisch', 6, 2, 'My family and me', 'home', 'Family words, possessive s, describing people.', 4);
+  const family: Module = {
+    ...mod('demo-eng6-m2', 'Englisch', 6, 2, 'My family and me', 'home', 'Family words, possessive s, describing people.', 4),
+    wordFields: [
+      {
+        id: 'demo-wf-family',
+        name: 'family',
+        words: [
+          { en: 'mother', de: 'Mutter', example: 'My mother is a nurse.' },
+          { en: 'father', de: 'Vater', example: '' },
+          { en: 'grandparents', de: 'Großeltern', example: 'My grandparents live in Ulm.' },
+          { en: 'aunt', de: 'Tante', example: '' },
+          { en: 'uncle', de: 'Onkel', example: '' },
+        ],
+      },
+      {
+        id: 'demo-wf-looks',
+        name: 'looks',
+        words: [
+          { en: 'tall', de: 'groß', example: 'My brother is tall.' },
+          { en: 'curly hair', de: 'lockiges Haar', example: '' },
+        ],
+      },
+    ],
+  };
   const familyLessons = [lesson(family, 1, 'This is my family', null, 'Family tree, possessive s.', 150), lesson(family, 2, 'Describing people', null, 'Adjectives for looks and character.', 150)];
   const london = mod('demo-eng8-m1', 'Englisch', 8, 1, 'Life in London', 'landmark', 'Sights, the Tube and asking the way.', 5);
   const londonLessons = [

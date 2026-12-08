@@ -1,4 +1,4 @@
-# Handoff – 08.12.2026 (A1 und A2 fertig; als Nächstes A3 Wortfelder)
+# Handoff – 08.12.2026 (A1, A2 und A3 Teil 1 fertig; als Nächstes A3 Teil 2: aus Wortfeldern üben)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten. Dazu: ein Jahresplan zum
@@ -6,6 +6,15 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- A3 Teil 1 (Wortfelder): Modul hat `wordFields?: WordField[]` (`{id, name, words: {en, de, example}[]}`), Logik in
+  `src/library/wordfields.ts` (`parseWord(s)` liest „en = de | Beispiel“, Tab, Gedankenstrich, „;“; `mergeFields`,
+  `fieldsFromVocab`, `fieldsContext`, `readWordFields`). Reiter „Wortfelder“ in der Modulansicht
+  (`WordFieldsTab.tsx`; nur Englisch-Module oder wenn schon welche da sind): Tabelle zum Tippen (Enter = nächstes
+  Wort, Backspace in leerer Zeile löscht sie), „Liste einfügen …“, mehrzeiliges Einfügen direkt in eine Zelle,
+  „Aus den Vokabellisten übernehmen“, eigenes Rückgängig/⌘Z (`useUndo` hat jetzt `active`). Stundenpaket:
+  `wordFields` mit Wörtern als Zeilen; beim Import kommen Wörter in das Wortfeld gleichen Namens. Anleitung für
+  Claude (Abschnitt „Englisch“), KI-Kontext der Stunde („Wortfelder des Moduls“), Jahresplan-Tabelle („Wortfelder:
+  family · looks“). Demo: „My family and me“ hat zwei Wortfelder. Auf dem Handy fallen die Zahlen an den Reitern weg.
 - A2 Teil 2 (Materialpool, PR nach #178): Statt „Löschen“ hat jede Stunde „In den Materialpool“ (`takeOut` in
   `lessonorder.ts`). Die Stunde bekommt `takenOut` (Zeitpunkt) und behält ihre letzte Nummer; die anderen rücken
   auf. `lessonsOf` lässt sie weg, `takenOutOf` liefert den Pool, `inOrder(lib)` ist die Bibliothek ohne Pool (für
@@ -32,10 +41,13 @@ dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a
   zurück.
 - #175 live (Schüler sehen kein Niveau), #176 Doku (`docs/plan-gemeinsam-2027.md`, `CONTEXT.md`, ADR 0002, 0003).
 - Der Rundgang nimmt außerdem die zweite Stunde in den Materialpool und setzt sie wieder ein.
-- Tests grün: 1032, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
+- Der Rundgang fügt außerdem zwei Wörter in ein Wortfeld ein und nimmt sie zurück.
+- Tests grün: 1037, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **A3 Wortfelder je Modul** (Plan, Teil A, Punkt 3).
+1. **A3 Teil 2:** aus den Wortfeldern eine Vokabelliste (`vocabPages` in `src/ai/vocab.ts` baut schon Seiten aus
+   Feldern), den Vokabeltest (`VocabTestDialog` nimmt bisher nur Vokabellisten) und Lernquest-Wortschatz (Extra-Paket
+   `wortschatz`, `words` als „en = de“). Dazu vielleicht: KI-Vorschläge der Vokabel-KI als Wortfelder übernehmen.
 2. A4 Kompetenz-Jahresüberblick; A5 Materialpool mit Audio (der Abschnitt „Materialpool“ steht schon, bisher nur mit
    Stunden); A6 Nachbereitung.
 3. **Spätestens Mitte Januar** mit B (gemeinsames Curriculum) beginnen, auch wenn A nicht fertig ist; Probelauf mit den

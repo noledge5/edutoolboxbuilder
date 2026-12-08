@@ -227,6 +227,20 @@ async function main() {
         await page.locator(".prow").filter({ hasText: zweite }).getByRole("button", { name: "Wieder einsetzen" }).click();
         await page.waitForTimeout(300);
         if ((await stunden()) !== anfang || (await page.locator(".mod-pool").count())) funde.push(`${geraet} modul: „Wieder einsetzen“ bringt die Stunde nicht an ihre Stelle (${await stunden()})`);
+
+        // Wortfelder of an English module: paste a list into the first field, take it back
+        await zu("#/modul/demo-eng6-m2", ".mod-tabs");
+        await page.getByRole("tab", { name: /Wortfelder/ }).click();
+        await page.waitForSelector(".wf");
+        const woerter = () => page.locator(".wf").first().locator("tbody tr").count();
+        const vorWoerter = await woerter();
+        await page.locator(".wf").first().getByRole("button", { name: "Liste einfügen …" }).click();
+        await page.locator("#wf-list").fill("cousin = Cousin, Cousine\nbaby = Baby | The baby is cute.");
+        await page.locator(".wf-dialog .btn-primary").click();
+        if ((await woerter()) !== vorWoerter + 2) funde.push(`${geraet} wortfelder: „Liste einfügen“ fügt nicht zwei Wörter ein (${vorWoerter} → ${await woerter()})`);
+        await schau("modul-wortfelder");
+        await page.getByRole("button", { name: "Rückgängig" }).click();
+        if ((await woerter()) !== vorWoerter) funde.push(`${geraet} wortfelder: Rückgängig nimmt die eingefügten Wörter nicht zurück`);
       }
       await ctx.close();
     }

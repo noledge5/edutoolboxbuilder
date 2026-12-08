@@ -9,6 +9,7 @@ import { addDays, dayText, planModules, schoolWeeks, type PlanWeek } from '../li
 import { classNotes } from './classNotes';
 import { vocabOf } from '../model/language';
 import { matNumber } from '../model/coherence';
+import { fieldsContext, fieldsOf } from '../library/wordfields';
 
 
 /** The week a lesson falls in, from the year plan: its module's school weeks shared out among its lessons. */
@@ -118,6 +119,9 @@ export function lessonContext(lib: Library, m: Module, l: Lesson, wishes = ''): 
   if (m.competences.length)
     for (const c of m.competences) out.push(`- \`${c.id}\` · ${c.area}${c.domain ? ` (${c.domain})` : ''} · G: ${flat(c.g)} · M: ${flat(c.m)} · E: ${flat(c.e)}`);
   else out.push('- (noch keins; lege passende Kompetenzen an)');
+
+  const fields = fieldsContext(fieldsOf(m));
+  if (fields.length) out.push('', '## Wortfelder des Moduls (der Wortschatz, den die Stunden einführen und üben)', ...fields);
 
   const notes = classNotes(lib.settings, m.subject, m.grade);
   if (notes) out.push('', notes);

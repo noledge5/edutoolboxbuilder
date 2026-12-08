@@ -31,8 +31,8 @@ export interface VocabSource {
   doc: Doc;
 }
 
-/** "to live" and "live", "Live" are the same entry. */
-export const wordKey = (en: string) => en.trim().toLowerCase().replace(/^to\s+/, '').replace(/\s+/g, ' ');
+import { wordKey } from '../library/wordfields';
+export { wordKey };
 
 const MAX_TEXT = 24000;
 

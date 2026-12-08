@@ -14,9 +14,10 @@ interface Step<T> {
  * `put` saves one thing. `commit(changed, current, text, key)` saves the changed things as one step; `current` are the
  * things as they are now, to remember them. `undo` puts the things of the last step back (newer, so a sync keeps
  * them). `said` is what the last change or undo did, to show and read out; `last` what „Rückgängig“ would take back.
- * ⌘Z (Ctrl+Z) undoes too, unless a field or a dialog has the key.
+ * ⌘Z (Ctrl+Z) undoes too, unless a field or a dialog has the key, or the list is not `active` (another one on the
+ * same page has ⌘Z).
  */
-export function useUndo<T extends { id: string; updatedAt: number }>(put: (x: T) => void) {
+export function useUndo<T extends { id: string; updatedAt: number }>(put: (x: T) => void, active = true) {
   const [steps, setSteps] = useState<Step<T>[]>([]);
   const [said, setSaid] = useState('');
   const commit = (changed: T[], current: T[], text: string, key = '') => {
@@ -41,9 +42,11 @@ export function useUndo<T extends { id: string; updatedAt: number }>(put: (x: T)
   };
   const undoRef = useRef(undo);
   undoRef.current = undo;
+  const activeRef = useRef(active);
+  activeRef.current = active;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+      if (!activeRef.current || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
       const t = e.target instanceof Element ? e.target : null;
       if (t?.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('.dialog')) return;
       e.preventDefault();
