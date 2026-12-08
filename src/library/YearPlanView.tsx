@@ -1,6 +1,6 @@
 // Year plan of a subject and grade: the school year as a strip of weeks with the modules on it, the modules with their
 // weeks and start, and every week in a list; printable on A4. Redesigned 26.11.2026 (Dose, stage 3).
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, CalendarPlus, CalendarRange, ChevronRight, GripVertical, MoreHorizontal, PackageOpen, Printer, Settings2, Sparkles, Undo2 } from 'lucide-react';
 import { YearPlanAiDialog } from '../ai/YearPlanAiDialog';
 import { NumberField } from '../editor/fields';
@@ -12,9 +12,11 @@ import { topicIcon } from '../topicIcons';
 import { PrintFrame } from './ModulePrint';
 import { footerFor, lessonsOf, modulesOf, progressOf, progressText, subjectsOf } from './model';
 import type { ParsedPackage } from './package';
+import { follow, useFlip } from './drag';
 import { PlanImportDialog } from './PlanImportDialog';
 import { SettingsDialog } from '../shell/SettingsDialog';
 import type { Library, Module, Settings } from './types';
+import { useUndo } from './useUndo';
 import { addDays, BW_2026_27, dayText, freeWeeks, moveModule, planModules, planOverlaps, schoolWeekCount, schoolWeeks, schoolWeeksBetween, type PlannedModule, type PlanWeek } from './yearplan';
 import './board.css';
 import './module.css';
@@ -74,88 +76,14 @@ const weeksText = (n: number) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
 /** The longest a module can be, as in the table. */
 const MAX_WEEKS = 40;
 
-/** A change of the plan that „Rückgängig“ takes back: the modules as they were before it. */
-interface Step {
-  /** Steps on the same thing in quick succession (typing a number, arrow keys) go back together. */
-  key: string;
-  text: string;
-  at: number;
-  before: Module[];
-}
-
 /** A drag in the year strip: where the module would go, or how long it would be. */
 type Drag = { kind: 'move'; id: string; to: number } | { kind: 'size'; id: string; weeks: number };
-
-/**
- * Follows a pointer from its pointerdown until it lets go: `start` once it has moved a few pixels (or, with `delay`,
- * after resting that long, for a finger on something the page also scrolls by), then `move`, then `end`. Esc or a
- * lost pointer `cancel`s.
- */
-function follow(e: ReactPointerEvent, h: { delay?: number; start(): void; move(x: number, y: number): void; end(): void; cancel(): void }) {
-  const id = e.pointerId;
-  const x0 = e.clientX;
-  const y0 = e.clientY;
-  let on = false;
-  const begin = () => {
-    on = true;
-    h.start();
-  };
-  const timer = h.delay ? window.setTimeout(begin, h.delay) : 0;
-  const onMove = (ev: PointerEvent) => {
-    if (ev.pointerId !== id) return;
-    if (!on) {
-      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
-      // A finger that moves before it has rested scrolls the page.
-      if (h.delay) return stop();
-      begin();
-    }
-    h.move(ev.clientX, ev.clientY);
-  };
-  const onUp = (ev: PointerEvent) => {
-    if (ev.pointerId !== id) return;
-    stop();
-    if (on) h.end();
-  };
-  const onCancel = (ev: PointerEvent) => {
-    if (ev.pointerId !== id) return;
-    stop();
-    if (on) h.cancel();
-  };
-  const onKey = (ev: KeyboardEvent) => {
-    if (ev.key !== 'Escape') return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    stop();
-    if (on) h.cancel();
-  };
-  // While a finger drags, it moves the module, not the page.
-  const noScroll = (ev: TouchEvent) => {
-    if (on && ev.cancelable) ev.preventDefault();
-  };
-  function stop() {
-    clearTimeout(timer);
-    window.removeEventListener('pointermove', onMove);
-    window.removeEventListener('pointerup', onUp);
-    window.removeEventListener('pointercancel', onCancel);
-    window.removeEventListener('keydown', onKey, true);
-    window.removeEventListener('touchmove', noScroll);
-  }
-  window.addEventListener('pointermove', onMove);
-  window.addEventListener('pointerup', onUp);
-  window.addEventListener('pointercancel', onCancel);
-  window.addEventListener('keydown', onKey, true);
-  window.addEventListener('touchmove', noScroll, { passive: false });
-}
 
 export function YearPlanView(p: YearPlanViewProps) {
   const [printing, setPrinting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [claudeOpen, setClaudeOpen] = useState(false);
-  /** Changes to the plan made here, newest last; „Rückgängig“ and ⌘Z take them back one by one. */
-  const [history, setHistory] = useState<Step[]>([]);
-  /** What the last change or undo did, shown next to „Rückgängig“ and read out. */
-  const [said, setSaid] = useState('');
   const year = p.lib.settings.schoolYear;
   const modules = modulesOf(p.lib, p.subject, p.grade);
   const weeks = year ? schoolWeeks(year) : [];
@@ -169,41 +97,9 @@ export function YearPlanView(p: YearPlanViewProps) {
   const progress = new Map(modules.map((m) => [m.id, progressOf(lessonsOf(p.lib, m.id))]));
   const onlyPlanned = (m: Module) => progress.get(m.id)!.done === 0;
 
-  /** Saves changed modules as one step that can be taken back. */
-  const commit = (changed: Module[], text: string, key = '') => {
-    if (!changed.length) return;
-    const before = changed.map((c) => modules.find((m) => m.id === c.id)).filter((m): m is Module => !!m);
-    for (const c of changed) p.onChangeModule(c);
-    const at = Date.now();
-    setHistory((h) => {
-      const last = h.at(-1);
-      if (key && last?.key === key && at - last.at < 1500) return [...h.slice(0, -1), { key, text, at, before: [...last.before, ...before.filter((b) => !last.before.some((x) => x.id === b.id))] }];
-      return [...h.slice(-49), { key, text, at, before }];
-    });
-    setSaid(text);
-  };
-  const undo = () => {
-    const last = history.at(-1);
-    if (!last) return;
-    const at = Date.now();
-    for (const m of last.before) p.onChangeModule({ ...m, updatedAt: at });
-    setHistory((h) => h.slice(0, -1));
-    setSaid(`Zurückgenommen: ${last.text}`);
-  };
-  const undoRef = useRef(undo);
-  undoRef.current = undo;
-  // ⌘Z (Ctrl+Z) takes the last change back, unless a field or a dialog has the key.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
-      const t = e.target instanceof Element ? e.target : null;
-      if (t?.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('.dialog')) return;
-      e.preventDefault();
-      undoRef.current();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  // Changes made here, taken back one by one with „Rückgängig“ or ⌘Z.
+  const undo = useUndo(p.onChangeModule);
+  const commit = (changed: Module[], text: string, key = '') => undo.commit(changed, modules, text, key);
 
   if (printing && year) return <YearPlanPrint {...p} weeks={weeks} planned={planned} colorOf={colorOf} onlyPlanned={onlyPlanned} onClose={() => setPrinting(false)} />;
 
@@ -293,7 +189,7 @@ export function YearPlanView(p: YearPlanViewProps) {
         )}
 
         {year && modules.length > 0 && (
-          <YearStrip weeks={weeks} modules={modules} onlyPlanned={onlyPlanned} onOpenModule={p.onOpenModule} onCommit={commit} undoText={history.at(-1)?.text ?? ''} onUndo={undo} said={said} />
+          <YearStrip weeks={weeks} modules={modules} onlyPlanned={onlyPlanned} onOpenModule={p.onOpenModule} onCommit={commit} undoText={undo.last} onUndo={undo.undo} said={undo.said} />
         )}
 
         <section className="mod-section" aria-labelledby="yp-modules-h">
@@ -581,24 +477,8 @@ function YearStrip({
     resize(m, Math.max(1, Math.min(MAX_WEEKS, m.weeks + d)), 'weeks:' + m.id);
   };
 
-  // Rows and bars glide to their new place instead of jumping (measured against the strip, so scrolling does not count).
-  const places = useRef<{ width: number; at: Map<string, { x: number; y: number }> }>({ width: 0, at: new Map() });
-  useLayoutEffect(() => {
-    const strip = stripRef.current;
-    if (!strip) return;
-    const s = strip.getBoundingClientRect();
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches || places.current.width !== s.width;
-    const at = new Map<string, { x: number; y: number }>();
-    for (const el of strip.querySelectorAll<HTMLElement>('[data-flip]')) {
-      const r = el.getBoundingClientRect();
-      const here = { x: r.left - s.left, y: r.top - s.top };
-      at.set(el.dataset.flip!, here);
-      const was = places.current.at.get(el.dataset.flip!);
-      if (still || !was || (Math.abs(was.x - here.x) < 1 && Math.abs(was.y - here.y) < 1)) continue;
-      el.animate([{ transform: `translate(${was.x - here.x}px, ${was.y - here.y}px)` }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
-    }
-    places.current = { width: s.width, at };
-  });
+  // Rows and bars glide to their new place instead of jumping.
+  useFlip(stripRef);
 
   return (
     <section className="mod-section" aria-labelledby="yp-strip-h">
@@ -606,7 +486,7 @@ function YearStrip({
         <h2 id="yp-strip-h" className="mod-h2">
           Das Jahr im Überblick
         </h2>
-        <span className="yp-said" aria-live="polite">
+        <span className="said-line" aria-live="polite">
           {said}
         </span>
         <button type="button" className="btn btn-secondary ui-btn" disabled={!undoText} onClick={onUndo} title={undoText ? `Rückgängig: ${undoText} (⌘Z)` : 'Noch nichts geändert'}>

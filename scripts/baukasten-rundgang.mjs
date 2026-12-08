@@ -2,7 +2,8 @@
 // (src/demo), on a Mac screen and an iPad held both ways. It opens the overview, a module, the year plan and a lesson,
 // and on the Mac also the shortcut list, the search, the print dialog and „Mit KI bauen“ with a broken answer pasted
 // (the error box must offer the repair request; nothing is sent anywhere), a new Klassenarbeit from the module, and in
-// the year plan a module dragged to another place and longer, then taken back with ⌘Z. Every screen is checked for sideways
+// the year plan a module dragged to another place and longer, then taken back with ⌘Z, and in the module a lesson
+// dragged to the top and one moved down with the keyboard, both taken back. Every screen is checked for sideways
 // scrolling, things sticking out to the right, pages that are too full and errors in the console.
 // `npm run rundgang:baukasten [ordner]` starts its own demo server (port 5191); BK_URL points at a running one instead.
 // Screenshots go to the folder (default: the system's temp folder). Exit code 1 on findings.
@@ -182,6 +183,37 @@ async function main() {
         const zurueck = await reihe();
         if (Number(await dauer.getAttribute("aria-valuenow")) !== vorWochen) funde.push(`${geraet} jahresplan: ⌘Z nimmt die längere Dauer nicht zurück`);
         if (zurueck !== vorher) funde.push(`${geraet} jahresplan: ⌘Z stellt die Reihenfolge nicht wieder her (${zurueck})`);
+
+        // Module: drag the last lesson to the top by its grip, move the first one down with the keyboard, take both back
+        await zu(`#/modul/${MODUL}`, ".mod-lessons");
+        const stunden = () => page.$$eval(".mod-lessons > li .lrow-title", (els) => els.map((e) => e.value).join(" | "));
+        const anfang = await stunden();
+        const letzte = page.locator(".lrow-grip").last();
+        await letzte.scrollIntoViewIfNeeded();
+        const lg = await letzte.boundingBox();
+        // to the top edge of the page and hold there: the page scrolls along up to the first lesson
+        const rand2 = await page.locator(".board").evaluate((b) => b.getBoundingClientRect().top + 16);
+        await page.mouse.move(lg.x + lg.width / 2, lg.y + lg.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(lg.x + lg.width / 2, lg.y - 20, { steps: 4 });
+        await page.mouse.move(lg.x + lg.width / 2, rand2, { steps: 16 });
+        await page.waitForTimeout(2000);
+        await page.mouse.move(lg.x + lg.width / 2, rand2 + 2);
+        await page.waitForTimeout(200);
+        await page.mouse.up();
+        await page.waitForTimeout(400);
+        const oben2 = await stunden();
+        if (oben2.split(" | ")[0] !== anfang.split(" | ").at(-1)) funde.push(`${geraet} modul: die letzte Stunde lässt sich nicht nach oben ziehen (${oben2})`);
+        await schau("modul-gezogen");
+        await page.locator(".lrow-grip").first().focus();
+        await page.keyboard.press("ArrowDown");
+        await page.waitForTimeout(300);
+        if ((await stunden()).split(" | ")[1] !== oben2.split(" | ")[0]) funde.push(`${geraet} modul: Pfeil runter auf dem Griff verschiebt die Stunde nicht`);
+        await page.keyboard.press("ControlOrMeta+z");
+        await page.waitForTimeout(200);
+        await page.keyboard.press("ControlOrMeta+z");
+        await page.waitForTimeout(300);
+        if ((await stunden()) !== anfang) funde.push(`${geraet} modul: ⌘Z stellt die Stunden nicht wieder her (${await stunden()})`);
       }
       await ctx.close();
     }
