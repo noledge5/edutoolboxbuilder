@@ -83,6 +83,9 @@ export interface Lesson {
   pool?: PoolEintrag[];
   /** Help cards („So geht's“) the KI-Fragenpool wrote for the lesson (Stufe E); they go to the class with the package. */
   poolHilfe?: Lernkarte[];
+  /** When the lesson was taken out of its module's order into the module's Materialpool (CONTEXT.md); absent = one of
+   *  the module's lessons. A taken-out lesson keeps its last number, the place it goes back to. */
+  takenOut?: number;
   updatedAt: number;
 }
 

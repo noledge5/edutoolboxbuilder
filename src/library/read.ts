@@ -95,6 +95,7 @@ export function readLesson(raw: unknown): Lesson | null {
       ...(canvaLink(raw.canvaUrl) ? { canvaUrl: canvaLink(raw.canvaUrl) } : {}),
       ...poolOf(raw.pool),
       ...poolHilfeOf(raw.poolHilfe),
+      ...(Number(raw.takenOut) > 0 ? { takenOut: Number(raw.takenOut) } : {}),
       updatedAt: Number(raw.updatedAt) || 0,
     };
   } catch {

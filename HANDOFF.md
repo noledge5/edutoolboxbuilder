@@ -1,4 +1,4 @@
-# Handoff – 08.12.2026 (A1 und A2 Teil 1 fertig; als Nächstes A2 Teil 2: Stunde herausnehmen)
+# Handoff – 08.12.2026 (A1 und A2 fertig; als Nächstes A3 Wortfelder)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten. Dazu: ein Jahresplan zum
@@ -6,6 +6,15 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- A2 Teil 2 (Materialpool, PR nach #178): Statt „Löschen“ hat jede Stunde „In den Materialpool“ (`takeOut` in
+  `lessonorder.ts`). Die Stunde bekommt `takenOut` (Zeitpunkt) und behält ihre letzte Nummer; die anderen rücken
+  auf. `lessonsOf` lässt sie weg, `takenOutOf` liefert den Pool, `inOrder(lib)` ist die Bibliothek ohne Pool (für
+  Lernquest, das selbst über `lib.lessons` geht). Unter den Stunden steht der Abschnitt „Materialpool“
+  (`LessonPool` in `ModuleView.tsx`): „Wieder einsetzen“ (`putBack`, an die alte Stelle), „Einsetzen an …“
+  (`MoveLessonDialog` im Einsetz-Modus), „Öffnen“, „In den Papierkorb“. Rückgängig/⌘Z wie beim Verschieben. Suche,
+  „Zuletzt bearbeitet“, Abruf früherer Stunden und KI-Kontext lassen Pool-Stunden aus; Modul löschen nimmt sie mit.
+  Abgleich Mac/iPad: das Feld reist mit der Stunde (`readLesson`); ein Gerät mit altem Stand verliert es erst, wenn
+  es die Stunde selbst ändert.
 - #178 (A2 Teil 1): In der Modulansicht (`LessonList` in `src/library/ModuleView.tsx`) hat jede Stunde einen Griff:
   ziehen mit Mitscrollen am Rand, Pfeil hoch/runter. Menü „Mehr“ je Stunde: Verschieben … (`MoveLessonDialog.tsx`,
   Modul und Stelle), Neue Stunde davor/danach (`onAddLesson(at)` in `App.tsx`), Duplizieren. Logik in
@@ -22,14 +31,13 @@ dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a
   Woche, im Modul die letzte Stunde nach oben (mit Mitscrollen) und eine per Pfeil runter, und nimmt alles mit ⌘Z
   zurück.
 - #175 live (Schüler sehen kein Niveau), #176 Doku (`docs/plan-gemeinsam-2027.md`, `CONTEXT.md`, ADR 0002, 0003).
-- Tests grün: 1030, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
+- Der Rundgang nimmt außerdem die zweite Stunde in den Materialpool und setzt sie wieder ein.
+- Tests grün: 1032, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **A2 Teil 2, Stunde herausnehmen:** statt Löschen in den Materialpool des Moduls (CONTEXT.md). Vorschlag: ein
-   Feld an der Stunde (nicht `pool`, das ist der Lernquest-Fragenpool), `lessonsOf` lässt herausgenommene weg, ein
-   Abschnitt „Materialpool“ unter den Stunden mit „Wieder einsetzen“. Vorher alle Stellen prüfen, die Stunden eines
-   Moduls direkt filtern (`rg "moduleId ===" src`, etwa 20, viele in Lernquest), und den Abgleich Mac/iPad.
-2. A3 Wortfelder; A4 Kompetenz-Jahresüberblick; A5 Materialpool mit Audio; A6 Nachbereitung (Plan, Teil A).
+1. **A3 Wortfelder je Modul** (Plan, Teil A, Punkt 3).
+2. A4 Kompetenz-Jahresüberblick; A5 Materialpool mit Audio (der Abschnitt „Materialpool“ steht schon, bisher nur mit
+   Stunden); A6 Nachbereitung.
 3. **Spätestens Mitte Januar** mit B (gemeinsames Curriculum) beginnen, auch wenn A nicht fertig ist; Probelauf mit den
    Kolleg:innen bis Ende Januar.
 

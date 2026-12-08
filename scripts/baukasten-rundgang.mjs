@@ -214,6 +214,19 @@ async function main() {
         await page.keyboard.press("ControlOrMeta+z");
         await page.waitForTimeout(300);
         if ((await stunden()) !== anfang) funde.push(`${geraet} modul: ⌘Z stellt die Stunden nicht wieder her (${await stunden()})`);
+
+        // Materialpool: take the second lesson out, put it back where it was
+        const zweite = anfang.split(" | ")[1];
+        await page.locator(".mod-lessons > li").nth(1).getByRole("button", { name: /in den Materialpool$/ }).click();
+        await page.waitForTimeout(300);
+        const ohne = await stunden();
+        const imPool = await page.$$eval(".prow-title", (els) => els.map((e) => e.textContent));
+        if (ohne.includes(zweite) || !imPool.includes(zweite)) funde.push(`${geraet} modul: „In den Materialpool“ nimmt die Stunde nicht heraus (${ohne} / Pool: ${imPool.join(", ")})`);
+        await page.locator(".mod-pool").scrollIntoViewIfNeeded();
+        await schau("modul-materialpool");
+        await page.locator(".prow").filter({ hasText: zweite }).getByRole("button", { name: "Wieder einsetzen" }).click();
+        await page.waitForTimeout(300);
+        if ((await stunden()) !== anfang || (await page.locator(".mod-pool").count())) funde.push(`${geraet} modul: „Wieder einsetzen“ bringt die Stunde nicht an ihre Stelle (${await stunden()})`);
       }
       await ctx.close();
     }

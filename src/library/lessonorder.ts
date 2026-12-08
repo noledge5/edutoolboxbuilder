@@ -1,5 +1,6 @@
 // The order of the lessons in a module: moving a lesson to another place or into another module, putting a new one
-// in between, and quiet hints when the order looks wrong for teaching (A2 of docs/plan-gemeinsam-2027.md).
+// in between, taking one out into the module's Materialpool and back, and quiet hints when the order looks wrong for
+// teaching (A2 of docs/plan-gemeinsam-2027.md).
 import { questionsOf } from '../slides/fromDoc';
 import { gradeLabel, lessonCode } from './model';
 import { roleLabel } from './planning';
@@ -36,14 +37,7 @@ export function moveLessonTo(from: Module, fromLessons: Lesson[], to: Module, to
   if (from.id === to.id) return moveLesson(from, fromLessons, id, at, now).filter((x) => !fromLessons.includes(x));
   const l = fromLessons.find((x) => x.id === id);
   if (!l) return [];
-  const oldKicker = `${gradeLabel(from)} · ${from.title}`;
-  const moved: Lesson = {
-    ...l,
-    moduleId: to.id,
-    competences: l.competences.filter((c) => to.competences.some((k) => k.id === c)),
-    doc: { ...l.doc, pages: l.doc.pages.map((pg) => (pg.kicker === oldKicker ? { ...pg, kicker: `${gradeLabel(to)} · ${to.title}` } : pg)) },
-    updatedAt: now,
-  };
+  const moved = intoModule(from, to, l, now);
   const rest = numbered(
     from,
     fromLessons.filter((x) => x.id !== id),
@@ -52,6 +46,46 @@ export function moveLessonTo(from: Module, fromLessons: Lesson[], to: Module, to
   const into = [...toLessons.filter((x) => x.id !== id)];
   into.splice(clamp(at, 0, into.length), 0, moved);
   return [...rest.filter((x) => !fromLessons.includes(x)), ...numbered(to, into, now).filter((x) => !toLessons.includes(x))];
+}
+
+/** A lesson of module `from` as a lesson of module `to`: only the competences `to` has, and a sheet headed with the
+ *  old module ("Klasse 9 · Das Klima kippt") gets the new one. */
+function intoModule(from: Module, to: Module, l: Lesson, now: number): Lesson {
+  if (from.id === to.id) return { ...l, updatedAt: now };
+  const oldKicker = `${gradeLabel(from)} · ${from.title}`;
+  return {
+    ...l,
+    moduleId: to.id,
+    competences: l.competences.filter((c) => to.competences.some((k) => k.id === c)),
+    doc: { ...l.doc, pages: l.doc.pages.map((pg) => (pg.kicker === oldKicker ? { ...pg, kicker: `${gradeLabel(to)} · ${to.title}` } : pg)) },
+    updatedAt: now,
+  };
+}
+
+/** Takes a lesson out of its module's order into the module's Materialpool; the others are numbered again. Returns the
+ *  taken-out lesson first (with its last number), then the lessons whose number changed. */
+export function takeOut(m: Module, lessons: Lesson[], id: string, now = Date.now()): Lesson[] {
+  const l = lessons.find((x) => x.id === id);
+  if (!l) return [];
+  const rest = numbered(
+    m,
+    lessons.filter((x) => x !== l),
+    now,
+  );
+  return [{ ...l, takenOut: now, updatedAt: now }, ...rest.filter((x) => !lessons.includes(x))];
+}
+
+/** Puts a lesson from the Materialpool of module `from` into module `to` (often the same) at place `at`, 0 = first;
+ *  by default where it was. Returns the lesson first, then the lessons whose number changed. */
+export function putBack(from: Module, to: Module, toLessons: Lesson[], l: Lesson, at = l.number - 1, now = Date.now()): Lesson[] {
+  const { takenOut: _, ...rest } = l;
+  return insertLesson(
+    to,
+    toLessons.filter((x) => x.id !== l.id),
+    intoModule(from, to, rest, now),
+    at,
+    now,
+  );
 }
 
 /** Puts a new lesson in at place `at` (0 = first) and numbers the module again. Returns the new lesson first, then

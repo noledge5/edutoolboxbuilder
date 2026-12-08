@@ -3,6 +3,7 @@
 import { BLOCK_TYPES } from '../model/blockTypes';
 import type { Slide } from '../model/slides';
 import type { Block, BlockType } from '../model/types';
+import { lessonsOf } from './model';
 import type { Lesson, Library, Module } from './types';
 
 /** Lower case, without accents and umlaut dots, ß as ss: "Überschwemmung" and "uberschwemmung" are the same. */
@@ -106,7 +107,7 @@ export function searchIndex(lib: Library): SearchEntry[] {
   for (const m of lib.modules) {
     const at = [subjects.indexOf(m.subject), m.grade, m.number];
     add({ kind: 'module', module: m, what: 'Modul', title: m.title, texts: [m.title, m.description, m.textbook].filter(Boolean), pos: at });
-    const lessons = lib.lessons.filter((l) => l.moduleId === m.id);
+    const lessons = lessonsOf(lib, m.id);
     for (const l of lessons) {
       add({ kind: 'lesson', module: m, lesson: l, what: 'Stunde', title: l.title, texts: [l.title, l.textbook, l.plan].filter(Boolean), pos: [...at, l.number] });
       let k = 0;

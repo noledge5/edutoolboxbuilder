@@ -96,7 +96,7 @@ export function Overview(p: OverviewProps) {
   const planned = modules.reduce((k, m) => k + (lessonsByModule.get(m.id) ?? []).filter((l) => !isWorkedOut(l)).length, 0);
   // Planned lessons from the year plan were imported, not edited.
   const recent = lib.lessons
-    .filter(isWorkedOut)
+    .filter((l) => isWorkedOut(l) && !l.takenOut)
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 4);
   const moduleOf = (l: Lesson) => lib.modules.find((m) => m.id === l.moduleId);

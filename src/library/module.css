@@ -260,6 +260,16 @@ button.mod-icon:active { transform: scale(0.96); }
   .lrow-actions { grid-column: 1; }
 }
 
+/* — Materialpool: lessons taken out of the order, quieter than the lessons — */
+.mod-pool { display: flex; flex-direction: column; gap: 8px; margin-top: 32px; }
+.mod-pool .mod-h3 { display: flex; align-items: center; gap: 8px; }
+.mod-pool-list { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.prow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 10px 10px 16px; border-radius: var(--ui-radius-card); box-shadow: inset 0 0 0 1px var(--ui-rule); }
+.prow-main { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.prow-title { font-size: 15px; font-weight: 500; color: var(--ui-ink); overflow-wrap: anywhere; }
+.prow-meta { font-size: 13px; color: var(--ui-muted); }
+.prow-actions { display: flex; align-items: center; gap: 4px; }
+
 /* — Empty states and the desk for the A4 preview — */
 .mod-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 28px; border-radius: var(--ui-radius-card); background: var(--ui-paper-2); color: var(--ui-ink-2); }
 .mod-empty p { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.5; }

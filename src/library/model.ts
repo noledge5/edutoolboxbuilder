@@ -50,7 +50,20 @@ export const gradeLabel = (m: Pick<Module, 'grade' | 'lang'>) => `${m.lang === '
 export const modulesOf = (lib: Library, subject: string, grade: number) =>
   lib.modules.filter((m) => m.subject === subject && m.grade === grade).sort((a, b) => a.number - b.number || a.title.localeCompare(b.title));
 
-export const lessonsOf = (lib: Library, moduleId: string) => lib.lessons.filter((l) => l.moduleId === moduleId).sort((a, b) => a.number - b.number);
+/** The lessons of a module in their order, without those taken out into its Materialpool. */
+export const lessonsOf = (lib: Library, moduleId: string) => lib.lessons.filter((l) => l.moduleId === moduleId && !l.takenOut).sort((a, b) => a.number - b.number);
+
+/** The lessons taken out of a module into its Materialpool, the last taken out first. */
+export const takenOutOf = (lib: Library, moduleId: string) => lib.lessons.filter((l) => l.moduleId === moduleId && !!l.takenOut).sort((a, b) => b.takenOut! - a.takenOut!);
+
+const inOrderCache = new WeakMap<Lesson[], Lesson[]>();
+/** The library without the lessons in a Materialpool: for views that go through `lib.lessons` themselves (Lernquest). */
+export function inOrder(lib: Library): Library {
+  if (!lib.lessons.some((l) => l.takenOut)) return lib;
+  let lessons = inOrderCache.get(lib.lessons);
+  if (!lessons) inOrderCache.set(lib.lessons, (lessons = lib.lessons.filter((l) => !l.takenOut)));
+  return { ...lib, lessons };
+}
 
 /**
  * The block types most used in a subject: those in at least two of its lessons, the most widely used first.
@@ -86,7 +99,7 @@ export const isWorkedOut = (l: Lesson) => l.doc.pages.some((p) => p.blocks.lengt
  */
 export function earlierLessons(lib: Library, m: Module, l: Lesson): EarlierLesson[] {
   const before = lib.modules.filter((x) => x.subject === m.subject && x.grade === m.grade && x.number < m.number).sort((a, b) => b.number - a.number);
-  const lessons = (mod: Module) => lib.lessons.filter((x) => x.moduleId === mod.id && isWorkedOut(x)).sort((a, b) => b.number - a.number);
+  const lessons = (mod: Module) => lessonsOf(lib, mod.id).filter(isWorkedOut).reverse();
   return [
     ...lessons(m)
       .filter((x) => x.number < l.number)
@@ -482,9 +495,10 @@ export function restoreFromTrash(lib: Library, trash: TrashEntry[], entryId: str
     }
   }
   lessons.push(...entry.lessons);
-  // A lesson number that is taken in the meantime becomes the next free one.
-  const taken = new Set(lib.lessons.map((l) => `${l.moduleId}:${l.number}`));
+  // A lesson number that is taken in the meantime becomes the next free one (lessons in a Materialpool take none).
+  const taken = new Set(lib.lessons.filter((l) => !l.takenOut).map((l) => `${l.moduleId}:${l.number}`));
   const back = lessons.map((l) => {
+    if (l.takenOut) return { ...l, updatedAt: now };
     let number = l.number;
     while (taken.has(`${l.moduleId}:${number}`)) number++;
     taken.add(`${l.moduleId}:${number}`);
@@ -519,7 +533,7 @@ export function lessonSize(l: Lesson): string {
 
 /** English words in the vocabulary lists of a subject and grade (what the class has already met). */
 export const gradeVocab = (lib: Library, m: Pick<Module, 'subject' | 'grade'>): string[] =>
-  vocabOf(lib.lessons.filter((l) => lib.modules.some((x) => x.id === l.moduleId && x.subject === m.subject && x.grade === m.grade)).map((l) => l.doc)).map((w) => w.en);
+  vocabOf(lib.lessons.filter((l) => !l.takenOut && lib.modules.some((x) => x.id === l.moduleId && x.subject === m.subject && x.grade === m.grade)).map((l) => l.doc)).map((w) => w.en);
 
 /** A new lesson "Vocabulary" with the given pages (made with Claude from the unit's worksheets). */
 export function vocabLesson(lib: Library, m: Module, pages: Page[]): Lesson {
