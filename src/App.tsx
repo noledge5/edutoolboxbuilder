@@ -47,6 +47,7 @@ import type { Doc } from './model/types';
 import { createPackageFile, createPlanFile, downloadBlob, packageFileName, readAnyFile, safeFileName, type OpenedFile } from './storage/backup';
 import { YearPlanView } from './library/YearPlanView';
 import { BW_2026_27 } from './library/yearplan';
+import { insertLesson } from './library/lessonorder';
 import { lessonContext } from './ai/context';
 import { AiGradeContext } from './ai/ImageAiPane';
 import { classNotes, ClassNotesContext } from './ai/classNotes';
@@ -780,10 +781,12 @@ export function App() {
           );
           go({ view: 'overview', subject: m.subject, grade: m.grade });
         }}
-        onAddLesson={() => {
+        onAddLesson={(at) => {
           // The new lesson waits on the module page with its title field ready: name it first, then "Ausarbeiten".
-          const l = newLesson(lib, m);
-          putLesson(l).catch(failed);
+          // Put in between, the lessons after it move one number on.
+          const placed = at === undefined ? [newLesson(lib, m)] : insertLesson(m, lessons, newLesson(lib, m), at);
+          const l = placed[0];
+          for (const x of placed) putLesson(x).catch(failed);
           let tries = 0;
           const focus = () => {
             const input = document.querySelector<HTMLInputElement>(`[data-lesson-title="${l.id}"]`);

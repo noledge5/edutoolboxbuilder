@@ -1,9 +1,12 @@
 // One module: its lessons with their sheets, the competence grid, and the module's data in a side panel; A4 prints of
 // the content overview and the grid. Redesigned 26.11.2026 (Dose, stage 3): lessons first, details on request.
-import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  ArrowUpDown,
+  BetweenHorizontalEnd,
+  BetweenHorizontalStart,
   BookA,
   ChevronRight,
   ClipboardCheck,
@@ -11,7 +14,10 @@ import {
   Download,
   FileInput,
   FileText,
+  GripVertical,
+  Info,
   ListChecks,
+  MoreHorizontal,
   PackageOpen,
   Plus,
   Printer,
@@ -22,6 +28,7 @@ import {
   SquarePen,
   Table,
   Trash2,
+  Undo2,
   X,
 } from 'lucide-react';
 import { vocabOf } from '../model/language';
@@ -37,7 +44,11 @@ import { Icon } from '../icons';
 import { THEMES } from '../model/themes';
 import { topicIcon } from '../topicIcons';
 import { ModulePages, ModulePrint, usePageFit, type PrintKind } from './ModulePrint';
-import { competenceLessons, competenceLinks, docForLesson, isWorkedOut, lessonCode, linkLabel, modulesOf, newCompetence, progressOf, progressText, type CompetenceLink } from './model';
+import { competenceLessons, competenceLinks, docForLesson, isWorkedOut, lessonsOf, linkLabel, modulesOf, newCompetence, progressOf, progressText, type CompetenceLink } from './model';
+import { follow, settle, useFlip } from './drag';
+import { moveLesson, moveLessonTo, numbered, orderHints } from './lessonorder';
+import { MoveLessonDialog } from './MoveLessonDialog';
+import { useUndo } from './useUndo';
 import { domainsFor } from './curriculum';
 import { isLessonRole, LESSON_ROLES } from './planning';
 import { planModules, schoolWeeks } from './yearplan';
@@ -55,7 +66,8 @@ interface ModuleViewProps {
   onBack(): void;
   onChange(m: Module): void;
   onDelete(): void;
-  onAddLesson(): void;
+  /** A new lesson, at the end or at place `at` (0 = first). */
+  onAddLesson(at?: number): void;
   /** A new lesson „Klassenarbeit“ (role Leistungsnachweis), opened with „Mit KI bauen“. */
   onAddExam(): void;
   onOpenLesson(l: Lesson): void;
@@ -109,6 +121,11 @@ export function ModuleView(p: ModuleViewProps) {
   const [vocabAiOpen, setVocabAiOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [gridMode, setGridMode] = useState<'ansicht' | 'bearbeiten'>(m.competences.length ? 'ansicht' : 'bearbeiten');
+  /** The lesson whose „Verschieben …“ dialog is open. */
+  const [moving, setMoving] = useState<Lesson | null>(null);
+  // Lessons moved here, taken back one by one with „Rückgängig“ or ⌘Z.
+  const undo = useUndo(p.onChangeLesson);
+  const commitLessons = (changed: Lesson[], text: string, key = '') => undo.commit(changed, p.lib.lessons, text, key);
   const vocabCount = vocabOf(p.lessons.map((l) => l.doc)).length;
   const noVocab = () => window.alert('In diesem Modul gibt es noch keine Vokabelliste. Lege in einer Stunde den Baustein „Vokabelliste“ an (Toolbox: Wortschatz & Grammatik).');
   if (printing) return <ModulePrint kind={printing} module={m} lessons={p.lessons} settings={p.settings} onClose={() => setPrinting(null)} />;
@@ -245,7 +262,7 @@ export function ModuleView(p: ModuleViewProps) {
                   { label: 'Modul löschen', icon: Trash2, onClick: p.onDelete },
                 ]}
               />
-              <button type="button" className="btn btn-primary ui-btn" onClick={p.onAddLesson}>
+              <button type="button" className="btn btn-primary ui-btn" onClick={() => p.onAddLesson()}>
                 <Icon icon={Plus} />
                 Neue Stunde
               </button>
@@ -286,6 +303,17 @@ export function ModuleView(p: ModuleViewProps) {
                   Kompetenzraster <span className="mod-tab-count">{m.competences.length}</span>
                 </button>
               </div>
+              {tab === 'inhalt' && p.lessons.length > 0 && (
+                <div className="mod-tab-tools">
+                  <span className="said-line" aria-live="polite">
+                    {undo.said}
+                  </span>
+                  <button type="button" className="btn btn-secondary ui-btn" disabled={!undo.last} onClick={undo.undo} title={undo.last ? `Rückgängig: ${undo.last} (⌘Z)` : 'Noch nichts verschoben'}>
+                    <Icon icon={Undo2} />
+                    Rückgängig
+                  </button>
+                </div>
+              )}
               {tab === 'raster' && (
                 <div className="mod-tab-tools">
                   <div className="seg-pills" role="radiogroup" aria-label="Kompetenzraster">
@@ -305,7 +333,7 @@ export function ModuleView(p: ModuleViewProps) {
 
             <div id="mod-panel" role="tabpanel" aria-labelledby={tab === 'inhalt' ? 'mod-tab-inhalt' : 'mod-tab-raster'} className="mod-panel">
               {tab === 'inhalt' ? (
-                <LessonList {...p} planned={planned} onPlan={() => setPlanOpen(true)} onImport={() => fileInput.current?.click()} />
+                <LessonList {...p} planned={planned} onPlan={() => setPlanOpen(true)} onImport={() => fileInput.current?.click()} onCommit={commitLessons} onMove={setMoving} />
               ) : gridMode === 'ansicht' ? (
                 <GridPreview {...p} onEdit={() => setGridMode('bearbeiten')} />
               ) : (
@@ -367,6 +395,27 @@ export function ModuleView(p: ModuleViewProps) {
             p.onVocabTest(o);
           }}
           onClose={() => setTestOpen(false)}
+        />
+      )}
+      {moving && (
+        <MoveLessonDialog
+          lib={p.lib}
+          module={m}
+          lesson={moving}
+          onClose={() => setMoving(null)}
+          onMove={(target, at) => {
+            setMoving(null);
+            const changed = moveLessonTo(m, p.lessons, target, lessonsOf(p.lib, target.id), moving.id, at);
+            const now = changed.find((x) => x.id === moving.id);
+            if (!now) return;
+            const lost = moving.competences.length > 0 && now.competences.length < moving.competences.length;
+            commitLessons(
+              changed,
+              target.id === m.id
+                ? `„${moving.title}“ ist jetzt Stunde ${now.number}`
+                : `„${moving.title}“ ist jetzt Stunde ${now.number} in Modul ${target.number}${lost ? ', ohne Kompetenzen dieses Moduls' : ''}`,
+            );
+          }}
         />
       )}
     </div>
@@ -570,7 +619,115 @@ const LessonSheets = memo(
   (a, b) => a.m === b.m && a.l.doc === b.l.doc && a.l.number === b.l.number,
 );
 
-function LessonList(p: ModuleViewProps & { planned: number; onPlan(): void; onImport(): void }) {
+/** Moves a lesson by hand: by its grip (pointer or arrow keys) or from its menu. */
+interface LessonListProps extends ModuleViewProps {
+  planned: number;
+  onPlan(): void;
+  onImport(): void;
+  /** Saves lessons changed by moving them as one step of „Rückgängig“. */
+  onCommit(changed: Lesson[], text: string, key?: string): void;
+  onMove(l: Lesson): void;
+}
+
+function LessonList(p: LessonListProps) {
+  const listRef = useRef<HTMLOListElement>(null);
+  // While dragging, the list shows the lessons as they would be; they are saved when the pointer lets go.
+  const [drag, setDrag] = useState<{ id: string; to: number } | null>(null);
+  const dragRef = useRef(drag);
+  dragRef.current = drag;
+  /** Where the pointer is, and where it holds the dragged row (from its top). */
+  const pointer = useRef<{ y: number; grab: number } | null>(null);
+  const refocus = useRef<string | null>(null);
+  const lessons = drag ? moveLesson(p.module, p.lessons, drag.id, drag.to) : p.lessons;
+  const hints = orderHints(p.lessons);
+  useFlip(listRef, drag ? drag.id : '');
+
+  /** Keeps the dragged row under the pointer, and finds its place: after every other row whose middle is above its middle. */
+  const place = () => {
+    const list = listRef.current;
+    const d = dragRef.current;
+    const pt = pointer.current;
+    const li = d && list?.querySelector<HTMLElement>(`[data-flip="${d.id}"]`);
+    if (!list || !d || !pt || !li) return;
+    const top = pt.y - list.getBoundingClientRect().top - pt.grab;
+    li.style.transform = `translateY(${Math.round(top - li.offsetTop)}px)`;
+    const mid = top + li.offsetHeight / 2;
+    let to = 0;
+    for (const x of list.querySelectorAll<HTMLElement>('[data-flip]')) if (x !== li && x.offsetTop + x.offsetHeight / 2 < mid) to++;
+    if (to !== d.to) setDrag({ id: d.id, to });
+  };
+  useLayoutEffect(() => {
+    if (dragRef.current) place();
+    if (refocus.current) {
+      listRef.current?.querySelector<HTMLElement>(`[data-grip="${refocus.current}"]`)?.focus();
+      refocus.current = null;
+    }
+  });
+
+  const move = (l: Lesson, to: number, key = '') => {
+    const next = moveLesson(p.module, p.lessons, l.id, to);
+    const n = next.findIndex((x) => x.id === l.id) + 1;
+    p.onCommit(
+      next.filter((x) => !p.lessons.includes(x)),
+      `„${l.title}“ ist jetzt Stunde ${n}`,
+      key,
+    );
+  };
+
+  const startDrag = (e: ReactPointerEvent<HTMLElement>, l: Lesson) => {
+    const li = e.currentTarget.closest<HTMLElement>('[data-flip]');
+    const scroller = e.currentTarget.closest<HTMLElement>('.board');
+    if (e.button !== 0 || !li) return;
+    const grab = e.clientY - li.getBoundingClientRect().top;
+    let frame = 0;
+    // Near the top or bottom edge the page scrolls along, faster the closer the pointer is.
+    const scroll = () => {
+      const pt = pointer.current;
+      if (scroller && pt) {
+        const r = scroller.getBoundingClientRect();
+        const v = pt.y < r.top + 72 ? -(r.top + 72 - pt.y) / 4 : pt.y > r.bottom - 72 ? (pt.y - r.bottom + 72) / 4 : 0;
+        if (v) {
+          scroller.scrollTop += Math.round(Math.max(-24, Math.min(24, v)));
+          place();
+        }
+      }
+      frame = requestAnimationFrame(scroll);
+    };
+    const done = () => {
+      cancelAnimationFrame(frame);
+      settle(li);
+      pointer.current = null;
+      setDrag(null);
+    };
+    follow(e, {
+      start: () => {
+        pointer.current = { y: e.clientY, grab };
+        setDrag({ id: l.id, to: p.lessons.indexOf(l) });
+        frame = requestAnimationFrame(scroll);
+      },
+      move: (_x, y) => {
+        pointer.current = { y, grab };
+        place();
+      },
+      end: () => {
+        const to = dragRef.current?.to;
+        done();
+        if (to !== undefined) move(l, to);
+      },
+      cancel: done,
+    });
+  };
+
+  const onGripKey = (e: ReactKeyboardEvent, l: Lesson) => {
+    const from = p.lessons.indexOf(l);
+    const to = ({ ArrowUp: from - 1, ArrowDown: from + 1, Home: 0, End: p.lessons.length - 1 } as Record<string, number>)[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    if (to < 0 || to >= p.lessons.length || to === from) return;
+    refocus.current = l.id;
+    move(l, to, 'move:' + l.id);
+  };
+
   if (p.lessons.length === 0)
     return (
       <div className="mod-empty">
@@ -591,29 +748,23 @@ function LessonList(p: ModuleViewProps & { planned: number; onPlan(): void; onIm
     <div className="mod-lessons-wrap">
       {p.planned > 0 && <p className="mod-hint">Geplante Stunden haben noch kein Blatt. „Ausarbeiten“ öffnet das leere Arbeitsblatt.</p>}
       {p.lessons.some((l, i) => l.number !== i + 1) && (
-        // After a delete (or a lesson moved by hand) the numbers have a gap or a double: one click closes it.
+        // Lessons from before moving by hand may have a gap or a double: one click closes it.
         <p className="mod-hint mod-gap">
           Die Stundennummern haben eine Lücke oder doppelte Nummern.
-          <button
-            type="button"
-            className="btn btn-secondary ui-btn"
-            onClick={() =>
-              p.lessons.forEach((l, i) => {
-                if (l.number !== i + 1) p.onChangeLesson({ ...l, number: i + 1, doc: { ...l.doc, code: lessonCode(p.module, i + 1) }, updatedAt: Date.now() });
-              })
-            }
-          >
+          <button type="button" className="btn btn-secondary ui-btn" onClick={() => p.onCommit(numbered(p.module, p.lessons).filter((x) => !p.lessons.includes(x)), 'Stunden neu nummeriert')}>
             Neu nummerieren (1 bis {p.lessons.length})
           </button>
         </p>
       )}
-      <ol className="mod-lessons">
-        {p.lessons.map((l) => {
+      <ol ref={listRef} className={'mod-lessons' + (drag ? ' is-dragging' : '')} aria-describedby="mod-lessons-hint">
+        {lessons.map((l) => {
+          const saved = p.lessons.find((x) => x.id === l.id)!;
           const planned = !isWorkedOut(l);
-          const open = () => p.onOpenLesson(l);
-          const set = (patch: Partial<Lesson>) => p.onChangeLesson({ ...l, ...patch, updatedAt: Date.now() });
+          const open = () => p.onOpenLesson(saved);
+          const set = (patch: Partial<Lesson>) => p.onChangeLesson({ ...saved, ...patch, updatedAt: Date.now() });
+          const at = p.lessons.indexOf(saved);
           return (
-            <li key={l.id} className={'lrow' + (planned ? ' is-planned' : '')}>
+            <li key={l.id} data-flip={l.id} className={'lrow' + (planned ? ' is-planned' : '') + (drag?.id === l.id ? ' is-dragged' : '')}>
               {/* The sheets open the lesson too; the button "Öffnen" is the one keyboard and screen readers use. */}
               <button type="button" className="lrow-tray" tabIndex={-1} aria-hidden="true" onClick={open}>
                 <span className="lrow-fan">{planned ? <span className="lrow-blank" /> : <LessonSheets m={p.module} l={l} />}</span>
@@ -621,10 +772,22 @@ function LessonList(p: ModuleViewProps & { planned: number; onPlan(): void; onIm
               </button>
               <div className="lrow-main">
                 <div className="lrow-head">
-                  <div className="lrow-num">
-                    <span aria-hidden="true">S</span>
-                    <NumberField label="Stunde" value={l.number} min={1} max={99} onChange={(number) => set({ number })} />
-                  </div>
+                  <button
+                    type="button"
+                    className="lrow-grip"
+                    data-grip={l.id}
+                    aria-label={`Stunde ${l.number} „${l.title}“ verschieben`}
+                    aria-describedby="mod-lessons-hint"
+                    aria-keyshortcuts="ArrowUp ArrowDown"
+                    title="Ziehen, um die Reihenfolge zu ändern"
+                    onPointerDown={(e) => startDrag(e, saved)}
+                    onKeyDown={(e) => onGripKey(e, saved)}
+                  >
+                    <Icon icon={GripVertical} size={16} />
+                  </button>
+                  <span className="lrow-num" title={`Stunde ${l.number}`}>
+                    S{l.number}
+                  </span>
                   <input
                     className="input is-quiet lrow-title"
                     aria-label="Thema der Stunde"
@@ -633,9 +796,9 @@ function LessonList(p: ModuleViewProps & { planned: number; onPlan(): void; onIm
                     onChange={(e) => {
                       const title = e.target.value;
                       // While the first sheet still carries the lesson's title (or none of its own), it follows.
-                      const first = l.doc.pages[0];
-                      const follows = first && (first.title === l.title || first.title === 'Neues Arbeitsblatt');
-                      set(follows ? { title, doc: { ...l.doc, pages: [{ ...first, title }, ...l.doc.pages.slice(1)] } } : { title });
+                      const first = saved.doc.pages[0];
+                      const follows = first && (first.title === saved.title || first.title === 'Neues Arbeitsblatt');
+                      set(follows ? { title, doc: { ...saved.doc, pages: [{ ...first, title }, ...saved.doc.pages.slice(1)] } } : { title });
                     }}
                   />
                 </div>
@@ -693,17 +856,34 @@ function LessonList(p: ModuleViewProps & { planned: number; onPlan(): void; onIm
                     </>
                   )}
                 </div>
-                {(planned || l.competences.length > 0) && p.module.competences.length > 0 && <LessonCompetences lesson={l} competences={p.module.competences} onChange={p.onChangeLesson} />}
+                {(planned || l.competences.length > 0) && p.module.competences.length > 0 && <LessonCompetences lesson={saved} competences={p.module.competences} onChange={p.onChangeLesson} />}
+                {!drag &&
+                  hints
+                    .filter((h) => h.lessonId === l.id)
+                    .map((h) => (
+                      <p key={h.text} className="lrow-hint">
+                        <Icon icon={Info} size={14} />
+                        {h.text}
+                      </p>
+                    ))}
               </div>
               <div className="lrow-actions">
                 <button type="button" className="btn btn-secondary ui-btn" onClick={open}>
                   {planned ? 'Ausarbeiten' : 'Öffnen'}
                 </button>
-                <SlidesMenu className="lib-slides-btn" count={l.slides.length} onOpen={() => p.onOpenSlides(l)} onPresent={() => p.onPresent(l)} onDelete={() => p.onDeleteSlides(l)} />
-                <button type="button" className="iconbtn" title="Duplizieren" aria-label="Duplizieren" onClick={() => p.onDuplicateLesson(l)}>
-                  <Icon icon={Copy} />
-                </button>
-                <button type="button" className="iconbtn is-danger" title="Löschen" aria-label="Löschen" onClick={() => p.onDeleteLesson(l)}>
+                <SlidesMenu className="lib-slides-btn" count={l.slides.length} onOpen={() => p.onOpenSlides(saved)} onPresent={() => p.onPresent(saved)} onDelete={() => p.onDeleteSlides(saved)} />
+                <Menu
+                  label="Mehr"
+                  icon={MoreHorizontal}
+                  className="lrow-more"
+                  items={[
+                    { label: 'Verschieben …', icon: ArrowUpDown, onClick: () => p.onMove(saved) },
+                    { label: 'Neue Stunde davor', icon: BetweenHorizontalStart, onClick: () => p.onAddLesson(at) },
+                    { label: 'Neue Stunde danach', icon: BetweenHorizontalEnd, onClick: () => p.onAddLesson(at + 1) },
+                    { label: 'Duplizieren', icon: Copy, onClick: () => p.onDuplicateLesson(saved) },
+                  ]}
+                />
+                <button type="button" className="iconbtn is-danger" title="Löschen" aria-label="Löschen" onClick={() => p.onDeleteLesson(saved)}>
                   <Icon icon={Trash2} />
                 </button>
               </div>
@@ -711,7 +891,10 @@ function LessonList(p: ModuleViewProps & { planned: number; onPlan(): void; onIm
           );
         })}
       </ol>
-      <button type="button" className="mod-add" onClick={p.onAddLesson}>
+      <p id="mod-lessons-hint" className="mod-hint">
+        Zieh eine Stunde am Griff an eine andere Stelle, mit der Tastatur Pfeil hoch oder runter auf dem Griff. In ein anderes Modul und an eine bestimmte Stelle geht es über „Mehr“.
+      </p>
+      <button type="button" className="mod-add" onClick={() => p.onAddLesson()}>
         <Icon icon={Plus} />
         Neue Stunde
       </button>
