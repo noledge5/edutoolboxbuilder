@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedLibrary } from './model';
 import type { Module } from './types';
-import { addDays, BW_2026_27, dayText, freeWeeks, isoWeek, mondayOf, planModules, planOverlaps, schoolWeekCount, schoolWeeks } from './yearplan';
+import { addDays, BW_2026_27, dayText, freeWeeks, isoWeek, mondayOf, moveModule, planModules, planOverlaps, schoolWeekCount, schoolWeeks, schoolWeeksBetween } from './yearplan';
 
 const mod = (number: number, weeks: number, start = ''): Module => ({ ...seedLibrary().modules[0], id: 'm' + number, number, weeks, start });
 
@@ -72,5 +72,55 @@ describe('year plan', () => {
     expect(found[0].kw).toMatch(/^KW \d+ bis \d+$/);
     // Shared weeks count once: fewer weeks are planned than the modules add up to.
     expect(freeWeeks(clash, weeks)).toBe(total - 4);
+  });
+
+  it('moves a module to another place and numbers the modules again', () => {
+    const modules = [mod(1, 4), mod(2, 3), mod(3, 5), mod(4, 2)];
+    const moved = moveModule(modules, 'm3', 0, 7);
+    expect(moved.map((m) => [m.id, m.number])).toEqual([
+      ['m3', 1],
+      ['m1', 2],
+      ['m2', 3],
+      ['m4', 4],
+    ]);
+    // Module 4 keeps its place: it is the same object, so nothing needs saving.
+    expect(moved[3]).toBe(modules[3]);
+    expect(moved[0].updatedAt).toBe(7);
+    // Down the list, and past the ends.
+    expect(moveModule(modules, 'm1', 2).map((m) => m.id)).toEqual(['m2', 'm3', 'm1', 'm4']);
+    expect(moveModule(modules, 'm2', 99).map((m) => m.id)).toEqual(['m1', 'm3', 'm4', 'm2']);
+    expect(moveModule(modules, 'm2', -3).map((m) => m.id)).toEqual(['m2', 'm1', 'm3', 'm4']);
+    // Staying put or an unknown module changes nothing.
+    expect(moveModule(modules, 'm2', 1)).toBe(modules);
+    expect(moveModule(modules, 'x', 0)).toBe(modules);
+  });
+
+  it('lets moved modules follow their predecessor and keeps the start of the others', () => {
+    const weeks = schoolWeeks(BW_2026_27);
+    const modules = [mod(1, 4, '2026-09-14'), mod(2, 3, '2026-10-12'), mod(3, 5, '2026-11-16'), mod(4, 2, '2027-01-11')];
+    const moved = moveModule(modules, 'm3', 0);
+    expect(moved.map((m) => m.start)).toEqual(['', '', '', '2027-01-11']);
+    // In order and without overlaps: the new first module starts the year, the others follow it.
+    const plan = planModules(moved, weeks);
+    expect(plan.map((p) => p.module.id)).toEqual(['m3', 'm1', 'm2', 'm4']);
+    expect(planOverlaps(plan, weeks)).toEqual([]);
+    expect(weeks[plan[0].first].monday).toBe('2026-09-14');
+  });
+
+  it('numbers gaps and doubles away when a module moves', () => {
+    const modules = [mod(1, 2), mod(3, 2), mod(3, 2), mod(7, 2)].map((m, i) => ({ ...m, id: 'x' + i }));
+    expect(moveModule(modules, 'x3', 0).map((m) => m.number)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('counts the school weeks up to where a bar is dragged, without holidays', () => {
+    const weeks = schoolWeeks(BW_2026_27);
+    const at = (monday: string) => weeks.findIndex((w) => w.monday === monday);
+    expect(schoolWeeksBetween(weeks, 0, 0)).toBe(1);
+    expect(schoolWeeksBetween(weeks, 0, at('2026-10-19'))).toBe(6);
+    // The autumn holidays lie in between.
+    expect(schoolWeeksBetween(weeks, 0, at('2026-11-02'))).toBe(7);
+    // Dragged in front of its start: still one week.
+    expect(schoolWeeksBetween(weeks, 5, 2)).toBe(1);
+    expect(schoolWeeksBetween(weeks, 0, 999)).toBe(schoolWeekCount(weeks));
   });
 });
