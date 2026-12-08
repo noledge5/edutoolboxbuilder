@@ -104,7 +104,7 @@ describe('slides', () => {
     const [, qr, work, match, tf, table, image, , gap] = slides;
     expect(work).toMatchObject({ title: 'Do tasks 1–3 on page 1.', label: 'Worksheet p. 1 · Practice', form: 'allein' });
     // A picture right before a task goes on the task's slide.
-    expect(match).toMatchObject({ label: 'Task 1 · p. 1 · ★★☆ · 4 pts', items: 'dog | Hund\ncat | Katze', image: 'img-1', source: 'Wikimedia' });
+    expect(match).toMatchObject({ label: 'Task 1 · p. 1 · 4 pts', items: 'dog | Hund\ncat | Katze', image: 'img-1', source: 'Wikimedia' });
     expect(tf).toMatchObject({ help: 'Richtig oder falsch?', items: 'Emma is eleven. | true\nBen is a teacher. | not in the text' });
     expect(table.items).toBe('Emma | Age: 11 · Town: Bristol\nBen | Age: 12 · Town: Bath');
     expect(qr.elements[0]).toMatchObject({ kind: 'qr', url: 'https://example.org/song' });
@@ -296,5 +296,27 @@ describe('Ordnen', () => {
     expect(stepCount(groups)).toBe(1);
     const quiz = { ...createSlide('quiz') };
     expect(slideParts(quiz).filter((p) => p.answer).map((p) => p.key)).toEqual(['answer:1', 'text']);
+  });
+});
+
+describe('levels on slides (pupils see no levels or difficulty, 08.12.2026)', () => {
+  it('suggests no stars and no hint at the hard tasks', () => {
+    const d = seedDoc();
+    let k = 0;
+    const leveled: Doc = { ...d, pages: d.pages.map((p) => ({ ...p, blocks: p.blocks.map((b) => ({ ...b, props: { ...b.props, level: (k++ % 2) * 2 + 1 } })) })) };
+    const text = JSON.stringify(slidesFromDoc(leveled, 'Stunde'));
+    expect(text).not.toMatch(/[★☆]|Profi|challenge/);
+  });
+
+  it('takes them out of older slides when reading', () => {
+    const [task, work, other] = normalizeSlides([
+      { layout: 'task', label: 'Aufgabe 2 · S. 3 · ★★☆ · 4 P.' },
+      { layout: 'work', text: 'Aufgaben 4 und 5 (★★★) sind die Profi-Aufgaben. Hilfekarten liegen vorne.' },
+      { layout: 'statement', label: '★ Top' },
+    ]);
+    expect(task.label).toBe('Aufgabe 2 · S. 3 · 4 P.');
+    expect(work.text).toBe('Hilfekarten liegen vorne.');
+    expect(other.label).toBe('★ Top');
+    expect(normalizeSlides([{ layout: 'work', text: 'Task 3 (★★★) is the challenge.' }])[0].text).toBe('');
   });
 });

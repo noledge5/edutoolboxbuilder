@@ -310,12 +310,11 @@ function taskBody(b: Block, en: boolean): TaskBody {
   }
 }
 
-/** The line above a task: "Aufgabe 2 · S. 3 · ★★☆ · 4 P." */
+/** The line above a task: "Aufgabe 2 · S. 3 · 4 P." (no level: pupils see no levels or difficulty, 08.12.2026) */
 function taskLabel(b: Block, n: number, page: number | null, withPage: boolean, en: boolean): string {
   const tx = TEXT[en ? 'en' : 'de'];
-  const level = Math.min(3, Math.max(0, num(b.props.level, 0)));
   const points = num(b.props.points, 0) + num(b.props.langPoints, 0);
-  return [`${tx.task} ${n}`, withPage && page ? `${tx.page} ${page}` : '', level ? '★'.repeat(level) + '☆'.repeat(3 - level) : '', points ? `${points} ${SHEET_TEXT[en ? 'en' : 'de'].points}` : '']
+  return [`${tx.task} ${n}`, withPage && page ? `${tx.page} ${page}` : '', points ? `${points} ${SHEET_TEXT[en ? 'en' : 'de'].points}` : '']
     .filter(Boolean)
     .join(' · ');
 }
@@ -833,17 +832,8 @@ function workSection(g: Group, no: number, c: WorkCtx): SuggestSection {
     : rs.length === 1
       ? rs[0].text
       : sheet?.page.title || rs[0]?.text || '';
-  const top = tasks.filter((t) => num(t.b.props.level, 0) === 3).map((t) => t.n);
-  const hint = [
-    top.length && top.length < tasks.length
-      ? en
-        ? `${top.length > 1 ? 'Tasks' : 'Task'} ${numberList(top, en)} (★★★) ${top.length > 1 ? 'are' : 'is'} the challenge.`
-        : `${top.length > 1 ? 'Aufgaben' : 'Aufgabe'} ${numberList(top, en)} (★★★) ${top.length > 1 ? 'sind die Profi-Aufgaben' : 'ist die Profi-Aufgabe'}.`
-      : '',
-    c.tipcards && tasks.length ? tx.tipcards : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  // No hint which tasks are the hard ones: pupils see no levels or difficulty (08.12.2026).
+  const hint = c.tipcards && tasks.length ? tx.tipcards : '';
   const steps =
     rs.length > 1
       ? rs
