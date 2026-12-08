@@ -95,6 +95,10 @@ const dragLabel = (data: unknown, doc: Doc, clips: Clip[]) => {
   return type ? BLOCK_TYPES[type].label : 'Element';
 };
 
+/** Where the rest of page `p` went, for the notices: "auf der Rückseite", "auf einem neuen Blatt", "auf Seite 3". */
+const flowWhere = (d: Doc, p: number, to: ops.FlowTo) =>
+  to === 'new' ? 'auf einem neuen Blatt' : to === 'back' || d.pages[p + 1]?.back ? 'auf der Rückseite' : `auf ${ops.pageLabel(d, p + 1)}`;
+
 /** Words of the notice for blocks put into the Ablage: "Lückentext liegt" or "3 Bausteine liegen". */
 const lieIn = (label: string, n: number) => `${label} ${n === 1 ? 'liegt' : 'liegen'} in der Ablage`;
 
@@ -208,7 +212,7 @@ export function Editor({
    */
   const [autoFit, setAutoFit] = useState(true);
   const [fitTick, setFitTick] = useState(0);
-  const fitted = useRef<{ splits: { page: string; back: boolean }[]; stuck: Set<number> }>({ splits: [], stuck: new Set() });
+  const fitted = useRef<{ splits: { page: string; where: string }[]; stuck: Set<number> }>({ splits: [], stuck: new Set() });
   const [toolboxOpen, setToolboxOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [inline, setInline] = useState<string | null>(null);
@@ -246,13 +250,25 @@ export function Editor({
     };
   }, []);
 
-  const commit = useCallback((next: Doc, opts?: { mergeKey?: string; select?: Selection }) => {
-    dispatch({ type: 'commit', doc: next, mergeKey: opts?.mergeKey });
+  /** After an edit the pages are measured once more: what no longer fits slides on to the next page. */
+  const flowAfter = useRef(false);
+  const flows = useRef(0);
+
+  /**
+   * `amend`: part of the step before (blocks moved on by themselves). `rebase`: the same edit applied to the step's
+   * pages before anything moved on, so a quick change back (image smaller again) brings the blocks back.
+   */
+  const commit = useCallback((next: Doc, opts?: { mergeKey?: string; select?: Selection; amend?: boolean; rebase?: (base: Doc) => Doc }) => {
+    dispatch({ type: 'commit', doc: next, mergeKey: opts?.mergeKey, amend: opts?.amend, rebase: opts?.rebase });
+    flowAfter.current = true;
+    if (!opts?.amend) flows.current = 0;
     if (opts && 'select' in opts) setSel(opts.select ?? null);
   }, []);
 
   const undo = useCallback((redo = false) => {
     setInline(null);
+    // Undo goes back to pages as they were; nothing moves on by itself after it.
+    flowAfter.current = false;
     dispatch({ type: redo ? 'redo' : 'undo' });
   }, []);
 
@@ -304,7 +320,6 @@ export function Editor({
     anchor.current = blocks[0].id;
     setPicking(false);
     setInline(null);
-    startFit();
   };
 
   /** The selected blocks removed. */
@@ -423,18 +438,15 @@ export function Editor({
       const at = ops.insertionPoint(doc, sel);
       const block = ops.createBlock(type);
       commit(ops.insertBlock(doc, at.p, at.i, block), { select: { kind: 'block', id: block.id } });
-      startFit();
     },
     insertAfter: (id, blocks) => {
       const loc = ops.findBlock(doc, id);
       if (loc) commit(ops.insertBlocks(doc, loc.p, loc.i + 1, blocks), { select: ops.selectionOf(blocks.map((b) => b.id)) });
-      startFit();
     },
     replaceBlock: (id, blocks) => commit(ops.replaceBlock(doc, id, blocks), { select: ops.selectionOf(blocks.map((b) => b.id)) }),
     duplicateBlock: (id) => {
       const r = ops.duplicateBlock(doc, id);
       commit(r.doc, { select: { kind: 'block', id: r.id } });
-      startFit();
     },
     deleteBlock: (id) => {
       const loc = ops.findBlock(doc, id);
@@ -442,7 +454,10 @@ export function Editor({
     },
     moveBlock: (id, dir) => commit(ops.moveBlockBy(doc, id, dir)),
     setSpan: (id, span) => commit(ops.updateBlock(doc, id, { span })),
-    setProp: (id, key, value) => commit(ops.updateBlock(doc, id, { props: { [key]: value } }), { mergeKey: `${id}.${key}` }),
+    setProp: (id, key, value) => {
+      const patch = { props: { [key]: value } };
+      commit(ops.updateBlock(doc, id, patch), { mergeKey: `${id}.${key}`, rebase: (d) => ops.updateBlock(d, id, patch) });
+    },
     setImage: (id, file, props = {}) => {
       storeImageFile(file)
         .then((imageId) => commit(ops.updateBlock(latest.current.doc, id, { props: { ...props, image: imageId } })))
@@ -497,7 +512,8 @@ export function Editor({
       emptied.current = mark && !cell && !value.trim() ? target : null;
       if (emptied.current) return;
       const next = mark ? setPart(str(ops.blocksOf(d, [id])[0]?.props[key]), Number(line), value, cell === undefined ? undefined : Number(cell), mark === '!') : value;
-      commit(ops.updateBlock(d, id, { props: { [key]: next } }), { mergeKey: `${id}.${target.slice(cut + 1)}` });
+      const patch = { props: { [key]: next } };
+      commit(ops.updateBlock(d, id, patch), { mergeKey: `${id}.${target.slice(cut + 1)}`, rebase: (b) => ops.updateBlock(b, id, patch) });
     },
     done: () => {
       const target = emptied.current;
@@ -574,8 +590,9 @@ export function Editor({
     if (document.fonts && document.fonts.status !== 'loaded') return;
     for (const p of stuck) fitted.current.stuck.add(p);
     if (cut && fitted.current.splits.length < 20) {
-      fitted.current.splits.push({ page: ops.pageLabel(doc, cut.p), back: ops.splitsToBack(doc, cut.p) });
-      commit(ops.splitPage(doc, cut.p, cut.i), { mergeKey: 'autofit' });
+      const r = ops.flowRest(doc, cut.p, cut.i);
+      fitted.current.splits.push({ page: ops.pageLabel(doc, cut.p), where: flowWhere(r.doc, cut.p, r.to) });
+      commit(r.doc, { mergeKey: 'autofit' });
       // A block just added may have moved on: bring it into view where it is now.
       const s = latest.current.sel;
       if (s?.kind === 'block') requestAnimationFrame(() => document.querySelector(`[data-block-id="${s.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
@@ -600,8 +617,8 @@ export function Editor({
         setAutoFit(false);
         const { splits, stuck } = fitted.current;
         const parts: string[] = [];
-        if (splits.length === 1) parts.push(`${splits[0].page} war zu voll: Der Rest steht jetzt ${splits[0].back ? 'auf der Rückseite' : 'auf einem neuen Blatt'}. Rückgängig nimmt das zurück.`);
-        else if (splits.length) parts.push(`${splits.length} Seiten waren zu voll: Der Rest steht jetzt auf Rückseiten oder neuen Blättern. Rückgängig nimmt das zurück.`);
+        if (splits.length === 1) parts.push(`${splits[0].page} war zu voll: Der Rest steht jetzt ${splits[0].where}. Rückgängig nimmt das zurück.`);
+        else if (splits.length) parts.push(`${splits.length} Seiten waren zu voll: Der Rest steht jetzt auf den Seiten danach. Rückgängig nimmt das zurück.`);
         if (stuck.size) parts.push(`Auf Seite ${[...stuck].map((p) => p + 1).join(', ')} ist der erste Baustein allein schon zu hoch; verkleinere ihn im Panel.`);
         if (parts.length) setNotice((n) => [n, ...parts].filter(Boolean).join(' '));
     };
@@ -611,6 +628,27 @@ export function Editor({
       if (t) clearTimeout(t);
     };
   }, [autoFit]);
+
+  // While editing, a page that runs full (an image made larger, a longer text, a block added) passes what no longer
+  // fits on to the next page, in the same undo step as the change. The block being typed in waits until its editing
+  // ends: moving it now would take the cursor away.
+  useLayoutEffect(() => {
+    if (!flowAfter.current || autoFit || !editing || !canvasRef.current) return;
+    if (document.fonts && document.fonts.status !== 'loaded') return;
+    const { cut } = nextCut(canvasRef.current);
+    if (!cut || flows.current >= 30) {
+      flowAfter.current = false;
+      return;
+    }
+    const moved = doc.pages[cut.p].blocks.slice(cut.i).map((b) => b.id);
+    if (inline && moved.some((id) => inline.startsWith(id + ':'))) return;
+    flows.current++;
+    const r = ops.flowRest(doc, cut.p, cut.i);
+    commit(r.doc, { amend: true });
+    setNotice(`${ops.pageLabel(doc, cut.p)} ist voll: Der Rest steht jetzt ${flowWhere(r.doc, cut.p, r.to)}.`);
+    const s = latest.current.sel;
+    if (s?.kind === 'block' && moved.includes(s.id)) requestAnimationFrame(() => document.querySelector(`[data-block-id="${s.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  }, [doc, inline, autoFit, editing, commit]);
 
   const appliedNotice = (d: Doc, text: string) => {
     startFit();
@@ -694,7 +732,7 @@ export function Editor({
         const dir = e.key === 'ArrowUp' ? -1 : 1;
         if (e.altKey && block) {
           e.preventDefault();
-          dispatch({ type: 'commit', doc: ops.moveBlockBy(doc, block, dir) });
+          commit(ops.moveBlockBy(doc, block, dir));
           return;
         }
         const order = ops.allBlockIds(doc);
@@ -833,12 +871,10 @@ export function Editor({
     if (item.kind === 'new') {
       const r = ops.dropNewBlock(doc, item.type, target);
       commit(r.doc, { select: { kind: 'block', id: r.id } });
-      startFit();
     } else if (item.kind === 'clip') {
       paste(item.id, target);
     } else {
       commit(ops.moveBlockTo(doc, item.id, target), { select: { kind: 'block', id: item.id } });
-      startFit();
     }
   };
 

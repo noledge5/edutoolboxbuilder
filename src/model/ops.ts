@@ -173,6 +173,39 @@ export function splitPage(doc: Doc, p: number, i: number): Doc {
   });
 }
 
+/**
+ * Whether page `p + 1` continues page `p`: its back, or a page of the same kind with the same title (as a split
+ * makes it). What does not fit on `p` any more goes to the top of such a page instead of onto a page of its own.
+ */
+export const continuesOn = (doc: Doc, p: number): boolean => {
+  const page = doc.pages[p];
+  const next = doc.pages[p + 1];
+  return !!page && !!next && next.type === page.type && (!!next.back || next.title === page.title);
+};
+
+/** Where the rest of a page went: the top of the next page (`next`), its back, or a new sheet. */
+export type FlowTo = 'next' | 'back' | 'new';
+
+/**
+ * Blocks `i`… of page `p` no longer fit: they slide to the top of the next page when that continues this one,
+ * else onto a new continuation page (`splitPage`). Repeated, the rest keeps collecting on one page.
+ */
+export function flowRest(doc: Doc, p: number, i: number): { doc: Doc; to: FlowTo } {
+  const page = doc.pages[p];
+  if (!page || i <= 0 || i >= page.blocks.length) return { doc, to: 'next' };
+  if (continuesOn(doc, p)) {
+    return {
+      doc: produce(doc, (d) => {
+        const moved = d.pages[p].blocks.splice(i);
+        d.pages[p + 1].blocks.unshift(...moved);
+      }),
+      to: 'next',
+    };
+  }
+  const back = splitsToBack(doc, p);
+  return { doc: splitPage(doc, p, i), to: back ? 'back' : 'new' };
+}
+
 /** All blocks in reading order, for moving the selection with the arrow keys. */
 export const allBlockIds = (doc: Doc): string[] => doc.pages.flatMap((pg) => pg.blocks.map((b) => b.id));
 
