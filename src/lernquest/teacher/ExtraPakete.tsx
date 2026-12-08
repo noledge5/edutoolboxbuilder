@@ -8,6 +8,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ArrowRightLeft, Check, ImagePlus, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { Icon } from '../../icons';
 import { EXTRA_ANLEITUNG_MAX, EXTRA_BILDER_MAX, EXTRA_MATERIAL_MAX, type ExtraArt, type ExtraPaket, type Library } from '../../library/types';
+import { fieldsOf } from '../../library/wordfields';
 import { putImage } from '../../storage/db';
 import { storeImageFile, useImageUrl } from '../../storage/images';
 import { pdfPageImages } from '../../storage/pdf';
@@ -37,11 +38,21 @@ export async function extraSenden(keys: string[], klasse: string, alle: ExtraPak
   for (const e of alle.filter((x) => frei.includes(x.id))) await extraEinzelnSenden(keys, klasse, e, alle, frei);
 }
 
-/** Vocabulary lists of the lessons of a subject and grade: one entry per list, its words as „englisch = deutsch“. */
+/**
+ * Words of a subject and grade to start a package from, module by module: its word fields, then the vocabulary lists
+ * of its lessons. One entry each, its words as „englisch = deutsch“.
+ */
 export function vokabelListen(lib: Library, subject: string, grade: number): { id: string; name: string; words: string }[] {
   const out: { id: string; name: string; words: string }[] = [];
   const modules = lib.modules.filter((m) => m.subject === subject && m.grade === grade).sort((a, b) => a.number - b.number);
-  for (const m of modules)
+  for (const m of modules) {
+    for (const f of fieldsOf(m)) {
+      const words = f.words
+        .filter((w) => w.en.trim())
+        .map((w) => (w.de.trim() ? `${w.en.trim()} = ${w.de.trim()}` : w.en.trim()))
+        .join('\n');
+      if (words) out.push({ id: `wf-${f.id}`, name: `M${m.number} Wortfeld: ${f.name.trim() || 'ohne Namen'}`, words });
+    }
     for (const l of lib.lessons.filter((x) => x.moduleId === m.id).sort((a, b) => a.number - b.number))
       for (const p of l.doc.pages)
         for (const b of p.blocks) {
@@ -54,6 +65,7 @@ export function vokabelListen(lib: Library, subject: string, grade: number): { i
             .join('\n');
           if (words) out.push({ id: b.id, name: `M${m.number} S${l.number}: ${String(b.props.title ?? '') || l.title}`, words });
         }
+  }
   return out;
 }
 
@@ -246,7 +258,7 @@ export function ExtraPakete({ lib, klasse, subject, grade, busy, act, onChange, 
   const ohneMaterial = art === 'thema' && !material.material.trim() && !material.bilder.length;
   const anlegen = () => {
     const vonListe = art === 'thema' ? undefined : listen.find((x) => x.id === liste);
-    const titel = thema.trim() || vonListe?.name.replace(/^M\d+ S\d+: /, '') || '';
+    const titel = thema.trim() || vonListe?.name.replace(/^M\d+ (?:S\d+|Wortfeld): /, '') || '';
     if (!titel || ohneMaterial) return;
     const e = mitMaterial(newExtra(subject, grade, art, titel, vonListe?.words ?? '', en ? 'en' : 'de'), material);
     onChange(e);
@@ -317,7 +329,7 @@ export function ExtraPakete({ lib, klasse, subject, grade, busy, act, onChange, 
           </div>
           {art !== 'thema' && listen.length > 0 && (
             <div className="field">
-              <label htmlFor="lqt-extra-liste">Wörter aus einer Vokabelliste (freiwillig)</label>
+              <label htmlFor="lqt-extra-liste">Wörter aus einem Wortfeld oder einer Vokabelliste (freiwillig)</label>
               <select id="lqt-extra-liste" className="input" value={liste} onChange={(e) => setListe(e.target.value)}>
                 <option value="">– keine –</option>
                 {listen.map((x) => (

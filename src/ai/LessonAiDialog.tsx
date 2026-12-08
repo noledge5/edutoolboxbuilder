@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { Check, ClipboardPaste, Sparkles, X } from 'lucide-react';
 import { SegField } from '../editor/fields';
 import { Icon } from '../icons';
-import type { Competence, Lesson, Module } from '../library/types';
+import type { Competence, Lesson, Module, WordField } from '../library/types';
 import { sheetNumbers } from '../model/ops';
 import type { Doc } from '../model/types';
 import { BlockContent } from '../sheet/BlockContent';
@@ -32,6 +32,8 @@ export interface LessonAi {
   notes(): string;
   /** Gives a lesson that has no name yet ("Neue Stunde") the title of what was brought in. */
   rename?(title: string): void;
+  /** Words of "Vokabelliste mit Claude" into the module's word fields (by field name). */
+  addWordFields?(fields: WordField[]): void;
 }
 
 interface LessonAiDialogProps {

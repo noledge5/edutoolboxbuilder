@@ -33,8 +33,10 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { vocabOf } from '../model/language';
-import { VocabTestDialog, type VocabTestOptions } from './VocabTestDialog';
+import { vocabOf, type VocabEntry } from '../model/language';
+import { vocabPages } from '../ai/vocab';
+import { VocabTestDialog, type VocabTestOptions, type WordSource } from './VocabTestDialog';
+import { FieldVocabDialog, fieldSources } from './FieldVocabDialog';
 import { VocabAiDialog } from '../ai/VocabAiDialog';
 import { ModulePlanAiDialog } from '../ai/ModulePlanAiDialog';
 import type { ModulePlan } from '../ai/moduleplan';
@@ -52,7 +54,7 @@ import { moveLesson, moveLessonTo, numbered, orderHints, putBack, takeOut } from
 import { MoveLessonDialog } from './MoveLessonDialog';
 import { useUndo } from './useUndo';
 import { WordFields } from './WordFieldsTab';
-import { fieldsOf, wordCount } from './wordfields';
+import { fieldsDraft, fieldsOf, mergeFields, moduleVocab, wordCount } from './wordfields';
 import { domainsFor } from './curriculum';
 import { isLessonRole, LESSON_ROLES, roleLabel } from './planning';
 import { planModules, schoolWeeks } from './yearplan';
@@ -88,9 +90,9 @@ interface ModuleViewProps {
   onImportFile(file: File): void;
   /** Saves the module with all lessons as a Stundenpaket file. */
   onExportPackage(): void;
-  /** Saves the words of the module's vocabulary lists as CSV. */
+  /** Saves the module's words (word fields and vocabulary lists) as CSV. */
   onExportVocab(): void;
-  onVocabTest(o: VocabTestOptions): void;
+  onVocabTest(o: VocabTestOptions, entries: VocabEntry[]): void;
   /** The whole library, for planning the module with Claude (school year, other modules). */
   lib: Library;
   /** Applies Claude's module plan: worked-out lessons stay, planned ones are replaced. */
@@ -121,7 +123,9 @@ export function ModuleView(p: ModuleViewProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [detailsOpen]);
 
-  const [testOpen, setTestOpen] = useState(false);
+  /** The open „Vokabeltest“ or „Vokabelliste aus den Wortfeldern“ dialog, with the word fields ticked at the start. */
+  const [test, setTest] = useState<{ chosen?: string[] } | null>(null);
+  const [listOf, setListOf] = useState<{ chosen?: string[] } | null>(null);
   const [vocabAiOpen, setVocabAiOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [gridMode, setGridMode] = useState<'ansicht' | 'bearbeiten'>(m.competences.length ? 'ansicht' : 'bearbeiten');
@@ -140,8 +144,15 @@ export function ModuleView(p: ModuleViewProps) {
   const commitLessons = (changed: Lesson[], text: string, key = '') => undo.commit(changed, p.lib.lessons, text, key);
   // Lessons taken out of the order (CONTEXT.md: Materialpool), the last taken out first.
   const pool = takenOutOf(p.lib, m.id);
-  const vocabCount = vocabOf(p.lessons.map((l) => l.doc)).length;
-  const noVocab = () => window.alert('In diesem Modul gibt es noch keine Vokabelliste. Lege in einer Stunde den Baustein „Vokabelliste“ an (Toolbox: Wortschatz & Grammatik).');
+  const docs = p.lessons.map((l) => l.doc);
+  const listWords = vocabOf(docs);
+  const vocabCount = moduleVocab(m, docs).length;
+  // Words for a test: each word field, and the vocabulary lists of the sheets.
+  const fieldSrc = fieldSources(fields);
+  const wordSources: WordSource[] = [...fieldSrc, ...(listWords.length ? [{ id: 'listen', label: 'Vokabellisten der Stunden', entries: listWords }] : [])];
+  const kicker = `${m.lang === 'en' ? 'Class' : 'Klasse'} ${m.grade} · Unit ${m.number}`;
+  const noVocab = () =>
+    window.alert('In diesem Modul gibt es noch keine Vokabeln. Lege im Reiter „Wortfelder“ Wörter an oder in einer Stunde den Baustein „Vokabelliste“ (Toolbox: Wortschatz & Grammatik).');
   if (printing) return <ModulePrint kind={printing} module={m} lessons={p.lessons} settings={p.settings} onClose={() => setPrinting(null)} />;
 
   const progress = progressOf(p.lessons);
@@ -231,10 +242,19 @@ export function ModuleView(p: ModuleViewProps) {
                           },
                         ]
                       : []),
+                    ...(fieldSrc.length
+                      ? [
+                          {
+                            label: 'Vokabelliste aus den Wortfeldern …',
+                            icon: BookA,
+                            onClick: () => setListOf({}),
+                          },
+                        ]
+                      : []),
                     {
                       label: 'Vokabeltest erstellen …',
                       icon: Shuffle,
-                      onClick: () => (vocabCount ? setTestOpen(true) : noVocab()),
+                      onClick: () => (vocabCount ? setTest({}) : noVocab()),
                     },
                     {
                       label: 'Vokabeln als CSV (Anki, Quizlet)',
@@ -368,7 +388,14 @@ export function ModuleView(p: ModuleViewProps) {
                   <LessonPool module={m} lessons={p.lessons} pool={pool} onOpen={p.onOpenLesson} onPlace={setMoving} onCommit={commitLessons} onDelete={p.onDeleteLesson} />
                 </>
               ) : tab === 'woerter' ? (
-                <WordFields fields={fields} lessons={p.lessons} onType={(wordFields) => set({ wordFields })} onCommit={commitFields} />
+                <WordFields
+                  fields={fields}
+                  lessons={p.lessons}
+                  onType={(wordFields) => set({ wordFields })}
+                  onCommit={commitFields}
+                  onList={(chosen) => setListOf({ chosen })}
+                  onTest={(chosen) => setTest({ chosen })}
+                />
               ) : gridMode === 'ansicht' ? (
                 <GridPreview {...p} onEdit={() => setGridMode('bearbeiten')} />
               ) : (
@@ -398,7 +425,7 @@ export function ModuleView(p: ModuleViewProps) {
           grade={m.grade}
           topic={m.title}
           lang={m.lang}
-          kicker={`${m.lang === 'en' ? 'Class' : 'Klasse'} ${m.grade} · Unit ${m.number}`}
+          kicker={kicker}
           sources={p.lessons.filter(isWorkedOut).map((l) => ({
             title: `Stunde ${l.number}: ${l.title}`,
             doc: l.doc,
@@ -409,6 +436,7 @@ export function ModuleView(p: ModuleViewProps) {
             setVocabAiOpen(false);
             p.onVocabLesson(pages);
           }}
+          onFields={(more) => p.onChange({ ...latest.current, wordFields: mergeFields(fieldsOf(latest.current), more), updatedAt: Date.now() })}
         />
       )}
       {planOpen && (
@@ -422,14 +450,27 @@ export function ModuleView(p: ModuleViewProps) {
           }}
         />
       )}
-      {testOpen && (
+      {test && (
         <VocabTestDialog
-          available={vocabCount}
-          onCreate={(o) => {
-            setTestOpen(false);
-            p.onVocabTest(o);
+          sources={wordSources}
+          chosen={test.chosen}
+          onCreate={(o, entries) => {
+            setTest(null);
+            p.onVocabTest(o, entries);
           }}
-          onClose={() => setTestOpen(false)}
+          onClose={() => setTest(null)}
+        />
+      )}
+      {listOf && (
+        <FieldVocabDialog
+          fields={fields}
+          chosen={listOf.chosen}
+          onClose={() => setListOf(null)}
+          onCreate={(picked) => {
+            setListOf(null);
+            const topic = picked.length === 1 ? picked[0].name.trim() || m.title : m.title;
+            p.onVocabLesson(vocabPages(fieldsDraft(topic, picked), { lang: m.lang, kicker }));
+          }}
         />
       )}
       {moving && (

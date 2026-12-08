@@ -1207,6 +1207,7 @@ export function Editor({
             sources={[{ title: ai.lesson.title, doc }]}
             known={[...ai.known(), ...vocabOf([doc]).map((w) => w.en)]}
             onClose={() => setAiOpen(null)}
+            onFields={ai.addWordFields}
             onApply={(pages) => {
               const d = latest.current.doc;
               commit({ ...d, pages: [...d.pages, ...pages] }, { select: { kind: 'page', p: d.pages.length } });

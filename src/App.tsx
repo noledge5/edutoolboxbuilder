@@ -53,7 +53,8 @@ import { lessonContext } from './ai/context';
 import { AiGradeContext } from './ai/ImageAiPane';
 import { classNotes, ClassNotesContext } from './ai/classNotes';
 import { applyModulePlan } from './ai/moduleplan';
-import { vocabCsv, vocabOf, vocabTestRows } from './model/language';
+import { vocabCsv, vocabTestRows } from './model/language';
+import { fieldsOf, mergeFields, moduleVocab } from './library/wordfields';
 import { requestPersistentStorage } from './storage/db';
 import { AutoSync, type SyncStatus } from './sync/engine';
 import type { MergeResult } from './sync/merge';
@@ -667,6 +668,10 @@ export function App() {
             const now = libRef.current?.lessons.find((x) => x.id === lesson.id);
             if (now && (!now.title.trim() || now.title === 'Neue Stunde')) putLesson({ ...now, title, updatedAt: Date.now() }).catch(failed);
           },
+          addWordFields: (fields) => {
+            const mod = libRef.current?.modules.find((x) => x.id === m.id);
+            if (mod) putModule({ ...mod, wordFields: mergeFields(fieldsOf(mod), fields), updatedAt: Date.now() });
+          },
           onApplied: (added) => {
             const now = libRef.current?.lessons.find((x) => x.id === lesson.id);
             if (now) store.keepVersion(now, 'Vor Claude').catch(() => {});
@@ -842,11 +847,11 @@ export function App() {
         }}
         onImportFile={(file) => openFile(file, m)}
         onExportVocab={() => {
-          const csv = vocabCsv(vocabOf(lessons.map((l) => l.doc)));
+          const csv = vocabCsv(moduleVocab(m, lessons.map((l) => l.doc)));
           downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }), `${safeFileName(`Vokabeln K${m.grade} M${m.number} ${m.title}`)}.csv`);
         }}
-        onVocabTest={(o) => {
-          const rows = vocabTestRows(vocabOf(lessons.map((l) => l.doc)), o.count, o.direction, Math.random);
+        onVocabTest={(o, entries) => {
+          const rows = vocabTestRows(entries, o.count, o.direction, Math.random);
           const l = vocabTestLesson(lib, m, rows, o.fold, o.gradeScale, o.direction === 'mixed' ? null : o.direction === 'de-en');
           putLesson(l).catch(failed);
           go({ view: 'lesson', id: l.id });

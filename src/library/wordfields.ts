@@ -1,6 +1,8 @@
 // Wortfelder of a module (CONTEXT.md): named groups of words, English = German with an example sentence if wanted.
 // Typed in a table or pasted as a list („mother = Mutter | My mother is a teacher.“); vocabulary lists, tests and
 // Lernquest words come from them (A3 of docs/plan-gemeinsam-2027.md).
+import type { VocabDraft } from '../ai/vocab';
+import { vocabOf, type VocabEntry } from '../model/language';
 import { uid } from '../model/ops';
 import { clip, flat, isObj, rows, str } from '../model/text';
 import type { Doc } from '../model/types';
@@ -129,3 +131,33 @@ export function fieldsContext(fields: WordField[], max = 3000): string[] {
   }
   return out;
 }
+
+/** Words a test or a list can use: English and German both there. */
+const complete = (f: WordField) => f.words.map((w) => ({ en: w.en.trim(), de: w.de.trim(), example: w.example.trim() })).filter((w) => w.en && w.de);
+
+/** The words of the fields as vocabulary entries (no phonetics); words without English or German are left out. */
+export const fieldEntries = (fields: WordField[]): VocabEntry[] => fields.flatMap((f) => complete(f).map((w) => ({ ...w, ipa: '' })));
+
+/** Entries without repeats (by the English word), the first one kept. */
+export function uniqueEntries(entries: VocabEntry[]): VocabEntry[] {
+  const seen = new Set<string>();
+  return entries.filter((e) => {
+    const k = wordKey(e.en);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/** All vocabulary of a module: the words of its fields, then those of the vocabulary lists on its sheets. */
+export const moduleVocab = (m: Pick<Module, 'wordFields'>, docs: Doc[]): VocabEntry[] => uniqueEntries([...fieldEntries(fieldsOf(m)), ...vocabOf(docs)]);
+
+/** The fields as a draft for `vocabPages`: one list per field, without picture fields (pictures go in later, in the list's panel). */
+export const fieldsDraft = (topic: string, fields: WordField[]): VocabDraft => ({
+  topic,
+  fields: fields.map((f) => ({ name: f.name.trim() || 'Words', words: complete(f).map((w) => ({ ...w, ipa: '', picture: '' })) })).filter((f) => f.words.length),
+});
+
+/** Word fields from the words the vocabulary AI found (and the teacher kept). */
+export const draftFields = (d: VocabDraft): WordField[] =>
+  d.fields.filter((f) => f.words.length).map((f) => newWordField(f.name, f.words.map((w) => ({ en: w.en, de: w.de, example: w.example }))));
