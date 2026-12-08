@@ -184,6 +184,19 @@ async function main() {
         if (Number(await dauer.getAttribute("aria-valuenow")) !== vorWochen) funde.push(`${geraet} jahresplan: ⌘Z nimmt die längere Dauer nicht zurück`);
         if (zurueck !== vorher) funde.push(`${geraet} jahresplan: ⌘Z stellt die Reihenfolge nicht wieder her (${zurueck})`);
 
+        // Kompetenzen im Jahr: areas × modules of English 6 with gaps, printed on A4
+        await zu("#/jahresplan?fach=Englisch&klasse=6", ".ky-table");
+        const bereiche = await page.locator(".ky-table tbody tr").count();
+        const luecken = await page.locator(".ky-table tr.is-gap").count();
+        if (bereiche < 12 || !luecken) funde.push(`${geraet} jahresplan: „Kompetenzen im Jahr“ zeigt nicht die Bereiche des Bildungsplans mit Lücken (${bereiche} Zeilen, ${luecken} Lücken)`);
+        await page.locator(".ky").scrollIntoViewIfNeeded();
+        await schau("jahresplan-kompetenzen");
+        await page.getByRole("button", { name: "Kompetenzen drucken" }).click();
+        await page.waitForSelector(".page-frame .ky-ptable");
+        await schau("jahresplan-kompetenzen-druck");
+        await page.getByRole("button", { name: "Zurück zum Jahresplan" }).click();
+        await page.waitForSelector(".ky-table");
+
         // Module: drag the last lesson to the top by its grip, move the first one down with the keyboard, take both back
         await zu(`#/modul/${MODUL}`, ".mod-lessons");
         const stunden = () => page.$$eval(".mod-lessons > li .lrow-title", (els) => els.map((e) => e.value).join(" | "));

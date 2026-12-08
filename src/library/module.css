@@ -569,3 +569,42 @@ button.mod-icon:active { transform: scale(0.96); }
   .mod-icon, .mod-tab, .lrow-sheet, .mod-add, .yp-size::before { transition: none; }
   button.mod-icon:active { transform: none; }
 }
+
+/* — Year plan: „Kompetenzen im Jahr“, the areas of the Bildungsplan × the modules (CompetenceYearView.tsx) — */
+.ky-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ky-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ky-table :is(th, td) { padding: 8px 12px; border-top: 1px solid var(--ui-rule); text-align: left; vertical-align: top; }
+.ky-table thead th { min-width: 140px; padding-block: 12px 8px; border-top: 0; color: var(--ui-muted); font: 500 13px var(--ui-font); vertical-align: bottom; }
+/* The areas stay in view while the modules scroll sideways. */
+.ky-table :is(thead th:first-child, tbody th) { position: sticky; left: 0; z-index: 1; min-width: 170px; max-width: 220px; background: var(--ui-surface); box-shadow: inset -1px 0 0 var(--ui-rule); }
+.ky-table tbody th { color: var(--ui-ink); font-weight: 500; }
+.ky-module { margin: -4px -6px; padding: 4px 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-ink); font: 500 13.5px/1.25 var(--ui-font); text-align: left; cursor: pointer; }
+.ky-module:hover .ky-module-name { text-decoration: underline; text-underline-offset: 3px; }
+.ky-module:active { background: var(--ui-paper-3); }
+.ky-domain { display: block; }
+.ky-tag { display: inline-block; margin-top: 4px; padding: 0 8px; border-radius: var(--ui-radius-control); background: var(--ui-accent-wash); color: var(--ui-ink-2); font: 500 12px var(--ui-font); }
+.ky-tag.is-gap { background: color-mix(in oklab, var(--ui-danger) 12%, var(--ui-surface)); color: var(--ui-danger); }
+.ky-table tr.is-gap td { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in oklab, var(--ui-desk) 70%, transparent) 6px 7px); }
+.ky-comp { display: block; margin-bottom: 4px; padding: 3px 8px; border: 1px solid var(--ui-accent-soft); border-radius: 8px; background: var(--ui-accent-wash); color: var(--ui-ink); line-height: 1.35; }
+.ky-comp:last-child { margin-bottom: 0; }
+.ky-comp.is-open { border-style: dashed; background: transparent; color: var(--ui-ink-2); }
+@media (max-width: 560px) {
+  .ky-table :is(thead th:first-child, tbody th) { min-width: 120px; }
+  .ky-table thead th { min-width: 128px; }
+}
+
+/* Printed on A4: one row per area, one column per module. */
+.ky-intro { font-size: 13px; }
+.ky-ptable { border: 2px solid var(--color-neutral-300); border-radius: 16px; overflow: hidden; }
+.ky-prow { display: grid; border-top: 1.5px solid var(--color-neutral-300); }
+.ky-prow.is-head { border-top: 0; background: var(--color-neutral-100); }
+.ky-prow > div { min-width: 0; padding: 6px 7px; font-size: 10.5px; line-height: 1.35; overflow-wrap: break-word; hyphens: auto; }
+.ky-prow > div + div { border-left: 1.5px solid var(--color-neutral-300); }
+.ky-prow.is-head > div { font-size: 11px; font-weight: 600; }
+.ky-pdomain { display: flex; flex-direction: column; gap: 3px; font-weight: 700; }
+.ky-ptag { color: var(--color-neutral-700); font-size: 10px; font-weight: 600; }
+.ky-prow.is-gap { background: var(--color-neutral-100); }
+.ky-prow.is-gap .ky-ptag { color: var(--color-neutral-900); }
+.ky-pcomp { display: block; margin-bottom: 4px; padding: 2px 5px; border: 1px solid var(--color-neutral-300); border-radius: 6px; }
+.ky-pcomp:last-child { margin-bottom: 0; }
+.ky-pcomp.is-open { border-style: dashed; }
