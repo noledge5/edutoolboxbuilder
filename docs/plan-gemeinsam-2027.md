@@ -45,7 +45,8 @@ Je ein Branch und ein PR, nach dem Merge live. Nach sichtbaren Änderungen `npm 
 
 1. **Module ziehen.** Im Jahresband Module mit Maus, Finger und Tastatur umordnen, die Länge am Rand ziehen; die
    Modulnummern passen sich an. *Fertig, wenn* sich auf Mac und iPad ein Modul an eine andere Stelle ziehen und um
-   Wochen verlängern lässt, ohne Zahlen einzutippen, mit Rückgängig.
+   Wochen verlängern lässt, ohne Zahlen einzutippen, mit Rückgängig. *Erledigt 08.12.2026 (#177): Griff und Balken
+   ziehen, Rand ziehen, Tastatur, Rückgängig mit ⌘Z; ein verschobenes Modul verliert seinen festen Beginn.*
 2. **Stunden verschieben.** Stunden innerhalb eines Moduls und in ein anderes Modul ziehen, an einer Stelle einsetzen,
    herausnehmen (in den Materialpool statt in den Papierkorb). Danach leise Hinweise: Rolle in falscher Reihenfolge,
    Abruf fragt späteren Stoff, Klassenarbeit vor der letzten Übung. *Fertig, wenn* Nummern, Kürzel auf dem Blatt
