@@ -18,6 +18,7 @@ import {
   toTrash,
   vocabTestLesson,
   gradeVocab,
+  inOrder,
   vocabLesson,
 } from './library/model';
 import { noteRecent } from './library/recent';
@@ -695,7 +696,8 @@ export function App() {
       here = { subject, grade: m.grade };
     }
   } else if (route.view === 'lernquest') {
-    view = <LernquestView lib={lib} onBack={() => go({ view: 'overview' })} onDeviceChange={() => autoSync.current?.poke(1000)} onLessonChange={(l) => putLesson({ ...l, updatedAt: Date.now() }).catch(failed)} onExtraChange={(e) => putExtra({ ...e, updatedAt: Date.now() })} onExtraDelete={removeExtra} />;
+    // Lessons in a Materialpool are not taught: Lernquest leaves them out.
+    view = <LernquestView lib={inOrder(lib)} onBack={() => go({ view: 'overview' })} onDeviceChange={() => autoSync.current?.poke(1000)} onLessonChange={(l) => putLesson({ ...l, updatedAt: Date.now() }).catch(failed)} onExtraChange={(e) => putExtra({ ...e, updatedAt: Date.now() })} onExtraDelete={removeExtra} />;
   } else if (route.view === 'slides') {
     const lesson = lib.lessons.find((l) => l.id === route.id);
     const m = lesson && lib.modules.find((x) => x.id === lesson.moduleId);
@@ -776,7 +778,7 @@ export function App() {
         onDelete={() => {
           remove(
             [m.id],
-            lessons.map((l) => l.id),
+            lib.lessons.filter((l) => l.moduleId === m.id).map((l) => l.id),
             `Modul „${m.title}“`,
           );
           go({ view: 'overview', subject: m.subject, grade: m.grade });
@@ -823,7 +825,7 @@ export function App() {
         onDeleteSlides={(l) => deleteSlides(l.id)}
         onChangeLesson={(l) => putLesson(l).catch(failed)}
         onDuplicateLesson={(l) => putLesson(duplicateLesson(lib, m, l)).catch(failed)}
-        onDeleteLesson={(l) => remove([], [l.id], `Stunde ${l.number} „${l.title}“`)}
+        onDeleteLesson={(l) => remove([], [l.id], l.takenOut ? `„${l.title}“` : `Stunde ${l.number} „${l.title}“`)}
         onImportPdf={(file) => {
           const l = newLesson(lib, m);
           putLesson(l).catch(failed);

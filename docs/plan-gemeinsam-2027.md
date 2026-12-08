@@ -51,7 +51,9 @@ Je ein Branch und ein PR, nach dem Merge live. Nach sichtbaren Änderungen `npm 
    herausnehmen (in den Materialpool statt in den Papierkorb). Danach leise Hinweise: Rolle in falscher Reihenfolge,
    Abruf fragt späteren Stoff, Klassenarbeit vor der letzten Übung. *Fertig, wenn* Nummern, Kürzel auf dem Blatt
    („K5 · M2 · S3“) und KI-Kontext sofort stimmen. *Teil 1 erledigt 08.12.2026 (#178): ziehen, Pfeiltasten,
-   „Verschieben …“ in ein anderes Modul, „Neue Stunde davor/danach“, Hinweise, Rückgängig. Offen: herausnehmen.*
+   „Verschieben …“ in ein anderes Modul, „Neue Stunde davor/danach“, Hinweise, Rückgängig. Teil 2 erledigt
+   08.12.2026: „In den Materialpool“ nimmt eine Stunde heraus (Feld `takenOut`), „Wieder einsetzen“ bringt sie an
+   ihre alte Stelle, „Einsetzen an …“ an eine gewählte; gelöscht wird erst aus dem Materialpool.*
 3. **Wortfelder je Modul.** Anlegen, Wörter einfügen (Liste „englisch = deutsch“), im Stundenpaket und in der
    Anleitung für Claude; daraus Vokabelliste, Vokabeltest und Lernquest-Wortschatz; im Jahresplan je Modul sichtbar.
 4. **Kompetenz-Jahresüberblick.** Bildungsplan-Bereiche × Module aus den Kompetenzrastern, Lücken und

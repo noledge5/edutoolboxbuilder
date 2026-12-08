@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createBlock } from '../model/ops';
 import { createSlide } from '../model/slides';
-import { insertLesson, moveLesson, moveLessonTo, orderHints } from './lessonorder';
-import { lessonCode, newLesson, seedLibrary } from './model';
+import { readLesson } from './read';
+import { insertLesson, moveLesson, moveLessonTo, orderHints, putBack, takeOut } from './lessonorder';
+import { earlierLessons, inOrder, lessonCode, lessonsOf, newLesson, restoreFromTrash, seedLibrary, takenOutOf, toTrash } from './model';
 import type { Lesson, LessonRole, Module } from './types';
 
 const lib = seedLibrary();
@@ -59,6 +60,57 @@ describe('order of lessons', () => {
       ['a3', 4],
       ['a4', 5],
     ]);
+  });
+
+  it('takes a lesson out into the Materialpool and puts it back where it was', () => {
+    const ls = four(m1);
+    const out = takeOut(m1, ls, 'a2', 7);
+    expect(out.map((l) => [l.id, l.number, l.takenOut ?? 0])).toEqual([
+      ['a2', 2, 7],
+      ['a3', 2, 0],
+      ['a4', 3, 0],
+    ]);
+    expect(out[1].doc.code).toBe('K9 · M1 · S2');
+    const now = [...ls.filter((l) => !out.some((x) => x.id === l.id)), ...out];
+    const library = { ...lib, modules: [m1, m2], lessons: now };
+    // The module goes on without it; the pool has it; Lernquest and the KI do not see it.
+    expect(lessonsOf(library, 'a').map((l) => [l.id, l.number])).toEqual([
+      ['a1', 1],
+      ['a3', 2],
+      ['a4', 3],
+    ]);
+    expect(takenOutOf(library, 'a').map((l) => l.id)).toEqual(['a2']);
+    expect(inOrder(library).lessons.map((l) => l.id)).not.toContain('a2');
+    expect(inOrder(library).lessons).toBe(inOrder(library).lessons);
+    expect(newLesson(library, m1).number).toBe(4);
+    // Back at its old place, without the mark.
+    const back = putBack(m1, m1, lessonsOf(library, 'a'), out[0], undefined, 8);
+    expect(back.map((l) => [l.id, l.number])).toEqual([
+      ['a2', 2],
+      ['a3', 3],
+      ['a4', 4],
+    ]);
+    expect('takenOut' in back[0]).toBe(false);
+    // Into another module at a chosen place, like moving it there.
+    const there = putBack(m1, m2, [lesson(m2, 1)], { ...out[0], competences: ['a-k1'] }, 0, 8);
+    expect(there[0]).toMatchObject({ moduleId: 'b', number: 1, competences: [], doc: { code: 'K9 · M2 · S1' } });
+    expect(there[1]).toMatchObject({ id: 'b1', number: 2 });
+  });
+
+  it('keeps the mark through storage and sync, and in the trash', () => {
+    const [taken] = takeOut(m1, four(m1), 'a2', 7);
+    expect(readLesson(JSON.parse(JSON.stringify(taken)))!.takenOut).toBe(7);
+    expect('takenOut' in readLesson(JSON.parse(JSON.stringify(four(m1)[0])))!).toBe(false);
+    // Deleted from the pool and brought back: into the pool again, with its number even when that is taken.
+    const library = { ...lib, modules: [m1], lessons: four(m1).map((l) => (l.id === taken.id ? taken : l)) };
+    const rest = { ...library, lessons: library.lessons.filter((l) => l.id !== 'a2') };
+    const entries = toTrash(library, [], ['a2'], 1);
+    const r = restoreFromTrash(rest, entries, entries[0].id, 2);
+    expect('error' in r ? r : r.lessons[0]).toMatchObject({ id: 'a2', number: 2, takenOut: 7 });
+    // Earlier lessons (the recall on the slides) leave it out.
+    const worked = (l: Lesson): Lesson => ({ ...l, doc: { ...l.doc, pages: [{ ...l.doc.pages[0], blocks: [createBlock('text')] }] } });
+    const all = { ...library, lessons: [worked(lesson(m1, 1)), worked(taken), worked(lesson(m1, 3))] };
+    expect(earlierLessons(all, m1, all.lessons[2]).map((x) => x.where)).toEqual(['Stunde 1']);
   });
 
   it('hints at an order that looks wrong for teaching, without stopping it', () => {

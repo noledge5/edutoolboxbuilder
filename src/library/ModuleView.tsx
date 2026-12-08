@@ -2,6 +2,8 @@
 // the content overview and the grid. Redesigned 26.11.2026 (Dose, stage 3): lessons first, details on request.
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import {
+  Archive,
+  ArchiveRestore,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
@@ -44,13 +46,13 @@ import { Icon } from '../icons';
 import { THEMES } from '../model/themes';
 import { topicIcon } from '../topicIcons';
 import { ModulePages, ModulePrint, usePageFit, type PrintKind } from './ModulePrint';
-import { competenceLessons, competenceLinks, docForLesson, isWorkedOut, lessonsOf, linkLabel, modulesOf, newCompetence, progressOf, progressText, type CompetenceLink } from './model';
+import { competenceLessons, competenceLinks, docForLesson, isWorkedOut, lessonsOf, linkLabel, modulesOf, newCompetence, progressOf, progressText, takenOutOf, type CompetenceLink } from './model';
 import { follow, settle, useFlip } from './drag';
-import { moveLesson, moveLessonTo, numbered, orderHints } from './lessonorder';
+import { moveLesson, moveLessonTo, numbered, orderHints, putBack, takeOut } from './lessonorder';
 import { MoveLessonDialog } from './MoveLessonDialog';
 import { useUndo } from './useUndo';
 import { domainsFor } from './curriculum';
-import { isLessonRole, LESSON_ROLES } from './planning';
+import { isLessonRole, LESSON_ROLES, roleLabel } from './planning';
 import { planModules, schoolWeeks } from './yearplan';
 import { ageOf, DEFAULT_MODULE_LOOK, ENG_VARIANTS, FACH_LABELS, fachOf, HEAD_FONTS, lookFor, lookKey, LOOK_NAMES, type EngVariant, type Fach, type HeadFont, type ModuleLook } from '../model/look';
 import type { Competence, Lesson, Library, Module, Settings } from './types';
@@ -126,6 +128,8 @@ export function ModuleView(p: ModuleViewProps) {
   // Lessons moved here, taken back one by one with „Rückgängig“ or ⌘Z.
   const undo = useUndo(p.onChangeLesson);
   const commitLessons = (changed: Lesson[], text: string, key = '') => undo.commit(changed, p.lib.lessons, text, key);
+  // Lessons taken out of the order (CONTEXT.md: Materialpool), the last taken out first.
+  const pool = takenOutOf(p.lib, m.id);
   const vocabCount = vocabOf(p.lessons.map((l) => l.doc)).length;
   const noVocab = () => window.alert('In diesem Modul gibt es noch keine Vokabelliste. Lege in einer Stunde den Baustein „Vokabelliste“ an (Toolbox: Wortschatz & Grammatik).');
   if (printing) return <ModulePrint kind={printing} module={m} lessons={p.lessons} settings={p.settings} onClose={() => setPrinting(null)} />;
@@ -303,7 +307,7 @@ export function ModuleView(p: ModuleViewProps) {
                   Kompetenzraster <span className="mod-tab-count">{m.competences.length}</span>
                 </button>
               </div>
-              {tab === 'inhalt' && p.lessons.length > 0 && (
+              {tab === 'inhalt' && (p.lessons.length > 0 || pool.length > 0) && (
                 <div className="mod-tab-tools">
                   <span className="said-line" aria-live="polite">
                     {undo.said}
@@ -333,7 +337,10 @@ export function ModuleView(p: ModuleViewProps) {
 
             <div id="mod-panel" role="tabpanel" aria-labelledby={tab === 'inhalt' ? 'mod-tab-inhalt' : 'mod-tab-raster'} className="mod-panel">
               {tab === 'inhalt' ? (
-                <LessonList {...p} planned={planned} onPlan={() => setPlanOpen(true)} onImport={() => fileInput.current?.click()} onCommit={commitLessons} onMove={setMoving} />
+                <>
+                  <LessonList {...p} planned={planned} onPlan={() => setPlanOpen(true)} onImport={() => fileInput.current?.click()} onCommit={commitLessons} onMove={setMoving} />
+                  <LessonPool module={m} lessons={p.lessons} pool={pool} onOpen={p.onOpenLesson} onPlace={setMoving} onCommit={commitLessons} onDelete={p.onDeleteLesson} />
+                </>
               ) : gridMode === 'ansicht' ? (
                 <GridPreview {...p} onEdit={() => setGridMode('bearbeiten')} />
               ) : (
@@ -405,16 +412,23 @@ export function ModuleView(p: ModuleViewProps) {
           onClose={() => setMoving(null)}
           onMove={(target, at) => {
             setMoving(null);
-            const changed = moveLessonTo(m, p.lessons, target, lessonsOf(p.lib, target.id), moving.id, at);
+            const into = target.id === m.id ? p.lessons : lessonsOf(p.lib, target.id);
+            const changed = moving.takenOut ? putBack(m, target, into, moving, at) : moveLessonTo(m, p.lessons, target, into, moving.id, at);
             const now = changed.find((x) => x.id === moving.id);
             if (!now) return;
             const lost = moving.competences.length > 0 && now.competences.length < moving.competences.length;
             commitLessons(
               changed,
               target.id === m.id
-                ? `„${moving.title}“ ist jetzt Stunde ${now.number}`
+                ? `„${moving.title}“ ist ${moving.takenOut ? 'wieder' : 'jetzt'} Stunde ${now.number}`
                 : `„${moving.title}“ ist jetzt Stunde ${now.number} in Modul ${target.number}${lost ? ', ohne Kompetenzen dieses Moduls' : ''}`,
             );
+            // The row the dialog came from may be gone (from the pool, or into another module): the keyboard goes on at
+            // the lesson, or at „Neue Stunde“.
+            requestAnimationFrame(() => {
+              if (document.activeElement && document.activeElement !== document.body) return;
+              document.querySelector<HTMLElement>(target.id === m.id ? `[data-grip="${moving.id}"]` : '.mod-add')?.focus({ preventScroll: true });
+            });
           }}
         />
       )}
@@ -620,6 +634,89 @@ const LessonSheets = memo(
 );
 
 /** Moves a lesson by hand: by its grip (pointer or arrow keys) or from its menu. */
+interface LessonPoolProps {
+  module: Module;
+  /** The module's lessons in their order, where a lesson goes back in. */
+  lessons: Lesson[];
+  pool: Lesson[];
+  onOpen(l: Lesson): void;
+  /** „Einsetzen an …“: the dialog with module and place. */
+  onPlace(l: Lesson): void;
+  onCommit(changed: Lesson[], text: string, key?: string): void;
+  onDelete(l: Lesson): void;
+}
+
+/** The lessons taken out of the order (CONTEXT.md: Materialpool). They do not count, and the KI and Lernquest leave
+ *  them out; „Wieder einsetzen“ puts one back where it was. */
+function LessonPool({ module, lessons, pool, onOpen, onPlace, onCommit, onDelete }: LessonPoolProps) {
+  if (!pool.length) return null;
+  // The keyboard stays here: on the next lesson of the pool, or on „Neue Stunde“ just above when it is empty.
+  const keepFocus = (l: Lesson) => {
+    const i = pool.indexOf(l);
+    const next = pool[i + 1] ?? pool[i - 1];
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(next ? `[data-back="${next.id}"]` : '.mod-add')?.focus({ preventScroll: true }));
+  };
+  return (
+    <section className="mod-pool" aria-labelledby="mod-pool-h">
+      <h2 id="mod-pool-h" className="mod-h3">
+        Materialpool <span className="mod-tab-count">{pool.length}</span>
+      </h2>
+      <p className="mod-hint">Herausgenommene Stunden. Sie zählen nicht mit, die KI und Lernquest lassen sie aus. „Wieder einsetzen“ bringt eine Stunde an ihre alte Stelle.</p>
+      <ul className="mod-pool-list">
+        {pool.map((l) => {
+          const sheets = l.doc.pages.filter((pg) => !pg.back).length;
+          const meta = [
+            `war S${l.number}`,
+            roleLabel(l.role),
+            isWorkedOut(l) ? count(sheets, 'Blatt', 'Blätter') : 'geplant',
+            l.slides.length ? count(l.slides.length, 'Folie', 'Folien') : '',
+          ].filter(Boolean);
+          return (
+            <li key={l.id} className="prow">
+              <div className="prow-main">
+                <span className="prow-title">{l.title || 'Ohne Thema'}</span>
+                <span className="prow-meta">{meta.join(' · ')}</span>
+              </div>
+              <div className="prow-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary ui-btn"
+                  data-back={l.id}
+                  onClick={() => {
+                    const changed = putBack(module, module, lessons, l);
+                    keepFocus(l);
+                    onCommit(changed, `„${l.title}“ ist wieder Stunde ${changed[0].number}`);
+                  }}
+                >
+                  <Icon icon={ArchiveRestore} />
+                  Wieder einsetzen
+                </button>
+                <Menu
+                  label="Mehr"
+                  icon={MoreHorizontal}
+                  className="lrow-more"
+                  items={[
+                    { label: 'Öffnen', icon: FileText, onClick: () => onOpen(l) },
+                    { label: 'Einsetzen an …', icon: ArrowUpDown, onClick: () => onPlace(l) },
+                    {
+                      label: 'In den Papierkorb',
+                      icon: Trash2,
+                      onClick: () => {
+                        keepFocus(l);
+                        onDelete(l);
+                      },
+                    },
+                  ]}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 interface LessonListProps extends ModuleViewProps {
   planned: number;
   onPlan(): void;
@@ -716,6 +813,13 @@ function LessonList(p: LessonListProps) {
       },
       cancel: done,
     });
+  };
+
+  /** Takes a lesson out into the Materialpool; the keyboard stays in the list, on the next lesson. */
+  const putAside = (l: Lesson) => {
+    const i = p.lessons.indexOf(l);
+    refocus.current = (p.lessons[i + 1] ?? p.lessons[i - 1])?.id ?? null;
+    p.onCommit(takeOut(p.module, p.lessons, l.id), `„${l.title}“ liegt jetzt im Materialpool`);
   };
 
   const onGripKey = (e: ReactKeyboardEvent, l: Lesson) => {
@@ -883,8 +987,8 @@ function LessonList(p: LessonListProps) {
                     { label: 'Duplizieren', icon: Copy, onClick: () => p.onDuplicateLesson(saved) },
                   ]}
                 />
-                <button type="button" className="iconbtn is-danger" title="Löschen" aria-label="Löschen" onClick={() => p.onDeleteLesson(saved)}>
-                  <Icon icon={Trash2} />
+                <button type="button" className="iconbtn" title="In den Materialpool" aria-label={`Stunde ${l.number} „${l.title}“ in den Materialpool`} onClick={() => putAside(saved)}>
+                  <Icon icon={Archive} />
                 </button>
               </div>
             </li>
