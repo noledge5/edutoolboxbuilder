@@ -241,6 +241,20 @@ async function main() {
         await schau("modul-wortfelder");
         await page.getByRole("button", { name: "Rückgängig" }).click();
         if ((await woerter()) !== vorWoerter) funde.push(`${geraet} wortfelder: Rückgängig nimmt die eingefügten Wörter nicht zurück`);
+
+        // A larger image: what no longer fits slides on to the next page by itself; one undo takes both back
+        await zu(`#/stunde/${STUNDE}`, ".page-frame [data-page-body]");
+        await page.waitForTimeout(3500);
+        const seiten = () => page.locator(".page-frame").count();
+        const vorSeiten = await seiten();
+        await page.locator("[data-block-id]:has(.ws-figure)").first().click({ position: { x: 20, y: 5 } });
+        await page.getByLabel("Höhe in px").fill("600");
+        await page.waitForTimeout(400);
+        if ((await seiten()) !== vorSeiten + 1) funde.push(`${geraet} stunde: Bei größerem Bild rutscht nichts auf die nächste Seite (${vorSeiten} → ${await seiten()} Seiten)`);
+        await schau("stunde-nachgerutscht");
+        await page.getByRole("button", { name: "Rückgängig" }).click();
+        await page.waitForTimeout(300);
+        if ((await seiten()) !== vorSeiten) funde.push(`${geraet} stunde: Rückgängig holt die weitergerutschten Bausteine nicht zurück`);
       }
       await ctx.close();
     }

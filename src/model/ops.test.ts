@@ -111,6 +111,31 @@ describe('other operations', () => {
     expect(ops.splitPage(teacher, 0, 5).pages[1].back).toBeUndefined();
   });
 
+  it('lets the rest of a full page slide to the top of the page that continues it', () => {
+    const doc = seedDoc();
+    const a = ids(doc, 0);
+    const n = a.length;
+    expect(ops.continuesOn(doc, 0)).toBe(false);
+    const one = ops.flowRest(doc, 0, n - 1);
+    expect(one.to).toBe('back');
+    expect(ids(one.doc, 1)).toEqual(a.slice(n - 1));
+    // Full again (an image grew more): the next block joins the rest on its back instead of a page of its own.
+    expect(ops.continuesOn(one.doc, 0)).toBe(true);
+    const two = ops.flowRest(one.doc, 0, n - 2);
+    expect(two.to).toBe('next');
+    expect(two.doc.pages).toHaveLength(3);
+    expect(ids(two.doc, 0)).toEqual(a.slice(0, n - 2));
+    expect(ids(two.doc, 1)).toEqual(a.slice(n - 2));
+    // A page of its own with the same title and kind continues it too; another kind does not.
+    const same = { ...doc, pages: [doc.pages[0], { ...doc.pages[0], blocks: [] }] };
+    expect(ops.continuesOn(same, 0)).toBe(true);
+    expect(ids(ops.flowRest(same, 0, n - 1).doc, 1)).toEqual(a.slice(n - 1));
+    const other = { ...doc, pages: [doc.pages[0], { ...doc.pages[0], type: 'lehrkraft' as const, blocks: [] }] };
+    expect(ops.continuesOn(other, 0)).toBe(false);
+    expect(ops.flowRest(other, 0, n - 1).doc.pages).toHaveLength(3);
+    expect(ops.flowRest(doc, 0, 0).doc).toBe(doc);
+  });
+
   it('keeps at least one page', () => {
     const one = ops.deletePage(seedDoc(), 1);
     expect(one.pages).toHaveLength(1);

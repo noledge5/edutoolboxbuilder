@@ -6,6 +6,12 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- Nachrutschen (Wunsch 08.12.): Läuft eine Seite beim Bearbeiten über (Bild größer, Text länger, Baustein
+  eingefügt), rutscht der Rest von selbst weiter: oben auf die nächste Seite, wenn die diese fortsetzt (ihre Rückseite
+  oder gleicher Titel und Typ, `ops.continuesOn`/`ops.flowRest`), sonst auf die Rückseite oder ein neues Blatt. Das
+  gehört zum Rückgängig-Schritt der Änderung (`amend` in `history.ts`); dreht man am selben Wert gleich wieder
+  zurück, rutscht es zurück (`rebase`/`unflowed`). Der Baustein, in dem man tippt, wartet, bis das Tippen endet.
+  Effekt in `Editor.tsx` nach dem Auto-Fit; `startFit` gibt es nur noch beim Öffnen und für KI/PDF/JSON/Vokabeln.
 - A3 Teil 1 (Wortfelder): Modul hat `wordFields?: WordField[]` (`{id, name, words: {en, de, example}[]}`), Logik in
   `src/library/wordfields.ts` (`parseWord(s)` liest „en = de | Beispiel“, Tab, Gedankenstrich, „;“; `mergeFields`,
   `fieldsFromVocab`, `fieldsContext`, `readWordFields`). Reiter „Wortfelder“ in der Modulansicht
