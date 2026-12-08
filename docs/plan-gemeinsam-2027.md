@@ -56,6 +56,10 @@ Je ein Branch und ein PR, nach dem Merge live. Nach sichtbaren Änderungen `npm 
    ihre alte Stelle, „Einsetzen an …“ an eine gewählte; gelöscht wird erst aus dem Materialpool.*
 3. **Wortfelder je Modul.** Anlegen, Wörter einfügen (Liste „englisch = deutsch“), im Stundenpaket und in der
    Anleitung für Claude; daraus Vokabelliste, Vokabeltest und Lernquest-Wortschatz; im Jahresplan je Modul sichtbar.
+   *Teil 1 erledigt 08.12.2026: Reiter „Wortfelder“ (Englisch-Module), Tabelle zum Tippen, „Liste einfügen …“ und
+   Einfügen direkt aus einer Tabelle, „Aus den Vokabellisten übernehmen“, Rückgängig; Feld `wordFields` am Modul, im
+   Stundenpaket (je Wort eine Zeile), in der Anleitung, im KI-Kontext der Stunde und als Zeile im Jahresplan. Offen
+   (Teil 2): Vokabelliste, Vokabeltest und Lernquest-Wortschatz aus den Wortfeldern.*
 4. **Kompetenz-Jahresüberblick.** Bildungsplan-Bereiche × Module aus den Kompetenzrastern, Lücken und
    Wiederholungen sichtbar, druckbar.
 5. **Materialpool je Modul**, mit Audio: Dateien ablegen (Bild, Audio, PDF, Link), herausgenommene Stunden, einzelne

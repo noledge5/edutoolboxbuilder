@@ -17,6 +17,7 @@ import { PlanImportDialog } from './PlanImportDialog';
 import { SettingsDialog } from '../shell/SettingsDialog';
 import type { Library, Module, Settings } from './types';
 import { useUndo } from './useUndo';
+import { fieldsOf, wordCount } from './wordfields';
 import { addDays, BW_2026_27, dayText, freeWeeks, moveModule, planModules, planOverlaps, schoolWeekCount, schoolWeeks, schoolWeeksBetween, type PlannedModule, type PlanWeek } from './yearplan';
 import './board.css';
 import './module.css';
@@ -225,6 +226,13 @@ export function YearPlanView(p: YearPlanViewProps) {
                               <span className="yp-module-name">{m.title}</span>
                             </button>
                             {m.textbook && <span className="yp-book">{m.textbook}</span>}
+                            {fieldsOf(m).length > 0 && (
+                              <span className="yp-book yp-fields" title={`${wordCount(fieldsOf(m))} Wörter`}>
+                                Wortfelder: {fieldsOf(m)
+                                  .map((f) => f.name.trim() || 'ohne Namen')
+                                  .join(' · ')}
+                              </span>
+                            )}
                           </th>
                           <td className="yp-progress" data-label="Stunden">
                             {progressText(progress.get(m.id)!)}

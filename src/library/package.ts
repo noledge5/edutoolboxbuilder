@@ -16,6 +16,7 @@ import { isLessonRole, LESSON_ROLES } from './planning';
 import { readDay, readSchoolYear } from './read';
 import { GRADES, type Competence, type Lesson, type LessonRole, type Library, type Module, type SchoolYear } from './types';
 import { isObj } from '../model/text';
+import { fieldsOf, mergeFields, packageFields, readWordFields } from './wordfields';
 
 export const PACKAGE_FORMAT = 'arbeitsblatt-baukasten-paket';
 export const PACKAGE_VERSION = 2;
@@ -36,6 +37,8 @@ export interface PackageModule {
   weeks: number;
   start?: string;
   competences: (Omit<Competence, 'lessons' | 'domain'> & { lessons?: string; domain?: string })[];
+  /** Wortfelder, each word a line „englisch = deutsch | Beispielsatz“. */
+  wordFields?: { name: string; words: string[] }[];
   /** Lessons; a planned lesson (year plan) has a title and a planning note but no pages yet. */
   lessons: { number: number; title: string; textbook?: string; plan?: string; role?: LessonRole; competences?: string[]; pages?: PackagePage[]; slides?: ReturnType<typeof leanSlide>[]; slideDesign?: SlideDesign }[];
 }
@@ -239,6 +242,8 @@ function readModuleEntry(m: unknown, prefix: string, imageIds: Map<string, strin
 
   const start = readDay(m.start);
   if (str(m.start) && !start) notes.push(about(`Der Beginn „${str(m.start)}“ ist kein Datum („2026-09-14“) und wurde weggelassen.`));
+  if (m.wordFields !== undefined && !Array.isArray(m.wordFields)) notes.push(within('"wordFields" ist keine Liste und wurde übersprungen.'));
+  const wordFields = readWordFields(m.wordFields, true);
   return {
     module: {
       subject,
@@ -253,6 +258,7 @@ function readModuleEntry(m: unknown, prefix: string, imageIds: Map<string, strin
       textbook: str(m.textbook),
       weeks: posInt(m.weeks),
       start,
+      ...(wordFields.length ? { wordFields } : {}),
     },
     lessons,
     fileIds: Object.fromEntries([...compIds].map(([file, fresh]) => [fresh, file])),
@@ -446,6 +452,8 @@ function mergeModule(old: Module, pm: ParsedModule['module'], inProgress: boolea
     weeks: old.weeks || pm.weeks,
     start: old.start || pm.start,
     competences: old.competences.length ? old.competences : pm.competences,
+    // Wortfelder add up: new words into the field of the same name, new fields at the end.
+    ...(pm.wordFields?.length ? { wordFields: mergeFields(fieldsOf(old), pm.wordFields) } : {}),
   };
   if (inProgress) return { ...old, ...fill, updatedAt: now };
   return {
@@ -457,6 +465,7 @@ function mergeModule(old: Module, pm: ParsedModule['module'], inProgress: boolea
     weeks: pm.weeks || old.weeks,
     start: pm.start || old.start,
     competences: pm.competences.length ? pm.competences : old.competences,
+    ...(pm.wordFields?.length ? { wordFields: mergeFields(fieldsOf(old), pm.wordFields) } : {}),
     lang: pm.lang,
     help: pm.help,
     updatedAt: now,
@@ -477,6 +486,7 @@ function packageModule(m: Module, lessons: Lesson[]): PackageModule {
     weeks: m.weeks,
     ...(m.start ? { start: m.start } : {}),
     competences: m.competences.map(({ id, area, g, m: mid, e, lessons: ls, domain }) => ({ id, ...(domain ? { domain } : {}), area, g, m: mid, e, ...(ls.trim() ? { lessons: ls } : {}) })),
+    ...(packageFields(fieldsOf(m)).length ? { wordFields: packageFields(fieldsOf(m)) } : {}),
     lessons: [...lessons]
       .sort((a, b) => a.number - b.number)
       .map((l) => ({

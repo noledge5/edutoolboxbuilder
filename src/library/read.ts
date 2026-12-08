@@ -11,6 +11,7 @@ import { EXTRA_ANLEITUNG_MAX, EXTRA_BILDER_MAX, EXTRA_MATERIAL_MAX, type Compete
 import { isObj } from '../model/text';
 import { readPool } from '../lernquest/fragenpool';
 import { readLernkarte } from '../lernquest/paket';
+import { readWordFields } from './wordfields';
 import type { Lernkarte } from '../lernquest/types';
 
 const str = (x: unknown): string => (typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '');
@@ -72,6 +73,7 @@ export function readModule(raw: unknown): Module | null {
     start: readDay(raw.start),
     ...(readModuleLook(raw.look) ? { look: readModuleLook(raw.look) } : {}),
     ...(canvaLink(raw.canvaTemplate) ? { canvaTemplate: canvaLink(raw.canvaTemplate) } : {}),
+    ...(Array.isArray(raw.wordFields) ? { wordFields: readWordFields(raw.wordFields) } : {}),
     updatedAt: Number(raw.updatedAt) || 0,
   };
 }

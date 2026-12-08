@@ -51,6 +51,8 @@ import { follow, settle, useFlip } from './drag';
 import { moveLesson, moveLessonTo, numbered, orderHints, putBack, takeOut } from './lessonorder';
 import { MoveLessonDialog } from './MoveLessonDialog';
 import { useUndo } from './useUndo';
+import { WordFields } from './WordFieldsTab';
+import { fieldsOf, wordCount } from './wordfields';
 import { domainsFor } from './curriculum';
 import { isLessonRole, LESSON_ROLES, roleLabel } from './planning';
 import { planModules, schoolWeeks } from './yearplan';
@@ -97,7 +99,7 @@ interface ModuleViewProps {
   onImportPdf(file: File): void;
 }
 
-type Tab = 'inhalt' | 'raster';
+type Tab = 'inhalt' | 'raster' | 'woerter';
 
 const count = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
 
@@ -126,7 +128,15 @@ export function ModuleView(p: ModuleViewProps) {
   /** The lesson whose „Verschieben …“ dialog is open. */
   const [moving, setMoving] = useState<Lesson | null>(null);
   // Lessons moved here, taken back one by one with „Rückgängig“ or ⌘Z.
-  const undo = useUndo(p.onChangeLesson);
+  const undo = useUndo(p.onChangeLesson, tab === 'inhalt');
+  // The Wortfelder have their own steps; taking one back changes only the Wortfelder of the module as it is now.
+  const latest = useRef(m);
+  latest.current = m;
+  const wordUndo = useUndo<Module>((x) => p.onChange({ ...latest.current, wordFields: x.wordFields ?? [], updatedAt: x.updatedAt }), tab === 'woerter');
+  const fields = fieldsOf(m);
+  const commitFields = (wordFields: Module['wordFields'], text: string) => wordUndo.commit([{ ...m, wordFields, updatedAt: Date.now() }], [m], text);
+  // Wortfelder belong to language modules; another module shows the tab once it has some.
+  const wordsTab = m.lang === 'en' || /englisch|english/i.test(m.subject) || fields.length > 0;
   const commitLessons = (changed: Lesson[], text: string, key = '') => undo.commit(changed, p.lib.lessons, text, key);
   // Lessons taken out of the order (CONTEXT.md: Materialpool), the last taken out first.
   const pool = takenOutOf(p.lib, m.id);
@@ -306,6 +316,11 @@ export function ModuleView(p: ModuleViewProps) {
                 <button type="button" role="tab" id="mod-tab-raster" aria-controls="mod-panel" aria-selected={tab === 'raster'} className="mod-tab" onClick={() => setTab('raster')}>
                   Kompetenzraster <span className="mod-tab-count">{m.competences.length}</span>
                 </button>
+                {wordsTab && (
+                  <button type="button" role="tab" id="mod-tab-woerter" aria-controls="mod-panel" aria-selected={tab === 'woerter'} className="mod-tab" onClick={() => setTab('woerter')} title={`${wordCount(fields)} Wörter`}>
+                    Wortfelder <span className="mod-tab-count">{fields.length}</span>
+                  </button>
+                )}
               </div>
               {tab === 'inhalt' && (p.lessons.length > 0 || pool.length > 0) && (
                 <div className="mod-tab-tools">
@@ -313,6 +328,17 @@ export function ModuleView(p: ModuleViewProps) {
                     {undo.said}
                   </span>
                   <button type="button" className="btn btn-secondary ui-btn" disabled={!undo.last} onClick={undo.undo} title={undo.last ? `Rückgängig: ${undo.last} (⌘Z)` : 'Noch nichts verschoben'}>
+                    <Icon icon={Undo2} />
+                    Rückgängig
+                  </button>
+                </div>
+              )}
+              {tab === 'woerter' && fields.length > 0 && (
+                <div className="mod-tab-tools">
+                  <span className="said-line" aria-live="polite">
+                    {wordUndo.said}
+                  </span>
+                  <button type="button" className="btn btn-secondary ui-btn" disabled={!wordUndo.last} onClick={wordUndo.undo} title={wordUndo.last ? `Rückgängig: ${wordUndo.last} (⌘Z)` : 'Noch nichts eingefügt oder gelöscht'}>
                     <Icon icon={Undo2} />
                     Rückgängig
                   </button>
@@ -335,12 +361,14 @@ export function ModuleView(p: ModuleViewProps) {
               )}
             </div>
 
-            <div id="mod-panel" role="tabpanel" aria-labelledby={tab === 'inhalt' ? 'mod-tab-inhalt' : 'mod-tab-raster'} className="mod-panel">
+            <div id="mod-panel" role="tabpanel" aria-labelledby={`mod-tab-${tab}`} className="mod-panel">
               {tab === 'inhalt' ? (
                 <>
                   <LessonList {...p} planned={planned} onPlan={() => setPlanOpen(true)} onImport={() => fileInput.current?.click()} onCommit={commitLessons} onMove={setMoving} />
                   <LessonPool module={m} lessons={p.lessons} pool={pool} onOpen={p.onOpenLesson} onPlace={setMoving} onCommit={commitLessons} onDelete={p.onDeleteLesson} />
                 </>
+              ) : tab === 'woerter' ? (
+                <WordFields fields={fields} lessons={p.lessons} onType={(wordFields) => set({ wordFields })} onCommit={commitFields} />
               ) : gridMode === 'ansicht' ? (
                 <GridPreview {...p} onEdit={() => setGridMode('bearbeiten')} />
               ) : (

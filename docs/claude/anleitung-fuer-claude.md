@@ -62,7 +62,7 @@ Bevor du eine Stunde oder ein Blatt baust, fragst du die Lehrkraft kurz aus, dam
 {"format":"arbeitsblatt-baukasten-paket","version":2,"modules":[{"subject":"Englisch","grade":5,"number":1,"title":"Hello, school!","icon":"school","lang":"en","weeks":5,"description":"…","competences":[{"id":"k1","domain":"…","area":"…","g":"Ich kann …","m":"…","e":"…"}],"lessons":[{"number":1,"title":"…","pages":[{"title":"…","kicker":"…","type":"vocab","form":"allein","nameField":"name","blocks":[]}]}]}]}
 ```
 
-**Modul:** `subject`, `grade` (5–10), `number` (gibt es sie schon, ergänzt der Baukasten das Modul), `title`, `icon` (aus „Symbole“), `lang` (`"en"` für Englisch, sonst `"de"`), `help` (`false` blendet die deutsche Hilfe aus), `textbook` (nur mit Lehrwerk), `weeks` (Dauer in Schulwochen), `start` (optional, `"2027-01-11"`), `description` (ein Satz; bei Units Themen- und Grammatikschwerpunkt), `competences`, `lessons`. Kürzel, Fußzeile und Seitenzahlen setzt der Baukasten.
+**Modul:** `subject`, `grade` (5–10), `number` (gibt es sie schon, ergänzt der Baukasten das Modul), `title`, `icon` (aus „Symbole“), `lang` (`"en"` für Englisch, sonst `"de"`), `help` (`false` blendet die deutsche Hilfe aus), `textbook` (nur mit Lehrwerk), `weeks` (Dauer in Schulwochen), `start` (optional, `"2027-01-11"`), `description` (ein Satz; bei Units Themen- und Grammatikschwerpunkt), `competences`, optional `wordFields` (siehe „Englisch“), `lessons`. Kürzel, Fußzeile und Seitenzahlen setzt der Baukasten.
 
 **Stunde:** `number`, `title`, `plan` (Planungsnotiz, ein, zwei Sätze), `role`, `competences` (IDs), `textbook` (nur mit Lehrwerk, z. B. „SB S. 36–37“), `pages`, optional `slides` und `slideDesign`. Eine **geplante Stunde** hat keine `pages`.
 
@@ -92,6 +92,7 @@ Knapp halten: Ziel mit der Kernidee in einem Satz (`goal`), Einstieg (`hook`), L
 ## Englisch
 
 `"lang": "en"`; Aufträge auf Englisch mit Operator („Read …“, „Match …“), in Klasse 5–6 jede Aufgabe mit deutscher `help`; Lehrkraft-Seiten deutsch. Vokabeln mit IPA ohne Klammern (`bɔːd`) und Beispielsatz; jede Unit hat mindestens eine Vokabelliste. Unit: Lead-in, Wörter, Grammatik entdecken und üben, Hören/Lesen, Sprechen/Schreiben, Revision, Test. Tests: Blatt-Typ `test`, `nameField` `"klasse"`, Punkte an jeder Aufgabe, Notenschlüssel am Ende, als eigene Stunde.
+**Wortfelder** (`wordFields` am Modul): der Wortschatz des Moduls in Gruppen, je Wort eine Zeile „englisch = deutsch“, wahlweise mit „| Beispielsatz“, z. B. `{"name":"family","words":["mother = Mutter","to live = wohnen | We live in Ulm."]}`. Hat das Modul schon Wortfelder, führen die Stunden genau diese Wörter ein und üben sie; Vokabellisten nehmen ihre Namen als Überschrift. Beim Planen einer Unit legst du sie mit an; der Baukasten ergänzt Wörter in einem Wortfeld gleichen Namens.
 **Ohne Lehrwerk:** Themen und Grammatik als rote Linie selbst planen (Kl. 5 etwa: to be, have got, Plural, can, simple present, present progressive); Lese- und Hörtexte selbst schreiben (A1, fast nur bekannte Wörter), Hörtext als `transcript` (Dialog mit Namen), `track` leer; `textbook` leer.
 
 ## Ein Modul planen

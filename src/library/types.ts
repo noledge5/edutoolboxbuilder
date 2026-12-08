@@ -24,6 +24,20 @@ export interface Competence {
   domain: string;
 }
 
+/** A word of a Wortfeld: English = German, with an example sentence if wanted ('' = none). */
+export interface FieldWord {
+  en: string;
+  de: string;
+  example: string;
+}
+
+/** A named group of words of a module (CONTEXT.md: Wortfeld), e.g. „family“. */
+export interface WordField {
+  id: string;
+  name: string;
+  words: FieldWord[];
+}
+
 export interface Module {
   id: string;
   subject: string;
@@ -50,6 +64,8 @@ export interface Module {
   weeks: number;
   /** Monday of the first week ("2026-09-14"); empty = right after the previous module. */
   start: string;
+  /** The module's Wortfelder (absent = none yet). */
+  wordFields?: WordField[];
   updatedAt: number;
 }
 
