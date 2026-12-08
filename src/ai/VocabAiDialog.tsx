@@ -7,6 +7,8 @@ import type { Lang, Page } from '../model/types';
 import { AiErrorNote, ChatPath, useAiJob } from './parts';
 import { draftWords, vocabFromAnswer, vocabPages, vocabPrompt, vocabSystem, type VocabDraft, type VocabSource } from './vocab';
 import { useDialog } from '../ui/useDialog';
+import { draftFields } from '../library/wordfields';
+import type { WordField } from '../library/types';
 
 interface VocabAiDialogProps {
   scope: 'lesson' | 'module';
@@ -19,6 +21,8 @@ interface VocabAiDialogProps {
   /** English words the class already has in vocabulary lists. */
   known: string[];
   onApply(pages: Page[]): void;
+  /** Takes the chosen words into the module's word fields too (by field name); without it there is no such choice. */
+  onFields?(fields: WordField[]): void;
   onClose(): void;
 }
 
@@ -29,6 +33,7 @@ export function VocabAiDialog(p: VocabAiDialogProps) {
   /** Words left out ("field index:word index"). */
   const [off, setOff] = useState<Set<string>>(new Set());
   const [pasted, setPasted] = useState('');
+  const [toFields, setToFields] = useState(true);
 
   const request = useMemo(() => ({ grade: p.grade, topic: p.topic, scope: p.scope, sources: p.sources, known: p.known, wishes }), [p, wishes]);
   const read = (raw: unknown) => {
@@ -102,6 +107,12 @@ export function VocabAiDialog(p: VocabAiDialogProps) {
               <p className="sync-tip">
                 Das Bildsymbol heißt: Das Wort bekommt ein Bildfeld. Bilder setzt du danach im Panel der Liste ein („Bilder zu den Wörtern“ → Suche) oder druckst das Feld leer zum Malen und Einkleben.
               </p>
+              {p.onFields && (
+                <label className="check-row">
+                  <input type="checkbox" checked={toFields} onChange={(e) => setToFields(e.target.checked)} />
+                  <span>Die Wörter auch in die Wortfelder des Moduls übernehmen (in das Wortfeld gleichen Namens, sonst als neues)</span>
+                </label>
+              )}
             </div>
           )}
 
@@ -116,7 +127,10 @@ export function VocabAiDialog(p: VocabAiDialogProps) {
                 <button type="button" className="btn btn-secondary ui-btn" onClick={close}>
                   Verwerfen
                 </button>
-                <button type="button" className="btn btn-primary ui-btn" disabled={!draftWords(chosen)} onClick={() => p.onApply(vocabPages(chosen, { lang: p.lang, kicker: p.kicker }))}>
+                <button type="button" className="btn btn-primary ui-btn" disabled={!draftWords(chosen)} onClick={() => {
+                    if (p.onFields && toFields) p.onFields(draftFields(chosen));
+                    p.onApply(vocabPages(chosen, { lang: p.lang, kicker: p.kicker }));
+                  }}>
                   <Icon icon={Check} />
                   {p.scope === 'lesson' ? 'Seite anlegen' : 'Stunde anlegen'}
                 </button>

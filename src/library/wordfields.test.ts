@@ -4,7 +4,9 @@ import { lessonContext } from '../ai/context';
 import { addPackage, packageFromModule, readPackage } from './package';
 import { newLesson, seedLibrary } from './model';
 import { readModule } from './read';
-import { fieldsContext, fieldsFromVocab, mergeFields, newWordField, parseWord, parseWords, readWordFields, wordCount, wordLine } from './wordfields';
+import { vocabPages } from '../ai/vocab';
+import { vocabTestRows } from '../model/language';
+import { draftFields, fieldEntries, fieldsContext, fieldsDraft, fieldsFromVocab, mergeFields, moduleVocab, newWordField, parseWord, parseWords, readWordFields, wordCount, wordLine } from './wordfields';
 import type { Module } from './types';
 
 const lib = seedLibrary();
@@ -78,5 +80,34 @@ describe('Wortfelder', () => {
     const text = lessonContext({ ...lib, modules: [m], lessons: [l] }, m, l);
     expect(text).toContain('## Wortfelder des Moduls');
     expect(text).toContain('- At school: board = Tafel, ruler = Lineal');
+  });
+
+  it('gives lists, tests and the vocabulary AI words from the fields', () => {
+    const family = newWordField('family', [
+      { en: 'mother', de: 'Mutter', example: 'My mother is a nurse.' },
+      { en: 'cousin', de: '', example: '' },
+      { en: 'to live', de: 'wohnen', example: '' },
+    ]);
+    const looks = newWordField('looks', [{ en: 'tall', de: 'groß', example: '' }]);
+    // Words without German cannot be asked or listed.
+    expect(fieldEntries([family]).map((e) => e.en)).toEqual(['mother', 'to live']);
+    // The module's vocabulary: fields first, then the lists of the sheets, each word once.
+    const l = newLesson(lib, eng);
+    l.doc.pages[0].blocks.push(createBlock('vocab', { title: 'At home', rows: 'mother | ˈmʌðə | Mutter |\nkitchen | ˈkɪtʃɪn | Küche |' }));
+    const all = moduleVocab({ wordFields: [family, looks] }, [l.doc]);
+    expect(all.map((e) => e.en)).toEqual(['mother', 'to live', 'tall', 'kitchen']);
+    expect(vocabTestRows(all, 2, 'de-en', () => 0).split('\n')).toHaveLength(2);
+    // A vocabulary lesson: one list per field and a word web for two fields.
+    const pages = vocabPages(fieldsDraft('My family', [family, looks]), { lang: 'en', kicker: 'Class 5 · Unit 1' });
+    const blocks = pages.flatMap((p) => p.blocks);
+    expect(blocks.map((b) => b.type)).toEqual(['vocab', 'vocab', 'wordweb']);
+    expect(blocks[0].props).toMatchObject({ title: 'family', rows: 'mother |  | Mutter | My mother is a nurse.\nto live |  | wohnen | ', picwords: '\n' });
+    expect(pages[0].title).toBe('Vocabulary: My family');
+    expect(fieldsDraft('x', [newWordField('empty', [{ en: 'a', de: '', example: '' }])]).fields).toEqual([]);
+    // What the vocabulary AI found goes into the field of the same name.
+    const found = draftFields({ topic: 'My family', fields: [{ name: 'Family', words: [{ en: 'uncle', ipa: 'ˈʌŋkl', de: 'Onkel', example: '', picture: 'uncle' }, { en: 'mother', ipa: '', de: 'Mutter', example: '', picture: '' }] }] });
+    const merged = mergeFields([family, looks], found);
+    expect(merged.map((f) => f.name)).toEqual(['family', 'looks']);
+    expect(merged[0].words.map((w) => w.en)).toEqual(['mother', 'cousin', 'to live', 'uncle']);
   });
 });

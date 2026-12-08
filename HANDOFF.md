@@ -1,4 +1,4 @@
-# Handoff – 08.12.2026 (A1, A2 und A3 Teil 1 fertig; als Nächstes A3 Teil 2: aus Wortfeldern üben)
+# Handoff – 08.12.2026 (A1, A2 und A3 fertig; als Nächstes A4 Kompetenz-Jahresüberblick)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten. Dazu: ein Jahresplan zum
@@ -6,6 +6,14 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- A3 Teil 2 (aus Wortfeldern üben): `wordfields.ts` hat `fieldEntries`, `uniqueEntries`, `moduleVocab` (Wortfelder,
+  dann Vokabellisten der Stunden), `fieldsDraft` (für `vocabPages`) und `draftFields` (KI-Entwurf → Wortfelder).
+  Modul → „Vokabeln“: „Vokabelliste aus den Wortfeldern …“ (`FieldVocabDialog.tsx`, neue Stunde „Vocabulary“);
+  „Vokabeltest erstellen …“ (`VocabTestDialog` mit Quellen zum Ankreuzen: jedes Wortfeld und „Vokabellisten der
+  Stunden“; `onVocabTest(o, entries)`); CSV aus `moduleVocab`. Im Reiter „Wortfelder“ unten „Vokabelliste …“ und
+  „Vokabeltest …“, im Menü „Mehr“ je Feld „… daraus“. Vokabel-KI (Modul und Editor): Häkchen „auch in die
+  Wortfelder“ (`onFields`, im Editor `ai.addWordFields`). Lernquest: `vokabelListen` bietet je Modul erst die
+  Wortfelder (`wf-<id>`, „M2 Wortfeld: family“), dann die Listen.
 - Nachrutschen (Wunsch 08.12.): Läuft eine Seite beim Bearbeiten über (Bild größer, Text länger, Baustein
   eingefügt), rutscht der Rest von selbst weiter: oben auf die nächste Seite, wenn die diese fortsetzt (ihre Rückseite
   oder gleicher Titel und Typ, `ops.continuesOn`/`ops.flowRest`), sonst auf die Rückseite oder ein neues Blatt. Das
@@ -48,14 +56,12 @@ dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a
 - #175 live (Schüler sehen kein Niveau), #176 Doku (`docs/plan-gemeinsam-2027.md`, `CONTEXT.md`, ADR 0002, 0003).
 - Der Rundgang nimmt außerdem die zweite Stunde in den Materialpool und setzt sie wieder ein.
 - Der Rundgang fügt außerdem zwei Wörter in ein Wortfeld ein und nimmt sie zurück.
-- Tests grün: 1037, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
+- Tests grün: 1040, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **A3 Teil 2:** aus den Wortfeldern eine Vokabelliste (`vocabPages` in `src/ai/vocab.ts` baut schon Seiten aus
-   Feldern), den Vokabeltest (`VocabTestDialog` nimmt bisher nur Vokabellisten) und Lernquest-Wortschatz (Extra-Paket
-   `wortschatz`, `words` als „en = de“). Dazu vielleicht: KI-Vorschläge der Vokabel-KI als Wortfelder übernehmen.
-2. A4 Kompetenz-Jahresüberblick; A5 Materialpool mit Audio (der Abschnitt „Materialpool“ steht schon, bisher nur mit
-   Stunden); A6 Nachbereitung.
+1. **A4 Kompetenz-Jahresüberblick:** Bildungsplan-Bereiche × Module aus den Kompetenzrastern eines Jahrgangs,
+   Lücken und Wiederholungen sichtbar, druckbar.
+2. A5 Materialpool mit Audio (der Abschnitt „Materialpool“ steht schon, bisher nur mit Stunden); A6 Nachbereitung.
 3. **Spätestens Mitte Januar** mit B (gemeinsames Curriculum) beginnen, auch wenn A nicht fertig ist; Probelauf mit den
    Kolleg:innen bis Ende Januar.
 

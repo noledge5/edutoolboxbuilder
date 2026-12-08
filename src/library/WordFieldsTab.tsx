@@ -2,11 +2,11 @@
 // or a list pasted at once, one word per line („mother = Mutter“), also straight from a table. A3 of
 // docs/plan-gemeinsam-2027.md.
 import { useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { ClipboardPaste, MoreHorizontal, Plus, Trash2, X } from 'lucide-react';
+import { BookA, ClipboardPaste, MoreHorizontal, Plus, Shuffle, Trash2, X } from 'lucide-react';
 import { Menu } from '../editor/TopBar';
 import { Icon } from '../icons';
 import { useDialog } from '../ui/useDialog';
-import { addWords, emptyWord, fieldsFromVocab, mergeFields, newWordField, parseWords, wordCount, wordKey } from './wordfields';
+import { addWords, emptyWord, fieldEntries, fieldsFromVocab, mergeFields, newWordField, parseWords, wordCount, wordKey } from './wordfields';
 import type { FieldWord, Lesson, WordField } from './types';
 
 interface WordFieldsProps {
@@ -17,6 +17,9 @@ interface WordFieldsProps {
   onType(fields: WordField[]): void;
   /** Adding a field, pasting and deleting: one step of „Rückgängig“. */
   onCommit(fields: WordField[], text: string): void;
+  /** „Vokabelliste …“ and „Vokabeltest …“: the dialogs, with these fields ticked (all when absent). */
+  onList(chosen?: string[]): void;
+  onTest(chosen?: string[]): void;
 }
 
 type Col = keyof FieldWord;
@@ -30,7 +33,7 @@ const isEmpty = (w: FieldWord) => !w.en.trim() && !w.de.trim() && !w.example.tri
 /** A paste that is a list (several lines, table cells or „englisch = deutsch“), not a single word. */
 const isList = (text: string) => /\n|\t|=/.test(text.trim());
 
-export function WordFields({ fields, lessons, onType, onCommit }: WordFieldsProps) {
+export function WordFields({ fields, lessons, onType, onCommit, onList, onTest }: WordFieldsProps) {
   const [pasteInto, setPasteInto] = useState<WordField | null>(null);
   // The field to focus after the next render (a new row, a new field).
   const focus = useRef<string | null>(null);
@@ -151,7 +154,20 @@ export function WordFields({ fields, lessons, onType, onCommit }: WordFieldsProp
                 <Icon icon={ClipboardPaste} />
                 Liste einfügen …
               </button>
-              <Menu label="Mehr" icon={MoreHorizontal} className="lrow-more" items={[{ label: 'Wortfeld löschen', icon: Trash2, onClick: () => onCommit(fields.filter((x) => x.id !== f.id), `Wortfeld ${name(f)} gelöscht`) }]} />
+              <Menu
+                label="Mehr"
+                icon={MoreHorizontal}
+                className="lrow-more"
+                items={[
+                  ...(fieldEntries([f]).length
+                    ? [
+                        { label: 'Vokabelliste daraus …', icon: BookA, onClick: () => onList([f.id]) },
+                        { label: 'Vokabeltest daraus …', icon: Shuffle, onClick: () => onTest([f.id]) },
+                      ]
+                    : []),
+                  { label: 'Wortfeld löschen', icon: Trash2, onClick: () => onCommit(fields.filter((x) => x.id !== f.id), `Wortfeld ${name(f)} gelöscht`) },
+                ]}
+              />
             </div>
           </div>
           {f.words.length > 0 && (
@@ -206,6 +222,18 @@ export function WordFields({ fields, lessons, onType, onCommit }: WordFieldsProp
           Neues Wortfeld
         </button>
         {fromListsButton}
+        {fieldEntries(fields).length > 0 && (
+          <>
+            <button type="button" className="btn btn-secondary ui-btn" onClick={() => onList()}>
+              <Icon icon={BookA} />
+              Vokabelliste …
+            </button>
+            <button type="button" className="btn btn-secondary ui-btn" onClick={() => onTest()}>
+              <Icon icon={Shuffle} />
+              Vokabeltest …
+            </button>
+          </>
+        )}
       </div>
       <p className="mod-hint">Eine Liste einfügen: je Zeile „englisch = deutsch“, wahlweise mit „| Beispielsatz“. Zeilen aus einer Tabelle gehen auch direkt in die Felder. Enter springt zum nächsten Wort.</p>
       {pasteInto && (

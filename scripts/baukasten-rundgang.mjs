@@ -242,6 +242,19 @@ async function main() {
         await page.getByRole("button", { name: "Rückgängig" }).click();
         if ((await woerter()) !== vorWoerter) funde.push(`${geraet} wortfelder: Rückgängig nimmt die eingefügten Wörter nicht zurück`);
 
+        // From the word fields: the test dialog offers each field, the list becomes a lesson with one list per field
+        await page.getByRole("button", { name: "Vokabeltest …" }).click();
+        const test = page.getByRole("dialog", { name: "Vokabeltest erstellen" });
+        if ((await test.locator(".check-row").count()) < 2) funde.push(`${geraet} wortfelder: Der Vokabeltest bietet die Wortfelder nicht zur Wahl an`);
+        await schau("modul-wortfelder-test");
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Vokabelliste …" }).click();
+        await page.getByRole("dialog", { name: "Vokabelliste aus den Wortfeldern" }).getByRole("button", { name: "Stunde anlegen" }).click();
+        await page.waitForSelector(".page-frame [data-page-body]");
+        const listen = await page.locator(".ws-vocab").count();
+        if (listen < 2) funde.push(`${geraet} wortfelder: Die Vokabelliste hat nicht je Wortfeld eine Liste (${listen})`);
+        await schau("stunde-vokabelliste");
+
         // A larger image: what no longer fits slides on to the next page by itself; one undo takes both back
         await zu(`#/stunde/${STUNDE}`, ".page-frame [data-page-body]");
         await page.waitForTimeout(3500);

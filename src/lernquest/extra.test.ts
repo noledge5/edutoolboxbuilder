@@ -96,6 +96,12 @@ describe('Extra-Pakete: Bibliothek', () => {
     l.doc.pages[0].blocks.push({ id: 'v1', type: 'vocab', props: { title: 'Weather', rows: 'rain | reɪn | Regen | It rains.\nsun |  | Sonne |' } } as never);
     const listen = vokabelListen({ ...lib, modules: [m], lessons: [l] }, 'Englisch', 6);
     expect(listen).toEqual([{ id: 'v1', name: `M${m.number} S${l.number}: Weather`, words: 'rain = Regen\nsun = Sonne' }]);
+    // Word fields of the module come first, words without German as the English word alone.
+    const mf = { ...m, wordFields: [{ id: 'f1', name: 'family', words: [{ en: 'mother', de: 'Mutter', example: '' }, { en: 'cousin', de: '', example: '' }, { en: '', de: 'leer', example: '' }] }] };
+    expect(vokabelListen({ ...lib, modules: [mf], lessons: [l] }, 'Englisch', 6).map((x) => [x.id, x.name, x.words])).toEqual([
+      ['wf-f1', `M${m.number} Wortfeld: family`, 'mother = Mutter\ncousin'],
+      ['v1', `M${m.number} S${l.number}: Weather`, 'rain = Regen\nsun = Sonne'],
+    ]);
     expect(vokabelListen({ ...lib, modules: [m], lessons: [l] }, 'Englisch', 7)).toEqual([]);
   });
 
