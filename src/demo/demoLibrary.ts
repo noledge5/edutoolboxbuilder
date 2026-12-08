@@ -62,9 +62,9 @@ function lesson(m: Module, number: number, title: string, pages: Page[] | null, 
 export function demoLibrary(): Library {
   // — Geographie, Klasse 9 —
   const klima = mod('demo-geo9-m1', 'Geographie', 9, 1, 'Das Klima kippt', 'thermometer-sun', 'Vom Zusammenhang zwischen CO₂ und Temperatur zum Mechanismus des Treibhauseffekts.', 5, [
-    comp('k1', 'Klimadiagramme lesen', 'Ich kann Temperatur und Niederschlag ablesen.', 'Ich kann zwei Klimadiagramme vergleichen.', 'Ich kann aus einem Diagramm auf die Klimazone schließen.', '1'),
-    comp('k2', 'Den Treibhauseffekt erklären', 'Ich kann die Schritte im Fließschema nennen.', 'Ich kann den Treibhauseffekt mit eigenen Worten erklären.', 'Ich kann natürlichen und zusätzlichen Treibhauseffekt unterscheiden.', '2, 3'),
-    comp('k3', 'Folgen beurteilen', 'Ich kann Folgen des Klimawandels nennen.', 'Ich kann Folgen für eine Region beschreiben.', 'Ich kann Maßnahmen bewerten.', '4'),
+    comp('k1', 'Klimadiagramme lesen', 'Ich kann Temperatur und Niederschlag ablesen.', 'Ich kann zwei Klimadiagramme vergleichen.', 'Ich kann aus einem Diagramm auf die Klimazone schließen.', '1', 'Methodenkompetenz'),
+    comp('k2', 'Den Treibhauseffekt erklären', 'Ich kann die Schritte im Fließschema nennen.', 'Ich kann den Treibhauseffekt mit eigenen Worten erklären.', 'Ich kann natürlichen und zusätzlichen Treibhauseffekt unterscheiden.', '2, 3', 'Analysekompetenz'),
+    comp('k3', 'Folgen beurteilen', 'Ich kann Folgen des Klimawandels nennen.', 'Ich kann Folgen für eine Region beschreiben.', 'Ich kann Maßnahmen bewerten.', '4', 'Urteilskompetenz'),
   ]);
   const seed = seedDoc();
   const klimaLessons = [
@@ -143,7 +143,11 @@ export function demoLibrary(): Library {
   ];
 
   // — Englisch —
-  const school = mod('demo-eng6-m1', 'Englisch', 6, 1, 'Back to school', 'school', 'Talking about school subjects, timetables and the time.', 4);
+  const school = mod('demo-eng6-m1', 'Englisch', 6, 1, 'Back to school', 'school', 'Talking about school subjects, timetables and the time.', 4, [
+    comp('s1', 'Über die Schule sprechen', 'Ich kann Schulfächer nennen.', 'Ich kann sagen, welche Fächer ich mag und warum.', 'Ich kann meinen Schultag zusammenhängend beschreiben.', '1', 'Sprechen – an Gesprächen teilnehmen'),
+    comp('s2', 'Uhrzeiten verstehen', 'Ich kann volle und halbe Stunden verstehen.', 'Ich kann Uhrzeiten aus einem Hörtext heraushören.', 'Ich kann einen Stundenplan nach Gehörtem ergänzen.', '2', 'Hör-/Hörsehverstehen'),
+    comp('s3', 'Wörter rund um die Schule', 'Ich kann Schulsachen benennen.', 'Ich kann Wörter zur Schule in Sätzen verwenden.', 'Ich kann das Wortfeld Schule ergänzen.', '', 'Sprachliche Mittel: Wortschatz'),
+  ]);
   const schoolLessons = [
     lesson(school, 1, 'My timetable', [
       page('My new timetable', 'Class 6 · Unit 1: Back to school', 'uebung', 'zu zweit', [
@@ -162,7 +166,12 @@ export function demoLibrary(): Library {
     ], '', 20),
   ];
   const family: Module = {
-    ...mod('demo-eng6-m2', 'Englisch', 6, 2, 'My family and me', 'home', 'Family words, possessive s, describing people.', 4),
+    ...mod('demo-eng6-m2', 'Englisch', 6, 2, 'My family and me', 'home', 'Family words, possessive s, describing people.', 4, [
+      comp('f1', 'Die eigene Familie vorstellen', 'Ich kann Familienmitglieder benennen.', 'Ich kann meine Familie in einfachen Sätzen vorstellen.', 'Ich kann eine Person ausführlich beschreiben.', '1', 'Sprechen – zusammenhängendes monologisches Sprechen'),
+      comp('f2', 'Possessive s', 'Ich kann sagen, wem etwas gehört (Tom’s bag).', 'Ich kann das possessive s richtig schreiben.', 'Ich kann Singular und Plural unterscheiden (the girls’ room).', '2', 'Sprachliche Mittel: Grammatik'),
+      comp('f3', 'Wörter zur Familie', 'Ich kann Wörter zur Familie verstehen.', 'Ich kann sie in Sätzen verwenden.', 'Ich kann Personen damit beschreiben.', '1', 'Sprachliche Mittel: Wortschatz'),
+      comp('f4', 'Ein Steckbrief', 'Ich kann einen Steckbrief ausfüllen.', 'Ich kann einen kurzen Text über eine Person schreiben.', 'Ich kann einen Text über meine Familie gliedern.', '', 'Schreiben'),
+    ]),
     wordFields: [
       {
         id: 'demo-wf-family',

@@ -10,6 +10,7 @@ import type { Doc, Page } from '../model/types';
 import { SheetPage } from '../sheet/SheetPage';
 import { topicIcon } from '../topicIcons';
 import { PrintFrame } from './ModulePrint';
+import { CompetenceYearPrint, CompetenceYearSection } from './CompetenceYearView';
 import { footerFor, lessonsOf, modulesOf, progressOf, progressText, subjectsOf } from './model';
 import type { ParsedPackage } from './package';
 import { follow, useFlip } from './drag';
@@ -81,7 +82,8 @@ const MAX_WEEKS = 40;
 type Drag = { kind: 'move'; id: string; to: number } | { kind: 'size'; id: string; weeks: number };
 
 export function YearPlanView(p: YearPlanViewProps) {
-  const [printing, setPrinting] = useState(false);
+  /** The print view open: the plan or „Kompetenzen im Jahr“. */
+  const [printing, setPrinting] = useState<'plan' | 'kompetenzen' | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [claudeOpen, setClaudeOpen] = useState(false);
@@ -102,7 +104,8 @@ export function YearPlanView(p: YearPlanViewProps) {
   const undo = useUndo(p.onChangeModule);
   const commit = (changed: Module[], text: string, key = '') => undo.commit(changed, modules, text, key);
 
-  if (printing && year) return <YearPlanPrint {...p} weeks={weeks} planned={planned} colorOf={colorOf} onlyPlanned={onlyPlanned} onClose={() => setPrinting(false)} />;
+  if (printing === 'plan' && year) return <YearPlanPrint {...p} weeks={weeks} planned={planned} colorOf={colorOf} onlyPlanned={onlyPlanned} onClose={() => setPrinting(null)} />;
+  if (printing === 'kompetenzen') return <CompetenceYearPrint lib={p.lib} subject={p.subject} grade={p.grade} onClose={() => setPrinting(null)} />;
 
   return (
     <div className="board mod yp">
@@ -167,7 +170,7 @@ export function YearPlanView(p: YearPlanViewProps) {
                   },
                 ]}
               />
-              <button type="button" className="btn btn-primary ui-btn" disabled={!year} onClick={() => setPrinting(true)}>
+              <button type="button" className="btn btn-primary ui-btn" disabled={!year} onClick={() => setPrinting('plan')}>
                 <Icon icon={Printer} />
                 Drucken
               </button>
@@ -301,6 +304,8 @@ export function YearPlanView(p: YearPlanViewProps) {
             </div>
           )}
         </section>
+
+        <CompetenceYearSection lib={p.lib} subject={p.subject} grade={p.grade} onOpenModule={p.onOpenModule} onPrint={() => setPrinting('kompetenzen')} />
 
         {year && (
           <section className="mod-section" aria-labelledby="yp-weeks-h">

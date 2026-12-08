@@ -1,4 +1,4 @@
-# Handoff – 08.12.2026 (A1, A2 und A3 fertig; als Nächstes A4 Kompetenz-Jahresüberblick)
+# Handoff – 08.12.2026 (A1 bis A4 fertig; als Nächstes A5 Materialpool mit Audio)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten. Dazu: ein Jahresplan zum
@@ -6,6 +6,12 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- A4 (Kompetenzen im Jahr): `src/library/competenceyear.ts` (`competenceYear(lib, subject, grade)`: Zeilen = die
+  Bereiche der Vorlage aus `curriculum.ts`, dann frei getippte, dann „Ohne Bereich“; je Modul die Kompetenzen mit
+  den Stunden, die daran arbeiten; `gaps`, `repeated`). Ansicht `CompetenceYearView.tsx` (Dateiname wegen der
+  Groß-/Kleinschreibung auf macOS): Abschnitt im Jahresplan zwischen „Module“ und „Woche für Woche“, Tabelle mit
+  fester erster Spalte, Lücken schraffiert, „in 2 Modulen“, gestrichelt = noch in keiner Stunde; „Kompetenzen
+  drucken“ (A4 über `MeasuredPages`, jetzt exportiert). Demo: Englisch 6 und Geographie 9 M1 haben Bereiche.
 - A3 Teil 2 (aus Wortfeldern üben): `wordfields.ts` hat `fieldEntries`, `uniqueEntries`, `moduleVocab` (Wortfelder,
   dann Vokabellisten der Stunden), `fieldsDraft` (für `vocabPages`) und `draftFields` (KI-Entwurf → Wortfelder).
   Modul → „Vokabeln“: „Vokabelliste aus den Wortfeldern …“ (`FieldVocabDialog.tsx`, neue Stunde „Vocabulary“);
@@ -56,12 +62,13 @@ dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a
 - #175 live (Schüler sehen kein Niveau), #176 Doku (`docs/plan-gemeinsam-2027.md`, `CONTEXT.md`, ADR 0002, 0003).
 - Der Rundgang nimmt außerdem die zweite Stunde in den Materialpool und setzt sie wieder ein.
 - Der Rundgang fügt außerdem zwei Wörter in ein Wortfeld ein und nimmt sie zurück.
-- Tests grün: 1040, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
+- Tests grün: 1042, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **A4 Kompetenz-Jahresüberblick:** Bildungsplan-Bereiche × Module aus den Kompetenzrastern eines Jahrgangs,
-   Lücken und Wiederholungen sichtbar, druckbar.
-2. A5 Materialpool mit Audio (der Abschnitt „Materialpool“ steht schon, bisher nur mit Stunden); A6 Nachbereitung.
+1. **A5 Materialpool mit Audio:** Der Abschnitt „Materialpool“ in der Modulansicht hat bisher nur herausgenommene
+   Stunden. Dazu Dateien (Bild, Audio, PDF, Link) und einzelne Aufgaben; in eine Stunde ziehen oder eine Stunde
+   daraus machen; Audio im Baustein „Hören“ und auf Folien abspielen.
+2. A6 Nachbereitung (Tipp geschafft/teilweise/nicht und Notiz nach der Stunde; die nächste Stunde und die KI kennen sie).
 3. **Spätestens Mitte Januar** mit B (gemeinsames Curriculum) beginnen, auch wenn A nicht fertig ist; Probelauf mit den
    Kolleg:innen bis Ende Januar.
 

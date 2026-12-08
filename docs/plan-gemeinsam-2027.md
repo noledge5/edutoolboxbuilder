@@ -65,6 +65,8 @@ Je ein Branch und ein PR, nach dem Merge live. Nach sichtbaren Änderungen `npm 
    Wortfelder.*
 4. **Kompetenz-Jahresüberblick.** Bildungsplan-Bereiche × Module aus den Kompetenzrastern, Lücken und
    Wiederholungen sichtbar, druckbar.
+   *Erledigt 08.12.2026: Abschnitt „Kompetenzen im Jahr“ im Jahresplan (Bereiche × Module, Lücken schraffiert,
+   „in 2 Modulen“, gestrichelt: noch in keiner Stunde), „Kompetenzen drucken“ auf A4.*
 5. **Materialpool je Modul**, mit Audio: Dateien ablegen (Bild, Audio, PDF, Link), herausgenommene Stunden, einzelne
    Aufgaben; in eine Stunde ziehen oder eine Stunde daraus machen. Audio im Baustein „Hören“ und auf Folien abspielen.
 6. **Nachbereitung.** Nach der Stunde (auch beim Beenden des Präsentierens) ein Tipp und eine Notiz; die nächste

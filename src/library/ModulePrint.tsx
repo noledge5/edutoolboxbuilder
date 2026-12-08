@@ -284,7 +284,7 @@ const round = (n: number) => Math.round(n * 10) / 10;
  * because line breaks depend on the fonts of the device (Mac, iPad). Rows carry `data-row`
  * (a row's height reaches to the next row, so gaps count), the first table `data-rows`.
  */
-function MeasuredPages<T>(p: { items: T[]; estimate(item: T): number; heading?(item: T): boolean; fallback: [number, number]; scale: number; render(rows: T[], index: number): ReactNode }) {
+export function MeasuredPages<T>(p: { items: T[]; estimate(item: T): number; heading?(item: T): boolean; fallback: [number, number]; scale: number; render(rows: T[], index: number): ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [measure, setMeasure] = useState<Measure | null>(null);
 
