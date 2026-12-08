@@ -27,7 +27,7 @@ const SHUFFLED = new Set(['mc', 'truefalse', 'match', 'jumble', 'transform', 'fo
 /** Whether group B differs from group A. */
 export const hasShuffle = (doc: Doc) => doc.pages.some((p) => p.blocks.some((b) => SHUFFLED.has(b.type)));
 
-/** "G", "G/M", "M/E" … for the footer; '' when all levels are printed. */
+/** "G", "G/M", "M/E" … for the print dialog (never printed); '' when all levels are printed. */
 export function levelCode(levels: string[]): string {
   const chosen = ALL_LEVELS.filter((l) => levels.includes(l));
   return chosen.length === ALL_LEVELS.length ? '' : chosen.map((l) => LEVEL_NAMES[l]).join('/');
@@ -90,7 +90,8 @@ function shuffleBlock(b: Block): Block {
   }
 }
 
-/** The worksheet as printed in a variant: tasks of other levels left out, group B shuffled, the level in the footer code. */
+/** The worksheet as printed in a variant: tasks of other levels left out, group B shuffled. The level is not printed
+ *  anywhere (not in the footer code either): pupils see no levels or difficulty (teacher, 08.12.2026). */
 export function variantDoc(doc: Doc, v: SheetVariant): Doc {
   const all = ALL_LEVELS.every((l) => v.levels.includes(l));
   if (all && v.group !== 'B') return doc;
@@ -104,6 +105,5 @@ export function variantDoc(doc: Doc, v: SheetVariant): Doc {
     // A page that lost all its blocks to the level filter is left out.
     .filter(({ page, blocks }) => blocks.length > 0 || page.blocks.length === 0)
     .map(({ page, blocks }) => ({ ...page, blocks }));
-  const code = levelCode(v.levels);
-  return { ...doc, pages: pages.length ? pages : doc.pages, code: code ? [doc.code, code].filter(Boolean).join(' · ') : doc.code };
+  return { ...doc, pages: pages.length ? pages : doc.pages };
 }

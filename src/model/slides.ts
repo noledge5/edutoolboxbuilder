@@ -183,7 +183,7 @@ export const SLIDE_LAYOUTS: Record<SlideLayout, SlideLayoutInfo> = {
     use: 'Eine Aufgabe des Arbeitsblatts: Nummer, Arbeitsauftrag, Einträge und Lösung, die auf Klick erscheint',
     items: 'Einträge, je Zeile „Eintrag | Lösung“; Lücken als [[Lösung]] füllen sich auf Klick',
     text: 'Lösung (erscheint auf Klick)',
-    labelHint: 'Zeile über dem Auftrag, z. B. „Aufgabe 2 · ★★ · 3 P.“',
+    labelHint: 'Zeile über dem Auftrag, z. B. „Aufgabe 2 · 3 P.“',
   },
   work: {
     label: 'Arbeitsauftrag',
@@ -428,6 +428,16 @@ function normalizeElements(raw: unknown, where: string, note: (text: string) => 
   return out;
 }
 
+/** Older suggestions put the level on slides (stars in the task line, „Aufgabe 5 (★★★) ist die Profi-Aufgabe.“ on the
+ *  work slide). Pupils see no levels or difficulty (teacher, 08.12.2026), so reading takes them out again. */
+export const withoutLevelStars = (label: string) =>
+  label
+    .split(' · ')
+    .filter((part) => !/^[★☆]+$/.test(part.trim()))
+    .join(' · ');
+export const withoutChallengeHint = (text: string) =>
+  text.replace(/\s*(?:Aufgaben?|Tasks?) [^.★]*\(★★★\) (?:ist die Profi-Aufgabe|sind die Profi-Aufgaben|is the challenge|are the challenge)\./g, '').trim();
+
 /**
  * Slides from storage, a backup or a package. Unknown layouts become "statement"; `note` is told
  * what was repaired (in German, for the teacher).
@@ -462,9 +472,9 @@ export function normalizeSlides(raw: unknown, note: (text: string) => void = () 
       phase: str(r.phase),
       form: WORK_FORMS.includes(r.form as WorkForm) ? (r.form as WorkForm) : '',
       minutes: Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : 0,
-      label: str(r.label),
+      label: layout === 'task' ? withoutLevelStars(str(r.label)) : str(r.label),
       title: str(r.title),
-      text: str(r.text),
+      text: layout === 'work' ? withoutChallengeHint(str(r.text)) : str(r.text),
       help: str(r.help),
       items: str(r.items),
       image: str(r.image),

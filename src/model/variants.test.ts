@@ -40,7 +40,7 @@ describe('sheet variants', () => {
     const g = variantDoc(doc(), { levels: ['1'], group: '' });
     expect(g.pages).toHaveLength(1);
     expect(g.pages[0].blocks.map((b) => b.type)).toEqual(['text', 'mc', 'gap']);
-    expect(g.code).toBe('K7 · M1 · S2 · G');
+    expect(g.code).toBe('K7 · M1 · S2');
     expect(levelCode(['2', '3'])).toBe('M/E');
     expect(levelCode(['1', '2', '3'])).toBe('');
   });
