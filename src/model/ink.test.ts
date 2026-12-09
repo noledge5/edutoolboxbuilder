@@ -77,6 +77,12 @@ describe('tapping open while presenting', () => {
       { form: 'Plenum', who: 'Wir', text: 'Stellt eure Ergebnisse vor.', minutes: 5 },
     ]);
     expect(workSteps({ ...w, items: 'Zeit: 12 Uhr | x' })[0]).toEqual({ form: '', who: '', text: 'Zeit: 12 Uhr', minutes: 0 });
+    // English lessons write the steps as Me, You, We.
+    expect(workSteps({ ...w, items: 'Me: Read M1. | 3\nYou: Compare. | 2\nWe: Share. | 2' }).map((x) => [x.form, x.who])).toEqual([
+      ['allein', 'Me'],
+      ['zu zweit', 'You'],
+      ['Plenum', 'We'],
+    ]);
     // One click per further step: the timer starts for each.
     expect(stepCount(w)).toBe(2);
     expect(nextStep(w, 0, new Set())).toBe(1);

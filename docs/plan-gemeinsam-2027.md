@@ -116,7 +116,12 @@ Beginnt spätestens Mitte Januar, auch wenn A noch nicht fertig ist.
    den Chat (`src/ai/slides.ts`, `src/ai/SlidesAiDialog.tsx`): in der Folienansicht „Mit KI bauen“, im Arbeitsblatt
    „Mit KI bauen“ → „Folien“, im Menü „Folien“; Auftrag mit Stundenverlauf, Lernweg, Blättern, Material (auch Bilder
    im Materialpool), Jahresplan und Nachbereitung, höchstens drei Rückfragen im Chat; Vorschau als kleine Folien.
-   Schritt 2 offen: derselbe Auftrag mit dem Schlüssel direkt im Baukasten, Folien als Bild ansehen und nachbessern.*
+   Schritt 2 erledigt (09.12.2026): mit dem Schlüssel auf dem Gerät baut der Folien-Agent direkt im Baukasten
+   (`src/ai/slidesAgent.ts`): Rückfragen als Karten mit Vorschlag (abschaltbar), Bauen, fehlende Bilder (Openverse,
+   dann Wikimedia Commons mit Quelle, auf Wunsch sonst KI-Bild; `src/ai/slidePictures.ts`), die Folien als Bild
+   (`src/slides/shots.ts`, SVG-foreignObject; dazu gemessen, was abgeschnitten oder zu voll ist) an Claude, das einmal
+   nachbessert. Ohne Schlüssel oder per „Über den Chat“ bleibt Schritt 1. System-Anweisung: Abschnitte „Wie du planst“
+   und „Folien“ der Anleitung.*
 
 ## Risiken
 

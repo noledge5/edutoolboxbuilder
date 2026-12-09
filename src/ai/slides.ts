@@ -50,7 +50,7 @@ const leanPages = (doc: Doc) =>
       blocks: p.blocks.map((b) => ({ type: b.type, ...Object.fromEntries(Object.entries(b.props).filter(([k, v]) => v !== '' && v !== BLOCK_TYPES[b.type].defaults[k])) })),
     }));
 
-const where = (c: SlidesAiContext) => `„${c.lessonTitle}“ (${c.subject}, Klasse ${c.grade}, Modul „${c.topic}“)`;
+export const where = (c: SlidesAiContext) => `„${c.lessonTitle}“ (${c.subject}, Klasse ${c.grade}, Modul „${c.topic}“)`;
 
 /** The year-plan context without what only building a lesson needs (the Kompetenzraster with its ids: competences
  *  never go on slides). */
@@ -62,7 +62,7 @@ export const planForSlides = (plan: string) =>
     .trim();
 
 /** What every slide request says: the role of the slides, the language, what never goes on a slide. */
-const rules = (c: SlidesAiContext) =>
+export const rules = (c: SlidesAiContext) =>
   [
     'Die Präsentation trägt die Phasen im Plenum: Einstieg, Arbeitsaufträge (kurz, mit Zeit und Sozialform), Besprechung mit den Lösungen auf Klick, Sicherung mit dem Merksatz. In den Arbeitsphasen arbeitet die Klasse auf dem Blatt; die Folie zeigt dann nur den Auftrag. Material (M1, M2 …), das alle gemeinsam ansehen, zeigst du groß.',
     c.lang === 'en'
@@ -73,54 +73,102 @@ const rules = (c: SlidesAiContext) =>
     .filter(Boolean)
     .join('\n');
 
-const imageLines = (doc: Doc, c: SlidesAiContext) => {
+/** `auto`: the agent, where the Baukasten fills in the other pictures itself. */
+const imageLines = (doc: Doc, c: SlidesAiContext, auto = false) => {
   const sheet = [...sheetImages(doc)];
   return [
     sheet.length ? `Bilder des Blatts (\`image\` mit ID): ${sheet.map(([id, cap]) => `\`${id}\`${cap ? ` ${cap}` : ''}`).join(', ')}.` : '',
     c.pool?.length ? `Bilder im Materialpool des Moduls (\`image\` mit ID): ${c.pool.map((x) => `\`${x.id}\` ${x.name}`).join(', ')}.` : '',
-    'Für jedes andere Bild schreibst du \`search\` (englische Suchwörter) und \`describe\` (Bildbeschreibung); die Lehrkraft setzt es danach ein.',
+    auto
+      ? 'Für jedes andere Bild schreibst du \`search\` (zwei bis vier englische Suchwörter für eine Suche in freien Bildersammlungen wie Openverse) und \`describe\` (englische Bildbeschreibung ohne Text im Bild); der Baukasten setzt das Bild danach ein.'
+      : 'Für jedes andere Bild schreibst du \`search\` (englische Suchwörter) und \`describe\` (Bildbeschreibung); die Lehrkraft setzt es danach ein.',
   ]
     .filter(Boolean)
     .join('\n');
 };
 
-/** The request for new slides from the whole lesson (the Anleitung is in the chat project). */
-export function buildSlidesPrompt(doc: Doc, c: SlidesAiContext, wish: string): string {
+/** A question Claude asks before it builds, with the teacher's answer (the agent asks them as cards). */
+export interface PlanAnswer {
+  question: string;
+  answer: string;
+}
+
+/** The task and the lesson for new slides: the parts before and after the question round, and the pages. */
+function brief(doc: Doc, c: SlidesAiContext, wish: string, auto: boolean) {
   const pages = leanPages(doc);
   const start = pages.length
     ? 'Das Blatt ist fertig. Lies zuerst die Seite „Für die Lehrkraft“ (Lernweg, Stundenverlauf, Einstieg) und die Blätter mit ihrem Material: Die Folien folgen diesem Stundenverlauf.'
     : 'Ein Blatt gibt es noch nicht: Plane die Folien aus der Planung der Stunde unten (Jahresplan, Lehrwerk, Stunden davor und danach); was die Klasse bearbeitet, steht dann auf den Auftragsfolien.';
+  return {
+    pages,
+    task: `${auto ? 'Nach dem Abschnitt „Folien“' : 'Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ (Abschnitt „Folien“)'}: Gestalte die Präsentation der Stunde ${where(c)}. ${start} Überleg, wie die Stunde mit dieser Klasse im Raum am besten läuft, und nimm so viele Folien, wie sie braucht, aus dem Werkzeugkasten; gleiche Folienarten nicht hintereinander.`,
+    context: [
+      rules(c),
+      imageLines(doc, c, auto),
+      c.recall?.length ? `Abruffragen früherer Stunden (für einen kurzen Rückblick, wenn er passt): ${c.recall.map((r) => `${r.q} | ${r.a}`).join(' · ')}` : '',
+      wish.trim() ? `Wunsch der Lehrkraft: ${wish.trim()}` : '',
+      c.notes,
+      planForSlides(c.plan),
+    ],
+  };
+}
+
+const SLIDES_JSON = 'antworte nur mit einem JSON-Codeblock `{"slides": […]}` (dazu `"slideDesign"` nur, wenn ich ein Design nenne)';
+
+/**
+ * The request for new slides from the whole lesson. Through the chat (the Anleitung is in the chat project), Claude
+ * asks its questions there; the agent (`direct`) has asked them before as cards and sends the answers along.
+ */
+export function buildSlidesPrompt(doc: Doc, c: SlidesAiContext, wish: string, direct?: { answers: PlanAnswer[] }): string {
+  const b = brief(doc, c, wish, !!direct);
+  const answered = direct?.answers.filter((a) => a.question.trim()) ?? [];
   return [
-    VERSION_NOTE,
-    `Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ (Abschnitt „Folien“): Gestalte die Präsentation der Stunde ${where(c)}. ${start} Überleg, wie die Stunde mit dieser Klasse im Raum am besten läuft, und nimm so viele Folien, wie sie braucht, aus dem Werkzeugkasten; gleiche Folienarten nicht hintereinander.`,
-    'Bevor du baust, frag mich kurz, was nur ich weiß (höchstens drei Fragen, eine nach der anderen, jede mit deinem Vorschlag, den ich mit „ok“ übernehme), etwa zum Einstieg oder was an der Wand passieren soll. Sage ich „bau einfach“, baust du gleich. Schreib dann in die Notizen der ersten Folie in zwei Sätzen deine Idee.',
-    rules(c),
-    imageLines(doc, c),
-    c.recall?.length ? `Abruffragen früherer Stunden (für einen kurzen Rückblick, wenn er passt): ${c.recall.map((r) => `${r.q} | ${r.a}`).join(' · ')}` : '',
-    wish.trim() ? `Wunsch der Lehrkraft: ${wish.trim()}` : '',
-    c.notes,
-    planForSlides(c.plan),
-    `Wenn du baust, antworte nur mit einem JSON-Codeblock \`{"slides": […]}\` (dazu \`"slideDesign"\` nur, wenn ich ein Design nenne).${pages.length ? ' Die Stunde:' : ''}`,
-    pages.length ? JSON.stringify(pages) : '',
+    direct ? '' : VERSION_NOTE,
+    b.task,
+    direct
+      ? `${answered.length ? `Meine Antworten auf deine Rückfragen:\n${answered.map((a) => `- ${a.question.trim()} → ${a.answer.trim() || 'Entscheide du.'}`).join('\n')}\n\n` : ''}Schreib in die Notizen der ersten Folie in zwei Sätzen deine Idee.`
+      : 'Bevor du baust, frag mich kurz, was nur ich weiß (höchstens drei Fragen, eine nach der anderen, jede mit deinem Vorschlag, den ich mit „ok“ übernehme), etwa zum Einstieg oder was an der Wand passieren soll. Sage ich „bau einfach“, baust du gleich. Schreib dann in die Notizen der ersten Folie in zwei Sätzen deine Idee.',
+    ...b.context,
+    `${direct ? 'Du baust gleich: ' : 'Wenn du baust, '}${SLIDES_JSON}.${b.pages.length ? ' Die Stunde:' : ''}`,
+    b.pages.length ? JSON.stringify(b.pages) : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+/** The agent's first request: what Claude wants to know before it builds (as cards with a suggestion each). */
+export function questionsPrompt(doc: Doc, c: SlidesAiContext, wish: string): string {
+  const b = brief(doc, c, wish, true);
+  return [
+    b.task,
+    'Bevor du baust, frag mich, was nur ich weiß: höchstens drei kurze Fragen, jede mit deinem Vorschlag, den ich übernehmen oder ändern kann; etwa zum Einstieg, was an der Wand passieren soll oder welches Material ich mitbringe. Frag nichts, was die Stunde, das Blatt oder die Planung unten schon klären. Ist alles klar, frag nichts.',
+    ...b.context,
+    'Antworte nur mit einem JSON-Codeblock `{"questions": [{"question": "…", "suggestion": "…"}]}` (ohne Fragen: `{"questions": []}`).' + (b.pages.length ? ' Die Stunde:' : ''),
+    b.pages.length ? JSON.stringify(b.pages) : '',
   ]
     .filter(Boolean)
     .join('\n\n');
 }
 
 /** A slide without what Claude does not need (ids, empty fields). */
-const leanSlide = (s: Slide) =>
+export const leanSlide = (s: Slide) =>
   Object.fromEntries(Object.entries(s).filter(([k, v]) => k !== 'id' && v !== '' && v !== false && v !== 0 && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && v && !Array.isArray(v) && !Object.keys(v).length)));
 
-/** The request to rework the slides there are. */
-export function slidesPrompt(slides: Slide[], doc: Doc, c: SlidesAiContext, wish: string): string {
-  const sheet = doc.pages
+/** The sheet in short, for the requests that send the slides themselves. */
+export const sheetBrief = (doc: Doc) =>
+  doc.pages
+    .filter((p) => p.blocks.length)
     .map((p, i) => `### Seite ${i + 1}: ${p.title}\n${p.blocks.map((b) => `- ${BLOCK_TYPES[b.type].label}: ${blockText(b).join(' / ').slice(0, 300)}`).join('\n')}`)
     .join('\n');
+
+/** The request to rework the slides there are (`direct`: from the agent, without the chat's version note). */
+export function slidesPrompt(slides: Slide[], doc: Doc, c: SlidesAiContext, wish: string, direct = false): string {
+  const sheet = sheetBrief(doc);
   return [
-    VERSION_NOTE,
-    `Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ (Abschnitt „Folien“): Überarbeite die Folien der Stunde ${where(c)}, damit sie abwechslungsreich sind und zur Klasse passen. Inhalte, Aufgaben und Lösungen bleiben; Art, Wortlaut, Bilder und Schritte dürfen sich ändern; Folien mit \`image\` behalten ihr Bild.`,
+    direct ? '' : VERSION_NOTE,
+    `${direct ? 'Nach dem Abschnitt „Folien“' : 'Bitte nach der Anleitung „Arbeitsblatt-Baukasten“ (Abschnitt „Folien“)'}: Überarbeite die Folien der Stunde ${where(c)}, damit sie abwechslungsreich sind und zur Klasse passen. Inhalte, Aufgaben und Lösungen bleiben; Art, Wortlaut, Bilder und Schritte dürfen sich ändern; Folien mit \`image\` behalten ihr Bild.`,
     rules(c),
-    imageLines(doc, c),
+    imageLines(doc, c, direct),
     wish.trim() ? `Wunsch der Lehrkraft: ${wish.trim()}` : '',
     c.notes,
     'Antworte nur mit einem JSON-Codeblock `{"slides": […]}`. Die Folien bisher:',
