@@ -3,7 +3,8 @@
 // per entry the `updatedAt` both sides last agreed on: newer here means "send", newer there means "take", both newer
 // is a conflict. The newest wins; for a lesson the other side is kept as an earlier version.
 import { readExtra, readHandout, readLesson, readModule, readSettings } from '../library/read';
-import type { ExtraPaket, Lesson, Library, Module, Settings } from '../library/types';
+import type { ExtraPaket, Lesson, Library, Module, Nachbereitung, Settings } from '../library/types';
+import { readReview } from '../library/nachbereitung';
 import type { Handout } from '../share/assignment';
 import { isObj } from '../model/text';
 import { unionMaterial } from '../library/material';
@@ -31,6 +32,7 @@ export function entriesOf(lib: Library): Entry[] {
     ...lib.lessons.map((l) => ({ key: `l:${l.id}`, updatedAt: l.updatedAt, value: l })),
     ...(lib.handouts ?? []).map((h) => ({ key: `h:${h.id}`, updatedAt: h.updatedAt, value: h })),
     ...(lib.extras ?? []).map((e) => ({ key: `x:${e.id}`, updatedAt: e.updatedAt, value: e })),
+    ...(lib.reviews ?? []).map((r) => ({ key: `n:${r.id}`, updatedAt: r.updatedAt, value: r })),
     { key: 's', updatedAt: lib.settings.updatedAt, value: lib.settings },
     { key: 'd', updatedAt: maxOf(lib.deleted), value: lib.deleted },
   ];
@@ -59,6 +61,9 @@ export interface MergeResult {
   removedLessons: string[];
   /** Extra-Pakete deleted on the other device. */
   removedExtras: string[];
+  /** Nachbereitungen changed there (to store) and deleted there. */
+  reviews: Nachbereitung[];
+  removedReviews: string[];
   /** The side of a conflict that lost, to keep as an earlier version of its lesson. */
   keep: { lesson: Lesson; reason: string }[];
   /** Titles of lessons changed on both devices. */
@@ -92,6 +97,8 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
   const changedH = new Map<string, Handout>();
   const extras = new Map((lib.extras ?? []).map((e) => [e.id, e]));
   const changedX = new Map<string, ExtraPaket>();
+  const reviews = new Map((lib.reviews ?? []).map((r) => [r.id, r]));
+  const changedN = new Map<string, Nachbereitung>();
   const keep: MergeResult['keep'] = [];
   const conflicts: string[] = [];
   let settings = lib.settings;
@@ -133,6 +140,19 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
       continue;
     }
     const kind = key[0];
+    if (kind === 'n') {
+      // A Nachbereitung: the newer one wins.
+      const r = readReview(value);
+      if (!r) continue;
+      nextBase[key] = Math.max(base[key] ?? 0, r.updatedAt);
+      if ((deleted[r.id] ?? -1) >= r.updatedAt) continue;
+      if (r.updatedAt > (reviews.get(r.id)?.updatedAt ?? -1)) {
+        changedN.set(r.id, r);
+        reviews.set(r.id, r);
+        taken++;
+      }
+      continue;
+    }
     if (kind === 'x') {
       const e = readExtra(value);
       if (!e) continue;
@@ -202,14 +222,24 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
       if ((lib.extras ?? []).some((x) => x.id === e.id)) removedExtras.push(e.id);
     }
 
+  const removedReviews: string[] = [];
+  for (const r of [...reviews.values()])
+    if ((deleted[r.id] ?? -1) >= r.updatedAt) {
+      reviews.delete(r.id);
+      changedN.delete(r.id);
+      if ((lib.reviews ?? []).some((x) => x.id === r.id)) removedReviews.push(r.id);
+    }
+
   return {
-    library: { ...lib, settings, modules: [...modules.values()], lessons: [...lessons.values()], handouts: [...handouts.values()], extras: [...extras.values()], deleted },
+    library: { ...lib, settings, modules: [...modules.values()], lessons: [...lessons.values()], handouts: [...handouts.values()], extras: [...extras.values()], reviews: [...reviews.values()], deleted },
     base: nextBase,
     modules: [...changedM.values()],
     lessons: [...changedL.values()],
     handouts: [...changedH.values()],
     extras: [...changedX.values()],
     removedExtras,
+    reviews: [...changedN.values()],
+    removedReviews,
     settings: settingsChanged,
     deleted: deletedChanged,
     removedModules,

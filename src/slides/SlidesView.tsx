@@ -113,6 +113,8 @@ interface SlidesViewProps {
   /** Start presenting right away (from a "Präsentieren" in the module or the worksheet). */
   present?: boolean;
   onPresentStarted?(): void;
+  /** Presenting ended after `ms` (for the Nachbereitung after a held lesson). */
+  onPresented?(ms: number): void;
   /** The module's Materialpool (its audio files for audio elements); a new audio file goes there with `onAddMaterial`. */
   material?: Material[];
   onAddMaterial?(items: Material[]): void;
@@ -513,11 +515,12 @@ export function SlidesView(p: SlidesViewProps) {
         boards={p.boards}
         board={startBoard}
         onSaveBoard={saveBoard}
-        onClose={(k) => {
+        onClose={(k, ms) => {
           setPresenting(null);
           setSpeaker(null);
           setStartBoard(null);
           pick(k);
+          p.onPresented?.(ms);
         }}
       />
     );

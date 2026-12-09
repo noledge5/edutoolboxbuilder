@@ -43,7 +43,9 @@ import { Overview } from './library/Overview';
 import { SyncDialog } from './library/SyncDialog';
 import { go, useRoute } from './library/router';
 import { addPackage, type ImportResult, type ParsedPackage } from './library/package';
-import type { ExtraPaket, Lesson, LessonVersion, Library, Module, Settings, TrashEntry } from './library/types';
+import type { ExtraPaket, Lesson, LessonVersion, Library, Module, Nachbereitung, Settings, TrashEntry } from './library/types';
+import { dayOf, REVIEW_AFTER_MS, reviewBefore, reviewId, reviewOf, reviewText, withReview } from './library/nachbereitung';
+import { NachbereitungDialog } from './library/NachbereitungDialog';
 import type { Block, Doc } from './model/types';
 import { createPackageFile, createPlanFile, downloadBlob, packageFileName, readAnyFile, safeFileName, type OpenedFile } from './storage/backup';
 import { YearPlanView } from './library/YearPlanView';
@@ -290,6 +292,25 @@ export function App() {
     setLib((l) => l && put(l));
     store.saveExtra(e).catch(failed);
   }, []);
+  /** Nachbereitung of a lesson (private, its own sync entry); deleting one remembers it, so a sync does not bring it back. */
+  const putReview = useCallback((r: Nachbereitung) => {
+    const put = (l: Library): Library => ({ ...l, reviews: withReview(l.reviews ?? [], r) });
+    if (libRef.current) libRef.current = put(libRef.current);
+    setLib((l) => l && put(l));
+    store.saveReview(r).catch(failed);
+  }, []);
+  const removeReview = useCallback((id: string) => {
+    const l = libRef.current;
+    if (!l) return;
+    const deleted = { ...l.deleted, [id]: Date.now() };
+    const next = { ...l, deleted, reviews: (l.reviews ?? []).filter((x) => x.id !== id) };
+    libRef.current = next;
+    setLib(next);
+    store.deleteReview(id).catch(failed);
+    store.saveDeleted(deleted).catch(failed);
+  }, []);
+  // The lesson whose Nachbereitung is open (`after`: right after presenting it).
+  const [reviewing, setReviewing] = useState<{ lessonId: string; after?: boolean } | null>(null);
   const removeExtra = useCallback((id: string) => {
     const l = libRef.current;
     if (!l) return;
@@ -355,6 +376,8 @@ export function App() {
       ...r.handouts.map((h) => store.saveHandout(h)),
       ...r.extras.map((e) => store.saveExtra(e)),
       ...r.removedExtras.map((id) => store.deleteExtra(id)),
+      ...r.reviews.map((x) => store.saveReview(x)),
+      ...r.removedReviews.map((id) => store.deleteReview(id)),
     ];
     if (r.settings) writes.push(store.saveSettings(r.library.settings));
     if (r.deleted) writes.push(store.saveDeleted(r.library.deleted));
@@ -659,6 +682,11 @@ export function App() {
         insert={pendingInsert?.lessonId === lesson.id ? pendingInsert : undefined}
         onInsertTaken={takeInsert}
         note={lesson.plan}
+        review={(() => {
+          const r = reviewBefore(lib, lesson);
+          return r ? { label: `Stunde ${r.lesson.number}${r.lesson.moduleId !== lesson.moduleId ? ` (Modul ${lib.modules.find((x) => x.id === r.lesson.moduleId)?.number ?? '?'})` : ''}`, text: reviewText(r.review), status: r.review.status } : undefined;
+        })()}
+        onReview={() => setReviewing({ lessonId: lesson.id })}
         favorites={{ label: `Oft in ${m.subject}`, types: favoriteBlocks(lib, m.subject) }}
         pdf={pendingPdf?.lessonId === lesson.id ? pendingPdf.file : undefined}
         onPdfTaken={takePdf}
@@ -754,6 +782,10 @@ export function App() {
         focus={jump?.lessonId === lesson.id && jump.slideId ? { id: jump.slideId, query: jump.query, n: jump.n } : undefined}
         present={presentNext === lesson.id}
         onPresentStarted={() => setPresentNext(null)}
+        onPresented={(ms) => {
+          // Presented for a while: the lesson was probably held; ask how it went (not after a quick look).
+          if (ms >= REVIEW_AFTER_MS) setReviewing({ lessonId: lesson.id, after: true });
+        }}
         material={m.material}
         onAddMaterial={(items) => addMaterial(m.id, items)}
       />
@@ -875,6 +907,8 @@ export function App() {
         onDeleteSlides={(l) => deleteSlides(l.id)}
         onChangeLesson={(l) => putLesson(l).catch(failed)}
         onDuplicateLesson={(l) => putLesson(duplicateLesson(lib, m, l)).catch(failed)}
+        reviews={lib.reviews ?? []}
+        onReview={(l) => setReviewing({ lessonId: l.id })}
         onDeleteLesson={(l) => remove([], [l.id], l.takenOut ? `„${l.title}“` : `Stunde ${l.number} „${l.title}“`)}
         onImportPdf={(file) => {
           const l = newLesson(lib, m);
@@ -1000,6 +1034,32 @@ export function App() {
           onClose={() => setTrashOpen(false)}
         />
       )}
+      {reviewing &&
+        (() => {
+          const l = lib.lessons.find((x) => x.id === reviewing.lessonId);
+          if (!l) return null;
+          const review = reviewOf(lib, l.id);
+          return (
+            <NachbereitungDialog
+              label={`Stunde ${l.number}: ${l.title}`}
+              review={review}
+              afterPresenting={reviewing.after}
+              onSave={(status, note) => {
+                const now = Date.now();
+                // Written again on another day: that is when the lesson was held now.
+                const at = review && dayOf(review.at) === dayOf(now) ? review.at : now;
+                putReview({ id: reviewId(l.id), lessonId: l.id, status, note, at, updatedAt: now });
+                setReviewing(null);
+                setNotice(`Nachbereitung von Stunde ${l.number} festgehalten. Die nächste Stunde zeigt sie oben.`);
+              }}
+              onDelete={() => {
+                if (review) removeReview(review.id);
+                setReviewing(null);
+              }}
+              onClose={() => setReviewing(null)}
+            />
+          );
+        })()}
       {versionsOf && lib.lessons.some((l) => l.id === versionsOf) && (
         <VersionsDialog lesson={lib.lessons.find((l) => l.id === versionsOf)!} onRestore={restoreVersion} onCopy={copyVersion} onClose={() => setVersionsOf(null)} />
       )}

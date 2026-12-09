@@ -9,6 +9,7 @@ import { isPackageFile, packageFromModules, readPackage, type PackageFile, type 
 import type { SchoolYear } from '../library/types';
 import { getImage, putImageAs } from './db';
 import { readDeleted, readExtras, readHandouts, readLesson, readModule, readSettings } from '../library/read';
+import { readReviews } from '../library/nachbereitung';
 import { extraBilder } from '../lernquest/extra';
 import { materialFiles } from '../library/material';
 
@@ -105,7 +106,7 @@ async function imagesOf(docs: Doc[], alsoUsed: string[] = []): Promise<Record<st
   return images;
 }
 
-/** The whole library (all subjects, modules, lessons, Extra-Pakete and images) as one file. */
+/** The whole library (all subjects, modules, lessons, Extra-Pakete, Nachbereitungen and images) as one file. */
 export async function createLibraryBackup(library: Library): Promise<LibraryFile> {
   return {
     format: LIBRARY_FORMAT,
@@ -170,7 +171,11 @@ export async function readAnyFile(text: string): Promise<OpenedFile> {
     const modules = lib.modules.map(readModule).filter((m): m is Module => m !== null);
     for (const [id, url] of Object.entries(obj.images ?? {})) if (typeof url === 'string') await putImageAs(id, dataUrlToBlob(url));
     const savedAt = Date.parse(obj.savedAt ?? '') || 0;
-    return { kind: 'library', savedAt, library: { settings: readSettings(lib.settings), modules, lessons, handouts: readHandouts(lib.handouts), extras: readExtras(lib.extras), deleted: readDeleted(lib.deleted) } };
+    return {
+      kind: 'library',
+      savedAt,
+      library: { settings: readSettings(lib.settings), modules, lessons, handouts: readHandouts(lib.handouts), extras: readExtras(lib.extras), reviews: readReviews(lib.reviews), deleted: readDeleted(lib.deleted) },
+    };
   }
   return { kind: 'doc', doc: await readBackup(text) };
 }

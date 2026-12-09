@@ -74,7 +74,8 @@ Je ein Branch und ein PR, nach dem Merge live. Nach sichtbaren Änderungen `npm 
    ziehen), aus der Toolbox zurück aufs Blatt, „Stunde daraus machen“ (auch aus einem PDF); der Abgleich verliert
    gleichzeitig Abgelegtes nicht mehr. Offen: KI-Vorschläge im Pool.*
 6. **Nachbereitung.** Nach der Stunde (auch beim Beenden des Präsentierens) ein Tipp und eine Notiz; die nächste
-   Stunde zeigt sie oben, der KI-Kontext enthält sie.
+   Stunde zeigt sie oben, der KI-Kontext enthält sie. *Erledigt 09.12.2026: eigener, privater Eintrag je Stunde;
+   Chip in der Modulansicht, Datei-Menü im Editor, Frage nach dem Präsentieren ab 10 Minuten.*
 
 ### B. Gemeinsames Curriculum (Probelauf mit den Kolleg:innen spätestens Ende Januar)
 

@@ -218,6 +218,25 @@ export interface LessonVersion {
   lesson: Lesson;
 }
 
+/** How far the class got in a held lesson. */
+export type Geschafft = 'ja' | 'teilweise' | 'nein';
+
+/**
+ * The Nachbereitung of a held lesson (CONTEXT.md): geschafft or not and a short note on what went well and what stays
+ * open. One per lesson, kept up to date (classes are not told apart). Private to the teacher (ADR 0002): its own entry
+ * in the library and the sync; the next lesson shows it at the top and the KI knows it.
+ */
+export interface Nachbereitung {
+  /** `nb-<lessonId>`: the same on every device, so two devices write the same entry. */
+  id: string;
+  lessonId: string;
+  status: Geschafft | '';
+  note: string;
+  /** When it was written (about when the lesson was held). */
+  at: number;
+  updatedAt: number;
+}
+
 export interface Library {
   settings: Settings;
   modules: Module[];
@@ -226,6 +245,8 @@ export interface Library {
   handouts: Handout[];
   /** Lernquest Extra-Pakete (Grammatik, Wortschatz) without a lesson; older libraries have none. */
   extras?: ExtraPaket[];
+  /** The teacher's Nachbereitung of held lessons, one per lesson (private: never shared, never in a Stundenpaket). */
+  reviews?: Nachbereitung[];
   /** Deleted modules and lessons (id → time of deletion), so a sync does not bring them back. */
   deleted: Record<string, number>;
 }
