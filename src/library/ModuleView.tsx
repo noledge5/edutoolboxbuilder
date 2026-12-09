@@ -84,6 +84,8 @@ interface ModuleViewProps {
   onAddExam(): void;
   onOpenLesson(l: Lesson): void;
   onOpenSlides(l: Lesson): void;
+  /** „Mit KI bauen: Folien“ for a lesson (opens its slides with it). */
+  onSlidesAi?(l: Lesson): void;
   /** English words of the grade's vocabulary lists; with it, "Vokabelliste mit Claude" makes a lesson of `pages`. */
   knownVocab: string[];
   onVocabLesson(pages: Page[]): void;
@@ -1086,7 +1088,7 @@ function LessonList(p: LessonListProps) {
                 <button type="button" className="btn btn-secondary ui-btn" onClick={open}>
                   {planned ? 'Ausarbeiten' : 'Öffnen'}
                 </button>
-                <SlidesMenu className="lib-slides-btn" count={l.slides.length} onOpen={() => p.onOpenSlides(saved)} onPresent={() => p.onPresent(saved)} onDelete={() => p.onDeleteSlides(saved)} />
+                <SlidesMenu className="lib-slides-btn" count={l.slides.length} onOpen={() => p.onOpenSlides(saved)} onPresent={() => p.onPresent(saved)} onDelete={() => p.onDeleteSlides(saved)} onAi={p.onSlidesAi && (() => p.onSlidesAi!(saved))} />
                 <Menu
                   label="Mehr"
                   icon={MoreHorizontal}

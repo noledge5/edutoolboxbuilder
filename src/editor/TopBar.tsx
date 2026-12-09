@@ -73,6 +73,8 @@ interface TopBarProps {
   onAiSettings?(): void;
   /** "Präsi in Canva …" (Runde 9). */
   onCanva?(): void;
+  /** „Mit KI bauen: Folien“ (opens the slides with it). */
+  onSlidesAi?(): void;
   handouts?: Handout[];
   onOpenHandout?(id: string): void;
 }
@@ -149,7 +151,7 @@ export function TopBar(p: TopBarProps) {
             ...(p.onKeys ? [{ label: 'Tastenkürzel (?)', icon: Keyboard, onClick: p.onKeys }] : []),
           ]}
         />
-        {p.onSlides && <SlidesMenu count={p.slideCount ?? 0} onOpen={p.onSlides} onPresent={p.onPresent} onDelete={p.onDeleteSlides} />}
+        {p.onSlides && <SlidesMenu count={p.slideCount ?? 0} onOpen={p.onSlides} onPresent={p.onPresent} onDelete={p.onDeleteSlides} onAi={p.onSlidesAi} />}
         {p.onShareAll && (
           <Menu
             label={p.handouts?.length ? `Digital (${p.handouts.length})` : 'Digital'}
@@ -277,10 +279,13 @@ export function SlidesMenu({
   onOpen,
   onPresent,
   onDelete,
+  onAi,
   className = '',
 }: {
   count: number;
   onOpen(): void;
+  /** „Mit KI bauen: Folien“ (opens the slides with it). */
+  onAi?(): void;
   /** Opens the slides and starts presenting at once. */
   onPresent?(): void;
   onDelete?(): void;
@@ -289,6 +294,7 @@ export function SlidesMenu({
   const items: MenuItem[] = [
     ...(onPresent && count ? [{ label: 'Präsentieren', icon: Play, onClick: onPresent }] : []),
     { label: count ? 'Folien öffnen' : 'Folien öffnen (noch keine)', icon: Presentation, onClick: onOpen },
+    ...(onAi ? [{ label: count ? 'Folien mit KI neu bauen …' : 'Folien mit KI bauen …', icon: Sparkles, onClick: onAi }] : []),
   ];
   if (onDelete && count) items.push({ label: `Alle ${count} Folien löschen …`, icon: Trash2, onClick: onDelete });
   return <Menu label={count ? `Folien (${count})` : 'Folien'} icon={Presentation} items={items} className={className + (count ? '' : ' is-empty')} />;

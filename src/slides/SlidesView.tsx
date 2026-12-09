@@ -27,6 +27,7 @@ import {
   QrCode,
   Redo2,
   SendToBack,
+  Sparkles,
   SquareDashed,
   Trash2,
   Type,
@@ -38,6 +39,8 @@ import { audioChoices } from '../library/material';
 import type { Material } from '../library/types';
 import { storeMaterialFile } from '../storage/files';
 import { ImageSearchDialog } from '../editor/ImageSearchDialog';
+import { SlidesAiDialog } from '../ai/SlidesAiDialog';
+import type { SlidesAiContext } from '../ai/slides';
 import { Menu } from '../editor/TopBar';
 import { markFound, pulse, type SearchFocus } from '../library/highlight';
 import { SearchButton } from '../library/SearchDialog';
@@ -118,6 +121,10 @@ interface SlidesViewProps {
   /** The module's Materialpool (its audio files for audio elements); a new audio file goes there with `onAddMaterial`. */
   material?: Material[];
   onAddMaterial?(items: Material[]): void;
+  /** „Mit KI bauen: Folien“: what Claude learns about the lesson; `buildAi` opens it right away (from the worksheet). */
+  ai?(): SlidesAiContext;
+  buildAi?: boolean;
+  onBuildAiStarted?(): void;
 }
 
 const MAX_HISTORY = 60;
@@ -197,6 +204,12 @@ export function SlidesView(p: SlidesViewProps) {
   const [presenting, setPresenting] = useState<number | null>(p.present && p.slides.length ? 0 : null);
   useEffect(() => {
     if (p.present) p.onPresentStarted?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // „Mit KI bauen: Folien“, opened here or from the worksheet („Mit KI bauen“ → „Folien“).
+  const [aiOpen, setAiOpen] = useState(!!p.buildAi && !!p.ai);
+  useEffect(() => {
+    if (p.buildAi) p.onBuildAiStarted?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   /** The second window of the Referentenansicht. */
@@ -453,7 +466,7 @@ export function SlidesView(p: SlidesViewProps) {
 
   // Keyboard: undo/redo, arrows move between slides (not while typing).
   useEffect(() => {
-    if (presenting !== null || printing || printBoard || showBoards || suggesting) return;
+    if (presenting !== null || printing || printBoard || showBoards || suggesting || aiOpen) return;
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.closest('input, textarea, select') || e.target.isContentEditable);
       // Sketching: ⌘Z takes back the last stroke, Esc finishes.
@@ -555,6 +568,12 @@ export function SlidesView(p: SlidesViewProps) {
           <Icon icon={FileText} />
           <span className="btn-label">Arbeitsblatt</span>
         </button>
+        {p.ai && (
+          <button type="button" className="btn btn-secondary ui-btn sl-ai-btn" onClick={() => setAiOpen(true)} title="Die KI baut die Präsentation aus Stundenverlauf, Blatt und Material">
+            <Icon icon={Sparkles} />
+            <span className="btn-label">Mit KI bauen</span>
+          </button>
+        )}
         <button type="button" className="btn btn-secondary ui-btn" onClick={() => setDesigning(true)} title="Design aller Folien dieser Stunde">
           <Icon icon={Palette} />
           <span className="btn-label">Design</span>
@@ -563,6 +582,7 @@ export function SlidesView(p: SlidesViewProps) {
           label="Folien"
           icon={Layers}
           items={[
+            ...(p.ai ? [{ label: 'Mit KI bauen …', icon: Sparkles, onClick: () => setAiOpen(true) }] : []),
             { label: 'Folie löschen', icon: Trash2, onClick: () => slides.length && remove() },
             { label: 'Alle Folien löschen …', icon: Trash2, onClick: removeAll },
             { label: 'Aus dem Arbeitsblatt einfügen …', icon: FileText, onClick: suggest },
@@ -732,8 +752,14 @@ export function SlidesView(p: SlidesViewProps) {
           ) : (
             <div className="sl-empty">
               <h2 className="sl-empty-title">Noch keine Folien</h2>
-              <p className="lib-empty">Hol die Aufgaben des Arbeitsblatts als Folien her oder beginne mit einer leeren. Eine ganze Präsentation entsteht in Canva: im Arbeitsblatt unter „KI“.</p>
-              <button type="button" className="btn btn-primary ui-btn" onClick={suggest}>
+              <p className="lib-empty">Lass die KI die ganze Präsentation aus Stundenverlauf, Blatt und Material bauen, hol die Aufgaben des Arbeitsblatts als Folien her oder beginne mit einer leeren.</p>
+              {p.ai && (
+                <button type="button" className="btn btn-primary ui-btn" onClick={() => setAiOpen(true)}>
+                  <Icon icon={Sparkles} />
+                  Mit KI bauen
+                </button>
+              )}
+              <button type="button" className={'btn ui-btn ' + (p.ai ? 'btn-secondary' : 'btn-primary')} onClick={suggest}>
                 <Icon icon={FileText} />
                 Aus dem Arbeitsblatt einfügen
               </button>
@@ -956,7 +982,7 @@ export function SlidesView(p: SlidesViewProps) {
             <div className="panel-intro">
               <div className="panel-title">Folien</div>
               <p className="panel-help">
-                Folien für die Tafel oder den Beamer, im Stil der Arbeitsblätter. Der Baukasten kann sie aus dem Arbeitsblatt vorschlagen; danach kürzt und ergänzt du sie hier. Beim Präsentieren
+                Folien für die Tafel oder den Beamer, im Stil der Arbeitsblätter. Die KI baut sie aus der ganzen Stunde („Mit KI bauen“), oder der Baukasten schlägt sie aus dem Arbeitsblatt vor; danach kürzt und ergänzt du sie hier. Beim Präsentieren
                 blättern Pfeiltasten, Leertaste oder ein Tippen weiter.
               </p>
             </div>
@@ -966,6 +992,21 @@ export function SlidesView(p: SlidesViewProps) {
       {exporting && <PptxDialog slides={slides} ctx={p.ctx} title={p.lessonTitle} onClose={() => setExporting(false)} />}
       {suggesting && (
         <SuggestDialog sections={suggesting} ctx={p.ctx} onDone={takeSuggested} onClose={() => setSuggesting(null)} />
+      )}
+      {aiOpen && p.ai && (
+        <SlidesAiDialog
+          slides={slides}
+          doc={p.doc}
+          context={p.ai()}
+          ctx={p.ctx}
+          onApply={(made, design) => {
+            commit(made);
+            if (design) p.onDesign(design);
+            pick(0);
+            setAiOpen(false);
+          }}
+          onClose={() => setAiOpen(false)}
+        />
       )}
       {showBoards && (
         <BoardsDialog

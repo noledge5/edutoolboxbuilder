@@ -1,4 +1,4 @@
-# Handoff – 09.12.2026 (Teil A fertig, B1 Teil 1 fertig; als Nächstes B1 Teil 2: Meine Fassung)
+# Handoff – 09.12.2026 (Teil A fertig, B1 Teil 1 fertig, Folien-Agent Schritt 1 fertig; als Nächstes Folien-Agent Schritt 2)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten. Dazu: ein Jahresplan zum
@@ -6,6 +6,12 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- Folien-Agent, Schritt 1 (09.12.2026, vorgezogen vor B1 Teil 2): „Mit KI bauen: Folien“ über den Chat.
+  `src/ai/slides.ts` (Auftrag `buildSlidesPrompt`/`slidesPrompt`, Einlesen `slidesFromAnswer`: `{"slides"}`, Liste
+  oder Stundenpaket; Bilder nur vom Blatt, aus dem Materialpool oder den alten Folien; ohne Kompetenzraster),
+  `src/ai/SlidesAiDialog.tsx` (Vorschau als kleine Folien). Erreichbar in der Folienansicht („Mit KI bauen“, leere
+  Folienseite, Menü „Folien“), im Arbeitsblatt „Mit KI bauen“ → „Folien“ und im Folien-Menü von Arbeitsblatt und
+  Modul. Rundgang-Schritt „folien-ki“.
 - Lösungsblatt (09.12.2026): Lange Lösungen sind ganz sichtbar. Offene Frage und Sprachmittlung (`WriteLines` in
   `src/sheet/parts.tsx`) bekommen auf dem Lösungsblatt so viele Linien, wie die Lösung braucht (im Editor gestrichelt);
   Antworten auf Einzellinien brechen nach unten um statt über den Text darüber; Lücken werden nie breiter als ihre
@@ -132,7 +138,10 @@ dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a
 - Tests grün: 1062, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **B1 Teil 2: Meine Fassung** (privat wie die Nachbereitung: eigener Eintrag `mf-<lessonId>` mit Blatt, eigener
+1. **Folien-Agent, Schritt 2** (vorgezogen am 09.12., die Lehrkraft braucht ihn dringend): derselbe Auftrag
+   (`buildSlidesPrompt`) mit dem Schlüssel direkt im Baukasten, ohne Chat; die Folien als Bild rendern, der KI zeigen
+   und nachbessern lassen (Selbstprüfung); Bilder aus Material, dann Openverse mit Quelle, dann erzeugt.
+2. **B1 Teil 2: Meine Fassung** (privat wie die Nachbereitung: eigener Eintrag `mf-<lessonId>` mit Blatt, eigener
    Abgleich-Schlüssel, nie im gemeinsamen Raum): im Editor einer Stunde eines gemeinsamen Curriculums „Meine Fassung
    anlegen“, Umschalter gemeinsam/meine, Hinweis wenn die gemeinsame Stunde danach geändert wurde (von wem).
    Danach **B3 Abgleich je Raum** (zweiter Raum im `AutoSync` je Eintrag in `gemeinsam.ts`; Module und Stunden des
