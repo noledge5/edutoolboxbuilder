@@ -216,6 +216,18 @@ async function main() {
         await page.getByRole("button", { name: "Zurück zum Jahresplan" }).click();
         await page.waitForSelector(".ky-table");
 
+        // Gemeinsam planen (B1): a code for the colleagues of Englisch 6, then off again on this device
+        await zu("#/jahresplan?fach=Englisch&klasse=6", ".board-actions");
+        await page.getByRole("button", { name: "Gemeinsam planen" }).click();
+        await page.locator("#gm-name").fill("Rundgang");
+        await page.getByRole("button", { name: "Code für die Kolleg:innen" }).click();
+        await page.waitForSelector(".gm-dialog .pair-qr", { timeout: 5000 }).catch(() => funde.push(`${geraet} gemeinsam: kein Code mit QR für die Kolleg:innen`));
+        await schau("jahresplan-gemeinsam");
+        page.once("dialog", (d) => d.accept());
+        await page.getByRole("button", { name: "Nicht mehr gemeinsam" }).click();
+        await page.waitForTimeout(200);
+        if (!(await page.getByRole("button", { name: "Gemeinsam planen" }).count())) funde.push(`${geraet} gemeinsam: „Nicht mehr gemeinsam“ wirkt nicht`);
+
         // Module: drag the last lesson to the top by its grip, move the first one down with the keyboard, take both back
         await zu(`#/modul/${MODUL}`, ".mod-lessons");
         const stunden = () => page.$$eval(".mod-lessons > li .lrow-title", (els) => els.map((e) => e.value).join(" | "));

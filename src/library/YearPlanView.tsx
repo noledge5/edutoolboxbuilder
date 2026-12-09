@@ -1,7 +1,7 @@
 // Year plan of a subject and grade: the school year as a strip of weeks with the modules on it, the modules with their
 // weeks and start, and every week in a list; printable on A4. Redesigned 26.11.2026 (Dose, stage 3).
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, CalendarPlus, CalendarRange, ChevronRight, GripVertical, MoreHorizontal, PackageOpen, Printer, Settings2, Sparkles, Undo2 } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, CalendarRange, ChevronRight, GripVertical, MoreHorizontal, PackageOpen, Printer, Settings2, Sparkles, Undo2, Users } from 'lucide-react';
 import { YearPlanAiDialog } from '../ai/YearPlanAiDialog';
 import { NumberField } from '../editor/fields';
 import { Menu } from '../editor/TopBar';
@@ -42,6 +42,10 @@ interface YearPlanViewProps {
   onChangeModule(m: Module): void;
   onOpenModule(m: Module): void;
   onSetSchoolYear(): void;
+  /** Planned together with colleagues on this device (ADR 0002). */
+  shared?: boolean;
+  /** Opens „Gemeinsam planen“ (absent while the sync per curriculum is not there). */
+  onShare?(): void;
   onSaveSettings(s: Settings): void;
   onExport(): void;
   onImport(pkg: ParsedPackage): void;
@@ -150,6 +154,12 @@ export function YearPlanView(p: YearPlanViewProps) {
                 <Icon icon={Settings2} />
                 <span className="btn-label">Schuljahr und Ferien</span>
               </button>
+              {p.onShare && (
+                <button type="button" className={'btn btn-secondary ui-btn' + (p.shared ? ' is-shared' : '')} onClick={p.onShare} title="Mit Kolleg:innen über einen Code gemeinsam planen">
+                  <Icon icon={Users} />
+                  <span className="btn-label">{p.shared ? 'Gemeinsam geplant' : 'Gemeinsam planen'}</span>
+                </button>
+              )}
               <button type="button" className="btn btn-secondary ui-btn" onClick={() => setClaudeOpen(true)} title="Claude entwirft den Jahresplan mit Modulen, Kompetenzen und geplanten Stunden">
                 <Icon icon={Sparkles} />
                 <span className="btn-label">Mit KI bauen</span>

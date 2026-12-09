@@ -1,4 +1,4 @@
-# Handoff – 09.12.2026 (Teil A fertig, A1 bis A6; als Nächstes B: gemeinsames Curriculum)
+# Handoff – 09.12.2026 (Teil A fertig, B1 Teil 1 fertig; als Nächstes B1 Teil 2: Meine Fassung)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten. Dazu: ein Jahresplan zum
@@ -6,6 +6,19 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- B1 Teil 1 (gemeinsames Curriculum, Modell): `Settings.name` („Dein Name“ in den Einstellungen und im Dialog),
+  `changedBy` an `Module` und `Lesson` (gesetzt in `putModule`/`putLesson` über `changedByMe` in `model.ts`, nur
+  bei echter Änderung und gesetztem Namen; Änderungen aus dem Abgleich behalten den Namen von dort). Anzeige: in
+  gemeinsamen Curricula unter der Stunde „geändert von Anna · vor 5 Min.“ (nicht beim eigenen Namen), in „Frühere
+  Fassungen“ „· von Anna“. Zugehörigkeit: `src/sync/gemeinsam.ts` (nur auf dem Gerät, Schlüssel
+  `geraet:gemeinsam`, `{subject, grade, code, since}`, `useGemeinsam`, `setShared`, `sharedOf`). Codes:
+  `keys.ts` kennt `CodeKind` `eigen`/`gemeinsam` (andere Prüfsumme, anderes Salt), so ist ein Mac/iPad-Code nie ein
+  Curriculum-Code und umgekehrt; `sharedLink` → `#/gemeinsam/<code>?fach=…&klasse=…` öffnet den Jahresplan mit dem
+  Dialog. Dialog `GemeinsamDialog.tsx` im Jahresplan („Gemeinsam planen“): Name, „Code für die Kolleg:innen“ (QR,
+  Link kopieren) oder „Ich habe einen Code“ (abtippen, scannen), „Nicht mehr gemeinsam“. **Sichtbar nur außerhalb
+  der Live-App** (`GEMEINSAM_SICHTBAR`: Demo, Entwicklung, oder `localStorage.gemeinsam = '1'`), bis der Abgleich je
+  Raum (B3) läuft. Befund: Der Server legt Räume beim ersten Zugriff selbst an (`abgleich_pruefen` in
+  `supabase/migrations/20261114_grenzen.sql`, höchstens 50 Räume), B2 braucht also keine Migration.
 - A6 (Nachbereitung): eigener Eintrag je Stunde, nicht an der Stunde (`Library.reviews`, `Nachbereitung` in
   `types.ts`: `{id: nb-<lessonId>, lessonId, status: ja|teilweise|nein|'', note, at, updatedAt}`), damit er im
   gemeinsamen Curriculum (B) privat im eigenen Raum bleiben kann und eine Notiz die Stunde nicht „ändert“. Logik in
@@ -110,13 +123,16 @@ dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a
 - Der Rundgang legt außerdem eine Audiodatei in den Materialpool von Englisch 6 M1 und fügt sie in Stunde 2 ein,
   setzt dort die Aufgabe aus der Toolbox aufs Blatt und legt sie mit „In den Materialpool“ zurück.
 - Der Rundgang prüft außerdem, dass Stunde 2 die Nachbereitung von Stunde 1 oben zeigt, und öffnet den Dialog.
-- Tests grün: 1058, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
+- Der Rundgang legt außerdem für Englisch 6 einen Code an und nimmt das gemeinsame Planen wieder zurück.
+- Tests grün: 1062, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **B1 (Modell des gemeinsamen Curriculums):** Name je Gerät, Curriculum-Zugehörigkeit, Meine Fassung, „geändert
-   von“ (siehe `docs/plan-gemeinsam-2027.md` Teil B und ADR 0002). Privat bleiben dabei Nachbereitung (schon eigene
-   Einträge), Meine Fassung, Klassenprofile, Aufträge, Lernquest-Klassen. Server erst nach PGlite-Test, einspielen nur
-   nach „spiel ein“.
+1. **B1 Teil 2: Meine Fassung** (privat wie die Nachbereitung: eigener Eintrag `mf-<lessonId>` mit Blatt, eigener
+   Abgleich-Schlüssel, nie im gemeinsamen Raum): im Editor einer Stunde eines gemeinsamen Curriculums „Meine Fassung
+   anlegen“, Umschalter gemeinsam/meine, Hinweis wenn die gemeinsame Stunde danach geändert wurde (von wem).
+   Danach **B3 Abgleich je Raum** (zweiter Raum im `AutoSync` je Eintrag in `gemeinsam.ts`; Module und Stunden des
+   Curriculums gehen dorthin, private Einträge nie), dann `GEMEINSAM_SICHTBAR` entfernen. Testen ohne die
+   Produktions-Datenbank (eigene Supabase oder PGlite); in die echte erst nach Rückfrage.
    Offen aus A5: Audio in der digitalen Fassung für die Klasse (die Datei müsste mit hochgeladen werden), Prüfung am
    echten iPad (Safari spielt Blob-Audio, Dateiauswahl, Ziehen in den Pool mit dem Finger), Stundenpakete mit Audio
    oder PDF werden groß (Datei als data-URL im JSON; beim Geben an Claude ggf. weglassen), KI-Vorschläge im Pool.

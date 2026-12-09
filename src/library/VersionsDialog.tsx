@@ -48,6 +48,7 @@ export function VersionsDialog({ lesson, onRestore, onCopy, onClose }: VersionsD
                   <b>
                     {whenText(v.at)}
                     {v.reason ? ` · ${v.reason}` : ''}
+                    {v.lesson.changedBy ? ` · von ${v.lesson.changedBy}` : ''}
                   </b>
                   <span>
                     {v.lesson.title !== lesson.title ? `„${v.lesson.title}“ · ` : ''}

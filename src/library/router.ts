@@ -7,6 +7,7 @@
 //   #/auswertung/<id>              results of a task handed out digitally
 //   #/lernquest                    Lernquest: classes, unlocking lessons, progress
 //   #/koppeln/<code>               pairing link of the automatic sync (opens the overview with the sync dialog)
+//   #/gemeinsam/<code>?fach=…&klasse=…  link to join a gemeinsames Curriculum (opens its year plan with the dialog)
 import { useSyncExternalStore } from 'react';
 
 export type Route =
@@ -16,7 +17,7 @@ export type Route =
   | { view: 'slides'; id: string }
   | { view: 'results'; id: string }
   | { view: 'lernquest' }
-  | { view: 'plan'; subject: string; grade: number };
+  | { view: 'plan'; subject: string; grade: number; join?: string };
 
 export function parseRoute(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#/, '').split('?');
@@ -30,6 +31,7 @@ export function parseRoute(hash: string): Route {
   const q = new URLSearchParams(query);
   const grade = Number(q.get('klasse'));
   if (parts[0] === 'jahresplan' && q.get('fach') && grade > 0) return { view: 'plan', subject: q.get('fach')!, grade };
+  if (parts[0] === 'gemeinsam' && parts[1] && q.get('fach') && grade > 0) return { view: 'plan', subject: q.get('fach')!, grade, join: parts[1] };
   return { view: 'overview', subject: q.get('fach') ?? undefined, grade: Number.isFinite(grade) && grade > 0 ? grade : undefined };
 }
 

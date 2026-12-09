@@ -82,8 +82,14 @@ Je ein Branch und ein PR, nach dem Merge live. Nach sichtbaren Änderungen `npm 
 Beginnt spätestens Mitte Januar, auch wenn A noch nicht fertig ist.
 
 1. **Modell:** Name je Gerät, Curriculum-Zugehörigkeit, Meine Fassung, „geändert von“.
+   *Teil 1 erledigt 09.12.2026: Name in den Einstellungen, „geändert von“ an Modulen und Stunden, Zugehörigkeit je
+   Fach und Stufe nur auf dem Gerät, Dialog „Gemeinsam planen“ mit Code, QR und Link (sichtbar erst mit B3).
+   Teil 2 offen: Meine Fassung.*
 2. **Server:** ein verschlüsselter Raum je gemeinsamem Curriculum, Einladungscode und QR. Migration erst nach
-   PGlite-Test und Probelauf, einspielen nur nach „spiel ein“.
+   PGlite-Test und Probelauf, einspielen nur nach „spiel ein“. *Befund 09.12.2026: Der Abgleich-Server legt einen
+   Raum beim ersten Zugriff selbst an (`abgleich_pruefen`, höchstens 50 Räume, Datenbank bis 300 MB); ein gemeinsames
+   Curriculum ist ein weiterer Raum mit eigenem Code (eigene Prüfsumme und Ableitung, siehe `src/sync/keys.ts`).
+   Eine Migration braucht es dafür nicht; Einladungscode und QR gibt es seit B1 Teil 1.*
 3. **Abgleich je Raum:** Module, Stunden, Wortfelder, Materialpool, Bilder, Audio, Fachanleitung, Lernquest-Fragenpool;
    privat bleiben Meine Fassung, Nachbereitung, Klassenprofile, Aufträge, Lernquest-Klassen.
 4. **KI-Schlüssel im Curriculum**, verschlüsselt, mit Monatsgrenze je Lehrkraft und „Schlüssel sperren“.

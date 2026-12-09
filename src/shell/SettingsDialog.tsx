@@ -5,7 +5,8 @@ import { Icon } from '../icons';
 import { AiSettingsDialog } from '../ai/AiSettingsDialog';
 import { dollars } from '../ai/prices';
 import { useAiSettings } from '../ai/useAi';
-import { readSchoolYear } from '../library/read';
+import { personName, readSchoolYear } from '../library/read';
+import { GEMEINSAM_SICHTBAR } from '../sync/gemeinsam';
 import { SUBJECT_COLORS, subjectColor, swatch } from '../library/subjectColor';
 import type { SchoolYear, Settings } from '../library/types';
 import { BW_2026_27, holidaysText } from '../library/yearplan';
@@ -15,6 +16,7 @@ import { useDialog } from '../ui/useDialog';
 export function SettingsDialog({ settings, subjects, onSave, onClose }: { settings: Settings; subjects: string[]; onSave(s: Settings): void; onClose(): void }) {
   useDialog(onClose);
   const [footerBase, setFooterBase] = useState(settings.footerBase);
+  const [name, setName] = useState(settings.name ?? '');
   const [colors, setColors] = useState(settings.subjectColors);
   const y = settings.schoolYear;
   const [yearName, setYearName] = useState(y?.name ?? '');
@@ -50,6 +52,12 @@ export function SettingsDialog({ settings, subjects, onSave, onClose }: { settin
           <label htmlFor="footer-base">Fußzeile neuer Arbeitsblätter (das Fach wird angehängt)</label>
           <input id="footer-base" className="input" value={footerBase} placeholder="Name · Schule" onChange={(e) => setFooterBase(e.target.value)} />
         </div>
+        {(GEMEINSAM_SICHTBAR || settings.name) && (
+          <div className="field">
+            <label htmlFor="my-name">Dein Name für gemeinsame Curricula („geändert von …“)</label>
+            <input id="my-name" className="input" value={name} maxLength={40} placeholder="z. B. Frau Weber" onChange={(e) => setName(e.target.value)} />
+          </div>
+        )}
         {subjects.length > 0 && (
           <div className="settings-colors">
             <div className="panel-section-label">Farbe je Fach</div>
@@ -133,7 +141,8 @@ export function SettingsDialog({ settings, subjects, onSave, onClose }: { settin
             className="btn btn-primary ui-btn"
             disabled={!!incomplete}
             onClick={() => {
-              onSave({ ...settings, footerBase: footerBase.trim(), schoolYear: schoolYear(), subjectColors: colors, updatedAt: Date.now() });
+              const { name: _old, ...rest } = settings;
+              onSave({ ...rest, ...(personName(name) ? { name: personName(name) } : {}), footerBase: footerBase.trim(), schoolYear: schoolYear(), subjectColors: colors, updatedAt: Date.now() });
               onClose();
             }}
           >

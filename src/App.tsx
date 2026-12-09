@@ -20,6 +20,7 @@ import {
   gradeVocab,
   inOrder,
   vocabLesson,
+  changedByMe,
 } from './library/model';
 import { noteRecent } from './library/recent';
 import type { Here, SearchEntry } from './library/search';
@@ -62,6 +63,9 @@ import { getImage } from './storage/db';
 import type { Material } from './library/types';
 import { requestPersistentStorage } from './storage/db';
 import { AutoSync, type SyncStatus } from './sync/engine';
+import { GEMEINSAM_SICHTBAR, setShared, sharedOf, useGemeinsam } from './sync/gemeinsam';
+import { GemeinsamDialog } from './sync/GemeinsamDialog';
+import { personName } from './library/read';
 import type { MergeResult } from './sync/merge';
 import * as store from './storage/library';
 
@@ -242,11 +246,23 @@ export function App() {
   // A new Klassenarbeit opens with „Mit KI bauen“.
   const [pendingAi, setPendingAi] = useState<string | null>(null);
   const takeAi = useCallback(() => setPendingAi(null), []);
+  /** A change made here carries the teacher's name (ADR 0002: „geändert von“), once she has set one. */
+  const byMe = <T extends { changedBy?: string; updatedAt: number }>(x: T, before?: T): T => changedByMe(x, before, libRef.current?.settings.name);
+  // Gemeinsame Curricula on this device, and the curriculum whose „Gemeinsam planen“ is open (with a code from a link).
+  const gemeinsam = useGemeinsam();
+  const [planShare, setPlanShare] = useState<{ subject: string; grade: number; join?: string } | null>(null);
+  const joinLink = route.view === 'plan' ? route.join : undefined;
+  useEffect(() => {
+    if (route.view !== 'plan' || !joinLink) return;
+    setPlanShare({ subject: route.subject, grade: route.grade, join: joinLink });
+    go({ view: 'plan', subject: route.subject, grade: route.grade }, true);
+  }, [joinLink]);
   // Blocks from the Materialpool („In eine Stunde …“): the lesson's editor puts them in as one undo step.
   const [pendingInsert, setPendingInsert] = useState<{ lessonId: string; key: number; blocks: Block[] } | null>(null);
   const takeInsert = useCallback(() => setPendingInsert(null), []);
 
-  const putModule = useCallback((m: Module) => {
+  const putModule = useCallback((changed: Module) => {
+    const m = byMe(changed, libRef.current?.modules.find((x) => x.id === changed.id));
     setLib((l) => l && { ...l, modules: l.modules.some((x) => x.id === m.id) ? l.modules.map((x) => (x.id === m.id ? m : x)) : [...l.modules, m] });
     store.saveModule(m).catch(failed);
   }, []);
@@ -260,7 +276,8 @@ export function App() {
     [putModule],
   );
 
-  const putLesson = useCallback((le: Lesson) => {
+  const putLesson = useCallback((changed: Lesson) => {
+    const le = byMe(changed, libRef.current?.lessons.find((x) => x.id === changed.id));
     const put = (l: Library): Library => ({ ...l, lessons: l.lessons.some((x) => x.id === le.id) ? l.lessons.map((x) => (x.id === le.id ? le : x)) : [...l.lessons, le] });
     // An earlier version: how the lesson looked before the first change of a session, then at most every half hour.
     const before = libRef.current?.lessons.find((x) => x.id === le.id);
@@ -805,6 +822,8 @@ export function App() {
         onChangeModule={putModule}
         onOpenModule={(m) => go({ view: 'module', id: m.id })}
         onSetSchoolYear={() => putSettings({ ...lib.settings, schoolYear: BW_2026_27 })}
+        shared={!!sharedOf(gemeinsam, subject, grade)}
+        onShare={GEMEINSAM_SICHTBAR ? () => setPlanShare({ subject, grade }) : undefined}
         onSaveSettings={putSettings}
         onImport={(pkg) => importPackage(pkg, true)}
         onExport={async () => {
@@ -908,6 +927,8 @@ export function App() {
         onChangeLesson={(l) => putLesson(l).catch(failed)}
         onDuplicateLesson={(l) => putLesson(duplicateLesson(lib, m, l)).catch(failed)}
         reviews={lib.reviews ?? []}
+        shared={!!sharedOf(gemeinsam, m.subject, m.grade)}
+        myName={lib.settings.name}
         onReview={(l) => setReviewing({ lessonId: l.id })}
         onDeleteLesson={(l) => remove([], [l.id], l.takenOut ? `„${l.title}“` : `Stunde ${l.number} „${l.title}“`)}
         onImportPdf={(file) => {
@@ -1032,6 +1053,32 @@ export function App() {
           onPurge={(id) => purge([id])}
           onEmpty={() => window.confirm('Alles im Papierkorb endgültig löschen?') && purge(trash.map((e) => e.id))}
           onClose={() => setTrashOpen(false)}
+        />
+      )}
+      {planShare && (
+        <GemeinsamDialog
+          subject={planShare.subject}
+          grade={planShare.grade}
+          name={lib.settings.name ?? ''}
+          shared={sharedOf(gemeinsam, planShare.subject, planShare.grade)}
+          joinCode={planShare.join}
+          ownCode={autoSync.current?.code ?? ''}
+          onName={(name) => putSettings({ ...libRef.current!.settings, name: personName(name) })}
+          onShare={(code, name) => {
+            const { subject, grade } = planShare;
+            void setShared(subject, grade, code);
+            // Name and subject in one step (a colleague may not have the subject yet).
+            const s = libRef.current!.settings;
+            if (personName(name) !== s.name || !s.subjects.includes(subject))
+              putSettings({ ...s, name: personName(name) || s.name, subjects: s.subjects.includes(subject) ? s.subjects : [...s.subjects, subject] });
+            setPlanShare({ subject, grade });
+            setNotice(`${subject} ${grade} ist jetzt ein gemeinsames Curriculum auf diesem Gerät.`);
+          }}
+          onLeave={() => {
+            void setShared(planShare.subject, planShare.grade, '');
+            setPlanShare(null);
+          }}
+          onClose={() => setPlanShare(null)}
         />
       )}
       {reviewing &&

@@ -24,6 +24,12 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const readLang = (x: unknown): Lang => (x === 'en' ? 'en' : 'de');
 
+/** A teacher's name as typed („Frau Weber“, „Anna“): one line, at most 40 characters. */
+export const personName = (x: unknown): string => str(x).replace(/\s+/g, ' ').trim().slice(0, 40);
+
+/** Who changed a module or lesson last, only when known. */
+const changedByOf = (x: unknown): { changedBy?: string } => (personName(x) ? { changedBy: personName(x) } : {});
+
 /** "2026-10-26", or "26.10.2026" as teachers write it; anything else becomes "". */
 export function readDay(x: unknown): string {
   const s = str(x).trim();
@@ -76,6 +82,7 @@ export function readModule(raw: unknown): Module | null {
     ...(canvaLink(raw.canvaTemplate) ? { canvaTemplate: canvaLink(raw.canvaTemplate) } : {}),
     ...(Array.isArray(raw.wordFields) ? { wordFields: readWordFields(raw.wordFields) } : {}),
     ...(Array.isArray(raw.material) ? { material: readMaterial(raw.material) } : {}),
+    ...changedByOf(raw.changedBy),
     updatedAt: Number(raw.updatedAt) || 0,
   };
 }
@@ -100,6 +107,7 @@ export function readLesson(raw: unknown): Lesson | null {
       ...poolOf(raw.pool),
       ...poolHilfeOf(raw.poolHilfe),
       ...(Number(raw.takenOut) > 0 ? { takenOut: Number(raw.takenOut) } : {}),
+      ...changedByOf(raw.changedBy),
       updatedAt: Number(raw.updatedAt) || 0,
     };
   } catch {
@@ -170,6 +178,7 @@ export function readSettings(raw: unknown): Settings {
     principles: typeof s.principles === 'string' ? s.principles : '',
     classProfiles: isObj(s.classProfiles) ? Object.fromEntries(Object.entries(s.classProfiles).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].trim() !== '')) : {},
     ...(isObj(s.canvaTemplates) ? { canvaTemplates: Object.fromEntries(Object.entries(s.canvaTemplates).flatMap(([k, v]) => (canvaLink(v) ? [[k, canvaLink(v)]] : []))) } : {}),
+    ...(personName(s.name) ? { name: personName(s.name) } : {}),
     updatedAt: Number(s.updatedAt) || 0,
   };
 }
