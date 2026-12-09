@@ -95,6 +95,27 @@ describe('taking in', () => {
     expect(r2.keep[0].lesson.title).toBe('dort älter');
     expect(toSend(r2.library, r2.base).map((e) => e.key)).toContain('l:l1');
   });
+  it('a module changed on both devices: the newer wins, but keeps what the other put into the Materialpool', () => {
+    const l = lib();
+    const file = (id: string, at: number) => ({ id, kind: 'audio' as const, name: id, file: 'f-' + id, url: '', type: 'audio/mpeg', size: 10, seconds: 0, at });
+    const old = file('alt', 50);
+    l.modules[0] = { ...l.modules[0], material: [old, file('hier', 250)], updatedAt: 250 };
+    const there = { ...l.modules[0], title: 'Hello (iPad)', material: [file('dort', 300)], updatedAt: 300 };
+    // There is newer: its version with the file put in here; the old file removed there stays removed.
+    const r = mergeRemote(l, remoteOf([['m:m1', there]]), { 'm:m1': 100 });
+    const m = r.library.modules[0];
+    expect(m.title).toBe('Hello (iPad)');
+    expect(m.material!.map((x) => x.id)).toEqual(['dort', 'hier']);
+    expect(toSend(r.library, r.base).map((e) => e.key)).toContain('m:m1');
+    // Here is newer: this version, with the file put in there.
+    const r2 = mergeRemote(l, remoteOf([['m:m1', { ...there, updatedAt: 200 }]]), { 'm:m1': 100 });
+    expect(r2.library.modules[0].title).toBe('Hello');
+    expect(r2.library.modules[0].material!.map((x) => x.id)).toEqual(['alt', 'hier', 'dort']);
+    expect(toSend(r2.library, r2.base).map((e) => e.key)).toContain('m:m1');
+    // Only there changed: taken as it is.
+    const r3 = mergeRemote({ ...l, modules: [{ ...l.modules[0], updatedAt: 100 }] }, remoteOf([['m:m1', there]]), { 'm:m1': 100 });
+    expect(r3.library.modules[0].material!.map((x) => x.id)).toEqual(['dort']);
+  });
   it('carries deletions both ways', () => {
     const l = lib();
     const r = mergeRemote(l, remoteOf([['d', { l1: 500 }]]), {});

@@ -70,7 +70,9 @@ Je ein Branch und ein PR, nach dem Merge live. Nach sichtbaren Änderungen `npm 
 5. **Materialpool je Modul**, mit Audio: Dateien ablegen (Bild, Audio, PDF, Link), herausgenommene Stunden, einzelne
    Aufgaben; in eine Stunde ziehen oder eine Stunde daraus machen. Audio im Baustein „Hören“ und auf Folien abspielen.
    *Teil 1 erledigt 08.12.2026: Dateien und Links im Materialpool, „In eine Stunde …“, Audio im Hörverstehen und als
-   Folien-Element. Teil 2 offen: einzelne Aufgaben, „Stunde daraus machen“.*
+   Folien-Element. Teil 2 erledigt 09.12.2026: Aufgaben vom Blatt in den Materialpool (Knopf oder auf die Toolbox
+   ziehen), aus der Toolbox zurück aufs Blatt, „Stunde daraus machen“ (auch aus einem PDF); der Abgleich verliert
+   gleichzeitig Abgelegtes nicht mehr. Offen: KI-Vorschläge im Pool.*
 6. **Nachbereitung.** Nach der Stunde (auch beim Beenden des Präsentierens) ein Tipp und eine Notiz; die nächste
    Stunde zeigt sie oben, der KI-Kontext enthält sie.
 

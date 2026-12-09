@@ -13,6 +13,7 @@ import { mergeRemote, toSend, type Base, type MergeResult } from './merge';
 import { loadLehrkraft, SYNC_KEY as LERNQUEST, takeLehrkraft, readLehrkraft } from '../lernquest/lehrkraft';
 import { extraBilder } from '../lernquest/extra';
 import { materialFiles } from '../library/material';
+import { isRefused, markRefused } from './refused';
 
 /** On this device only (never in backups): the pairing code and how far the sync got. */
 export interface SyncState {
@@ -27,7 +28,7 @@ export interface SyncState {
 }
 
 const STATE = 'geraet:abgleich';
-/** From this size on, a file the server refuses is skipped instead of failing the sync (pictures stay far below it). */
+/** From this size on, a picture the server refuses is skipped instead of failing the sync (pictures stay far below it). */
 const BIG_FILE = 3_000_000;
 
 export async function loadSyncState(): Promise<SyncState | null> {
@@ -91,8 +92,6 @@ export class AutoSync {
   private timer = 0;
   /** Pictures known to be on this device (saves a lookup per picture and run). */
   private local = new Set<string>();
-  /** Large files the server did not take in this session (it is not asked again until the app starts anew). */
-  private refused = new Set<string>();
   private status: SyncStatus = { kind: 'aus' };
 
   constructor(private host: SyncHost) {}
@@ -238,14 +237,15 @@ export class AutoSync {
           continue;
         }
         const blob = await getImage(id);
-        if (!blob || this.refused.has(id)) continue;
+        if (!blob || isRefused(id)) continue;
         this.progress(`Lädt Dateien hoch … ${j + 1 + i} von ${unsure.length}`);
         try {
           await rpc('abgleich_bild_senden', { ...auth, p_bild: names[j], p_daten: await encryptBlob(k, blob) });
         } catch (e) {
-          // A large file of a Materialpool (audio, PDF) the server does not take must not stop the rest of the sync.
-          if (blob.size < BIG_FILE) throw e;
-          this.refused.add(id);
+          // A file of a Materialpool (audio, PDF) or a very large picture the server does not take must not stop the
+          // rest of the sync; offline, the whole run waits as before.
+          if (!navigator.onLine || (blob.type.startsWith('image/') && blob.size < BIG_FILE)) throw e;
+          markRefused(id);
           continue;
         }
         onServer.add(id);

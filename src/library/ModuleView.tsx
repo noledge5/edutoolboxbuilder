@@ -101,8 +101,10 @@ interface ModuleViewProps {
   onApplyPlan(plan: ModulePlan): void;
   /** A worksheet PDF becomes a new lesson (read with Claude in the lesson's editor). */
   onImportPdf(file: File): void;
-  /** Puts the block of a picture, an audio file or a link of the Materialpool at the end of the lesson and opens it. */
+  /** Puts the blocks of a task, a picture, an audio file or a link of the Materialpool at the end of the lesson and opens it. */
   onInsertMaterial(x: Material, lesson: Lesson): void;
+  /** A new lesson from material of the Materialpool (a PDF is read like „Neue Stunde aus PDF“). */
+  onMaterialLesson(x: Material): void;
 }
 
 type Tab = 'inhalt' | 'raster' | 'woerter';
@@ -396,7 +398,7 @@ export function ModuleView(p: ModuleViewProps) {
               {tab === 'inhalt' ? (
                 <>
                   <LessonList {...p} planned={planned} onPlan={() => setPlanOpen(true)} onImport={() => fileInput.current?.click()} onCommit={commitLessons} onMove={setMoving} />
-                  <MaterialPool module={m} lessons={p.lessons} takenOut={pool.length} onChange={commitMaterial} onInsert={p.onInsertMaterial}>
+                  <MaterialPool module={m} lessons={p.lessons} takenOut={pool.length} onChange={commitMaterial} onInsert={p.onInsertMaterial} onMakeLesson={p.onMaterialLesson}>
                     <LessonPool module={m} lessons={p.lessons} pool={pool} onOpen={p.onOpenLesson} onPlace={setMoving} onCommit={commitLessons} onDelete={p.onDeleteLesson} />
                   </MaterialPool>
                 </>

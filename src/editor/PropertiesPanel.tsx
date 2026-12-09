@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import { ClipboardCopy, Copy, File, ListChecks, Send, Trash2, X } from 'lucide-react';
+import { Archive, ClipboardCopy, Copy, File, ListChecks, Send, Trash2, X } from 'lucide-react';
 import { BLOCK_ICONS, Icon } from '../icons';
 import { BLOCK_TYPES, SPAN_OPTIONS, type FieldDef } from '../model/blockTypes';
 import { blocksOf, frontOf, getBlock, pageLabel } from '../model/ops';
@@ -48,7 +48,7 @@ export function PropertiesPanel({ api, open, compact, onClose }: PanelProps) {
               </li>
             ))}
           </ul>
-          <p className="panel-help">In die Ablage, Ausschneiden, Duplizieren und Löschen gelten für alle; die Leiste dafür steht oben über der Seite.</p>
+          <p className="panel-help">In die Ablage, in den Materialpool, Ausschneiden, Duplizieren und Löschen gelten für alle; die Leiste dafür steht oben über der Seite.</p>
           <p className="panel-help">⌘-Klick nimmt einen Baustein dazu oder heraus, ⇧-Klick wählt alle bis dorthin. Esc hebt die Auswahl auf.</p>
         </div>
       ) : (
@@ -264,6 +264,12 @@ function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; 
           <Icon icon={ClipboardCopy} />
           In die Ablage
         </button>
+        {api.toPool && (
+          <button type="button" className="btn btn-secondary ui-btn" onClick={() => api.toPool!([block.id])} title="Vom Blatt in den Materialpool des Moduls, für eine andere Stunde oder später">
+            <Icon icon={Archive} />
+            In den Materialpool
+          </button>
+        )}
         <button type="button" className="btn btn-secondary ui-btn" onClick={() => api.startPicking(block.id)} title="Weitere Bausteine antippen (⌘-Klick, ⇧-Klick)">
           <Icon icon={ListChecks} />
           Mehrere auswählen

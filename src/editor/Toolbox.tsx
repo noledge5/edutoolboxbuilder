@@ -4,6 +4,8 @@ import { ChevronDown, Search, X } from 'lucide-react';
 import { BLOCK_ICONS, Icon } from '../icons';
 import { BLOCK_ORDER, BLOCK_TYPES, GROUPS } from '../model/blockTypes';
 import { clipLabel, clipText, type Clip } from '../model/clips';
+import { blocksFor, materialMeta } from '../library/material';
+import type { Material } from '../library/types';
 import type { BlockType, DragItem, Lang } from '../model/types';
 import { findBlockTypes } from './blockSearch';
 
@@ -11,6 +13,7 @@ const CLOSED_KEY = 'arbeitsblatt-baukasten:toolbox-zu';
 /** Key of the favourites group in the stored open/closed state (its label changes with the subject). */
 const FAVORITES = 'oft';
 const ABLAGE = 'ablage';
+const POOL = 'materialpool';
 
 function readClosed(): Record<string, boolean> {
   try {
@@ -34,10 +37,17 @@ interface ToolboxProps {
   onPaste(id: string): void;
   onRemoveClip(id: string): void;
   onClearClips(): void;
+  /** The module's Materialpool (in the library only): its tasks, pictures, audio files and links. */
+  pool?: Material[];
+  /** A block of the page is being dragged: the Materialpool takes it when it is let go there. */
+  poolDrop?: boolean;
+  onInsertPool?(id: string): void;
   onClose(): void;
 }
 
-export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste, onRemoveClip, onClearClips, onClose }: ToolboxProps) {
+export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste, onRemoveClip, onClearClips, pool, poolDrop, onInsertPool, onClose }: ToolboxProps) {
+  // A PDF is no block: it stays in the module's pool.
+  const usable = (pool ?? []).filter((x) => blocksFor(x));
   const [closed, setClosed] = useState(readClosed);
   const [query, setQuery] = useState('');
   const found = findBlockTypes(query);
@@ -101,7 +111,7 @@ export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste,
       ) : (
         <>
           <div className={'tb-group is-ablage' + (closed[ABLAGE] ? ' is-closed' : '')}>
-            <button type="button" className="tb-group-label" aria-expanded={!closed[ABLAGE]} onClick={() => toggle({ label: ABLAGE })}>
+            <button type="button" className="tb-group-label" aria-expanded={!closed[ABLAGE]} onClick={() => toggle({ label: ABLAGE })} title="Zwischenablage zum Kopieren, nur auf diesem Gerät, höchstens 20">
               {clips.length ? `Ablage (${clips.length})` : 'Ablage'}
               <Icon icon={ChevronDown} size={14} />
             </button>
@@ -116,9 +126,27 @@ export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste,
                   </button>
                 </>
               ) : (
-                <div className="tb-none">Leer. Baustein auswählen, dann ⌘C oder in seiner Leiste „In die Ablage“.</div>
+                <div className="tb-none">Zum Kopieren, nur auf diesem Gerät. Baustein auswählen, dann ⌘C oder „In die Ablage“.</div>
               ))}
           </div>
+          {pool && (
+            <div className={'tb-group is-pool' + (closed[POOL] ? ' is-closed' : '') + (poolDrop ? ' is-drop' : '')} data-pool-drop="1">
+              <button type="button" className="tb-group-label" aria-expanded={!closed[POOL]} onClick={() => toggle({ label: POOL })} title="Was zum Modul gehört, aber in keiner Stunde steht; auf allen Geräten">
+                {usable.length ? `Materialpool (${usable.length})` : 'Materialpool'}
+                <Icon icon={ChevronDown} size={14} />
+              </button>
+              {poolDrop ? (
+                <div className="tb-pool-drop">Hier loslassen: vom Blatt in den Materialpool des Moduls</div>
+              ) : (
+                !closed[POOL] &&
+                (usable.length ? (
+                  usable.map((x) => <PoolItem key={x.id} x={x} onInsert={() => onInsertPool?.(x.id)} />)
+                ) : (
+                  <div className="tb-none">Gehört zum Modul, auf allen Geräten. Eine Aufgabe vom Blatt hierher ziehen oder „In den Materialpool“.</div>
+                ))
+              )}
+            </div>
+          )}
           {favorites && favorites.types.length > 0 && (
             <div className={'tb-group is-favorites' + (closed[FAVORITES] ? ' is-closed' : '')}>
               <button type="button" className="tb-group-label" aria-expanded={!closed[FAVORITES]} onClick={() => toggle({ label: FAVORITES })}>
@@ -222,6 +250,35 @@ function ClipItem({ clip, onPaste, onRemove }: { clip: Clip; onPaste(id: string)
       >
         <Icon icon={X} size={14} />
       </button>
+    </div>
+  );
+}
+
+/** An entry of the module's Materialpool: tap to put it after the selection, or drag it to a place on the page. */
+function PoolItem({ x, onInsert }: { x: Material; onInsert(): void }) {
+  const data: DragItem = { kind: 'pool', id: x.id };
+  const { setNodeRef, listeners, attributes } = useDraggable({ id: 'pool:' + x.id, data });
+  const type = blocksFor(x)?.[0]?.type;
+  return (
+    <div
+      ref={setNodeRef}
+      className="tb-item is-clip is-pool"
+      title={`„${x.name}“: antippen oder auf die Seite ziehen`}
+      {...attributes}
+      {...listeners}
+      onClick={onInsert}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onInsert();
+        }
+      }}
+    >
+      {type && <TypeIcon type={type} />}
+      <span className="tb-clip-text">
+        <span>{x.name}</span>
+        <small>{materialMeta(x)}</small>
+      </span>
     </div>
   );
 }

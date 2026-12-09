@@ -4,7 +4,7 @@ import type { Handout } from '../share/assignment';
 import type { Board } from '../model/ink';
 import type { ModuleLook } from '../model/look';
 import type { Slide, SlideDesign } from '../model/slides';
-import type { Doc, Lang } from '../model/types';
+import type { Block, Doc, Lang } from '../model/types';
 import type { Lernkarte, PoolEintrag } from '../lernquest/types';
 
 export const GRADES = [5, 6, 7, 8, 9, 10] as const;
@@ -71,9 +71,10 @@ export interface Module {
   updatedAt: number;
 }
 
-export type MaterialKind = 'bild' | 'audio' | 'pdf' | 'link';
+export type MaterialKind = 'bild' | 'audio' | 'pdf' | 'link' | 'aufgabe';
 
-/** A file or a link in a module's Materialpool (CONTEXT.md): not a lesson, but at hand for one. */
+/** A file, a link or a task (blocks of a worksheet) in a module's Materialpool (CONTEXT.md): not a lesson, but at
+ *  hand for one. */
 export interface Material {
   id: string;
   kind: MaterialKind;
@@ -90,6 +91,9 @@ export interface Material {
   seconds: number;
   /** When it came into the pool. */
   at: number;
+  /** A task: its blocks (one or several, as they stood on the sheet) and where it came from („Stunde 3: …“). */
+  blocks?: Block[];
+  from?: string;
 }
 
 /** What a lesson does in its module: the steps of a unit planned from its end. */

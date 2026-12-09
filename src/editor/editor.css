@@ -88,6 +88,14 @@
 .app .tb-group.is-favorites .tb-group-label { color: var(--ui-ink); }
 /* The Ablage: a dashed tray for what is put aside. */
 .app .tb-group.is-ablage { padding: 8px; border: 1.5px dashed var(--ui-rule-2); border-radius: var(--ui-radius-card); }
+/* The module's Materialpool: kept with the module (not dashed like the Ablage); while a block of the page is dragged
+   it becomes the place to let go. */
+.app .tb-group.is-pool { padding: 8px; border-radius: var(--ui-radius-card); box-shadow: inset 0 0 0 1.5px var(--ui-rule-2); transition: background-color 0.15s ease, box-shadow 0.15s ease; }
+.app .tb-group.is-pool.is-drop { background: var(--ui-accent-wash); box-shadow: inset 0 0 0 2px var(--ui-accent-soft); }
+.app .tb-group.is-pool.is-drop:hover { box-shadow: inset 0 0 0 2px var(--ui-accent); }
+.app .tb-pool-drop { padding: 14px 6px; color: var(--ui-accent-deep); font-size: 12.5px; font-weight: 500; line-height: 1.4; text-align: center; }
+.app .tb-item.is-pool { padding-block: 6px; }
+.app .tb-item.is-pool .tb-clip-text > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .app .tb-item.is-clip { min-height: 44px; padding: 4px 4px 4px 12px; border-radius: 12px; background: var(--ui-surface); box-shadow: inset 0 0 0 1px var(--ui-rule); font: 500 13px/1.25 var(--ui-font); }
 .app .tb-none { padding: 0 4px; color: var(--ui-muted); font-size: 12.5px; line-height: 1.45; }
 .app .drag-ghost { border-radius: 12px; background: var(--ui-surface); box-shadow: 0 0 0 1.5px var(--ui-accent), var(--ui-shadow-pop); font: 500 14px var(--ui-font); }

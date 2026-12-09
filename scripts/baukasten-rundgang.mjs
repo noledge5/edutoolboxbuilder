@@ -273,6 +273,20 @@ async function main() {
         await page.waitForTimeout(400);
         await schau("stunde-audio");
 
+        // Materialpool in the editor: a task from the toolbox onto the sheet, and back into the pool
+        const bausteine = () => page.locator(".canvas [data-block-id]").count();
+        const poolEintraege = () => page.locator(".tb-group.is-pool .tb-item").count();
+        const blattVorher = await bausteine();
+        const poolVorher = await poolEintraege();
+        await page.locator(".tb-group.is-pool .tb-item", { hasText: "Match the times" }).click();
+        await page.waitForTimeout(300);
+        if ((await bausteine()) !== blattVorher + 1) funde.push(`${geraet} materialpool: Die Aufgabe aus der Toolbox kommt nicht aufs Blatt`);
+        await page.getByRole("button", { name: "In den Materialpool" }).first().click();
+        await page.waitForTimeout(300);
+        if ((await bausteine()) !== blattVorher || (await poolEintraege()) !== poolVorher + 1) funde.push(`${geraet} materialpool: „In den Materialpool“ nimmt den Baustein nicht vom Blatt in den Pool`);
+        await page.locator(".tb-group.is-pool").scrollIntoViewIfNeeded();
+        await schau("stunde-materialpool-toolbox");
+
         // Wortfelder of an English module: paste a list into the first field, take it back
         await zu("#/modul/demo-eng6-m2", ".mod-tabs");
         await page.getByRole("tab", { name: /Wortfelder/ }).click();

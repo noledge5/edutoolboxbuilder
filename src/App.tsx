@@ -44,7 +44,7 @@ import { SyncDialog } from './library/SyncDialog';
 import { go, useRoute } from './library/router';
 import { addPackage, type ImportResult, type ParsedPackage } from './library/package';
 import type { ExtraPaket, Lesson, LessonVersion, Library, Module, Settings, TrashEntry } from './library/types';
-import type { Doc } from './model/types';
+import type { Block, Doc } from './model/types';
 import { createPackageFile, createPlanFile, downloadBlob, packageFileName, readAnyFile, safeFileName, type OpenedFile } from './storage/backup';
 import { YearPlanView } from './library/YearPlanView';
 import { BW_2026_27 } from './library/yearplan';
@@ -55,7 +55,8 @@ import { classNotes, ClassNotesContext } from './ai/classNotes';
 import { applyModulePlan } from './ai/moduleplan';
 import { vocabCsv, vocabTestRows } from './model/language';
 import { fieldsOf, mergeFields, moduleVocab } from './library/wordfields';
-import { blockFor, materialOf, withBlock } from './library/material';
+import { blocksFor, materialOf } from './library/material';
+import { getImage } from './storage/db';
 import type { Material } from './library/types';
 import { requestPersistentStorage } from './storage/db';
 import { AutoSync, type SyncStatus } from './sync/engine';
@@ -239,6 +240,9 @@ export function App() {
   // A new Klassenarbeit opens with „Mit KI bauen“.
   const [pendingAi, setPendingAi] = useState<string | null>(null);
   const takeAi = useCallback(() => setPendingAi(null), []);
+  // Blocks from the Materialpool („In eine Stunde …“): the lesson's editor puts them in as one undo step.
+  const [pendingInsert, setPendingInsert] = useState<{ lessonId: string; key: number; blocks: Block[] } | null>(null);
+  const takeInsert = useCallback(() => setPendingInsert(null), []);
 
   const putModule = useCallback((m: Module) => {
     setLib((l) => l && { ...l, modules: l.modules.some((x) => x.id === m.id) ? l.modules.map((x) => (x.id === m.id ? m : x)) : [...l.modules, m] });
@@ -652,6 +656,8 @@ export function App() {
         competences={m.competences}
         material={m.material}
         onAddMaterial={(items) => addMaterial(m.id, items)}
+        insert={pendingInsert?.lessonId === lesson.id ? pendingInsert : undefined}
+        onInsertTaken={takeInsert}
         note={lesson.plan}
         favorites={{ label: `Oft in ${m.subject}`, types: favoriteBlocks(lib, m.subject) }}
         pdf={pendingPdf?.lessonId === lesson.id ? pendingPdf.file : undefined}
@@ -835,12 +841,27 @@ export function App() {
         }}
         onOpenLesson={(l) => go({ view: 'lesson', id: l.id })}
         onInsertMaterial={(x, l) => {
-          // The block goes to the end of the lesson's last page; the lesson opens with it selected (a full page flows on).
-          const block = blockFor(x);
-          const now = libRef.current?.lessons.find((y) => y.id === l.id) ?? l;
-          if (!block) return;
-          putLesson({ ...now, doc: withBlock(now.doc, block), updatedAt: Date.now() }).catch(failed);
-          setJump({ lessonId: l.id, blockId: block.id, query: '', n: Date.now() });
+          // The editor puts the blocks at the end of the last pupil page as one step of its Rückgängig.
+          const blocks = blocksFor(x, m.competences.map((c) => c.id));
+          if (!blocks) return;
+          setPendingInsert({ lessonId: l.id, key: Date.now(), blocks });
+          go({ view: 'lesson', id: l.id });
+        }}
+        onMaterialLesson={async (x) => {
+          if (x.kind === 'pdf') {
+            // Read with Claude in the new lesson's editor, like „Neue Stunde aus PDF“.
+            const blob = await getImage(x.file).catch(() => undefined);
+            if (!blob) return window.alert('Das PDF ist nicht auf diesem Gerät.');
+            const l = newLesson(libRef.current!, m, x.name);
+            putLesson(l).catch(failed);
+            setPendingPdf({ lessonId: l.id, file: new File([blob], `${x.name}.pdf`, { type: 'application/pdf' }) });
+            return go({ view: 'lesson', id: l.id });
+          }
+          const blocks = blocksFor(x, m.competences.map((c) => c.id));
+          if (!blocks) return;
+          const l = newLesson(libRef.current!, m, x.name);
+          putLesson({ ...l, doc: { ...l.doc, pages: [{ ...l.doc.pages[0], blocks }] } }).catch(failed);
+          setNotice(`„${x.name}“ ist jetzt Stunde ${l.number}.`);
           go({ view: 'lesson', id: l.id });
         }}
         onOpenSlides={(l) => go({ view: 'slides', id: l.id })}
