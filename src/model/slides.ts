@@ -695,10 +695,10 @@ export interface WorkStep {
 }
 
 const WHO: [RegExp, WorkForm][] = [
-  [/^(ich|allein|einzeln|einzelarbeit|alone|on your own|think)$/i, 'allein'],
-  [/^(du|zu zweit|partner|partnerarbeit|tandem|pairs?|in pairs|pair)$/i, 'zu zweit'],
+  [/^(ich|allein|einzeln|einzelarbeit|me|alone|on your own|think)$/i, 'allein'],
+  [/^(du|zu zweit|partner|partnerarbeit|tandem|you|pairs?|in pairs|pair|with a partner)$/i, 'zu zweit'],
   [/^(gruppe|gruppen|gruppenarbeit|team|groups?|in groups)$/i, 'Gruppe'],
-  [/^(wir|plenum|alle|klasse|whole class|share|class)$/i, 'Plenum'],
+  [/^(wir|plenum|alle|klasse|we|whole class|share|class|together)$/i, 'Plenum'],
 ];
 
 /** The steps of a work slide. */

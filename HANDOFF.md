@@ -1,4 +1,4 @@
-# Handoff – 09.12.2026 (Teil A fertig, B1 Teil 1 fertig, Folien-Agent Schritt 1 fertig; als Nächstes Folien-Agent Schritt 2)
+# Handoff – 09.12.2026 (Teil A fertig, B1 Teil 1 fertig, Folien-Agent fertig; als Nächstes B1 Teil 2: Meine Fassung)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten. Dazu: ein Jahresplan zum
@@ -6,6 +6,15 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- Folien-Agent, Schritt 2 (09.12.2026): mit dem Schlüssel auf dem Gerät baut „Mit KI bauen: Folien“ direkt im
+  Baukasten. `src/ai/slidesAgent.ts` (`runSlidesAgent`: Rückfragen `questionsPrompt` als Karten, Bauen, Bilder,
+  Ansehen `checkSlidesPrompt`, einmal Nachbessern; ein abgebrochenes Ansehen behält die gebauten Folien),
+  `src/ai/slidePictures.ts` (Openverse, dann Commons, mit Quelle; „Suchen, sonst mit KI erzeugen“ nur mit
+  Bild-Schlüssel), `src/slides/shots.ts` + `SlideShooter.tsx` (Folien außer Sicht in voller Größe zeichnen, als JPEG
+  über SVG-foreignObject mit eingebetteten Schriften und Bildern; misst „zu voll“ und „abgeschnitten“; gibt der
+  Browser kein Bild, prüft Claude nur mit den Messungen). Rundgang-Schritt „folien-agent“ spielt Claude, Openverse und
+  Commons mit `page.route` nach (SSE-Antworten), nichts geht ins Netz. Englische Arbeitsschritte „Me/You/We“ zählen
+  jetzt als Sozialform.
 - Folien-Agent, Schritt 1 (09.12.2026, vorgezogen vor B1 Teil 2): „Mit KI bauen: Folien“ über den Chat.
   `src/ai/slides.ts` (Auftrag `buildSlidesPrompt`/`slidesPrompt`, Einlesen `slidesFromAnswer`: `{"slides"}`, Liste
   oder Stundenpaket; Bilder nur vom Blatt, aus dem Materialpool oder den alten Folien; ohne Kompetenzraster),
@@ -138,9 +147,8 @@ dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a
 - Tests grün: 1062, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **Folien-Agent, Schritt 2** (vorgezogen am 09.12., die Lehrkraft braucht ihn dringend): derselbe Auftrag
-   (`buildSlidesPrompt`) mit dem Schlüssel direkt im Baukasten, ohne Chat; die Folien als Bild rendern, der KI zeigen
-   und nachbessern lassen (Selbstprüfung); Bilder aus Material, dann Openverse mit Quelle, dann erzeugt.
+1. **Folien-Agent mit echter Stunde ausprobieren lassen** (die Lehrkraft): Rückmeldung zu Folien, Bildern und
+   Nachbessern abwarten; auf dem iPad prüfen, ob die Folien als Bild ankommen (sonst prüft Claude nur mit Messungen).
 2. **B1 Teil 2: Meine Fassung** (privat wie die Nachbereitung: eigener Eintrag `mf-<lessonId>` mit Blatt, eigener
    Abgleich-Schlüssel, nie im gemeinsamen Raum): im Editor einer Stunde eines gemeinsamen Curriculums „Meine Fassung
    anlegen“, Umschalter gemeinsam/meine, Hinweis wenn die gemeinsame Stunde danach geändert wurde (von wem).

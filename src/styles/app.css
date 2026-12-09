@@ -1190,7 +1190,22 @@ span.check-ref { cursor: default; }
 .sl-ai-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 14px 12px; max-height: min(52vh, 520px); overflow-y: auto; margin: 0; padding: 4px 2px; list-style: none; }
 .sl-ai-grid > li { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .sl-ai-grid > li > .sl-box-frame { border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-md); }
-.sl-ai-grid > li > span { font-size: 12.5px; font-weight: 600; color: var(--color-neutral-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.ai-ideas .seg-pill { font-size: 12.5px; }
+.sl-ai-grid > li > span { font-size: 12.5px; font-weight: 600; color: var(--color-neutral-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-ai-options { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--color-neutral-50); }
+.sl-ai-questions { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: q; }
+.sl-ai-questions > li { display: flex; flex-direction: column; gap: 6px; counter-increment: q; }
+.sl-ai-questions label { font-weight: 600; font-size: 14.5px; line-height: 1.4; }
+.sl-ai-questions label::before { content: counter(q) ". "; color: var(--color-accent); }
+.sl-ai-steps { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--color-neutral-500); }
+.sl-ai-problems { margin: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.sl-ai-steps > li { display: inline-flex; align-items: center; gap: 5px; }
+.sl-ai-steps > li.is-done { color: var(--color-neutral-800); }
+.sl-ai-steps > li.is-now { color: var(--color-neutral-900); font-weight: 700; }
+.sl-ai-steps svg { width: 15px; height: 15px; color: var(--color-success, #16a34a); }
+/* The Folien-Agent's slides at full size, drawn out of sight for its look at them. */
+.sl-shots { position: fixed; left: -30000px; top: 0; width: 1920px; pointer-events: none; }
+.sl-shots > .sl-box-frame { margin-bottom: 24px; contain: layout; }
+.ai-ideas .seg-pill { font-size: 12.5px; }
 .settings-version p { margin: 4px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* "Präsi in Canva" (Runde 9) */

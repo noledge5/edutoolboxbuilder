@@ -8,7 +8,7 @@
 // `npm run rundgang:baukasten [ordner]` starts its own demo server (port 5191); BK_URL points at a running one instead.
 // Screenshots go to the folder (default: the system's temp folder). Exit code 1 on findings.
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -420,6 +420,69 @@ async function main() {
         await page.getByRole("button", { name: "Rückgängig" }).click();
         await page.waitForTimeout(300);
         if ((await page.locator(".sl-thumb-wrap").count()) !== folienVorher) funde.push(`${geraet} folien-ki: Rückgängig holt die alten Folien nicht zurück`);
+
+        // Folien-Agent (Schritt 2) with a key on the device: Claude, Openverse and Commons are played by the walkthrough
+        // (nothing leaves the machine). Questions as cards, build, a picture with its source, the slides as pictures for
+        // Claude's look, the improved slides in the preview.
+        const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+        const sse = (text) => {
+          const ev = (type, data) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
+          return (
+            ev("message_start", { message: { id: "msg_rundgang", type: "message", role: "assistant", model: "claude-opus-5-5", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 8000, output_tokens: 1 } } }) +
+            ev("content_block_start", { index: 0, content_block: { type: "text", text: "" } }) +
+            ev("content_block_delta", { index: 0, delta: { type: "text_delta", text } }) +
+            ev("content_block_stop", { index: 0 }) +
+            ev("message_delta", { delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 2000 } }) +
+            ev("message_stop", {})
+          );
+        };
+        const agentBilder = [];
+        await page.route("https://api.anthropic.com/**", async (route) => {
+          const req = route.request();
+          if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+          const content = JSON.parse(req.postData() ?? "{}").messages?.[0]?.content ?? "";
+          const user = typeof content === "string" ? content : (content.find((c) => c.type === "text")?.text ?? "");
+          let answer;
+          if (user.includes('{"questions"')) answer = { questions: [{ question: "Wie willst du einsteigen?", suggestion: "Mit der Kurve als Bildimpuls." }] };
+          else if (user.includes("Du hast die Folien")) {
+            agentBilder.push(typeof content === "string" ? 0 : content.filter((c) => c.type === "image").length);
+            const list = JSON.parse(user.split("Die Folien:\n\n")[1].split("\n\n")[0]);
+            list[0].title = "Zwei Kurven, ein Zusammenhang?";
+            answer = { findings: ["Folie 1: Leitfrage in den Titel genommen."], slides: list };
+          } else answer = kiAntwort;
+          return route.fulfill({ status: 200, headers: { ...cors, "content-type": "text/event-stream" }, body: sse("```json\n" + JSON.stringify(answer) + "\n```") });
+        });
+        const jpg = readFileSync(new URL("../src/lernquest/werkstatt/vorlage.jpg", import.meta.url));
+        await page.route("https://api.openverse.org/**", (route) =>
+          /\/thumb\//.test(route.request().url())
+            ? route.fulfill({ status: 200, headers: { ...cors, "content-type": "image/jpeg" }, body: jpg })
+            : route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify({ page_count: 1, results: [{ id: "rundgang-1", title: "Keeling curve", width: 1600, height: 1000, creator: "Jo Doe", license: "by", license_version: "2.0", foreign_landing_url: "https://example.org/1", source: "flickr" }] }) }),
+        );
+        await page.route("https://commons.wikimedia.org/**", (route) => route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: "{}" }));
+        await page.evaluate(() =>
+          import("/src/ai/useAi.ts").then((m) => m.setAiSettings({ provider: "anthropic", key: "sk-ant-rundgang", models: { big: "claude-opus-5-5", small: "claude-sonnet-5-5" }, limit: 0, imageKey: "", imageModel: "google/gemini-3.1-flash-image", month: "2026-12", spent: 0, log: [] })),
+        );
+        await page.locator(".sl-ai-btn").first().click();
+        await page.waitForSelector(".sl-ai-dialog", { timeout: 10000 });
+        await page.locator(".sl-ai-dialog").getByRole("button", { name: "Folien bauen" }).click();
+        const karten = await page.waitForSelector(".sl-ai-questions", { timeout: 20000 }).catch(() => null);
+        if (!karten) funde.push(`${geraet} folien-agent: keine Rückfragen als Karten`);
+        else {
+          await page.locator(".sl-ai-dialog").getByRole("button", { name: "Folien bauen" }).click();
+          await page.waitForSelector(".sl-ai-grid > li", { timeout: 60000 }).catch(() => funde.push(`${geraet} folien-agent: es kommen keine Folien`));
+          const labels = await page.locator(".sl-ai-grid > li > span").allTextContents();
+          if (labels.length !== 3) funde.push(`${geraet} folien-agent: die Vorschau zeigt nicht 3 Folien`);
+          if (labels.some((l) => l.includes("Bild fehlt"))) funde.push(`${geraet} folien-agent: das Bild aus Openverse fehlt`);
+          if (agentBilder[0] !== 3) funde.push(`${geraet} folien-agent: Claude bekam ${agentBilder[0] ?? 0} statt 3 Folien als Bild`);
+          if (!(await page.locator(".sl-ai-dialog details[open] li").allTextContents()).some((t) => t.includes("Leitfrage"))) funde.push(`${geraet} folien-agent: was Claude nachgebessert hat, steht nicht da`);
+          await schau("folien-agent");
+          await page.getByRole("button", { name: "Übernehmen" }).click();
+          await page.waitForTimeout(400);
+          const titel = await page.locator(".sl-thumb-wrap").first().textContent();
+          if (!titel?.includes("ein Zusammenhang?")) funde.push(`${geraet} folien-agent: die nachgebesserten Folien sind nicht übernommen`);
+        }
+        await page.evaluate(() => import("/src/ai/useAi.ts").then((m) => m.setAiSettings(null)));
+        await page.unrouteAll({ behavior: "ignoreErrors" });
       }
       await ctx.close();
     }

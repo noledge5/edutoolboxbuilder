@@ -32,7 +32,7 @@ export function repairRequest(b: Pick<Broken, 'error' | 'truncated'>): string {
   ].join('\n\n');
 }
 
-const REPAIR_SYSTEM = [
+export const REPAIR_SYSTEM = [
   'Du reparierst eine Antwort, die ein JSON-Objekt enthalten soll, sich aber nicht als JSON lesen ließ.',
   'Gib genau dieses JSON-Objekt als gültiges JSON zurück: dieselben Schlüssel, dieselben Werte, dieselbe Reihenfolge. Füge nichts hinzu, lass nichts weg, formuliere nichts um. Repariere nur die Schreibweise: Anführungszeichen, maskierte Zeichen in Texten, Kommas, Klammern.',
   'Steht mehr als ein JSON-Objekt in der Antwort, nimm das große, das die eigentliche Antwort ist. Antworte nur mit dem JSON, ohne Codeblock und ohne Text davor oder danach.',
