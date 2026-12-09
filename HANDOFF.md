@@ -6,6 +6,11 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- Lösungsblatt (09.12.2026): Lange Lösungen sind ganz sichtbar. Offene Frage und Sprachmittlung (`WriteLines` in
+  `src/sheet/parts.tsx`) bekommen auf dem Lösungsblatt so viele Linien, wie die Lösung braucht (im Editor gestrichelt);
+  Antworten auf Einzellinien brechen nach unten um statt über den Text darüber; Lücken werden nie breiter als ihre
+  Zeile. Lösungen im Editor haben Stärke und Schräge des Lösungsblatts, nur die Farbe ist anders: so rechnet das
+  Aufteilen voller Seiten mit dem Lösungsblatt. Rundgang-Schritt „loesungsblatt-lang“ prüft das.
 - B1 Teil 1 (gemeinsames Curriculum, Modell): `Settings.name` („Dein Name“ in den Einstellungen und im Dialog),
   `changedBy` an `Module` und `Lesson` (gesetzt in `putModule`/`putLesson` über `changedByMe` in `model.ts`, nur
   bei echter Änderung und gesetztem Namen; Änderungen aus dem Abgleich behalten den Namen von dort). Anzeige: in

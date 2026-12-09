@@ -347,6 +347,60 @@ async function main() {
         await page.getByRole("button", { name: "Rückgängig" }).click();
         await page.waitForTimeout(300);
         if ((await seiten()) !== vorSeiten) funde.push(`${geraet} stunde: Rückgängig holt die weitergerutschten Bausteine nicht zurück`);
+
+        // Lösungsblatt: long solutions show in full – over more lines, wrapped on their line, inside the page (09.12.2026)
+        const lang = "Long ago people rode horses on the left so that they could hold their sword in the right hand. Later Britain kept this rule for cars, while most other countries changed to the right. Today only about a third of the world drives on the left.";
+        const satz = "The children have been waiting for the school bus since half past seven this morning";
+        await page.evaluate(
+          async ([stunde, lang, satz]) => {
+            const s = await import("/src/storage/library.ts");
+            const lib = await s.loadLibrary();
+            const l = lib.lessons.find((x) => x.id === stunde);
+            const b = (id, type, span, props) => ({ id, type, span, props: { prompt: "Aufgabe", competence: "", level: "", points: "", mat: "", ...props } });
+            const blocks = [
+              b("lang-open", "open", 12, { lines: 2, solution: lang }),
+              b("lang-gap", "gap", 12, { text: `Der Treibhauseffekt ist [[ein natürlicher Vorgang, ohne den es auf der Erde viel zu kalt wäre]] und wird durch [[CO₂]] verstärkt.` }),
+              b("lang-transform", "transform", 6, { items: `He waits. | present perfect progressive | ${satz}.` }),
+              b("lang-mediation", "mediation", 6, { source: "Das Hallenbad ist am Montag geschlossen.", lines: 1, solution: lang }),
+              b("lang-pics", "picvocab", 12, { items: "🐶 | a small brown dog with a very long tail\n🐱 | cat", cols: 4 }),
+            ];
+            await s.saveLesson({ ...l, id: "rundgang-loesung", number: 99, title: "Lange Lösungen", doc: { ...l.doc, pages: [{ ...l.doc.pages[0], back: false, blocks }] }, updatedAt: Date.now() });
+          },
+          [STUNDE, lang, satz],
+        );
+        await page.goto(url + "#/stunde/rundgang-loesung");
+        await page.reload();
+        await page.waitForSelector(".page-frame [data-page-body]", { timeout: 20000 });
+        await page.waitForTimeout(1500);
+        await page.getByRole("button", { name: "Drucken / PDF" }).click();
+        await dialog.first().waitFor({ state: "visible", timeout: 10000 });
+        await dialog.first().getByText("Lösungsfassung", { exact: true }).click();
+        await dialog.first().getByText("Vorschau", { exact: true }).click();
+        await page.waitForSelector(".ws-page.is-solution", { timeout: 10000 });
+        await page.waitForTimeout(500);
+        const ganz = await page.evaluate(() => {
+          const out = [];
+          for (const el of document.querySelectorAll(".ws-lines-answer, .ws-wline-answer, .has-answer")) {
+            const r = el.getBoundingClientRect();
+            const name = "„" + el.textContent.trim().slice(0, 24) + "“";
+            const block = el.closest("[data-block-id]")?.getBoundingClientRect();
+            const body = el.closest(".ws-body")?.getBoundingClientRect();
+            if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) out.push(`${name} ist abgeschnitten`);
+            if (block && (r.right > block.right + 1 || r.left < block.left - 1)) out.push(`${name} ragt aus der Aufgabe`);
+            if (body && (r.bottom > body.bottom + 1 || r.right > body.right + 1)) out.push(`${name} geht über die Seite hinaus`);
+            if (el.classList.contains("ws-lines-answer")) {
+              const linien = [...el.parentElement.children].filter((c) => c !== el);
+              const letzte = linien[linien.length - 1]?.getBoundingClientRect();
+              if (!letzte || r.bottom > letzte.bottom + 2) out.push(`${name} ist länger als die Linien`);
+            }
+            const linie = el.closest(".ws-wline")?.getBoundingClientRect();
+            if (linie && r.top < linie.top - 2) out.push(`${name} schreibt über den Text darüber`);
+          }
+          return out;
+        });
+        for (const x of ganz) funde.push(`${geraet} lösungsblatt: ${x}`);
+        if (!ganz.length && (await page.locator(".ws-lines-answer").count()) < 2) funde.push(`${geraet} lösungsblatt: die langen Lösungen fehlen`);
+        await schau("loesungsblatt-lang");
       }
       await ctx.close();
     }

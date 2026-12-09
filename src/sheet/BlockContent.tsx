@@ -6,7 +6,7 @@ import { FLOW_COLORS } from '../model/themes';
 import { cellRows, choices, flowSteps, lines, matchNumbers, num, rows, str } from '../model/text';
 import type { Block, Variant } from '../model/types';
 import { Editable } from './inlineEdit';
-import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps } from './parts';
+import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps, WriteLines } from './parts';
 import { SheetModeContext, type SolutionView } from './sheetMode';
 import { CompetenceNamesContext } from './competences';
 import { BLOCK_TYPES, HOOK_KINDS, LEVEL_NAMES } from '../model/blockTypes';
@@ -352,12 +352,7 @@ function TaskBody({ block, target }: { block: Block; target(key: string): string
   switch (block.type) {
     case 'open':
       return (
-        <div className="ws-lines">
-          {Array.from({ length: Math.min(20, Math.max(0, num(p.lines, 3))) }, (_, k) => (
-            <div key={k} />
-          ))}
-          {answers && str(p.solution).trim() && <div className={'ws-lines-answer' + answerClass(solutions)}>{str(p.solution)}</div>}
-        </div>
+        <WriteLines count={Math.min(20, Math.max(0, num(p.lines, 3)))} answer={str(p.solution)} />
       );
     case 'mc':
       return (
