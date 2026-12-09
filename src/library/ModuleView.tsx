@@ -59,7 +59,9 @@ import { domainsFor } from './curriculum';
 import { isLessonRole, LESSON_ROLES, roleLabel } from './planning';
 import { planModules, schoolWeeks } from './yearplan';
 import { ageOf, DEFAULT_MODULE_LOOK, ENG_VARIANTS, FACH_LABELS, fachOf, HEAD_FONTS, lookFor, lookKey, LOOK_NAMES, type EngVariant, type Fach, type HeadFont, type ModuleLook } from '../model/look';
-import type { Competence, Lesson, Library, Module, Settings } from './types';
+import type { Competence, Lesson, Library, Material, Module, Settings } from './types';
+import { MaterialPool } from './MaterialPool';
+import { materialOf } from './material';
 import { GRADES } from './types';
 import './board.css';
 import './module.css';
@@ -99,6 +101,8 @@ interface ModuleViewProps {
   onApplyPlan(plan: ModulePlan): void;
   /** A worksheet PDF becomes a new lesson (read with Claude in the lesson's editor). */
   onImportPdf(file: File): void;
+  /** Puts the block of a picture, an audio file or a link of the Materialpool at the end of the lesson and opens it. */
+  onInsertMaterial(x: Material, lesson: Lesson): void;
 }
 
 type Tab = 'inhalt' | 'raster' | 'woerter';
@@ -131,17 +135,24 @@ export function ModuleView(p: ModuleViewProps) {
   const [gridMode, setGridMode] = useState<'ansicht' | 'bearbeiten'>(m.competences.length ? 'ansicht' : 'bearbeiten');
   /** The lesson whose „Verschieben …“ dialog is open. */
   const [moving, setMoving] = useState<Lesson | null>(null);
-  // Lessons moved here, taken back one by one with „Rückgängig“ or ⌘Z.
-  const undo = useUndo(p.onChangeLesson, tab === 'inhalt');
   // The Wortfelder have their own steps; taking one back changes only the Wortfelder of the module as it is now.
   const latest = useRef(m);
   latest.current = m;
+  // Lessons moved here and the Materialpool changed, taken back one by one with „Rückgängig“ or ⌘Z; a step of the
+  // pool puts back only the module's material.
+  const undo = useUndo<Lesson | Module>((x) => ('moduleId' in x ? p.onChangeLesson(x) : p.onChange({ ...latest.current, material: x.material ?? [], updatedAt: x.updatedAt })), tab === 'inhalt');
   const wordUndo = useUndo<Module>((x) => p.onChange({ ...latest.current, wordFields: x.wordFields ?? [], updatedAt: x.updatedAt }), tab === 'woerter');
   const fields = fieldsOf(m);
   const commitFields = (wordFields: Module['wordFields'], text: string) => wordUndo.commit([{ ...m, wordFields, updatedAt: Date.now() }], [m], text);
   // Wortfelder belong to language modules; another module shows the tab once it has some.
   const wordsTab = m.lang === 'en' || /englisch|english/i.test(m.subject) || fields.length > 0;
   const commitLessons = (changed: Lesson[], text: string, key = '') => undo.commit(changed, p.lib.lessons, text, key);
+  const commitMaterial = (update: (material: Material[]) => Material[], text: string, key = '') => {
+    const now = latest.current;
+    const next = { ...now, material: update(materialOf(now)), updatedAt: Date.now() };
+    latest.current = next;
+    undo.commit([next], [now], text, key);
+  };
   // Lessons taken out of the order (CONTEXT.md: Materialpool), the last taken out first.
   const pool = takenOutOf(p.lib, m.id);
   const docs = p.lessons.map((l) => l.doc);
@@ -342,7 +353,7 @@ export function ModuleView(p: ModuleViewProps) {
                   </button>
                 )}
               </div>
-              {tab === 'inhalt' && (p.lessons.length > 0 || pool.length > 0) && (
+              {tab === 'inhalt' && (p.lessons.length > 0 || pool.length > 0 || materialOf(m).length > 0) && (
                 <div className="mod-tab-tools">
                   <span className="said-line" aria-live="polite">
                     {undo.said}
@@ -385,7 +396,9 @@ export function ModuleView(p: ModuleViewProps) {
               {tab === 'inhalt' ? (
                 <>
                   <LessonList {...p} planned={planned} onPlan={() => setPlanOpen(true)} onImport={() => fileInput.current?.click()} onCommit={commitLessons} onMove={setMoving} />
-                  <LessonPool module={m} lessons={p.lessons} pool={pool} onOpen={p.onOpenLesson} onPlace={setMoving} onCommit={commitLessons} onDelete={p.onDeleteLesson} />
+                  <MaterialPool module={m} lessons={p.lessons} takenOut={pool.length} onChange={commitMaterial} onInsert={p.onInsertMaterial}>
+                    <LessonPool module={m} lessons={p.lessons} pool={pool} onOpen={p.onOpenLesson} onPlace={setMoving} onCommit={commitLessons} onDelete={p.onDeleteLesson} />
+                  </MaterialPool>
                 </>
               ) : tab === 'woerter' ? (
                 <WordFields
@@ -726,12 +739,10 @@ function LessonPool({ module, lessons, pool, onOpen, onPlace, onCommit, onDelete
     requestAnimationFrame(() => document.querySelector<HTMLElement>(next ? `[data-back="${next.id}"]` : '.mod-add')?.focus({ preventScroll: true }));
   };
   return (
-    <section className="mod-pool" aria-labelledby="mod-pool-h">
-      <h2 id="mod-pool-h" className="mod-h3">
-        Materialpool <span className="mod-tab-count">{pool.length}</span>
-      </h2>
-      <p className="mod-hint">Herausgenommene Stunden. Sie zählen nicht mit, die KI und Lernquest lassen sie aus. „Wieder einsetzen“ bringt eine Stunde an ihre alte Stelle.</p>
-      <ul className="mod-pool-list">
+    <div className="mod-pool-lessons">
+      <h3 className="mod-pool-sub">Herausgenommene Stunden</h3>
+      <p className="mod-hint">Sie zählen nicht mit, die KI und Lernquest lassen sie aus. „Wieder einsetzen“ bringt eine Stunde an ihre alte Stelle.</p>
+      <ul className="mod-pool-list" aria-label="Herausgenommene Stunden">
         {pool.map((l) => {
           const sheets = l.doc.pages.filter((pg) => !pg.back).length;
           const meta = [
@@ -782,7 +793,7 @@ function LessonPool({ module, lessons, pool, onOpen, onPlace, onCommit, onDelete
           );
         })}
       </ul>
-    </section>
+    </div>
   );
 }
 

@@ -16,6 +16,9 @@ import { PAGE_W } from '../sheet/SheetPage';
 import { backupFileName, createBackup, downloadBlob, readBackup } from '../storage/backup';
 import { loadClips, saveClips } from '../storage/library';
 import { storeImageFile } from '../storage/images';
+import { storeMaterialFile } from '../storage/files';
+import { audioChoices } from '../library/material';
+import type { Material } from '../library/types';
 import { putImageAs } from '../storage/db';
 import { dataUrlToBlob } from '../storage/backup';
 import { AiSettingsDialog } from '../ai/AiSettingsDialog';
@@ -116,6 +119,9 @@ export interface EditorProps {
   codeLocked?: boolean;
   /** The module's competences, for linking tasks. */
   competences?: { id: string; area: string }[];
+  /** The module's Materialpool (its audio files for „Hörverstehen“); a new audio file goes there with `onAddMaterial`. */
+  material?: Material[];
+  onAddMaterial?(items: Material[]): void;
   /** Planning note of the lesson from the year plan, shown above the page. */
   note?: string;
   /** The blocks most used in this subject, first in the toolbox. */
@@ -149,6 +155,7 @@ export interface EditorProps {
 }
 
 const NO_COMPETENCES: { id: string; area: string }[] = [];
+const NO_MATERIAL: Material[] = [];
 
 export function Editor({
   initialDoc,
@@ -157,6 +164,8 @@ export function Editor({
   place,
   codeLocked,
   competences = NO_COMPETENCES,
+  material = NO_MATERIAL,
+  onAddMaterial,
   note = '',
   favorites,
   onSlides,
@@ -414,6 +423,7 @@ export function Editor({
     if (fitOnStart.current || zoomRef.current * PAGE_W > free) fitZoom();
   }, [fitZoom]);
 
+  const audios = useMemo(() => audioChoices(material), [material]);
   const api: EditorApi = {
     doc: shownDoc,
     sel,
@@ -421,6 +431,7 @@ export function Editor({
     drop,
     codeLocked: !!codeLocked,
     competences,
+    audios,
     select,
     picking,
     pickBlock,
@@ -464,6 +475,18 @@ export function Editor({
         .catch((e) => window.alert('Das Bild konnte nicht gespeichert werden: ' + errorText(e)));
     },
     setProps: (id, props) => commit(ops.updateBlock(doc, id, { props })),
+    setAudio: (id, file) => {
+      storeMaterialFile(file)
+        .then((x) => {
+          if (x.kind !== 'audio') throw new Error(`„${file.name}“ ist keine Audiodatei.`);
+          onAddMaterial?.([x]);
+          // The file's name becomes the track, unless a track of the textbook is given.
+          const track = String(ops.getBlock(latest.current.doc, id)?.props.track ?? '').trim();
+          const keep = track && track !== BLOCK_TYPES.listening.defaults.track;
+          commit(ops.updateBlock(latest.current.doc, id, { props: { audio: x.file, ...(keep ? {} : { track: x.name }) } }));
+        })
+        .catch((e) => window.alert('Die Audiodatei konnte nicht gespeichert werden: ' + errorText(e)));
+    },
     setPic: (id, index, file) => {
       storeImageFile(file)
         .then((imageId) => {

@@ -11,6 +11,7 @@ import { typo, useSheetDoc, useSheetLang, useSheetText } from './lang';
 import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps } from './parts';
 import { SheetModeContext } from './sheetMode';
 import { useImageUrl } from '../storage/images';
+import { AudioPlayer } from '../ui/AudioPlayer';
 
 /** Column colours of the sentence-building table (subject, verb, object, place, time …). */
 const COLUMN_COLORS = ['accent-3', 'accent', 'accent-2', 'accent-4', 'accent-5', 'accent-6', 'accent-7'];
@@ -468,11 +469,14 @@ function Listening({ block, target: t, editing }: { block: Block; target(key: st
   const qr = useMemo(() => qrCode(link), [link]);
   const stage = txt.stages[str(p.stage)];
   const transcript = str(p.transcript).trim();
+  const audio = str(p.audio);
   return (
     <div className="ws-listen">
       <div className="ws-listen-main">
         <div className="ws-listen-icon">
           <Icon icon={Headphones} size={20} />
+          {/* The audio file of the Materialpool plays on screen; the printed sheet keeps the headphones. */}
+          {audio && editing && <AudioPlayer id={audio} title={str(p.track)} size="button" className="ws-listen-play" />}
         </div>
         <div className="ws-listen-text">
           <div className="ws-listen-head">

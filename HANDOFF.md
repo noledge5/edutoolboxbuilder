@@ -1,4 +1,4 @@
-# Handoff – 08.12.2026 (A1 bis A4 fertig; als Nächstes A5 Materialpool mit Audio)
+# Handoff – 08.12.2026 (A1 bis A4 und A5 Teil 1 fertig; als Nächstes A5 Teil 2: Aufgaben im Materialpool)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten. Dazu: ein Jahresplan zum
@@ -6,6 +6,23 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- A5 Teil 1 (Materialpool mit Dateien und Audio): Modul hat `material?: Material[]` (`{id, kind: bild|audio|pdf|link,
+  name, file, url, type, size, seconds, at}`), Logik in `src/library/material.ts` (`readMaterial`, `materialFiles`,
+  `blockFor`, `withBlock`, `mergeMaterial`), Ablegen in `src/storage/files.ts` (`storeMaterialFile`: Bilder wie
+  im Blatt verkleinert, sonst die Datei bis 20 MB im selben Speicher wie Bilder; `linkMaterial`). Abschnitt
+  „Materialpool“ (`MaterialPool.tsx`) steht jetzt immer unter den Stunden: „Datei ablegen …“, „Link ablegen …“,
+  Dateien hineinziehen, Name direkt ändern, Audio spielt in der Zeile, „Öffnen“, „Herunterladen“, „In eine Stunde …“
+  (Bild → Abbildung, Audio → Hörverstehen, Link → QR-Code am Ende der letzten Schüler-Seite; die Stunde öffnet sich
+  mit dem Baustein ausgewählt), „Aus dem Materialpool nehmen“ mit Rückgängig (ein `useUndo` für Stunden und Pool).
+  Herausgenommene Stunden stehen darunter. Audio: Prop `audio` am Hörverstehen (Feldart `audio`, `AudioField` in
+  `fields.tsx`: aus dem Pool wählen oder neue Datei, die in den Pool kommt); auf dem Blatt ein Abspielknopf über den
+  Kopfhörern (nur am Bildschirm). Folien: neues Element „Audio“ (`SlideElement.audio`), großer Spieler beim
+  Präsentieren (Tippen blättert nicht weiter), „Aus dem Arbeitsblatt einfügen“ setzt ihn auf die Hörverstehen-Folie.
+  Gemeinsamer Spieler `src/ui/AudioPlayer.tsx` (immer nur einer spielt). Audio und Pool-Dateien zählen in
+  `blockImages`/`slideImages`/`materialFiles`: bleiben beim Aufräumen, gehen in den Abgleich, die
+  Bibliothekssicherung und Stundenpakete (`material` mit Datei-IDs aus `images`, die jetzt auch `data:audio/` und
+  PDF nehmen). Abgleich: eine Datei ab 3 MB, die der Server nicht nimmt, wird bis zum nächsten Start übersprungen,
+  statt den ganzen Abgleich anzuhalten (Grenze des Servers unbekannt, die SQL-Funktion liegt nicht im Repo).
 - A4 (Kompetenzen im Jahr): `src/library/competenceyear.ts` (`competenceYear(lib, subject, grade)`: Zeilen = die
   Bereiche der Vorlage aus `curriculum.ts`, dann frei getippte, dann „Ohne Bereich“; je Modul die Kompetenzen mit
   den Stunden, die daran arbeiten; `gaps`, `repeated`). Ansicht `CompetenceYearView.tsx` (Dateiname wegen der
@@ -62,12 +79,14 @@ dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a
 - #175 live (Schüler sehen kein Niveau), #176 Doku (`docs/plan-gemeinsam-2027.md`, `CONTEXT.md`, ADR 0002, 0003).
 - Der Rundgang nimmt außerdem die zweite Stunde in den Materialpool und setzt sie wieder ein.
 - Der Rundgang fügt außerdem zwei Wörter in ein Wortfeld ein und nimmt sie zurück.
-- Tests grün: 1042, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
+- Der Rundgang legt außerdem eine Audiodatei in den Materialpool von Englisch 6 M1 und fügt sie in Stunde 2 ein.
+- Tests grün: 1049, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **A5 Materialpool mit Audio:** Der Abschnitt „Materialpool“ in der Modulansicht hat bisher nur herausgenommene
-   Stunden. Dazu Dateien (Bild, Audio, PDF, Link) und einzelne Aufgaben; in eine Stunde ziehen oder eine Stunde
-   daraus machen; Audio im Baustein „Hören“ und auf Folien abspielen.
+1. **A5 Teil 2:** einzelne Aufgaben (Bausteine) im Materialpool: im Editor „In den Materialpool“ für ausgewählte
+   Bausteine, im Pool „In eine Stunde …“ und „Stunde daraus machen“ (auch aus einem PDF); im Editor eine Leiste
+   „Materialpool“ zum Hineinziehen. Offen aus Teil 1: Audio in der digitalen Fassung für die Klasse (die Datei müsste
+   mit hochgeladen werden), Prüfung am echten iPad (Safari spielt Blob-Audio, Dateiauswahl).
 2. A6 Nachbereitung (Tipp geschafft/teilweise/nicht und Notiz nach der Stunde; die nächste Stunde und die KI kennen sie).
 3. **Spätestens Mitte Januar** mit B (gemeinsames Curriculum) beginnen, auch wenn A nicht fertig ist; Probelauf mit den
    Kolleg:innen bis Ende Januar.

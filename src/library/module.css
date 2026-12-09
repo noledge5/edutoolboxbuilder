@@ -299,8 +299,20 @@ button.mod-icon:active { transform: scale(0.96); }
 }
 
 /* — Materialpool: lessons taken out of the order, quieter than the lessons — */
-.mod-pool { display: flex; flex-direction: column; gap: 8px; margin-top: 32px; }
-.mod-pool .mod-h3 { display: flex; align-items: center; gap: 8px; }
+.mod-pool { display: flex; flex-direction: column; gap: 8px; margin-top: 32px; border-radius: var(--ui-radius-card); transition: background-color 0.15s ease, box-shadow 0.15s ease; }
+.mod-pool.is-over { background: var(--ui-accent-wash); box-shadow: 0 0 0 8px var(--ui-accent-wash), 0 0 0 10px var(--ui-accent-soft); }
+.mod-pool .mod-h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.mod-pool-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.mod-pool-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.mod-pool-busy { margin: 0; font-size: 14px; color: var(--ui-muted); }
+.mod-pool-lessons { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+.mod-pool-sub { margin: 0; font-size: 15px; font-weight: 600; color: var(--ui-ink); }
+.mrow-icon { flex: none; width: 44px; height: 44px; margin-left: -6px; border-radius: 10px; display: grid; place-items: center; overflow: hidden; background: var(--ui-paper-2); color: var(--ui-ink-2); }
+.mrow-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mrow.is-audio .mrow-icon { background: var(--ui-accent-wash); color: var(--ui-accent-deep); }
+.mrow-name { width: 100%; min-height: 30px; margin-left: -8px; padding-inline: 8px; font-size: 15px; font-weight: 500; color: var(--ui-ink); }
+.mrow-audio { margin-top: 4px; max-width: 440px; }
+.mrow .prow-actions { flex-wrap: wrap; }
 .mod-pool-list { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .prow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 10px 10px 16px; border-radius: var(--ui-radius-card); box-shadow: inset 0 0 0 1px var(--ui-rule); }
 .prow-main { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

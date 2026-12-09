@@ -1,7 +1,8 @@
 // Form fields of the properties panel (Organic `.field` label + pill `.input`).
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Globe, ImageUp, Sparkles, Trash2 } from 'lucide-react';
+import { FileAudio, Globe, ImageUp, Sparkles, Trash2 } from 'lucide-react';
 import { Icon } from '../icons';
+import { AudioPlayer } from '../ui/AudioPlayer';
 import type { SegOption } from '../model/blockTypes';
 import { searchTopicIcons, TOPIC_GROUPS, type TopicIcon } from '../topicIcons';
 
@@ -275,6 +276,69 @@ export function ImageField({
         ref={input}
         type="file"
         accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) onFile(f);
+        }}
+      />
+    </div>
+  );
+}
+
+/** An audio file: one of the module's Materialpool, or a new one (it goes into the pool too); it plays right here. */
+export function AudioField({
+  label,
+  value,
+  options,
+  note,
+  onPick,
+  onFile,
+}: {
+  label: string;
+  value: string;
+  /** The audio files of the module's Materialpool. */
+  options: { id: string; name: string }[];
+  note?: string;
+  onPick(id: string): void;
+  onFile(f: File): void;
+}) {
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const name = options.find((o) => o.id === value)?.name ?? '';
+  return (
+    <div className="field">
+      <label htmlFor={options.length ? id : undefined}>{label}</label>
+      {options.length > 0 && (
+        <select id={id} className="input" value={value} onChange={(e) => onPick(e.target.value)}>
+          <option value="">Keine</option>
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name}
+            </option>
+          ))}
+          {value && !name && <option value={value}>Audiodatei</option>}
+        </select>
+      )}
+      {value && <AudioPlayer id={value} size="bar" className="field-audio" />}
+      <div className="panel-row">
+        <button type="button" className="btn btn-secondary ui-btn" onClick={() => input.current?.click()}>
+          <Icon icon={FileAudio} />
+          {value || options.length ? 'Neue Audiodatei …' : 'Audiodatei wählen …'}
+        </button>
+        {value && (
+          <button type="button" className="btn btn-secondary ui-btn is-danger" onClick={() => onPick('')}>
+            <Icon icon={Trash2} />
+            Entfernen
+          </button>
+        )}
+      </div>
+      {note && <p className="panel-note">{note}</p>}
+      <input
+        ref={input}
+        type="file"
+        accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg"
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0];

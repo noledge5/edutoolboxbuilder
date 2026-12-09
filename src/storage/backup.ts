@@ -10,6 +10,7 @@ import type { SchoolYear } from '../library/types';
 import { getImage, putImageAs } from './db';
 import { readDeleted, readExtras, readHandouts, readLesson, readModule, readSettings } from '../library/read';
 import { extraBilder } from '../lernquest/extra';
+import { materialFiles } from '../library/material';
 
 export const BACKUP_FORMAT = 'arbeitsblatt-baukasten';
 export const LIBRARY_FORMAT = 'arbeitsblatt-baukasten-bibliothek';
@@ -113,7 +114,7 @@ export async function createLibraryBackup(library: Library): Promise<LibraryFile
     library,
     images: await imagesOf(
       library.lessons.map((l) => l.doc),
-      [...library.lessons.flatMap((l) => slideImages(l.slides)), ...extraBilder(library.extras)],
+      [...library.lessons.flatMap((l) => slideImages(l.slides)), ...extraBilder(library.extras), ...materialFiles(library.modules)],
     ),
   };
 }
@@ -133,7 +134,7 @@ export async function createPlanFile(entries: { module: Module; lessons: Lesson[
     ...packageFromModules(entries, schoolYear),
     images: await imagesOf(
       lessons.map((l) => l.doc),
-      lessons.flatMap((l) => slideImages(l.slides)),
+      [...lessons.flatMap((l) => slideImages(l.slides)), ...materialFiles(entries.map((e) => e.module))],
     ),
   };
 }

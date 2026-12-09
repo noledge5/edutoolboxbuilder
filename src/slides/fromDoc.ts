@@ -804,6 +804,9 @@ function workSection(g: Group, no: number, c: WorkCtx): SuggestSection {
       case 'listening': {
         const url = str(props.url).trim();
         const note = str(props.note).trim();
+        // The audio file of the Materialpool plays on the slide, below the instruction.
+        const audio = str(props.audio);
+        const player = audio ? [createElement('audio', { x: 120, y: 760, w: 1240, h: 180, audio, text: str(props.track) })] : [];
         into.push(
           item(`${tx.listen}: ${clip(note || str(props.track) || tx.listen)}`, {
             ...createSlide('statement'),
@@ -811,7 +814,7 @@ function workSection(g: Group, no: number, c: WorkCtx): SuggestSection {
             label: [tx.listen, str(props.track)].filter(Boolean).join(' · '),
             title: note || tx.listen,
             text: '',
-            elements: /^https?:\/\/\S+\.\S+/.test(url) ? [createElement('qr', { x: 1400, y: 420, w: 400, h: 460, text: '', url })] : [],
+            elements: [...player, ...(/^https?:\/\/\S+\.\S+/.test(url) ? [createElement('qr', { x: 1400, y: 420, w: 400, h: 460, text: '', url })] : [])],
             notes: str(props.transcript),
           }),
         );

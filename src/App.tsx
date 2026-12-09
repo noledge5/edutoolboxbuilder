@@ -55,6 +55,8 @@ import { classNotes, ClassNotesContext } from './ai/classNotes';
 import { applyModulePlan } from './ai/moduleplan';
 import { vocabCsv, vocabTestRows } from './model/language';
 import { fieldsOf, mergeFields, moduleVocab } from './library/wordfields';
+import { blockFor, materialOf, withBlock } from './library/material';
+import type { Material } from './library/types';
 import { requestPersistentStorage } from './storage/db';
 import { AutoSync, type SyncStatus } from './sync/engine';
 import type { MergeResult } from './sync/merge';
@@ -242,6 +244,15 @@ export function App() {
     setLib((l) => l && { ...l, modules: l.modules.some((x) => x.id === m.id) ? l.modules.map((x) => (x.id === m.id ? m : x)) : [...l.modules, m] });
     store.saveModule(m).catch(failed);
   }, []);
+
+  /** New files for a module's Materialpool (an audio file chosen in „Hörverstehen“ or on a slide). */
+  const addMaterial = useCallback(
+    (moduleId: string, items: Material[]) => {
+      const mod = libRef.current?.modules.find((x) => x.id === moduleId);
+      if (mod) putModule({ ...mod, material: [...materialOf(mod), ...items], updatedAt: Date.now() });
+    },
+    [putModule],
+  );
 
   const putLesson = useCallback((le: Lesson) => {
     const put = (l: Library): Library => ({ ...l, lessons: l.lessons.some((x) => x.id === le.id) ? l.lessons.map((x) => (x.id === le.id ? le : x)) : [...l.lessons, le] });
@@ -639,6 +650,8 @@ export function App() {
         place={`${m.subject} · Klasse ${m.grade} · Modul ${m.number} · Stunde ${lesson.number}: ${lesson.title}`}
         codeLocked
         competences={m.competences}
+        material={m.material}
+        onAddMaterial={(items) => addMaterial(m.id, items)}
         note={lesson.plan}
         favorites={{ label: `Oft in ${m.subject}`, types: favoriteBlocks(lib, m.subject) }}
         pdf={pendingPdf?.lessonId === lesson.id ? pendingPdf.file : undefined}
@@ -735,6 +748,8 @@ export function App() {
         focus={jump?.lessonId === lesson.id && jump.slideId ? { id: jump.slideId, query: jump.query, n: jump.n } : undefined}
         present={presentNext === lesson.id}
         onPresentStarted={() => setPresentNext(null)}
+        material={m.material}
+        onAddMaterial={(items) => addMaterial(m.id, items)}
       />
     );
     subject = m.subject;
@@ -819,6 +834,15 @@ export function App() {
           go({ view: 'lesson', id: l.id });
         }}
         onOpenLesson={(l) => go({ view: 'lesson', id: l.id })}
+        onInsertMaterial={(x, l) => {
+          // The block goes to the end of the lesson's last page; the lesson opens with it selected (a full page flows on).
+          const block = blockFor(x);
+          const now = libRef.current?.lessons.find((y) => y.id === l.id) ?? l;
+          if (!block) return;
+          putLesson({ ...now, doc: withBlock(now.doc, block), updatedAt: Date.now() }).catch(failed);
+          setJump({ lessonId: l.id, blockId: block.id, query: '', n: Date.now() });
+          go({ view: 'lesson', id: l.id });
+        }}
         onOpenSlides={(l) => go({ view: 'slides', id: l.id })}
         onPresent={(l) => present(l.id)}
         knownVocab={gradeVocab(lib, m)}

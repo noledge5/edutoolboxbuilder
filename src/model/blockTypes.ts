@@ -13,6 +13,8 @@ export type FieldDef = (
   | { key: string; label: string; kind: 'symbol' }
   | { key: string; label: string; kind: 'number'; min: number; max: number }
   | { key: string; label: string; kind: 'seg'; options: SegOption<string>[] }
+  /** A stored audio file (its id, like a picture): chosen from the module's Materialpool or a new file. */
+  | { key: string; label: string; kind: 'audio' }
   /** One picture per line of the prop named in `of`; the prop holds the image ids, one per line. */
   | { key: string; label: string; kind: 'pics'; of: string }
   /** Not a prop: a choice of ready-made contents that fill several props at once. */
@@ -618,7 +620,7 @@ export const BLOCK_TYPES: Record<BlockType, BlockTypeDef> = {
     label: 'Hörverstehen',
     group: 4,
     span: 12,
-    defaults: { mat: '', stage: 'while', track: 'Audio 1/12', note: 'Listen to the dialogue twice.', url: '', transcript: '' },
+    defaults: { mat: '', stage: 'while', track: 'Audio 1/12', note: 'Listen to the dialogue twice.', url: '', transcript: '', audio: '' },
     fields: [
       {
         key: 'stage',
@@ -631,6 +633,7 @@ export const BLOCK_TYPES: Record<BlockType, BlockTypeDef> = {
           { v: 'post', l: 'Post-listening' },
         ],
       },
+      { key: 'audio', label: 'Audiodatei', kind: 'audio' },
       { key: 'track', label: 'Track im Lehrwerk (z. B. Audio 1/12)', kind: 'text' },
       { key: 'note', label: 'Hinweis für die Klasse', kind: 'area' },
       { key: 'url', label: 'Link zur Audiodatei (wird als QR-Code gedruckt)', kind: 'text' },

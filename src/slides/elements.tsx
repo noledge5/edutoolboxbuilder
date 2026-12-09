@@ -1,6 +1,7 @@
-// Elements placed freely on a slide: text fields, pictures, videos, QR codes, covers and sketches.
+// Elements placed freely on a slide: text fields, pictures, videos, audio files, QR codes, covers and sketches.
 import { useMemo } from 'react';
-import { Link, Play } from 'lucide-react';
+import { Headphones, Link, Play } from 'lucide-react';
+import { AudioPlayer } from '../ui/AudioPlayer';
 import { Icon } from '../icons';
 import type { SlideElement } from '../model/slides';
 import type { Lang } from '../model/types';
@@ -67,6 +68,40 @@ function Picture({ e }: { e: SlideElement }) {
   return (
     <div className={'sl-el-picture' + (img.status === 'ready' ? ' has-image' : '')}>
       {img.status === 'ready' ? <img src={img.url} alt="" style={{ objectFit: e.fit }} draggable={false} /> : <span>{img.status === 'missing' ? 'Bild fehlt auf diesem Gerät' : 'Bild'}</span>}
+    </div>
+  );
+}
+
+/** An audio file of the Materialpool: it plays while presenting; the editor shows the player still, the handout a line. */
+function AudioEl({ e, live, print, lang }: { e: SlideElement; live: boolean; print: boolean; lang: Lang }) {
+  const title = e.text.replace(/[*{}]/g, '');
+  if (print)
+    return (
+      <div className="sl-video-print sl-audio-print">
+        <Icon icon={Headphones} size={56} />
+        <span>
+          <b>Audio</b>
+          {e.text && (
+            <>
+              {': '}
+              <Rich text={e.text} lang={lang} />
+            </>
+          )}
+        </span>
+      </div>
+    );
+  if (live) return <AudioPlayer id={e.audio} title={title} size="stage" />;
+  return (
+    <div className="audio is-stage is-still">
+      <span className="audio-play">
+        <Icon icon={Play} size={64} />
+      </span>
+      <div className="audio-track">
+        <span className="audio-title">{title || (e.audio ? 'Audio' : 'Audiodatei wählen')}</span>
+        <div className="audio-line">
+          <span className="audio-bar" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -159,6 +194,9 @@ export function ElementView({ e, lang, className, live, print, label = '' }: Ele
     case 'video':
       body = <Video e={e} live={live} print={print} lang={lang} />;
       break;
+    case 'audio':
+      body = <AudioEl e={e} live={live} print={print} lang={lang} />;
+      break;
     case 'qr':
       body = (
         <div className="sl-el-qr">
@@ -168,7 +206,7 @@ export function ElementView({ e, lang, className, live, print, label = '' }: Ele
       break;
   }
   return (
-    <figure className={`sl-el sl-el-${e.kind}${live && e.kind === 'video' ? ' is-live' : ''} ${className}`} style={box} data-el={e.id}>
+    <figure className={`sl-el sl-el-${e.kind}${live && (e.kind === 'video' || e.kind === 'audio') ? ' is-live' : ''} ${className}`} style={box} data-el={e.id}>
       {body}
       {caption && (
         <figcaption>

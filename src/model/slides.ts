@@ -45,7 +45,7 @@ export const isSlideDesign = (x: unknown): x is SlideDesign => SLIDE_DESIGNS.som
 export type SlideAnim = 'none' | 'fade' | 'rise' | 'zoom' | 'left';
 /** How a slide comes in while presenting. */
 export type SlideTransition = 'none' | 'fade' | 'push' | 'zoom';
-export type SlideElementKind = 'text' | 'image' | 'video' | 'qr' | 'cover' | 'ink';
+export type SlideElementKind = 'text' | 'image' | 'video' | 'audio' | 'qr' | 'cover' | 'ink';
 export type TextStyle = 'plain' | 'heading' | 'box' | 'note';
 
 /** When and how a part of a slide appears: on click `step` (0 = with the slide). */
@@ -73,6 +73,8 @@ export interface SlideElement {
   /** Picture (image id) and its source line. */
   image: string;
   source: string;
+  /** Audio element: the stored audio file (an id like a picture's, from the module's Materialpool). */
+  audio: string;
   style: TextStyle;
   /** Font size of a text field in slide pixels. */
   size: number;
@@ -315,7 +317,7 @@ export const SLIDE_TRANSITIONS: { v: SlideTransition; l: string }[] = [
   { v: 'zoom', l: 'Zoomen' },
 ];
 
-export const ELEMENT_LABELS: Record<SlideElementKind, string> = { text: 'Textfeld', image: 'Bild', video: 'Video', qr: 'QR-Code', cover: 'Abdeckung', ink: 'Skizze' };
+export const ELEMENT_LABELS: Record<SlideElementKind, string> = { text: 'Textfeld', image: 'Bild', video: 'Video', audio: 'Audio', qr: 'QR-Code', cover: 'Abdeckung', ink: 'Skizze' };
 
 /** Looks of a cover (kept in its `style`): the colour of the phase, the paper (unobtrusive, e.g. on a map) or grey. */
 export const COVER_LOOKS: { v: TextStyle; l: string }[] = [
@@ -333,6 +335,7 @@ const ELEMENT_BASE: Omit<SlideElement, 'id' | 'kind'> = {
   url: '',
   image: '',
   source: '',
+  audio: '',
   style: 'box',
   size: 40,
   align: 'left',
@@ -348,6 +351,7 @@ const ELEMENT_DEFAULTS: Record<SlideElementKind, Partial<SlideElement>> = {
   text: { text: 'Text', w: 640, h: 200 },
   image: { w: 720, h: 480, x: 600, y: 330 },
   video: { w: 960, h: 540, x: 480, y: 300 },
+  audio: { w: 840, h: 200, x: 540, y: 440 },
   qr: { w: 300, h: 360, x: 1500, y: 560, text: 'Scannen!' },
   cover: { w: 320, h: 120, x: 800, y: 480, anim: 'fade' },
   ink: { w: 600, h: 300, x: 660, y: 390 },
@@ -414,6 +418,7 @@ function normalizeElements(raw: unknown, where: string, note: (text: string) => 
       url: str(r.url),
       image: str(r.image),
       source: str(r.source),
+      audio: kind === 'audio' ? str(r.audio) : '',
       style: pick(r.style, STYLES, d.style),
       size: num(r.size, d.size, 16, 200),
       align: r.align === 'center' ? 'center' : 'left',
@@ -708,11 +713,12 @@ export function workSteps(s: Slide): WorkStep[] {
 }
 
 /** Image ids the slides use (for backups and cleaning up). */
-export const slideImages = (slides: Slide[]) => slides.flatMap((s) => [s.image, ...s.elements.map((e) => e.image)]).filter(Boolean);
+/** Stored files of the slides: pictures, and the audio files of audio elements. */
+export const slideImages = (slides: Slide[]) => slides.flatMap((s) => [s.image, ...s.elements.flatMap((e) => [e.image, e.audio])]).filter(Boolean);
 
 /** Changes every image id of the slides (packages give pictures fresh ids); '' drops a picture. */
 export function mapSlideImages(s: Slide, map: (id: string) => string): Slide {
-  return { ...s, image: s.image && map(s.image), elements: s.elements.map((e) => (e.image ? { ...e, image: map(e.image) } : e)) };
+  return { ...s, image: s.image && map(s.image), elements: s.elements.map((e) => (e.image || e.audio ? { ...e, image: e.image && map(e.image), audio: e.audio && map(e.audio) } : e)) };
 }
 
 /** A slide without the fields that equal the defaults, for files. */

@@ -12,6 +12,7 @@ import { decryptBlob, decryptJson, deriveKeys, encryptBlob, encryptJson, serverN
 import { mergeRemote, toSend, type Base, type MergeResult } from './merge';
 import { loadLehrkraft, SYNC_KEY as LERNQUEST, takeLehrkraft, readLehrkraft } from '../lernquest/lehrkraft';
 import { extraBilder } from '../lernquest/extra';
+import { materialFiles } from '../library/material';
 
 /** On this device only (never in backups): the pairing code and how far the sync got. */
 export interface SyncState {
@@ -26,6 +27,8 @@ export interface SyncState {
 }
 
 const STATE = 'geraet:abgleich';
+/** From this size on, a file the server refuses is skipped instead of failing the sync (pictures stay far below it). */
+const BIG_FILE = 3_000_000;
 
 export async function loadSyncState(): Promise<SyncState | null> {
   const s = await get<SyncState>(STATE, kv());
@@ -48,7 +51,8 @@ export interface SyncHost {
   onStatus(s: SyncStatus): void;
 }
 
-/** All pictures the library uses (worksheets, slides, handouts, the material of Lernquest Extra-Pakete). */
+/** All stored files the library uses: pictures of worksheets, slides, handouts and Lernquest Extra-Pakete, and the
+ *  files of the Materialpools (audio, PDF). */
 export function libraryImages(lib: Library): string[] {
   const ids = new Set<string>();
   for (const l of lib.lessons) {
@@ -57,6 +61,7 @@ export function libraryImages(lib: Library): string[] {
   }
   for (const h of lib.handouts ?? []) for (const p of h.pages) for (const b of p.blocks) for (const id of blockImages(b)) ids.add(id);
   for (const id of extraBilder(lib.extras)) ids.add(id);
+  for (const id of materialFiles(lib.modules)) ids.add(id);
   return [...ids];
 }
 
@@ -86,6 +91,8 @@ export class AutoSync {
   private timer = 0;
   /** Pictures known to be on this device (saves a lookup per picture and run). */
   private local = new Set<string>();
+  /** Large files the server did not take in this session (it is not asked again until the app starts anew). */
+  private refused = new Set<string>();
   private status: SyncStatus = { kind: 'aus' };
 
   constructor(private host: SyncHost) {}
@@ -231,9 +238,16 @@ export class AutoSync {
           continue;
         }
         const blob = await getImage(id);
-        if (!blob) continue;
-        this.progress(`Lädt Bilder hoch … ${j + 1 + i} von ${unsure.length}`);
-        await rpc('abgleich_bild_senden', { ...auth, p_bild: names[j], p_daten: await encryptBlob(k, blob) });
+        if (!blob || this.refused.has(id)) continue;
+        this.progress(`Lädt Dateien hoch … ${j + 1 + i} von ${unsure.length}`);
+        try {
+          await rpc('abgleich_bild_senden', { ...auth, p_bild: names[j], p_daten: await encryptBlob(k, blob) });
+        } catch (e) {
+          // A large file of a Materialpool (audio, PDF) the server does not take must not stop the rest of the sync.
+          if (blob.size < BIG_FILE) throw e;
+          this.refused.add(id);
+          continue;
+        }
         onServer.add(id);
         this.local.add(id);
       }

@@ -21,6 +21,25 @@ const GERAETE = [
   ["ipad", 820, 1180],
 ];
 const MODUL = "demo-geo9-m1";
+/** A short tone as a WAV file (8 kHz, 16 bit, mono) for the Materialpool. */
+function ton(seconds = 2, rate = 8000) {
+  const n = seconds * rate;
+  const b = Buffer.alloc(44 + n * 2);
+  b.write("RIFF", 0);
+  b.writeUInt32LE(36 + n * 2, 4);
+  b.write("WAVEfmt ", 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write("data", 36);
+  b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 440 * i) / rate) * 8000), 44 + i * 2);
+  return b;
+}
 const STUNDE = "demo-geo9-m1-s1";
 
 /** Checks of one screen, run in the page. */
@@ -239,7 +258,20 @@ async function main() {
         await schau("modul-materialpool");
         await page.locator(".prow").filter({ hasText: zweite }).getByRole("button", { name: "Wieder einsetzen" }).click();
         await page.waitForTimeout(300);
-        if ((await stunden()) !== anfang || (await page.locator(".mod-pool").count())) funde.push(`${geraet} modul: „Wieder einsetzen“ bringt die Stunde nicht an ihre Stelle (${await stunden()})`);
+        if ((await stunden()) !== anfang || (await page.locator(".mod-pool-lessons").count())) funde.push(`${geraet} modul: „Wieder einsetzen“ bringt die Stunde nicht an ihre Stelle (${await stunden()})`);
+
+        // Materialpool with files: an audio file goes in, then into lesson 2 as „Hörverstehen“ that plays there
+        await zu("#/modul/demo-eng6-m1", ".mod-pool");
+        await page.locator(".mod-pool input[type=file]").setInputFiles({ name: "Dialogue at school.wav", mimeType: "audio/wav", buffer: ton() });
+        await page.waitForSelector(".mrow.is-audio .audio-play", { timeout: 10000 }).catch(() => funde.push(`${geraet} materialpool: Die Audiodatei erscheint nicht im Materialpool`));
+        await page.locator(".mod-pool").scrollIntoViewIfNeeded();
+        await schau("modul-materialpool-dateien");
+        await page.locator(".mrow.is-audio").getByRole("button", { name: "In eine Stunde …" }).click();
+        await page.locator("#insert-lesson").selectOption({ index: 1 });
+        await page.getByRole("button", { name: "Einfügen und öffnen" }).click();
+        await page.waitForSelector(".ws-listen-play .audio-play", { timeout: 10000 }).catch(() => funde.push(`${geraet} materialpool: Die Stunde zeigt kein „Hörverstehen“ mit Abspielknopf`));
+        await page.waitForTimeout(400);
+        await schau("stunde-audio");
 
         // Wortfelder of an English module: paste a list into the first field, take it back
         await zu("#/modul/demo-eng6-m2", ".mod-tabs");

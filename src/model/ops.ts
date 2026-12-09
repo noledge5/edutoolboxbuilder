@@ -248,10 +248,12 @@ export function pageLabel(doc: Doc, p: number): string {
   return teacher > 1 ? `Für die Lehrkraft ${doc.pages.slice(0, p + 1).filter((pg) => pg.type === 'lehrkraft').length}` : 'Für die Lehrkraft';
 }
 
-/** Image ids a block refers to: "image" holds one id, "pics" one id per line (picture grids). */
+/** Stored files a block refers to: "image" holds one picture, "pics" one per line (picture grids), "audio" the audio
+ *  file of a listening task. */
 export function blockImages(b: Block): string[] {
   const out: string[] = [];
   if (b.props.image) out.push(String(b.props.image));
+  if (b.props.audio) out.push(String(b.props.audio));
   if (b.props.pics) out.push(...String(b.props.pics).split('\n').map((x) => x.trim()).filter(Boolean));
   return out;
 }
@@ -259,6 +261,7 @@ export function blockImages(b: Block): string[] {
 /** The block's image ids replaced one by one (ids that map to "" are removed). */
 export function mapBlockImages(b: Block, map: (id: string) => string): void {
   if (b.props.image) b.props.image = map(String(b.props.image));
+  if (b.props.audio) b.props.audio = map(String(b.props.audio));
   if (b.props.pics) b.props.pics = String(b.props.pics).split('\n').map((x) => (x.trim() ? map(x.trim()) : '')).join('\n');
 }
 

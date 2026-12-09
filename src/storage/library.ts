@@ -7,6 +7,7 @@ import type { Handout } from '../share/assignment';
 import { clipImages, readClips, type Clip } from '../model/clips';
 import { slideImages } from '../model/slides';
 import { extraBilder } from '../lernquest/extra';
+import { materialFiles } from '../library/material';
 import { deleteOldDoc, deleteUnusedImages, kv, loadDoc } from './db';
 
 const SETTINGS = 'lib:einstellungen';
@@ -163,6 +164,6 @@ export async function cleanUpImages(lib: Library): Promise<void> {
   const all = [...lib.lessons, ...trash.flatMap((e) => e.lessons), ...versions];
   await deleteUnusedImages(
     all.map((l) => l.doc),
-    [...all.flatMap((l) => slideImages(l.slides)), ...clipImages(clips), ...extraBilder(lib.extras)],
+    [...all.flatMap((l) => slideImages(l.slides)), ...clipImages(clips), ...extraBilder(lib.extras), ...materialFiles([...lib.modules, ...trash.map((e) => e.module)])],
   );
 }
