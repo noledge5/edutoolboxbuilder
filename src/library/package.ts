@@ -14,7 +14,8 @@ import { DEFAULT_TOPIC_ICON, isTopicIcon } from '../topicIcons';
 import { defaultLang, footerFor, isWorkedOut, lessonCode, lessonsOf, modulesOf, plannedDoc } from './model';
 import { isLessonRole, LESSON_ROLES } from './planning';
 import { readDay, readSchoolYear } from './read';
-import { GRADES, type Competence, type Lesson, type LessonRole, type Library, type Module, type SchoolYear } from './types';
+import { GRADES, type Competence, type Lesson, type LessonRole, type Library, type Material, type Module, type SchoolYear } from './types';
+import { mergeMaterial, readMaterial } from './material';
 import { isObj } from '../model/text';
 import { fieldsOf, mergeFields, packageFields, readWordFields } from './wordfields';
 
@@ -39,6 +40,8 @@ export interface PackageModule {
   competences: (Omit<Competence, 'lessons' | 'domain'> & { lessons?: string; domain?: string })[];
   /** Wortfelder, each word a line „englisch = deutsch | Beispielsatz“. */
   wordFields?: { name: string; words: string[] }[];
+  /** Files and links of the Materialpool; a file by its id in "images". */
+  material?: { kind: Material['kind']; name: string; file?: string; url?: string; type?: string; size?: number; seconds?: number }[];
   /** Lessons; a planned lesson (year plan) has a title and a planning note but no pages yet. */
   lessons: { number: number; title: string; textbook?: string; plan?: string; role?: LessonRole; competences?: string[]; pages?: PackagePage[]; slides?: ReturnType<typeof leanSlide>[]; slideDesign?: SlideDesign }[];
 }
@@ -102,7 +105,7 @@ export function readPackage(raw: unknown): ParsedPackage {
   const imageIds = new Map<string, string>();
   const images: Record<string, string> = {};
   for (const [id, url] of Object.entries(isObj(raw.images) ? raw.images : {})) {
-    if (typeof url === 'string' && /^data:image\/[\w.+-]+(;base64)?,/.test(url)) {
+    if (typeof url === 'string' && /^data:(?:image\/[\w.+-]+|audio\/[\w.+-]+|application\/pdf)(;base64)?,/.test(url)) {
       const newId = uid();
       imageIds.set(id, newId);
       images[newId] = url;
@@ -244,6 +247,13 @@ function readModuleEntry(m: unknown, prefix: string, imageIds: Map<string, strin
   if (str(m.start) && !start) notes.push(about(`Der Beginn „${str(m.start)}“ ist kein Datum („2026-09-14“) und wurde weggelassen.`));
   if (m.wordFields !== undefined && !Array.isArray(m.wordFields)) notes.push(within('"wordFields" ist keine Liste und wurde übersprungen.'));
   const wordFields = readWordFields(m.wordFields, true);
+  // Material files get the fresh ids of "images"; a file that is not there is left out.
+  const material = readMaterial(Array.isArray(m.material) ? m.material.map((x) => (isObj(x) ? { ...x, at: Date.now() } : x)) : []).flatMap((x) => {
+    if (x.kind === 'link') return [{ ...x, id: uid() }];
+    if (imageIds.has(x.file)) return [{ ...x, id: uid(), file: imageIds.get(x.file)! }];
+    notes.push(about(`Die Datei „${x.name}“ des Materialpools fehlt in "images" und wurde weggelassen.`));
+    return [];
+  });
   return {
     module: {
       subject,
@@ -259,6 +269,7 @@ function readModuleEntry(m: unknown, prefix: string, imageIds: Map<string, strin
       weeks: posInt(m.weeks),
       start,
       ...(wordFields.length ? { wordFields } : {}),
+      ...(material.length ? { material } : {}),
     },
     lessons,
     fileIds: Object.fromEntries([...compIds].map(([file, fresh]) => [fresh, file])),
@@ -452,8 +463,9 @@ function mergeModule(old: Module, pm: ParsedModule['module'], inProgress: boolea
     weeks: old.weeks || pm.weeks,
     start: old.start || pm.start,
     competences: old.competences.length ? old.competences : pm.competences,
-    // Wortfelder add up: new words into the field of the same name, new fields at the end.
+    // Wortfelder add up: new words into the field of the same name, new fields at the end. So does the Materialpool.
     ...(pm.wordFields?.length ? { wordFields: mergeFields(fieldsOf(old), pm.wordFields) } : {}),
+    ...(pm.material?.length ? { material: mergeMaterial(old.material ?? [], pm.material) } : {}),
   };
   if (inProgress) return { ...old, ...fill, updatedAt: now };
   return {
@@ -466,6 +478,7 @@ function mergeModule(old: Module, pm: ParsedModule['module'], inProgress: boolea
     start: pm.start || old.start,
     competences: pm.competences.length ? pm.competences : old.competences,
     ...(pm.wordFields?.length ? { wordFields: mergeFields(fieldsOf(old), pm.wordFields) } : {}),
+    ...(pm.material?.length ? { material: mergeMaterial(old.material ?? [], pm.material) } : {}),
     lang: pm.lang,
     help: pm.help,
     updatedAt: now,
@@ -487,6 +500,9 @@ function packageModule(m: Module, lessons: Lesson[]): PackageModule {
     ...(m.start ? { start: m.start } : {}),
     competences: m.competences.map(({ id, area, g, m: mid, e, lessons: ls, domain }) => ({ id, ...(domain ? { domain } : {}), area, g, m: mid, e, ...(ls.trim() ? { lessons: ls } : {}) })),
     ...(packageFields(fieldsOf(m)).length ? { wordFields: packageFields(fieldsOf(m)) } : {}),
+    ...(m.material?.length
+      ? { material: m.material.map(({ kind, name, file, url, type, size, seconds }) => ({ kind, name, ...(file ? { file, type, size } : { url }), ...(seconds ? { seconds } : {}) })) }
+      : {}),
     lessons: [...lessons]
       .sort((a, b) => a.number - b.number)
       .map((l) => ({

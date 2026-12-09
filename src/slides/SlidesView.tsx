@@ -14,6 +14,7 @@ import {
   FileUp,
   History,
   FileText,
+  Headphones,
   Highlighter,
   ImagePlus,
   Layers,
@@ -32,7 +33,10 @@ import {
   Undo2,
   Video,
 } from 'lucide-react';
-import { ImageField, NumberField, SegField, TextField } from '../editor/fields';
+import { AudioField, ImageField, NumberField, SegField, TextField } from '../editor/fields';
+import { audioChoices } from '../library/material';
+import type { Material } from '../library/types';
+import { storeMaterialFile } from '../storage/files';
 import { ImageSearchDialog } from '../editor/ImageSearchDialog';
 import { Menu } from '../editor/TopBar';
 import { markFound, pulse, type SearchFocus } from '../library/highlight';
@@ -109,6 +113,9 @@ interface SlidesViewProps {
   /** Start presenting right away (from a "Präsentieren" in the module or the worksheet). */
   present?: boolean;
   onPresentStarted?(): void;
+  /** The module's Materialpool (its audio files for audio elements); a new audio file goes there with `onAddMaterial`. */
+  material?: Material[];
+  onAddMaterial?(items: Material[]): void;
 }
 
 const MAX_HISTORY = 60;
@@ -151,6 +158,7 @@ const INSERT: { kind: SlideElementKind; icon: typeof Type }[] = [
   { kind: 'text', icon: Type },
   { kind: 'image', icon: ImagePlus },
   { kind: 'video', icon: Video },
+  { kind: 'audio', icon: Headphones },
   { kind: 'qr', icon: QrCode },
   { kind: 'cover', icon: SquareDashed },
 ];
@@ -318,8 +326,9 @@ export function SlidesView(p: SlidesViewProps) {
     if (!slide) return;
     // New elements step a little to the side, so they do not cover each other.
     const k = slide.elements.length % 6;
-    // A cover goes on the next click (and when tapped).
-    const e = createElement(kind, kind === 'cover' ? { step: stepCount(slide) + 1 } : {});
+    // A cover goes on the next click (and when tapped); an audio element starts with the newest audio of the pool.
+    const audio = kind === 'audio' ? audios.at(-1) : undefined;
+    const e = createElement(kind, kind === 'cover' ? { step: stepCount(slide) + 1 } : audio ? { audio: audio.id, text: audio.name } : {});
     const placed = { ...e, x: Math.min(1920 - e.w, e.x + k * 40), y: Math.min(1080 - e.h, e.y + k * 40) };
     setElements([...slide.elements, placed]);
     setSelEl(placed.id);
@@ -384,6 +393,17 @@ export function SlidesView(p: SlidesViewProps) {
     const rest = slide.elements.filter((e) => e.id !== el.id);
     setElements(front ? [...rest, el] : [el, ...rest]);
   };
+  const audios = audioChoices(p.material ?? []);
+  /** Stores an audio file in the module's Materialpool and puts it on the element (its name as the title, if it has none). */
+  const setElAudio = (slideId: string, elId: string, file: File) =>
+    storeMaterialFile(file)
+      .then((x) => {
+        if (x.kind !== 'audio') throw new Error(`„${file.name}“ ist keine Audiodatei.`);
+        p.onAddMaterial?.([x]);
+        commit(latest.current.map((s) => (s.id !== slideId ? s : { ...s, elements: s.elements.map((e) => (e.id === elId ? { ...e, audio: x.file, text: e.text || x.name } : e)) })));
+      })
+      .catch((e) => window.alert('Die Audiodatei konnte nicht gespeichert werden: ' + (e instanceof Error ? e.message : String(e))));
+
   const setElPicture = (slideId: string, elId: string, file: File, source?: string) =>
     storeImageFile(file)
       .then((image) =>
@@ -777,6 +797,8 @@ export function SlidesView(p: SlidesViewProps) {
               onRemove={removeEl}
               onLayer={layerEl}
               onPicture={(file) => setElPicture(slide.id, el.id, file)}
+              audios={audios}
+              onAudio={(file) => setElAudio(slide.id, el.id, file)}
               onSearch={() => setSearching('element')}
               onSketch={() => startSketch(el)}
             />
@@ -1013,12 +1035,15 @@ interface ElementPanelProps {
   onRemove(): void;
   onLayer(front: boolean): void;
   onPicture(file: File): void;
+  /** The audio files of the module's Materialpool, and a new one for an audio element. */
+  audios: { id: string; name: string }[];
+  onAudio(file: File): void;
   onSearch(): void;
   onSketch(): void;
 }
 
 /** Fields of a text field, picture, video, QR code, cover or sketch on the slide, and when and how it appears (or goes). */
-function ElementPanel({ el, slide, textRef, onChange, onBack, onDuplicate, onRemove, onLayer, onPicture, onSearch, onSketch }: ElementPanelProps) {
+function ElementPanel({ el, slide, textRef, onChange, onBack, onDuplicate, onRemove, onLayer, onPicture, audios, onAudio, onSearch, onSketch }: ElementPanelProps) {
   const video = el.kind === 'video' ? videoInfo(el.url) : null;
   // "On a click": the next click after everything else on the slide.
   const nextStep = Math.max(1, stepCount({ ...slide, elements: slide.elements.filter((e) => e.id !== el.id) }) + 1);
@@ -1085,6 +1110,19 @@ function ElementPanel({ el, slide, textRef, onChange, onBack, onDuplicate, onRem
               </p>
             </div>
             <TextField label="Titel (im Editor und im Handout)" value={el.text} onChange={(text) => onChange({ text }, 'text')} />
+          </>
+        )}
+        {el.kind === 'audio' && (
+          <>
+            <AudioField
+              label="Audiodatei"
+              value={el.audio}
+              options={audios}
+              note="Beim Präsentieren spielt sie mit einem großen Knopf; ein Tippen darauf blättert nicht weiter. Die Datei liegt im Materialpool des Moduls."
+              onPick={(audio) => onChange({ audio, ...(audio && !el.text ? { text: audios.find((a) => a.id === audio)?.name ?? '' } : {}) })}
+              onFile={onAudio}
+            />
+            <TextField label="Titel (auf der Folie)" value={el.text} onChange={(text) => onChange({ text }, 'text')} />
           </>
         )}
         {el.kind === 'cover' && (

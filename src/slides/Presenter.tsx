@@ -717,9 +717,9 @@ function Audience({ win, item, ctx, step, opened, votes, ink, back, k, tools, id
   /** When the pen last wrote: its touches are not swipes. */
   const busy = useRef(0);
   const scale = Math.min(size.w / SLIDE_W, size.h / SLIDE_H);
-  // A video takes its own clicks (play, pause), they do not turn the slide.
+  // A video or an audio player takes its own clicks (play, pause), they do not turn the slide.
   // (Duck-typed: in the second window elements come from another realm.)
-  const inVideo = (t: EventTarget) => typeof (t as Element).closest === 'function' && !!(t as Element).closest('.sl-el-video');
+  const inVideo = (t: EventTarget) => typeof (t as Element).closest === 'function' && !!(t as Element).closest('.sl-el-video, .sl-el-audio');
   const frame = { width: SLIDE_W * scale, height: SLIDE_H * scale };
   const transition = item.kind === 'slide' ? item.slide.transition : 'fade';
   return (

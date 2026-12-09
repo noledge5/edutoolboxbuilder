@@ -10,6 +10,8 @@ export interface EditorApi {
   codeLocked: boolean;
   /** The module's competences, for linking tasks. */
   competences: { id: string; area: string }[];
+  /** The audio files of the module's Materialpool, for „Hörverstehen“. */
+  audios: { id: string; name: string }[];
   select(s: Selection): void;
   /** Choosing several blocks by tapping them (started from a block's toolbar, for the iPad). */
   picking: boolean;
@@ -31,6 +33,8 @@ export interface EditorApi {
   setProp(id: string, key: string, value: PropValue): void;
   /** Stores the image file and sets it, together with `props` (e.g. the source line), in one step. */
   setImage(id: string, file: File, props?: Record<string, string>): void;
+  /** Stores an audio file in the module's Materialpool and sets it as the block's prop "audio". */
+  setAudio(id: string, file: File): void;
   /** Sets several props at once (one undo step). */
   setProps(id: string, props: BlockProps): void;
   /** Stores an image as picture `index` of a picture grid (prop "pics", one id per line). */

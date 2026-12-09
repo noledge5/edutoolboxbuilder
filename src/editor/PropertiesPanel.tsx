@@ -7,7 +7,7 @@ import { num, str } from '../model/text';
 import { SHEET_TYPES, THEMES, VARIANT_OPTIONS, WORK_FORMS } from '../model/themes';
 import type { Block, Lang, NameField, SheetType, WorkForm } from '../model/types';
 import type { EditorApi } from './api';
-import { AreaField, CompetenceField, IconPickerField, ImageField, IpaAreaField, NumberField, PicsField, PresetField, SegField, TextField } from './fields';
+import { AreaField, AudioField, CompetenceField, IconPickerField, ImageField, IpaAreaField, NumberField, PicsField, PresetField, SegField, TextField } from './fields';
 import { ImageSearchDialog, queryFromCaption } from './ImageSearchDialog';
 import type { ImageAspect } from '../ai/images';
 import type { LucideIcon } from 'lucide-react';
@@ -178,6 +178,18 @@ function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; 
             onRemove={() => set(f.key)('')}
             onSearch={() => setSearch(imageSearch(false))}
             onGenerate={() => setSearch(imageSearch(true))}
+          />
+        );
+      case 'audio':
+        return (
+          <AudioField
+            key={f.key}
+            label={f.label}
+            value={str(v)}
+            options={api.audios}
+            note="Spielt im Editor und auf der Folie dazu; die Datei liegt im Materialpool des Moduls. Gedruckt steht der QR-Code des Links unten, falls es einen gibt."
+            onPick={(id) => api.setProps(block.id, { audio: id, ...(id && str(block.props.track) === BLOCK_TYPES.listening.defaults.track ? { track: api.audios.find((a) => a.id === id)?.name ?? '' } : {}) })}
+            onFile={(file) => api.setAudio(block.id, file)}
           />
         );
       case 'competence':

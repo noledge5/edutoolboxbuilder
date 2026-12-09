@@ -66,7 +66,30 @@ export interface Module {
   start: string;
   /** The module's Wortfelder (absent = none yet). */
   wordFields?: WordField[];
+  /** Files and links in the module's Materialpool (absent = none yet); taken-out lessons lie there too (`takenOut`). */
+  material?: Material[];
   updatedAt: number;
+}
+
+export type MaterialKind = 'bild' | 'audio' | 'pdf' | 'link';
+
+/** A file or a link in a module's Materialpool (CONTEXT.md): not a lesson, but at hand for one. */
+export interface Material {
+  id: string;
+  kind: MaterialKind;
+  /** What the pool shows: the file name without its ending, or the title of a link. */
+  name: string;
+  /** The stored file (an id in the device's store, like a picture); '' for a link. */
+  file: string;
+  /** Address of a link. */
+  url: string;
+  /** MIME type and size in bytes of a file. */
+  type: string;
+  size: number;
+  /** Length of an audio file in seconds (0 = not known). */
+  seconds: number;
+  /** When it came into the pool. */
+  at: number;
 }
 
 /** What a lesson does in its module: the steps of a unit planned from its end. */

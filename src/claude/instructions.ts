@@ -76,7 +76,9 @@ function fieldText(f: FieldDef): string {
             ? 'Bild-ID'
             : f.kind === 'pics'
               ? 'Bild-IDs je Zeile'
-              : '';
+              : f.kind === 'audio'
+                ? 'setzt die Lehrkraft, leer lassen'
+                : '';
   const more = [hint, values].filter(Boolean).join('; ');
   return `\`${f.key}\`${more ? ` (${more})` : ''}`;
 }

@@ -69,6 +69,8 @@ Je ein Branch und ein PR, nach dem Merge live. Nach sichtbaren Änderungen `npm 
    „in 2 Modulen“, gestrichelt: noch in keiner Stunde), „Kompetenzen drucken“ auf A4.*
 5. **Materialpool je Modul**, mit Audio: Dateien ablegen (Bild, Audio, PDF, Link), herausgenommene Stunden, einzelne
    Aufgaben; in eine Stunde ziehen oder eine Stunde daraus machen. Audio im Baustein „Hören“ und auf Folien abspielen.
+   *Teil 1 erledigt 08.12.2026: Dateien und Links im Materialpool, „In eine Stunde …“, Audio im Hörverstehen und als
+   Folien-Element. Teil 2 offen: einzelne Aufgaben, „Stunde daraus machen“.*
 6. **Nachbereitung.** Nach der Stunde (auch beim Beenden des Präsentierens) ein Tipp und eine Notiz; die nächste
    Stunde zeigt sie oben, der KI-Kontext enthält sie.
 

@@ -12,6 +12,7 @@ import { isObj } from '../model/text';
 import { readPool } from '../lernquest/fragenpool';
 import { readLernkarte } from '../lernquest/paket';
 import { readWordFields } from './wordfields';
+import { readMaterial } from './material';
 import type { Lernkarte } from '../lernquest/types';
 
 const str = (x: unknown): string => (typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '');
@@ -74,6 +75,7 @@ export function readModule(raw: unknown): Module | null {
     ...(readModuleLook(raw.look) ? { look: readModuleLook(raw.look) } : {}),
     ...(canvaLink(raw.canvaTemplate) ? { canvaTemplate: canvaLink(raw.canvaTemplate) } : {}),
     ...(Array.isArray(raw.wordFields) ? { wordFields: readWordFields(raw.wordFields) } : {}),
+    ...(Array.isArray(raw.material) ? { material: readMaterial(raw.material) } : {}),
     updatedAt: Number(raw.updatedAt) || 0,
   };
 }
