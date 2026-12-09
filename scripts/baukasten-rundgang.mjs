@@ -401,6 +401,25 @@ async function main() {
         for (const x of ganz) funde.push(`${geraet} lösungsblatt: ${x}`);
         if (!ganz.length && (await page.locator(".ws-lines-answer").count()) < 2) funde.push(`${geraet} lösungsblatt: die langen Lösungen fehlen`);
         await schau("loesungsblatt-lang");
+
+        // „Mit KI bauen: Folien“ (Folien-Agent, Schritt 1): an answer from the chat shows as slides, is taken over, undo brings the old ones back
+        await zu(`#/folien/${STUNDE}`, ".sl-app");
+        const folienVorher = await page.locator(".sl-thumb-wrap").count();
+        await page.locator(".sl-ai-btn, .sl-empty .btn-primary").first().click();
+        await page.waitForSelector(".sl-ai-dialog", { timeout: 10000 });
+        if (folienVorher) await page.getByRole("radio", { name: "Neu aus der Stunde" }).click();
+        const kiAntwort = { slides: [{ layout: "title", title: "Zwei Kurven", text: "Hängen CO₂ und Temperatur zusammen?" }, { layout: "full", title: "Was zeigt die Kurve?", search: "keeling curve", describe: "CO₂-Kurve vom Mauna Loa" }, { layout: "exit", title: "Ein Zusammenhang ist noch kein [[Beweis]]." }] };
+        await page.locator('.sl-ai-dialog textarea[aria-label="Antwort aus dem Chat"]').fill("```json\n" + JSON.stringify(kiAntwort) + "\n```");
+        await page.getByRole("button", { name: "Antwort einlesen" }).click();
+        await page.waitForSelector(".sl-ai-grid > li", { timeout: 10000 }).catch(() => funde.push(`${geraet} folien-ki: die Antwort zeigt keine Folien`));
+        if ((await page.locator(".sl-ai-grid > li").count()) !== 3) funde.push(`${geraet} folien-ki: die Vorschau zeigt nicht 3 Folien`);
+        await schau("folien-ki");
+        await page.getByRole("button", { name: "Übernehmen" }).click();
+        await page.waitForTimeout(400);
+        if ((await page.locator(".sl-thumb-wrap").count()) !== 3) funde.push(`${geraet} folien-ki: nach „Übernehmen“ stehen nicht die 3 neuen Folien da`);
+        await page.getByRole("button", { name: "Rückgängig" }).click();
+        await page.waitForTimeout(300);
+        if ((await page.locator(".sl-thumb-wrap").count()) !== folienVorher) funde.push(`${geraet} folien-ki: Rückgängig holt die alten Folien nicht zurück`);
       }
       await ctx.close();
     }

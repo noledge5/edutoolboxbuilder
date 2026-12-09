@@ -53,6 +53,7 @@ import { YearPlanView } from './library/YearPlanView';
 import { BW_2026_27 } from './library/yearplan';
 import { insertLesson } from './library/lessonorder';
 import { lessonContext } from './ai/context';
+import { recallQuestions } from './slides/fromDoc';
 import { AiGradeContext } from './ai/ImageAiPane';
 import { classNotes, ClassNotesContext } from './ai/classNotes';
 import { applyModulePlan } from './ai/moduleplan';
@@ -128,6 +129,12 @@ export function App() {
   const [jump, setJump] = useState<Jump | null>(null);
   /** A lesson whose slides start presenting when they open ("Präsentieren" in the module or worksheet). */
   const [presentNext, setPresentNext] = useState<string | null>(null);
+  /** A lesson whose slides open with „Mit KI bauen: Folien“ (from the worksheet or the module). */
+  const [slidesAiNext, setSlidesAiNext] = useState<string | null>(null);
+  const openSlidesAi = (lessonId: string) => {
+    setSlidesAiNext(lessonId);
+    go({ view: 'slides', id: lessonId });
+  };
   /** The lesson whose "Präsi in Canva" dialog is open. */
   const [canvaFor, setCanvaFor] = useState<string | null>(null);
   const present = (lessonId: string) => {
@@ -713,6 +720,7 @@ export function App() {
         onPresent={() => present(lesson.id)}
         slideCount={lesson.slides.length}
         onCanva={() => setCanvaFor(lesson.id)}
+        onSlidesAi={() => openSlidesAi(lesson.id)}
         onDeleteSlides={() => deleteSlides(lesson.id)}
         onVersions={() => setVersionsOf(lesson.id)}
         focus={jump?.lessonId === lesson.id && jump.blockId ? { id: jump.blockId, query: jump.query, n: jump.n } : undefined}
@@ -799,6 +807,23 @@ export function App() {
         focus={jump?.lessonId === lesson.id && jump.slideId ? { id: jump.slideId, query: jump.query, n: jump.n } : undefined}
         present={presentNext === lesson.id}
         onPresentStarted={() => setPresentNext(null)}
+        ai={() => {
+          const cur = libRef.current!;
+          return {
+            subject: m.subject,
+            grade: m.grade,
+            topic: m.title,
+            lessonTitle: lesson.title,
+            lang: m.lang,
+            help: m.help,
+            plan: lessonContext(cur, m, lesson),
+            notes: classNotes(cur.settings, m.subject, m.grade),
+            recall: recallQuestions(earlierLessons(cur, m, lesson), lesson.number),
+            pool: (cur.modules.find((x) => x.id === m.id)?.material ?? []).filter((x) => x.kind === 'bild' && x.file).map((x) => ({ id: x.file, name: x.name })),
+          };
+        }}
+        buildAi={slidesAiNext === lesson.id}
+        onBuildAiStarted={() => setSlidesAiNext(null)}
         onPresented={(ms) => {
           // Presented for a while: the lesson was probably held; ask how it went (not after a quick look).
           if (ms >= REVIEW_AFTER_MS) setReviewing({ lessonId: lesson.id, after: true });
@@ -916,6 +941,7 @@ export function App() {
           go({ view: 'lesson', id: l.id });
         }}
         onOpenSlides={(l) => go({ view: 'slides', id: l.id })}
+        onSlidesAi={(l) => openSlidesAi(l.id)}
         onPresent={(l) => present(l.id)}
         knownVocab={gradeVocab(lib, m)}
         onVocabLesson={(pages) => {

@@ -141,6 +141,8 @@ export interface EditorProps {
   /** Makes the lesson's slides anew from this worksheet as it is now. */
   /** "Präsi in Canva …" (KI menu, and "Präsi in Canva" in "Mit KI bauen"). */
   onCanva?(): void;
+  /** „Mit KI bauen: Folien“: opens the slides with it. */
+  onSlidesAi?(): void;
   onDeleteSlides?(): void;
   /** Earlier versions of the lesson. */
   onVersions?(): void;
@@ -185,6 +187,7 @@ export function Editor({
   onPresent,
   slideCount = 0,
   onCanva,
+  onSlidesAi,
   onDeleteSlides,
   onVersions,
   review,
@@ -1085,6 +1088,7 @@ export function Editor({
           onCheckAi={ai && (() => setAiOpen('check'))}
           onAiSettings={() => setAiOpen('settings')}
           onCanva={onCanva}
+          onSlidesAi={onSlidesAi}
         />
         <input
           ref={fileInput}
@@ -1262,11 +1266,11 @@ export function Editor({
             }}
             onVocab={ai.module.lang === 'en' ? () => (setFixWishes(null), setAiOpen('vocab')) : undefined}
             onSlides={
-              onCanva &&
+              onSlidesAi &&
               (() => {
                 setAiOpen(null);
                 setFixWishes(null);
-                onCanva();
+                onSlidesAi();
               })
             }
             onClose={() => {

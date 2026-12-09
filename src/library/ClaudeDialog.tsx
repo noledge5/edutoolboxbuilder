@@ -91,7 +91,7 @@ export function ClaudeDialog({ onOpenFile, onClose }: ClaudeDialogProps) {
         </div>
 
         <p className="sync-tip">
-          Aufträge mit dem Zusammenhang aus deinem Jahresplan kopierst du dort, wo du arbeitest: im Jahresplan und im Modul „Mit KI bauen“, im Arbeitsblatt oben „KI“ → „Mit KI bauen“ (die Folien baut Claude dort gleich mit).
+          Aufträge mit dem Zusammenhang aus deinem Jahresplan kopierst du dort, wo du arbeitest: im Jahresplan und im Modul „Mit KI bauen“, im Arbeitsblatt oben „KI“ → „Mit KI bauen“, die Folien danach dort mit „Folien“ (oder im Folien-Editor „Mit KI bauen“).
         </p>
         <p className="sync-tip">
           Ein vorhandenes Modul gibst du der KI zum Überarbeiten über „Modul“ → „Als Stundenpaket sichern“, einen ganzen Jahrgang über „Jahresplan“ → „Als Stundenpaket sichern“.

@@ -112,6 +112,11 @@ Beginnt spätestens Mitte Januar, auch wenn A noch nicht fertig ist.
    Pfeile, Bild zuschneiden, Pfeiltasten, Kopieren zwischen Folien, alles mit Rückgängig.
 3. **Folien-Anleitung und Folien-Agent** (ADR 0003): Planungsgespräch, roter Faden, Folienarten, Bilder (eigenes
    Material, dann Openverse mit Quelle, dann erzeugt), Selbstprüfung am Bild; derselbe Text für den Chat-Weg.
+   *Vorgezogen am 09.12.2026 (die Lehrkraft braucht es dringend). Schritt 1 erledigt: „Mit KI bauen: Folien“ über
+   den Chat (`src/ai/slides.ts`, `src/ai/SlidesAiDialog.tsx`): in der Folienansicht „Mit KI bauen“, im Arbeitsblatt
+   „Mit KI bauen“ → „Folien“, im Menü „Folien“; Auftrag mit Stundenverlauf, Lernweg, Blättern, Material (auch Bilder
+   im Materialpool), Jahresplan und Nachbereitung, höchstens drei Rückfragen im Chat; Vorschau als kleine Folien.
+   Schritt 2 offen: derselbe Auftrag mit dem Schlüssel direkt im Baukasten, Folien als Bild ansehen und nachbessern.*
 
 ## Risiken
 

@@ -1,5 +1,5 @@
 // "Mit KI bauen" in the worksheet: the whole lesson, one more sheet or a revision, with the lesson's place in the
-// year plan; from here also the slides, "PDF einpflegen" and the vocabulary list. Building runs through the chat (since
+// year plan; from here also the slides („Folien“ opens „Mit KI bauen: Folien“), "PDF einpflegen" and the vocabulary list. Building runs through the chat (since
 // b6c8198): the request is copied for the Claude project and the answer pasted back; a key on this device serves only
 // "Stunde prüfen" and pictures. The result is shown before it is applied, and too-full pages split after applying.
 import { useMemo, useState } from 'react';
@@ -45,7 +45,7 @@ interface LessonAiDialogProps {
   onPdf?(): void;
   /** "Vokabelliste" (English modules). */
   onVocab?(): void;
-  /** "Präsi in Canva" (Runde 9): new presentations are made in Canva. */
+  /** „Folien“: opens the slides with „Mit KI bauen: Folien“ (the sheets must be there first). */
   onSlides?(): void;
   onApply(draft: LessonDraft): void;
   onClose(): void;
@@ -57,7 +57,7 @@ const MODES: { v: What; l: string }[] = [
   { v: 'full', l: 'Ganze Stunde' },
   { v: 'sheet', l: 'Ein Arbeitsblatt dazu' },
   { v: 'revise', l: 'Überarbeiten' },
-  { v: 'slides', l: 'Präsi in Canva' },
+  { v: 'slides', l: 'Folien' },
   { v: 'pdf', l: 'PDF einpflegen' },
   { v: 'vocab', l: 'Vokabelliste' },
 ];
