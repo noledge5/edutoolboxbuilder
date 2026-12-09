@@ -62,6 +62,7 @@ import { planModules, schoolWeeks } from './yearplan';
 import { ageOf, DEFAULT_MODULE_LOOK, ENG_VARIANTS, FACH_LABELS, fachOf, HEAD_FONTS, lookFor, lookKey, LOOK_NAMES, type EngVariant, type Fach, type HeadFont, type ModuleLook } from '../model/look';
 import type { Competence, Lesson, Library, Material, Module, Nachbereitung, Settings } from './types';
 import { reviewText, statusLabel } from './nachbereitung';
+import { agoText } from '../sync/AutoSyncPanel';
 import { STATUS_ICONS } from './NachbereitungDialog';
 import { MaterialPool } from './MaterialPool';
 import { materialOf } from './material';
@@ -91,6 +92,9 @@ interface ModuleViewProps {
   onDeleteSlides(l: Lesson): void;
   onChangeLesson(l: Lesson): void;
   onDuplicateLesson(l: Lesson): void;
+  /** Planned together with colleagues: lessons show who changed them last (not when it was the teacher herself). */
+  shared?: boolean;
+  myName?: string;
   /** The teacher's Nachbereitung of held lessons (private) and opening it for a lesson. */
   reviews: Nachbereitung[];
   onReview(l: Lesson): void;
@@ -1049,6 +1053,12 @@ function LessonList(p: LessonListProps) {
                   )}
                 </div>
                 {(planned || l.competences.length > 0) && p.module.competences.length > 0 && <LessonCompetences lesson={saved} competences={p.module.competences} onChange={p.onChangeLesson} />}
+                {p.shared && saved.changedBy && saved.changedBy !== p.myName && (
+                  <p className="lrow-by">
+                    geändert von {saved.changedBy}
+                    {saved.updatedAt ? ` · ${agoText(saved.updatedAt)}` : ''}
+                  </p>
+                )}
                 {(() => {
                   const r = p.reviews.find((x) => x.lessonId === l.id);
                   if (!r) return null;

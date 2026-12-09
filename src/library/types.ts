@@ -68,6 +68,8 @@ export interface Module {
   wordFields?: WordField[];
   /** Files and links in the module's Materialpool (absent = none yet); taken-out lessons lie there too (`takenOut`). */
   material?: Material[];
+  /** Who changed it last (the name in the settings, ADR 0002), shown in a gemeinsames Curriculum. */
+  changedBy?: string;
   updatedAt: number;
 }
 
@@ -129,6 +131,8 @@ export interface Lesson {
   /** When the lesson was taken out of its module's order into the module's Materialpool (CONTEXT.md); absent = one of
    *  the module's lessons. A taken-out lesson keeps its last number, the place it goes back to. */
   takenOut?: number;
+  /** Who changed it last (the name in the settings, ADR 0002), shown in a gemeinsames Curriculum. */
+  changedBy?: string;
   updatedAt: number;
 }
 
@@ -180,6 +184,8 @@ export interface Settings {
   classProfiles: Record<string, string>;
   /** Canva presentation per subject whose style new presentations follow (see `Module.canvaTemplate`). */
   canvaTemplates?: Record<string, string>;
+  /** The teacher's name as colleagues see it in a gemeinsames Curriculum („geändert von …“); '' or absent = not set. */
+  name?: string;
   /** When the settings last changed (for the Mac ↔ iPad sync); 0 = never. */
   updatedAt: number;
 }

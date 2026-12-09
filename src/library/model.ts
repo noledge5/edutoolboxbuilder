@@ -423,6 +423,12 @@ export function syncLibrary(here: Library, file: Library): SyncResult {
   };
 }
 
+/** A module or lesson changed here carries the teacher's name (ADR 0002: „geändert von“), once she has set one; the
+ *  same object when nothing changed or no name is set. */
+export function changedByMe<T extends { changedBy?: string; updatedAt: number }>(x: T, before: T | undefined, name: string | undefined): T {
+  return name && x.changedBy !== name && (!before || x.updatedAt > before.updatedAt) ? { ...x, changedBy: name } : x;
+}
+
 /** Latest change of anything in the library (for "changed since the last backup"). */
 export function lastChange(lib: Library): number {
   return Math.max(lib.settings.updatedAt, ...[...lib.modules, ...lib.lessons, ...(lib.handouts ?? []), ...(lib.extras ?? []), ...(lib.reviews ?? [])].map((x) => x.updatedAt), ...Object.values(lib.deleted), 0);
