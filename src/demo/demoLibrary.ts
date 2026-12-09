@@ -256,6 +256,17 @@ export function demoLibrary(): Library {
     modules,
     lessons,
     handouts: [],
+    // Stunde 1 of „Back to school“ was held: Stunde 2 shows its Nachbereitung at the top.
+    reviews: [
+      {
+        id: 'nb-demo-eng6-m1-s1',
+        lessonId: 'demo-eng6-m1-s1',
+        status: 'teilweise',
+        note: 'Stundenplan ausgefüllt, aber Aufgabe 3 (Partnerfragen) nicht mehr geschafft. Nächste Stunde kurz anfangen.',
+        at: Date.now() - 26 * HOUR,
+        updatedAt: Date.now() - 26 * HOUR,
+      },
+    ],
     deleted: {},
   };
 }

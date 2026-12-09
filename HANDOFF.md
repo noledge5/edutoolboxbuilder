@@ -1,4 +1,4 @@
-# Handoff – 09.12.2026 (A1 bis A5 fertig; als Nächstes A6 Nachbereitung)
+# Handoff – 09.12.2026 (Teil A fertig, A1 bis A6; als Nächstes B: gemeinsames Curriculum)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten. Dazu: ein Jahresplan zum
@@ -6,6 +6,18 @@ Schieben, Wortfelder, Kompetenzen, Materialpool und Nachbereitung, dann das Teil
 dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- A6 (Nachbereitung): eigener Eintrag je Stunde, nicht an der Stunde (`Library.reviews`, `Nachbereitung` in
+  `types.ts`: `{id: nb-<lessonId>, lessonId, status: ja|teilweise|nein|'', note, at, updatedAt}`), damit er im
+  gemeinsamen Curriculum (B) privat im eigenen Raum bleiben kann und eine Notiz die Stunde nicht „ändert“. Logik in
+  `src/library/nachbereitung.ts` (`readReview`, `lessonBefore`: Stunde davor im Modul, bei der ersten die letzte des
+  Moduls davor; `reviewBefore`, `reviewText`), Dialog `NachbereitungDialog.tsx` (drei Knöpfe, Notiz, ⌘Enter,
+  Löschen). Öffnen: in der Modulansicht am Chip unter der Stunde oder „Mehr“ → „Nachbereitung …“, im Editor im
+  Datei-Menü, und von selbst nach dem Präsentieren ab 10 Minuten („Wie lief die Stunde?“, `REVIEW_AFTER_MS`;
+  `Presenter.onClose(at, ms)`, `SlidesView.onPresented`). Die nächste Stunde zeigt sie oben über der Seite
+  (`.ed-notes`, nie gedruckt, auf dem Handy zwei Zeilen). KI-Kontext (`lessonContext`): Abschnitt „Nachbereitung der
+  Lehrkraft“ mit den Stunden davor und der eigenen; war die Stunde davor nicht ganz geschafft, soll die KI das Offene
+  am Anfang aufgreifen. Abgleich: eigene Einträge `n:nb-…` (neuere gewinnt, Löschen über `deleted`), Speicher
+  `nachbereitung:`, in der Bibliothekssicherung, nicht im Stundenpaket. Demo: Englisch 6 M1 Stunde 1 hat eine.
 - A5 Teil 2 (Aufgaben im Materialpool): neue Art `aufgabe` (`Material.blocks` und `from`, „Stunde 2: Telling the
   time“), Name aus dem Arbeitsauftrag (`taskName`), sonst „Wortspeicher: Maths, English, …“. Im Editor: Knopf „In
   den Materialpool“ im Panel und in der Leiste für mehrere Bausteine, oder einen Baustein auf den Bereich
@@ -97,15 +109,18 @@ dann Folien auf Keynote-Niveau. Lernquest ruht weiter (Paket 2: `git show a2a74a
 - Der Rundgang fügt außerdem zwei Wörter in ein Wortfeld ein und nimmt sie zurück.
 - Der Rundgang legt außerdem eine Audiodatei in den Materialpool von Englisch 6 M1 und fügt sie in Stunde 2 ein,
   setzt dort die Aufgabe aus der Toolbox aufs Blatt und legt sie mit „In den Materialpool“ zurück.
-- Tests grün: 1053, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
+- Der Rundgang prüft außerdem, dass Stunde 2 die Nachbereitung von Stunde 1 oben zeigt, und öffnet den Dialog.
+- Tests grün: 1058, Typecheck, Build. Nicht auf einem echten iPad geprüft, nur mit Touch-Emulation in Chrome.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. A6 Nachbereitung (Tipp geschafft/teilweise/nicht und Notiz nach der Stunde; die nächste Stunde und die KI kennen sie).
+1. **B1 (Modell des gemeinsamen Curriculums):** Name je Gerät, Curriculum-Zugehörigkeit, Meine Fassung, „geändert
+   von“ (siehe `docs/plan-gemeinsam-2027.md` Teil B und ADR 0002). Privat bleiben dabei Nachbereitung (schon eigene
+   Einträge), Meine Fassung, Klassenprofile, Aufträge, Lernquest-Klassen. Server erst nach PGlite-Test, einspielen nur
+   nach „spiel ein“.
    Offen aus A5: Audio in der digitalen Fassung für die Klasse (die Datei müsste mit hochgeladen werden), Prüfung am
    echten iPad (Safari spielt Blob-Audio, Dateiauswahl, Ziehen in den Pool mit dem Finger), Stundenpakete mit Audio
    oder PDF werden groß (Datei als data-URL im JSON; beim Geben an Claude ggf. weglassen), KI-Vorschläge im Pool.
-2. **Spätestens Mitte Januar** mit B (gemeinsames Curriculum) beginnen, auch wenn A nicht fertig ist; Probelauf mit den
-   Kolleg:innen bis Ende Januar.
+2. Probelauf des gemeinsamen Curriculums mit den Kolleg:innen bis Ende Januar (B2 bis B5 danach in dieser Reihenfolge).
 
 ## Wichtig zu wissen
 - Begriffe: einzelne Stunde heißt **Stunde** (nicht „Stundenpaket“, das ist die Datei), „Einheit“ heißt **Modul**,

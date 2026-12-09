@@ -620,3 +620,25 @@ button.mod-icon:active { transform: scale(0.96); }
 .ky-pcomp { display: block; margin-bottom: 4px; padding: 2px 5px; border: 1px solid var(--color-neutral-300); border-radius: 6px; }
 .ky-pcomp:last-child { margin-bottom: 0; }
 .ky-pcomp.is-open { border-style: dashed; }
+
+/* Nachbereitung: how far the class got, in the lesson row and in its dialog. The colour is only on the icon. */
+.nb-status { margin-bottom: 14px; }
+.nb-pill { display: inline-flex; align-items: center; gap: 6px; }
+.nb-pill.is-ja svg, .lrow-review.is-ja svg, .ed-note.is-review.is-ja svg:first-child { color: #2f855a; }
+.nb-pill.is-teilweise svg, .lrow-review.is-teilweise svg, .ed-note.is-review.is-teilweise svg:first-child { color: #b7791f; }
+.nb-pill.is-nein svg, .lrow-review.is-nein svg, .ed-note.is-review.is-nein svg:first-child { color: var(--ui-danger, #c53030); }
+.nb-pill.is-on svg { color: currentColor !important; }
+.nb-dialog textarea { resize: vertical; min-height: 96px; }
+.nb-dialog .nb-delete { margin-right: auto; }
+.nb-dialog { min-width: 0; }
+.nb-dialog .dialog-actions { flex-wrap: wrap; }
+.lrow-review {
+  display: flex; align-items: center; gap: 6px; max-width: 100%; margin: 6px 0 0; padding: 4px 10px 4px 8px;
+  border: 1px solid var(--ui-rule); border-radius: 999px; background: var(--ui-surface); color: var(--ui-ink-2);
+  font: 500 13px/1.35 var(--ui-font); text-align: left; cursor: pointer; width: fit-content;
+}
+.lrow-review:hover { border-color: var(--ui-rule-2); color: var(--ui-ink); }
+.lrow-review:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.lrow-review svg { flex: none; }
+.lrow-review span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lrow-review b { font-weight: 600; color: var(--ui-ink); }

@@ -15,6 +15,7 @@ import {
   Keyboard,
   ListChecks,
   Minus,
+  NotebookPen,
   PenLine,
   Play,
   Plus,
@@ -60,6 +61,8 @@ interface TopBarProps {
   onDeleteSlides?(): void;
   /** Earlier versions of the lesson (in the library). */
   onVersions?(): void;
+  /** The Nachbereitung of the lesson (after it was held). */
+  onReview?(): void;
   onCheckAi?(): void;
   onKeys?(): void;
   /** Hands out the whole worksheet digitally. */
@@ -141,6 +144,7 @@ export function TopBar(p: TopBarProps) {
             { label: 'Öffnen …', icon: FolderOpen, onClick: p.onOpenFile },
             { label: 'Als Datei sichern', icon: Download, onClick: p.onSaveFile },
             { label: 'Daten anzeigen (JSON)', icon: Braces, onClick: p.onOpenJson },
+            ...(p.onReview ? [{ label: 'Nachbereitung …', icon: NotebookPen, onClick: p.onReview }] : []),
             ...(p.onVersions ? [{ label: 'Frühere Fassungen …', icon: History, onClick: p.onVersions }] : []),
             ...(p.onKeys ? [{ label: 'Tastenkürzel (?)', icon: Keyboard, onClick: p.onKeys }] : []),
           ]}

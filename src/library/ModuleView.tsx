@@ -20,6 +20,7 @@ import {
   Info,
   ListChecks,
   MoreHorizontal,
+  NotebookPen,
   PackageOpen,
   Plus,
   Printer,
@@ -59,7 +60,9 @@ import { domainsFor } from './curriculum';
 import { isLessonRole, LESSON_ROLES, roleLabel } from './planning';
 import { planModules, schoolWeeks } from './yearplan';
 import { ageOf, DEFAULT_MODULE_LOOK, ENG_VARIANTS, FACH_LABELS, fachOf, HEAD_FONTS, lookFor, lookKey, LOOK_NAMES, type EngVariant, type Fach, type HeadFont, type ModuleLook } from '../model/look';
-import type { Competence, Lesson, Library, Material, Module, Settings } from './types';
+import type { Competence, Lesson, Library, Material, Module, Nachbereitung, Settings } from './types';
+import { reviewText, statusLabel } from './nachbereitung';
+import { STATUS_ICONS } from './NachbereitungDialog';
 import { MaterialPool } from './MaterialPool';
 import { materialOf } from './material';
 import { GRADES } from './types';
@@ -88,6 +91,9 @@ interface ModuleViewProps {
   onDeleteSlides(l: Lesson): void;
   onChangeLesson(l: Lesson): void;
   onDuplicateLesson(l: Lesson): void;
+  /** The teacher's Nachbereitung of held lessons (private) and opening it for a lesson. */
+  reviews: Nachbereitung[];
+  onReview(l: Lesson): void;
   onDeleteLesson(l: Lesson): void;
   onImportFile(file: File): void;
   /** Saves the module with all lessons as a Stundenpaket file. */
@@ -1043,6 +1049,19 @@ function LessonList(p: LessonListProps) {
                   )}
                 </div>
                 {(planned || l.competences.length > 0) && p.module.competences.length > 0 && <LessonCompetences lesson={saved} competences={p.module.competences} onChange={p.onChangeLesson} />}
+                {(() => {
+                  const r = p.reviews.find((x) => x.lessonId === l.id);
+                  if (!r) return null;
+                  return (
+                    <button type="button" className={'lrow-review' + (r.status ? ' is-' + r.status : '')} title={`Nachbereitung: ${reviewText(r)}`} onClick={() => p.onReview(saved)}>
+                      <Icon icon={r.status ? STATUS_ICONS[r.status] : NotebookPen} size={15} />
+                      <span>
+                        <b>{r.status ? statusLabel(r.status) : 'Nachbereitung'}</b>
+                        {r.note.trim() ? ` · ${r.note.trim().split('\n')[0]}` : ''}
+                      </span>
+                    </button>
+                  );
+                })()}
                 {!drag &&
                   hints
                     .filter((h) => h.lessonId === l.id)
@@ -1067,6 +1086,7 @@ function LessonList(p: LessonListProps) {
                     { label: 'Neue Stunde davor', icon: BetweenHorizontalStart, onClick: () => p.onAddLesson(at) },
                     { label: 'Neue Stunde danach', icon: BetweenHorizontalEnd, onClick: () => p.onAddLesson(at + 1) },
                     { label: 'Duplizieren', icon: Copy, onClick: () => p.onDuplicateLesson(saved) },
+                    { label: 'Nachbereitung …', icon: NotebookPen, onClick: () => p.onReview(saved) },
                   ]}
                 />
                 <button type="button" className="iconbtn" title="In den Materialpool" aria-label={`Stunde ${l.number} „${l.title}“ in den Materialpool`} onClick={() => putAside(saved)}>

@@ -10,6 +10,7 @@ import { classNotes } from './classNotes';
 import { vocabOf } from '../model/language';
 import { matNumber } from '../model/coherence';
 import { fieldsContext, fieldsOf } from '../library/wordfields';
+import { lessonBefore, reviewOf, reviewText } from '../library/nachbereitung';
 
 
 /** The week a lesson falls in, from the year plan: its module's school weeks shared out among its lessons. */
@@ -130,6 +131,21 @@ export function lessonContext(lib: Library, m: Module, l: Lesson, wishes = ''): 
   if (!before.length) out.push('- Keine, dies ist die erste Stunde des Moduls.');
   for (const x of before)
     out.push(isWorkedOut(x) ? `- Stunde ${x.number} „${x.title}“${roleOf(x)}: ${lessonSummary(x.doc) || 'ausgearbeitet'}` : `- Stunde ${x.number} „${x.title}“ (geplant${roleOf(x, ', ')})${x.plan ? `: ${clip(flat(x.plan))}` : ''}`);
+
+  // The teacher's Nachbereitung of the lessons held so far: what the class got through and what stays open.
+  const prev = lessonBefore(lib, l);
+  const held = [...(prev && prev.moduleId !== m.id ? [prev] : []), ...before]
+    .map((x) => ({ x, r: reviewOf(lib, x.id) }))
+    .filter((h) => h.r);
+  const ownReview = reviewOf(lib, l.id);
+  if (held.length || ownReview) {
+    out.push('', '## Nachbereitung der Lehrkraft (wie die gehaltenen Stunden liefen)');
+    for (const { x, r } of held) out.push(`- ${x.moduleId === m.id ? '' : 'Vorheriges Modul, '}Stunde ${x.number} „${x.title}“: ${clip(reviewText(r!), 400)}`);
+    if (ownReview) out.push(`- Diese Stunde, als sie zuletzt gehalten wurde: ${clip(reviewText(ownReview), 400)}`);
+    const open = prev && reviewOf(lib, prev.id);
+    if (open && (open.status === 'teilweise' || open.status === 'nein'))
+      out.push('- Die Stunde davor wurde nicht ganz geschafft: Greife das Offene am Anfang dieser Stunde auf und plane die Zeit dafür ein, statt es zu übergehen.');
+  }
 
   // Where each competence stands before this lesson: worked on in which lessons, in which role.
   const progress = m.competences

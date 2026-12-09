@@ -287,6 +287,14 @@ async function main() {
         await page.locator(".tb-group.is-pool").scrollIntoViewIfNeeded();
         await schau("stunde-materialpool-toolbox");
 
+        // Nachbereitung: Stunde 2 shows the one of Stunde 1 at the top; in the module it opens from the lesson row
+        if (!(await page.locator(".ed-note.is-review").count())) funde.push(`${geraet} nachbereitung: Stunde 2 zeigt die Nachbereitung von Stunde 1 nicht oben`);
+        await zu("#/modul/demo-eng6-m1", ".lrow-review");
+        await page.locator(".lrow-review").first().click();
+        await page.waitForSelector(".nb-dialog", { timeout: 5000 }).catch(() => funde.push(`${geraet} nachbereitung: Der Dialog öffnet sich nicht aus der Stunde`));
+        await schau("modul-nachbereitung");
+        await page.locator(".nb-dialog").getByRole("button", { name: "Abbrechen" }).click();
+
         // Wortfelder of an English module: paste a list into the first field, take it back
         await zu("#/modul/demo-eng6-m2", ".mod-tabs");
         await page.getByRole("tab", { name: /Wortfelder/ }).click();

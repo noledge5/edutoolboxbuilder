@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, type Announcements, type DragStartEvent } from '@dnd-kit/core';
-import { Archive, ClipboardCopy, Copy, Scissors, Send, Trash2, X } from 'lucide-react';
+import { Archive, ClipboardCopy, Copy, NotebookPen, Scissors, Send, Trash2, X } from 'lucide-react';
+import { STATUS_ICONS } from '../library/NachbereitungDialog';
+import type { Geschafft } from '../library/types';
 import { Icon } from '../icons';
 import { BLOCK_TYPES } from '../model/blockTypes';
 import { addClip, clipLabel, type Clip } from '../model/clips';
@@ -142,6 +144,10 @@ export interface EditorProps {
   onDeleteSlides?(): void;
   /** Earlier versions of the lesson. */
   onVersions?(): void;
+  /** The Nachbereitung of the lesson held before this one, shown above the page (private, never printed). */
+  review?: { label: string; text: string; status: Geschafft | '' };
+  /** Opens the Nachbereitung of this lesson. */
+  onReview?(): void;
   /** A block found by the search: selected, scrolled into view, its words marked. */
   focus?: SearchFocus;
   /** Hands out blocks (`ids`) or the whole worksheet (null) digitally, by link and QR code. */
@@ -181,6 +187,8 @@ export function Editor({
   onCanva,
   onDeleteSlides,
   onVersions,
+  review,
+  onReview,
   focus,
   onShare,
   handouts = [],
@@ -192,6 +200,9 @@ export function Editor({
   onAiStarted,
 }: EditorProps) {
   const [noteOpen, setNoteOpen] = useState(true);
+  const [reviewOpen, setReviewOpen] = useState(true);
+  const showNote = !!note && noteOpen;
+  const showReview = !!review && reviewOpen;
   const [hist, dispatch] = useReducer(historyReducer, initialDoc, initHistory);
   const doc = hist.present;
   const [rawSel, setSel] = useState<Selection>({ kind: 'page', p: 0 });
@@ -1026,7 +1037,7 @@ export function Editor({
           (editing ? 'is-editing' : 'is-preview') +
           (compact ? ' is-compact' : '') +
           (dragItem ? ' is-dragging' : '') +
-          (note && noteOpen ? ' has-note' : '') +
+          (showNote || showReview ? ' has-note' : '') +
           (compact && panelOpen && sel !== null && inline === null ? ' has-sheet' : '')
         }
       >
@@ -1066,6 +1077,7 @@ export function Editor({
           slideCount={slideCount}
           onDeleteSlides={onDeleteSlides}
           onVersions={onVersions}
+          onReview={onReview}
           onShareAll={onShare && (() => onShare(doc, null))}
           handouts={handouts}
           onOpenHandout={onOpenHandout}
@@ -1096,14 +1108,29 @@ export function Editor({
             if (f) setPdfFile(f);
           }}
         />
-        {note && noteOpen && (
-          <div className="ed-note" data-noprint="1">
-            <span>
-              <b>Planung:</b> {note}
-            </span>
-            <button type="button" className="iconbtn" title="Ausblenden" aria-label="Planung ausblenden" onClick={() => setNoteOpen(false)}>
-              <Icon icon={X} size={16} />
-            </button>
+        {(showNote || showReview) && (
+          <div className="ed-notes" data-noprint="1">
+            {review && showReview && (
+              <div className={'ed-note is-review' + (review.status ? ' is-' + review.status : '')}>
+                <Icon icon={review.status ? STATUS_ICONS[review.status] : NotebookPen} size={16} />
+                <span title={`Nachbereitung ${review.label}: ${review.text}`}>
+                  <b>Nachbereitung {review.label}:</b> {review.text}
+                </span>
+                <button type="button" className="iconbtn" title="Ausblenden" aria-label="Nachbereitung ausblenden" onClick={() => setReviewOpen(false)}>
+                  <Icon icon={X} size={16} />
+                </button>
+              </div>
+            )}
+            {showNote && (
+              <div className="ed-note">
+                <span>
+                  <b>Planung:</b> {note}
+                </span>
+                <button type="button" className="iconbtn" title="Ausblenden" aria-label="Planung ausblenden" onClick={() => setNoteOpen(false)}>
+                  <Icon icon={X} size={16} />
+                </button>
+              </div>
+            )}
           </div>
         )}
         <div className="workspace">

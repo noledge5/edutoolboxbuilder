@@ -31,8 +31,8 @@ interface PresenterProps {
   board?: Board | null;
   /** Keeps what was written as a Tafelbild (asked when presenting ends). */
   onSaveBoard?(board: Board): void;
-  /** Ends presenting; `at` is the slide shown last. */
-  onClose(at: number): void;
+  /** Ends presenting; `at` is the slide shown last, `ms` how long it was presented. */
+  onClose(at: number, ms: number): void;
 }
 
 const clock = (ms: number) => {
@@ -193,8 +193,8 @@ export function Presenter({ slides, ctx, start, speaker = null, boards = [], boa
   const finish = useCallback(() => {
     leaveFullscreen();
     pair?.win.close();
-    onClose(slideIndex);
-  }, [slideIndex, onClose, pair]);
+    onClose(slideIndex, Date.now() - began);
+  }, [slideIndex, onClose, pair, began]);
 
   /** Ends presenting; asks first whether to keep what was written. */
   const close = useCallback(() => {
