@@ -3,7 +3,7 @@ import { libraryImages } from '../sync/engine';
 import { blockImages, createBlock, createPage } from '../model/ops';
 import { createElement, createSlide, mapSlideImages, normalizeSlides, slideImages } from '../model/slides';
 import { linkMaterial } from '../storage/files';
-import { blockFor, kindOfFile, materialFiles, materialMeta, mergeMaterial, readMaterial, withBlock } from './material';
+import { blockFor, blocksFor, kindOfFile, materialFiles, materialMeta, mergeMaterial, readMaterial, taskMaterial, unionMaterial, withBlocks } from './material';
 import { readModule } from './read';
 import { PACKAGE_FORMAT, packageFromModule, readPackage } from './package';
 import { seedLibrary } from './model';
@@ -50,7 +50,7 @@ describe('Materialpool', () => {
     const pupil = { ...createPage(), type: 'uebung' as const, blocks: [createBlock('text')] };
     const teacher = { ...createPage(), type: 'lehrkraft' as const, blocks: [] };
     const b = blockFor(audio)!;
-    const doc = withBlock({ pages: [pupil, teacher] }, b);
+    const doc = withBlocks({ pages: [pupil, teacher] }, [b]);
     expect(doc.pages[0].blocks.map((x) => x.id)).toEqual([pupil.blocks[0].id, b.id]);
     expect(doc.pages[1].blocks).toEqual([]);
     expect(pupil.blocks).toHaveLength(1);
@@ -89,5 +89,46 @@ describe('Materialpool', () => {
     expect(without.modules[0].module.material!.map((x) => x.kind)).toEqual(['link']);
     expect(without.notes.join(' ')).toContain('Dialogue at school');
     expect(mergeMaterial([audio], [{ ...audio, id: 'x', file: 'other' }, link]).map((x) => x.id)).toEqual(['m1', 'm2']);
+  });
+
+  it('keeps tasks taken off a sheet, named by their first text, and gives fresh copies for a lesson', () => {
+    const task = createBlock('gap', { prompt: 'Complete the sentences about your school day, please.', image: '' });
+    const pic = createBlock('image', { image: 'i-pic', caption: '' });
+    const x = taskMaterial([task, pic], 'Stunde 2: Telling the time');
+    expect(x).toMatchObject({ kind: 'aufgabe', name: 'Complete the sentences about your school day, please.', from: 'Stunde 2: Telling the time' });
+    expect(materialMeta(x)).toBe('2 Bausteine · aus Stunde 2: Telling the time');
+    expect(materialMeta(taskMaterial([task], ''))).toBe('Lückentext');
+    task.props.prompt = 'geändert';
+    expect(x.blocks![0].props.prompt).not.toBe('geändert');
+    const copies = blocksFor(x)!;
+    expect(copies.map((b) => b.type)).toEqual(['gap', 'image']);
+    expect(copies[0].id).not.toBe(x.blocks![0].id);
+    expect(blocksFor({ ...x, blocks: [createBlock('open', { competence: 'k-weg' })] }, ['k1'])![0].props.competence).toBe('');
+    expect(materialFiles([{ ...seedLibrary().modules[0], material: [x] }])).toEqual(['i-pic']);
+    const [again] = readMaterial([JSON.parse(JSON.stringify(x))]);
+    expect(again.blocks!.map((b) => b.type)).toEqual(['gap', 'image']);
+    expect(readMaterial([{ kind: 'aufgabe', blocks: [] }])).toEqual([]);
+  });
+
+  it('takes tasks along in a Stundenpaket, with the fresh ids of pictures and competences', () => {
+    const lib = seedLibrary();
+    const m0 = lib.modules[0];
+    const comp = m0.competences[0]?.id ?? '';
+    const x = taskMaterial([createBlock('open', { prompt: 'Beschreibe das Bild.', competence: comp }), createBlock('image', { image: 'i-pic' })], 'Stunde 1');
+    const file = { ...packageFromModule({ ...m0, material: [x] }, []), images: { 'i-pic': 'data:image/png;base64,AAAA' } };
+    const p = readPackage(file);
+    const [got] = p.modules[0].module.material!;
+    expect(got.kind).toBe('aufgabe');
+    expect(got.from).toBe('Stunde 1');
+    expect(got.blocks![1].props.image).not.toBe('i-pic');
+    expect(p.images[String(got.blocks![1].props.image)]).toBe('data:image/png;base64,AAAA');
+    if (comp) expect(p.modules[0].module.competences.map((c) => c.id)).toContain(got.blocks![0].props.competence);
+  });
+
+  it('keeps what the other device put into the pool since the last sync', () => {
+    expect(unionMaterial([audio], [audio, { ...link, at: 50 }], 100)).toEqual([audio]);
+    expect(unionMaterial([audio], [audio, { ...link, at: 150 }], 100)).toEqual([audio, { ...link, at: 150 }]);
+    const w = [audio];
+    expect(unionMaterial(w, [], 0)).toBe(w);
   });
 });

@@ -111,4 +111,6 @@ export interface DropTarget {
 }
 
 /** What is dragged: a new block from the toolbox, a block on the page, or an entry of the Ablage. */
-export type DragItem = { kind: 'new'; type: BlockType } | { kind: 'move'; id: string } | { kind: 'clip'; id: string };
+/** What is being dragged: a new block from the toolbox, a block of the page, an entry of the Ablage or of the module's
+ *  Materialpool. */
+export type DragItem = { kind: 'new'; type: BlockType } | { kind: 'move'; id: string } | { kind: 'clip'; id: string } | { kind: 'pool'; id: string };

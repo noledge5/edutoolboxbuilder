@@ -6,6 +6,13 @@ import { readExtra, readHandout, readLesson, readModule, readSettings } from '..
 import type { ExtraPaket, Lesson, Library, Module, Settings } from '../library/types';
 import type { Handout } from '../share/assignment';
 import { isObj } from '../model/text';
+import { unionMaterial } from '../library/material';
+
+/** The newer module with what the other version put into its Materialpool since `since` (dated on, so it goes back). */
+function withPoolOf(winner: Module, other: Module, since: number): Module {
+  const material = unionMaterial(winner.material ?? [], other.material ?? [], since);
+  return material === (winner.material ?? []) ? winner : { ...winner, material, updatedAt: Math.max(winner.updatedAt, other.updatedAt) + 1 };
+}
 
 export type Base = Record<string, number>;
 
@@ -151,10 +158,17 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
         keep.push({ lesson: local as Lesson, reason: 'Fassung von diesem Gerät (vor dem Abgleich)' });
         conflicts.push((item as Lesson).title);
       }
-      if (kind === 'm') changedM.set(item.id, item as Module), modules.set(item.id, item as Module);
-      else if (kind === 'l') changedL.set(item.id, item as Lesson), lessons.set(item.id, item as Lesson);
+      if (kind === 'm') {
+        // Changed here too: what this device put into the Materialpool meanwhile stays.
+        const m = local && lu > b ? withPoolOf(item as Module, local as Module, b) : (item as Module);
+        changedM.set(item.id, m), modules.set(item.id, m);
+      } else if (kind === 'l') changedL.set(item.id, item as Lesson), lessons.set(item.id, item as Lesson);
       else changedH.set(item.id, item as Handout), handouts.set(item.id, item as Handout);
       taken++;
+    } else if (kind === 'm' && local && item.updatedAt < lu && item.updatedAt > b) {
+      // Changed there too, but later here: this one stays, with what the other device put into the Materialpool.
+      const m = withPoolOf(local as Module, item as Module, b);
+      if (m !== local) changedM.set(item.id, m), modules.set(item.id, m);
     } else if (kind === 'l' && item.updatedAt < lu && item.updatedAt > b) {
       // Changed there too, but later here: this one stays, the other device's version is kept.
       keep.push({ lesson: item as Lesson, reason: 'Fassung vom anderen Gerät (vor dem Abgleich)' });

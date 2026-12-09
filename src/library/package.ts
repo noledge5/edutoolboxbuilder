@@ -40,8 +40,8 @@ export interface PackageModule {
   competences: (Omit<Competence, 'lessons' | 'domain'> & { lessons?: string; domain?: string })[];
   /** Wortfelder, each word a line „englisch = deutsch | Beispielsatz“. */
   wordFields?: { name: string; words: string[] }[];
-  /** Files and links of the Materialpool; a file by its id in "images". */
-  material?: { kind: Material['kind']; name: string; file?: string; url?: string; type?: string; size?: number; seconds?: number }[];
+  /** Files, links and tasks of the Materialpool; a file by its id in "images", a task with its blocks. */
+  material?: { kind: Material['kind']; name: string; file?: string; url?: string; type?: string; size?: number; seconds?: number; blocks?: ReturnType<typeof leanBlock>[]; from?: string }[];
   /** Lessons; a planned lesson (year plan) has a title and a planning note but no pages yet. */
   lessons: { number: number; title: string; textbook?: string; plan?: string; role?: LessonRole; competences?: string[]; pages?: PackagePage[]; slides?: ReturnType<typeof leanSlide>[]; slideDesign?: SlideDesign }[];
 }
@@ -247,9 +247,24 @@ function readModuleEntry(m: unknown, prefix: string, imageIds: Map<string, strin
   if (str(m.start) && !start) notes.push(about(`Der Beginn „${str(m.start)}“ ist kein Datum („2026-09-14“) und wurde weggelassen.`));
   if (m.wordFields !== undefined && !Array.isArray(m.wordFields)) notes.push(within('"wordFields" ist keine Liste und wurde übersprungen.'));
   const wordFields = readWordFields(m.wordFields, true);
-  // Material files get the fresh ids of "images"; a file that is not there is left out.
+  // Material files get the fresh ids of "images"; a file that is not there is left out. The blocks of a task get the
+  // fresh ids of pictures and competences like the blocks of a lesson.
   const material = readMaterial(Array.isArray(m.material) ? m.material.map((x) => (isObj(x) ? { ...x, at: Date.now() } : x)) : []).flatMap((x) => {
     if (x.kind === 'link') return [{ ...x, id: uid() }];
+    if (x.kind === 'aufgabe') {
+      const blocks = (x.blocks ?? []).map((b) => {
+        const c = { ...b, id: uid(), props: { ...b.props } };
+        const comp = String(c.props.competence ?? '');
+        if (comp) c.props.competence = compIds.get(comp) ?? '';
+        mapBlockImages(c, (img) => {
+          if (imageIds.has(img)) return imageIds.get(img)!;
+          notes.push(about(`Ein Bild der Aufgabe „${x.name}“ im Materialpool fehlt in "images"; es bleibt ein Platzhalter.`));
+          return '';
+        });
+        return c;
+      });
+      return [{ ...x, id: uid(), blocks }];
+    }
     if (imageIds.has(x.file)) return [{ ...x, id: uid(), file: imageIds.get(x.file)! }];
     notes.push(about(`Die Datei „${x.name}“ des Materialpools fehlt in "images" und wurde weggelassen.`));
     return [];
@@ -501,7 +516,13 @@ function packageModule(m: Module, lessons: Lesson[]): PackageModule {
     competences: m.competences.map(({ id, area, g, m: mid, e, lessons: ls, domain }) => ({ id, ...(domain ? { domain } : {}), area, g, m: mid, e, ...(ls.trim() ? { lessons: ls } : {}) })),
     ...(packageFields(fieldsOf(m)).length ? { wordFields: packageFields(fieldsOf(m)) } : {}),
     ...(m.material?.length
-      ? { material: m.material.map(({ kind, name, file, url, type, size, seconds }) => ({ kind, name, ...(file ? { file, type, size } : { url }), ...(seconds ? { seconds } : {}) })) }
+      ? {
+          material: m.material.map(({ kind, name, file, url, type, size, seconds, blocks, from }) =>
+            kind === 'aufgabe'
+              ? { kind, name, blocks: (blocks ?? []).map(leanBlock), ...(from ? { from } : {}) }
+              : { kind, name, ...(file ? { file, type, size } : { url }), ...(seconds ? { seconds } : {}) },
+          ),
+        }
       : {}),
     lessons: [...lessons]
       .sort((a, b) => a.number - b.number)

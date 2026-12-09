@@ -165,8 +165,24 @@ export function demoLibrary(): Library {
       ]),
     ], '', 20),
   ];
-  // The Materialpool: a link to the topic (files need the device's store, the Rundgang puts an audio file in).
-  school.material = [{ id: 'demo-mat-1', kind: 'link', name: 'BBC Learning English', file: '', url: 'https://www.bbc.co.uk/learningenglish', type: '', size: 0, seconds: 0, at: 0 }];
+  // The Materialpool: a link to the topic and a task for later (files need the device's store, the Rundgang puts an
+  // audio file in).
+  school.material = [
+    { id: 'demo-mat-1', kind: 'link', name: 'BBC Learning English', file: '', url: 'https://www.bbc.co.uk/learningenglish', type: '', size: 0, seconds: 0, at: 0 },
+    {
+      id: 'demo-mat-2',
+      kind: 'aufgabe',
+      name: 'Match the times and the clocks.',
+      file: '',
+      url: '',
+      type: '',
+      size: 0,
+      seconds: 0,
+      at: 0,
+      from: 'Stunde 2: Telling the time',
+      blocks: [b('match', { prompt: 'Match the times and the clocks.', left: 'half past seven\nquarter to nine\nten past three', right: '8:45\n3:10\n7:30', solution: '3, 1, 2' })],
+    },
+  ];
   const family: Module = {
     ...mod('demo-eng6-m2', 'Englisch', 6, 2, 'My family and me', 'home', 'Family words, possessive s, describing people.', 4, [
       comp('f1', 'Die eigene Familie vorstellen', 'Ich kann Familienmitglieder benennen.', 'Ich kann meine Familie in einfachen Sätzen vorstellen.', 'Ich kann eine Person ausführlich beschreiben.', '1', 'Sprechen – zusammenhängendes monologisches Sprechen'),

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, type Announcements, type DragStartEvent } from '@dnd-kit/core';
-import { ClipboardCopy, Copy, Scissors, Send, Trash2, X } from 'lucide-react';
+import { Archive, ClipboardCopy, Copy, Scissors, Send, Trash2, X } from 'lucide-react';
 import { Icon } from '../icons';
 import { BLOCK_TYPES } from '../model/blockTypes';
 import { addClip, clipLabel, type Clip } from '../model/clips';
 import { historyReducer, initHistory } from '../model/history';
 import * as ops from '../model/ops';
-import type { BlockType, Doc, DragItem, DropTarget, Selection } from '../model/types';
+import type { Block, BlockType, Doc, DragItem, DropTarget, Selection } from '../model/types';
 import { blockText } from '../library/search';
 import { InlineEditContext, type InlineEdit } from '../sheet/inlineEdit';
 import { SheetModeContext, type SheetMode } from '../sheet/sheetMode';
@@ -17,7 +17,7 @@ import { backupFileName, createBackup, downloadBlob, readBackup } from '../stora
 import { loadClips, saveClips } from '../storage/library';
 import { storeImageFile } from '../storage/images';
 import { storeMaterialFile } from '../storage/files';
-import { audioChoices } from '../library/material';
+import { audioChoices, blocksFor, lastPupilPage, taskMaterial } from '../library/material';
 import type { Material } from '../library/types';
 import { putImageAs } from '../storage/db';
 import { dataUrlToBlob } from '../storage/backup';
@@ -88,12 +88,13 @@ const fullPages = () =>
     .map((b) => Number(b.dataset.pageBody));
 
 // Screen-reader messages of dnd-kit, in German.
-const dragLabel = (data: unknown, doc: Doc, clips: Clip[]) => {
+const dragLabel = (data: unknown, doc: Doc, clips: Clip[], pool: Material[]) => {
   const item = data as DragItem | undefined;
   if (item?.kind === 'clip') {
     const clip = clips.find((c) => c.id === item.id);
     return clip ? clipLabel(clip) : 'Element';
   }
+  if (item?.kind === 'pool') return `„${pool.find((x) => x.id === item.id)?.name ?? 'Material'}“`;
   const type = item?.kind === 'new' ? item.type : item?.kind === 'move' ? ops.getBlock(doc, item.id)?.type : undefined;
   return type ? BLOCK_TYPES[type].label : 'Element';
 };
@@ -119,9 +120,13 @@ export interface EditorProps {
   codeLocked?: boolean;
   /** The module's competences, for linking tasks. */
   competences?: { id: string; area: string }[];
-  /** The module's Materialpool (its audio files for „Hörverstehen“); a new audio file goes there with `onAddMaterial`. */
+  /** The module's Materialpool (its tasks and files for the toolbox, its audio files for „Hörverstehen“); new tasks
+   *  and audio files go there with `onAddMaterial`. */
   material?: Material[];
   onAddMaterial?(items: Material[]): void;
+  /** Blocks from the Materialpool to put at the end of the last pupil page right after opening (one undo step). */
+  insert?: { key: number; blocks: Block[] };
+  onInsertTaken?(): void;
   /** Planning note of the lesson from the year plan, shown above the page. */
   note?: string;
   /** The blocks most used in this subject, first in the toolbox. */
@@ -166,6 +171,8 @@ export function Editor({
   competences = NO_COMPETENCES,
   material = NO_MATERIAL,
   onAddMaterial,
+  insert,
+  onInsertTaken,
   note = '',
   favorites,
   onSlides,
@@ -331,6 +338,33 @@ export function Editor({
     setInline(null);
   };
 
+  /** Moves blocks from the sheet into the module's Materialpool (a copy stays there when the move is undone). */
+  const toPool = (ids: string[]) => {
+    const { doc } = latest.current;
+    const blocks = ops.blocksOf(doc, ids);
+    if (!blocks.length || !onAddMaterial) return;
+    // The pool belongs to the module: where it came from is the lesson („Stunde 2: Telling the time“).
+    const x = taskMaterial(blocks, place ? place.split(' · ').slice(3).join(' · ') : clipFrom);
+    onAddMaterial([x]);
+    const loc = ops.findBlock(doc, blocks[0].id);
+    commit(ops.deleteBlocks(doc, ids), { select: loc ? { kind: 'page', p: loc.p } : null });
+    setPicking(false);
+    setNotice(`„${x.name}“ liegt jetzt im Materialpool des Moduls. Rückgängig holt ${blocks.length === 1 ? 'den Baustein' : 'die Bausteine'} aufs Blatt zurück.`);
+  };
+
+  /** Puts an entry of the Materialpool after the selection, or where it was dropped. */
+  const insertPool = (id: string, target?: DropTarget) => {
+    const { doc, sel } = latest.current;
+    const x = material.find((m) => m.id === id);
+    const blocks = x && blocksFor(x, competences.map((c) => c.id));
+    if (!blocks?.length) return;
+    const at = ops.insertionPoint(doc, sel);
+    commit(target ? ops.dropBlocks(doc, blocks, target) : ops.insertBlocks(doc, at.p, at.i, blocks), { select: ops.selectionOf(blocks.map((b) => b.id)) });
+    anchor.current = blocks[0].id;
+    setPicking(false);
+    setInline(null);
+  };
+
   /** The selected blocks removed. */
   const deleteSelected = () => {
     const { doc, sel } = latest.current;
@@ -443,6 +477,7 @@ export function Editor({
       anchor.current = id;
     },
     toAblage: (ids) => toAblage(ids),
+    toPool: onAddMaterial && ((ids) => toPool(ids)),
     share: onShare && ((ids) => onShare(latest.current.doc, ids)),
     startEdit,
     addBlock: (type) => {
@@ -673,6 +708,20 @@ export function Editor({
     if (s?.kind === 'block' && moved.includes(s.id)) requestAnimationFrame(() => document.querySelector(`[data-block-id="${s.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }, [doc, inline, autoFit, editing, commit]);
 
+  // Material from the module's Materialpool („In eine Stunde …“): put in once the pages were fitted on opening, as
+  // one step of Rückgängig; a page that runs full then passes the rest on like after any change.
+  const inserted = useRef(0);
+  useEffect(() => {
+    if (!insert || autoFit || inserted.current === insert.key) return;
+    inserted.current = insert.key;
+    onInsertTaken?.();
+    const d = latest.current.doc;
+    const p = lastPupilPage(d);
+    commit(ops.insertBlocks(d, p, d.pages[p].blocks.length, insert.blocks), { select: ops.selectionOf(insert.blocks.map((b) => b.id)) });
+    setNotice(`Aus dem Materialpool eingefügt, am Ende von ${ops.pageLabel(d, p)}. Rückgängig nimmt es wieder heraus.`);
+    requestAnimationFrame(() => document.querySelector(`[data-block-id="${CSS.escape(insert.blocks[0].id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  }, [insert, autoFit, onInsertTaken, commit]);
+
   const appliedNotice = (d: Doc, text: string) => {
     startFit();
     const n = ai ? coherence(d).length : 0;
@@ -889,9 +938,15 @@ export function Editor({
 
   const onDragEnd = () => {
     const { doc, drop: target, dragItem: item } = latest.current;
+    // A block of the page let go over the toolbox's Materialpool goes into the pool.
+    const pt = pointer.current;
+    const overPool = !!pt && !!document.elementFromPoint(pt.x, pt.y)?.closest('[data-pool-drop]');
     endDrag();
+    if (item?.kind === 'move' && overPool && onAddMaterial) return toPool([item.id]);
     if (!target || !item) return;
-    if (item.kind === 'new') {
+    if (item.kind === 'pool') {
+      insertPool(item.id, target);
+    } else if (item.kind === 'new') {
       const r = ops.dropNewBlock(doc, item.type, target);
       commit(r.doc, { select: { kind: 'block', id: r.id } });
     } else if (item.kind === 'clip') {
@@ -902,7 +957,17 @@ export function Editor({
   };
 
   const dragClip = dragItem?.kind === 'clip' ? clips.find((c) => c.id === dragItem.id) : undefined;
-  const ghostType = dragItem ? (dragItem.kind === 'new' ? dragItem.type : dragItem.kind === 'clip' ? dragClip?.blocks[0].type : ops.getBlock(doc, dragItem.id)?.type) : undefined;
+  const dragPool = dragItem?.kind === 'pool' ? material.find((x) => x.id === dragItem.id) : undefined;
+  const dragPoolBlocks = dragPool ? blocksFor(dragPool) : null;
+  const ghostType = dragItem
+    ? dragItem.kind === 'new'
+      ? dragItem.type
+      : dragItem.kind === 'clip'
+        ? dragClip?.blocks[0].type
+        : dragItem.kind === 'pool'
+          ? dragPoolBlocks?.[0]?.type
+          : ops.getBlock(doc, dragItem.id)?.type
+    : undefined;
   const selIds = ops.selectedIds(doc, sel);
 
   const showPreview = (mode: PrintMode) => {
@@ -937,10 +1002,10 @@ export function Editor({
   };
 
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `${dragLabel(active.data.current, latest.current.doc, latest.current.clips)} aufgenommen.`,
+    onDragStart: ({ active }) => `${dragLabel(active.data.current, latest.current.doc, latest.current.clips, material)} aufgenommen.`,
     onDragOver: () => undefined,
-    onDragEnd: ({ active }) => `${dragLabel(active.data.current, latest.current.doc, latest.current.clips)} abgelegt.`,
-    onDragCancel: ({ active }) => `Ziehen von ${dragLabel(active.data.current, latest.current.doc, latest.current.clips)} abgebrochen.`,
+    onDragEnd: ({ active }) => `${dragLabel(active.data.current, latest.current.doc, latest.current.clips, material)} abgelegt.`,
+    onDragCancel: ({ active }) => `Ziehen von ${dragLabel(active.data.current, latest.current.doc, latest.current.clips, material)} abgebrochen.`,
   };
 
   return (
@@ -1059,6 +1124,12 @@ export function Editor({
                 if (compact) setToolboxOpen(false);
               }}
               onRemoveClip={(id) => putClips(latest.current.clips.filter((c) => c.id !== id))}
+              pool={onAddMaterial ? material : undefined}
+              poolDrop={dragItem?.kind === 'move'}
+              onInsertPool={(id) => {
+                insertPool(id);
+                if (compact) setToolboxOpen(false);
+              }}
               onClearClips={() => window.confirm('Alles aus der Ablage entfernen?') && putClips([])}
               onClose={() => setToolboxOpen(false)}
             />
@@ -1093,6 +1164,12 @@ export function Editor({
                   <Icon icon={ClipboardCopy} />
                   <span className="multi-label">In die Ablage</span>
                 </button>
+                {onAddMaterial && (
+                  <button type="button" disabled={!selIds.length} onClick={() => toPool(selIds)} title="Vom Blatt in den Materialpool des Moduls">
+                    <Icon icon={Archive} />
+                    <span className="multi-label">In den Materialpool</span>
+                  </button>
+                )}
                 <button type="button" disabled={!selIds.length} onClick={() => toAblage(selIds, true)} title="Ausschneiden (⌘X)">
                   <Icon icon={Scissors} />
                   <span className="multi-label">Ausschneiden</span>
@@ -1254,7 +1331,7 @@ export function Editor({
         </div>
       </div>
       <DragOverlay modifiers={[ghostBesideCursor]} dropAnimation={null} className="drag-overlay">
-        {ghostType ? <DragGhost type={ghostType} label={dragClip ? clipLabel(dragClip) : undefined} /> : null}
+        {ghostType ? <DragGhost type={ghostType} label={dragClip ? clipLabel(dragClip) : dragPool ? dragPool.name : undefined} /> : null}
       </DragOverlay>
     </DndContext>
   );

@@ -1,10 +1,11 @@
-// The Materialpool of a module (CONTEXT.md): files and links to the topic (pictures, audio, PDFs) and the lessons taken
-// out of the order. Files come by „Datei ablegen …“ or by dropping them here; a picture, an audio file or a link goes
-// into a lesson as a block („In eine Stunde …“).
+// The Materialpool of a module (CONTEXT.md): files and links to the topic (pictures, audio, PDFs), tasks taken off a
+// sheet, and the lessons taken out of the order. Files come by „Datei ablegen …“ or by dropping them here, tasks from
+// the editor („In den Materialpool“). „In eine Stunde …“ puts one into a lesson, „Stunde daraus machen“ makes a new one.
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { BetweenHorizontalStart, Download, ExternalLink, FileText, Headphones, Image as ImageIcon, Link2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { BetweenHorizontalStart, ClipboardList, Download, ExternalLink, FilePlus2, FileText, Headphones, Image as ImageIcon, Link2, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { Icon } from '../icons';
+import { BLOCK_ICONS, Icon } from '../icons';
+import { useRefused } from '../sync/refused';
 import { Menu } from '../editor/TopBar';
 import { useDialog } from '../ui/useDialog';
 import { AudioPlayer } from '../ui/AudioPlayer';
@@ -12,10 +13,10 @@ import { getImage } from '../storage/db';
 import { useImageUrl } from '../storage/images';
 import { linkMaterial, storeMaterialFile } from '../storage/files';
 import { safeFileName } from '../storage/backup';
-import { blockFor, KIND_LABELS, MAX_FILE_BYTES, materialMeta, materialOf, sizeLabel } from './material';
+import { blocksFor, KIND_LABELS, MAX_FILE_BYTES, materialMeta, materialOf, sizeLabel } from './material';
 import type { Lesson, Material, MaterialKind, Module } from './types';
 
-const ICONS: Record<MaterialKind, LucideIcon> = { bild: ImageIcon, audio: Headphones, pdf: FileText, link: Link2 };
+const ICONS: Record<MaterialKind, LucideIcon> = { bild: ImageIcon, audio: Headphones, pdf: FileText, link: Link2, aufgabe: ClipboardList };
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** What the file input takes (Safari needs the endings for some audio files). */
 const ACCEPT = 'image/*,audio/*,application/pdf,.pdf,.mp3,.m4a,.aac,.wav,.ogg';
@@ -29,11 +30,13 @@ interface MaterialPoolProps {
   children?: ReactNode;
   /** Changes the material as one step of „Rückgängig“ (`update` gets the material as it is then). */
   onChange(update: (material: Material[]) => Material[], text: string, key?: string): void;
-  /** Puts the block of a picture, an audio file or a link at the end of a lesson and opens it. */
+  /** Puts the blocks of a task, a picture, an audio file or a link at the end of a lesson and opens it. */
   onInsert(x: Material, lesson: Lesson): void;
+  /** A new lesson from it (a PDF is read like „Neue Stunde aus PDF“). */
+  onMakeLesson(x: Material): void;
 }
 
-export function MaterialPool({ module, lessons, takenOut, children, onChange, onInsert }: MaterialPoolProps) {
+export function MaterialPool({ module, lessons, takenOut, children, onChange, onInsert, onMakeLesson }: MaterialPoolProps) {
   const material = materialOf(module);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState('');
@@ -97,8 +100,8 @@ export function MaterialPool({ module, lessons, takenOut, children, onChange, on
       </div>
       <p className="mod-hint">
         {total
-          ? 'Was zum Thema gehört, aber (noch) keine Stunde ist. Bilder, Audio und Links kommen mit „In eine Stunde …“ als Baustein in eine Stunde; Audio spielt dort und auf den Folien.'
-          : `Bilder, Audio (z. B. die Hörtexte des Lehrwerks), PDFs und Links zum Thema, bis ${sizeLabel(MAX_FILE_BYTES)} je Datei. Hierher ziehen oder „Datei ablegen …“. Herausgenommene Stunden liegen auch hier.`}
+          ? 'Was zum Thema gehört, aber (noch) keine Stunde ist. „In eine Stunde …“ setzt es als Baustein in eine Stunde, im Editor liegt es in der Toolbox. Audio spielt dort und auf den Folien.'
+          : `Bilder, Audio (z. B. die Hörtexte des Lehrwerks), PDFs und Links zum Thema, bis ${sizeLabel(MAX_FILE_BYTES)} je Datei: hierher ziehen oder „Datei ablegen …“. Aufgaben kommen aus dem Editor („In den Materialpool“), herausgenommene Stunden liegen auch hier.`}
       </p>
       {busy && (
         <p className="mod-pool-busy" role="status">
@@ -112,7 +115,8 @@ export function MaterialPool({ module, lessons, takenOut, children, onChange, on
               key={x.id}
               x={x}
               onRename={(name) => onChange((m) => m.map((y) => (y.id === x.id ? { ...y, name } : y)), `„${name || KIND_LABELS[x.kind]}“ umbenannt`, `name:${x.id}`)}
-              onInsert={blockFor(x) && lessons.length ? () => setInserting(x) : undefined}
+              onInsert={blocksFor(x) && lessons.length ? () => setInserting(x) : undefined}
+              onMakeLesson={() => onMakeLesson(x)}
               onRemove={() => onChange((m) => m.filter((y) => y.id !== x.id), `„${x.name}“ aus dem Materialpool genommen`)}
             />
           ))}
@@ -155,10 +159,13 @@ export function MaterialPool({ module, lessons, takenOut, children, onChange, on
   );
 }
 
-function MaterialRow({ x, onRename, onInsert, onRemove }: { x: Material; onRename(name: string): void; onInsert?(): void; onRemove(): void }) {
+function MaterialRow({ x, onRename, onInsert, onMakeLesson, onRemove }: { x: Material; onRename(name: string): void; onInsert?(): void; onMakeLesson(): void; onRemove(): void }) {
   const file = useImageUrl(x.file);
+  const refused = useRefused(x.file);
   const url = x.kind === 'link' ? x.url : file.status === 'ready' ? file.url : '';
-  const missing = x.kind !== 'link' && file.status === 'missing';
+  const missing = !!x.file && file.status === 'missing';
+  const icon = x.kind === 'aufgabe' && x.blocks?.length ? BLOCK_ICONS[x.blocks[0].type] : ICONS[x.kind];
+  const meta = missing ? `${materialMeta(x)} · noch nicht auf diesem Gerät` : refused ? `${materialMeta(x)} · nur auf diesem Gerät, der Abgleich hat die Datei nicht angenommen` : materialMeta(x);
   const download = async () => {
     const blob = await getImage(x.file).catch(() => undefined);
     if (!blob) return window.alert('Die Datei ist nicht auf diesem Gerät.');
@@ -172,15 +179,15 @@ function MaterialRow({ x, onRename, onInsert, onRemove }: { x: Material; onRenam
   return (
     <li className={`prow mrow is-${x.kind}`}>
       <span className="mrow-icon" aria-hidden="true">
-        {x.kind === 'bild' && url ? <img src={url} alt="" /> : <Icon icon={ICONS[x.kind]} size={20} />}
+        {x.kind === 'bild' && url ? <img src={url} alt="" /> : <Icon icon={icon} size={20} />}
       </span>
       <div className="prow-main">
         <input className="input is-quiet mrow-name" aria-label={`Name: ${KIND_LABELS[x.kind]}`} value={x.name} onChange={(e) => onRename(e.target.value)} />
-        <span className="prow-meta">{missing ? `${materialMeta(x)} · noch nicht auf diesem Gerät` : materialMeta(x)}</span>
+        <span className="prow-meta">{meta}</span>
         {x.kind === 'audio' && !missing && <AudioPlayer id={x.file} size="bar" className="mrow-audio" />}
       </div>
       <div className="prow-actions">
-        {x.kind !== 'audio' && url && (
+        {x.kind !== 'audio' && x.kind !== 'aufgabe' && url && (
           <a className="btn btn-secondary ui-btn" href={url} target="_blank" rel="noopener noreferrer">
             <Icon icon={ExternalLink} />
             Öffnen
@@ -197,7 +204,8 @@ function MaterialRow({ x, onRename, onInsert, onRemove }: { x: Material; onRenam
           icon={MoreHorizontal}
           className="lrow-more"
           items={[
-            ...(x.kind !== 'link' && !missing ? [{ label: 'Herunterladen', icon: Download, onClick: () => void download() }] : []),
+            ...(!missing && (x.kind === 'pdf' || blocksFor(x)) ? [{ label: x.kind === 'pdf' ? 'Stunde daraus machen (PDF einlesen)' : 'Stunde daraus machen', icon: FilePlus2, onClick: onMakeLesson }] : []),
+            ...(x.file && !missing ? [{ label: 'Herunterladen', icon: Download, onClick: () => void download() }] : []),
             { label: 'Aus dem Materialpool nehmen', icon: Trash2, onClick: onRemove },
           ]}
         />
@@ -254,6 +262,7 @@ const INSERT_TEXT: Record<MaterialKind, string> = {
   bild: 'Das Bild kommt als Abbildung',
   audio: 'Die Audiodatei kommt als „Hörverstehen“',
   link: 'Der Link kommt als QR-Code',
+  aufgabe: 'Die Aufgabe kommt',
   pdf: '',
 };
 
@@ -268,7 +277,7 @@ function InsertDialog({ x, lessons, onInsert, onClose }: { x: Material; lessons:
         <div id="insert-h" className="dialog-title">
           „{x.name}“ in eine Stunde
         </div>
-        <p className="dialog-body">{INSERT_TEXT[x.kind]} ans Ende der letzten Seite. Die Stunde öffnet sich mit dem neuen Baustein; dort lässt er sich verschieben. Im Materialpool bleibt die Datei.</p>
+        <p className="dialog-body">{INSERT_TEXT[x.kind]} ans Ende der letzten Seite. Die Stunde öffnet sich damit; dort lässt es sich verschieben, und Rückgängig nimmt es wieder heraus. Im Materialpool bleibt es.</p>
         <div className="field">
           <label htmlFor="insert-lesson">Stunde</label>
           <select id="insert-lesson" className="input" value={id} onChange={(e) => setId(e.target.value)}>
