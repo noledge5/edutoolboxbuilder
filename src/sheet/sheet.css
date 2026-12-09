@@ -278,7 +278,7 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
 .ws-labels.is-gaps li { min-width: 46%; }
 .ws-label-line { flex: 1; min-width: 90px; height: 18px; border-bottom: 1.5px solid var(--color-neutral-400); }
 .ws-answer-inline { font-weight: 700; color: var(--color-accent-700); }
-.ws-answer-inline.is-ghost { color: var(--color-neutral-400); font-weight: 600; }
+.ws-answer-inline.is-ghost { color: var(--color-neutral-400); }
 .ws-labels-hint { font: calc(12px * var(--fs, 1)) var(--font-ui, inherit); color: var(--color-neutral-700); }
 .ws-image { position: relative; border-radius: 18px; overflow: hidden; background: var(--color-surface); }
 .ws-image img { display: block; width: 100%; height: 100%; }
@@ -353,7 +353,8 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
 .ws-prompt { padding-top: 3px; font-weight: 600; white-space: pre-wrap; text-wrap: pretty; }
 
 .ws-lines { display: flex; flex-direction: column; }
-.ws-lines > div { height: 28px; border-bottom: 1.5px solid var(--color-neutral-400); }
+.ws-lines > div:not(.ws-lines-answer) { height: 28px; border-bottom: 1.5px solid var(--color-neutral-400); }
+.ws-lines > .is-extra { border-bottom-style: dashed; }
 
 .ws-options { display: flex; flex-wrap: wrap; gap: 10px; }
 .ws-option {
@@ -502,26 +503,30 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
 .ws-self-mark { display: grid; place-items: center; color: var(--color-neutral-800); }
 
 /* — Answers: solution sheet (clear, in "red pen" terracotta) and while editing (faint, not printed) — */
-.ws-blank, .ws-blank-lg { vertical-align: baseline; }
+/* A gap never gets wider than its line: a long answer wraps inside it instead of running off the page. */
+.ws-blank, .ws-blank-lg { vertical-align: baseline; max-width: calc(100% - 8px); }
 .ws-blank { width: max(90px, var(--w, 0px)); }
 .ws-blank-lg { width: max(150px, var(--w, 0px)); }
 .has-answer { text-align: center; font-weight: 700; color: var(--color-accent-700); }
 .ws-merksatz .has-answer { color: var(--v-title); }
-.has-answer.is-ghost, .ws-answer.is-ghost, .ws-lines-answer.is-ghost { color: var(--color-neutral-400); font-weight: 600; }
+/* While editing, answers have the solution sheet's weight and slant (faecher.css: italic) and differ only in colour: they
+   wrap like on the solution sheet, so the editor's page fitting makes room for the solution sheet too. */
+.has-answer.is-ghost, .ws-answer.is-ghost, .ws-lines-answer.is-ghost { color: var(--color-neutral-400); font-style: italic; }
 .ws-merksatz .has-answer.is-ghost { color: color-mix(in srgb, currentColor 55%, transparent); }
 .ws-check.is-correct { background: var(--t-num); box-shadow: inset 0 0 0 3px var(--paper); }
 .ws-check.is-correct.is-ghost { background: var(--color-neutral-300); border-color: var(--color-neutral-400); }
 .ws-answer { display: block; padding: 6px 12px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--color-accent-700); }
 .ws-lines { position: relative; }
+/* Runs over the writing lines from the top; WriteLines adds lines on the solution sheet when it needs more. */
 .ws-lines-answer {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto 0;
   padding: 0 4px;
   line-height: 28px;
   font-weight: 600;
   color: var(--color-accent-700);
   white-space: pre-wrap;
-  overflow: hidden;
+  overflow-wrap: break-word;
 }
 .ws-match { position: relative; }
 .ws-match-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -673,9 +678,11 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
 .ws-points.is-split { display: flex; gap: 10px; }
 .ws-points.is-split > span { white-space: nowrap; }
 /* A line to write on, with the answer on the solution sheet. */
-.ws-wline { position: relative; min-height: 26px; flex: 1; border-bottom: 1.5px solid var(--color-neutral-400); }
-.ws-wline-answer { position: absolute; left: 4px; bottom: 2px; font-weight: 700; color: var(--color-accent-700); }
-.ws-wline-answer.is-ghost { color: var(--color-neutral-400); font-weight: 600; }
+/* The answer sits on the line; a long one wraps and the line moves down under it (it never covers the text above). */
+.ws-wline { position: relative; display: flex; align-items: flex-end; min-height: 26px; flex: 1; border-bottom: 1.5px solid var(--color-neutral-400); }
+/* line-height in px: one line of answer (21 + 2) stays inside the 26px line at every font size, so it moves nothing. */
+.ws-wline-answer { min-width: 0; padding: 0 4px 2px; line-height: 21px; font-weight: 700; color: var(--color-accent-700); overflow-wrap: break-word; }
+.ws-wline-answer.is-ghost { color: var(--color-neutral-400); }
 .ws-ipa { font-family: "Noto Sans", var(--font-body); color: var(--color-neutral-800); }
 
 .ws-vocab { border-radius: 18px; overflow: hidden; border: 2px solid var(--color-accent-5-300); }
@@ -717,7 +724,7 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
 .ws-web-branch.is-up { flex-direction: column-reverse; }
 .ws-web-label { padding: 4px 12px; border-radius: 999px; background: var(--color-accent-5-100); border: 1.5px solid var(--color-accent-5-400); font-weight: 700; font-size: calc(13px * var(--fs, 1)); }
 .ws-web-word { padding: 0 6px; border-radius: 6px; background: var(--paper); font-size: calc(12.5px * var(--fs, 1)); line-height: 1.7; }
-.ws-web-word .ws-blank { width: 80px; }
+.ws-web-word .ws-blank { width: max(80px, min(var(--w, 0px), 170px)); }
 
 .ws-grammar, .ws-forms, .ws-phrases { padding: 14px 18px; border-radius: 22px; background: var(--v-bg); }
 .ws-grammar { display: flex; flex-direction: column; gap: 8px; }

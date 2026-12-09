@@ -1,5 +1,5 @@
 // Pieces shared by the block renderers: gaps with answers, highlighted text, colour variants, image boxes, QR codes.
-import { Fragment, useContext, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useContext, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { encode } from 'uqr';
 import { Icon } from '../icons';
@@ -32,6 +32,44 @@ export const variantVars = (v: Variant): CSSProperties => {
 
 /** Class for an answer: clear on the solution sheet, faint while editing. */
 export const answerClass = (view: SolutionView) => (view === 'ghost' ? ' is-ghost' : '');
+
+/** Height of a writing line (`.ws-lines > div` in sheet.css); the answer's line-height is the same. */
+const LINE_H = 28;
+
+/**
+ * Lines to write on (offene Frage, Sprachmittlung). On the solution sheet the answer runs over them; when it needs more
+ * lines than the students get, the solution sheet gets more lines, so the whole answer shows. While editing, those extra
+ * lines are dashed (they are not on the student sheet), and the page layout counts them, so the solution sheet fits too.
+ */
+export function WriteLines({ count, answer }: { count: number; answer: string }) {
+  const { solutions } = useContext(SheetModeContext);
+  const shown = solutions !== 'hidden' && answer.trim() ? answer : '';
+  const ref = useRef<HTMLDivElement>(null);
+  const [needed, setNeeded] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setNeeded(Math.ceil((el.offsetHeight - 2) / LINE_H));
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [shown]);
+  const total = shown ? Math.max(count, needed) : count;
+  return (
+    <div className="ws-lines">
+      {Array.from({ length: total }, (_, k) => (
+        <div key={k} className={k >= count && solutions === 'ghost' ? 'is-extra' : undefined} title={k >= count && solutions === 'ghost' ? 'Nur auf dem Lösungsblatt: Die Lösung braucht mehr Linien.' : undefined} />
+      ))}
+      {shown && (
+        <div ref={ref} className={'ws-lines-answer' + answerClass(solutions)}>
+          {shown}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** A gap to write in; wide enough for its answer, which shows on the solution sheet. */
 export function Blank({ seg, cls, view }: { seg: Segment; cls: string; view: SolutionView }) {

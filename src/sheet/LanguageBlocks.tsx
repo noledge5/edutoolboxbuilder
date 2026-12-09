@@ -8,7 +8,7 @@ import { lines, num, rows, str } from '../model/text';
 import type { Block, Variant } from '../model/types';
 import { Editable } from './inlineEdit';
 import { typo, useSheetDoc, useSheetLang, useSheetText } from './lang';
-import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps } from './parts';
+import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps, WriteLines } from './parts';
 import { SheetModeContext } from './sheetMode';
 import { useImageUrl } from '../storage/images';
 import { AudioPlayer } from '../ui/AudioPlayer';
@@ -710,19 +710,13 @@ function WritingFrame({ starters, lines: per, checklist }: { starters: string[];
 function Mediation({ block, target: t }: { block: Block; target(key: string): string }) {
   const p = block.props;
   const txt = useSheetText();
-  const { solutions } = useContext(SheetModeContext);
   return (
     <div className="ws-mediation">
       <div className="ws-mediation-source" lang="de">
         <div className="ws-label">{txt.source}</div>
         <Editable target={t('source')} value={str(p.source)} multiline />
       </div>
-      <div className="ws-lines">
-        {Array.from({ length: Math.min(20, Math.max(0, num(p.lines, 4))) }, (_, k) => (
-          <div key={k} />
-        ))}
-        {solutions !== 'hidden' && str(p.solution).trim() && <div className={'ws-lines-answer' + answerClass(solutions)}>{str(p.solution)}</div>}
-      </div>
+      <WriteLines count={Math.min(20, Math.max(0, num(p.lines, 4)))} answer={str(p.solution)} />
     </div>
   );
 }
