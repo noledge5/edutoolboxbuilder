@@ -746,6 +746,27 @@ span.check-ref { cursor: default; }
   background: var(--color-accent); color: var(--color-accent-100); font: 700 12px/1.2 var(--font-ui); white-space: nowrap; cursor: pointer;
 }
 @media (pointer: coarse) { .sl-edit-chip { padding: 8px 14px; font-size: 14px; } }
+/* A chosen part of the layout: pulled to move, the round handle sizes its text, the bar above changes its look. */
+.sl-part-box .sl-resize { pointer-events: auto; }
+.sl-part-tools {
+  position: absolute; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 12px;
+  background: var(--color-ui); box-shadow: var(--shadow-md, 0 4px 14px rgb(0 0 0 / 0.16)), 0 0 0 1px var(--color-divider); font: 600 12.5px/1 var(--font-ui);
+  white-space: nowrap;
+}
+.sl-tool {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 32px; height: 32px; padding: 0 6px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--color-text); font: inherit; cursor: pointer;
+}
+.sl-tool:hover:not(:disabled) { background: var(--color-neutral-100); }
+.sl-tool:disabled { opacity: 0.35; cursor: default; }
+.sl-tool.is-on { background: var(--color-accent-100); color: var(--color-accent-800); }
+.sl-tool.is-text { padding: 0 10px; background: var(--color-accent); color: var(--color-accent-100); }
+.sl-tool.is-text:hover { background: var(--color-accent-700); }
+.sl-tool-size { min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; color: var(--color-neutral-700); }
+@media (pointer: coarse) { .sl-tool { min-width: 40px; height: 40px; } }
+.sl-guide { position: absolute; z-index: 4; pointer-events: none; background: var(--color-accent-7-600, #d0342c); }
+.sl-guide.is-x { top: 0; bottom: 0; width: 1px; }
+.sl-guide.is-y { left: 0; right: 0; height: 1px; }
 .sl-sequence { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .sl-sequence li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; align-items: start; }
 .sl-seq-num { padding-top: 5px; font-size: 12px; font-weight: 700; color: var(--color-neutral-700); }

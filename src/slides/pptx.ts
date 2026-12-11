@@ -425,6 +425,13 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
       }
   };
 
+  /** How much a part is zoomed on the slide (made bigger or smaller by the teacher); computed sizes leave it out. */
+  const zoomOf = (n: Element) => {
+    let z = 1;
+    for (let p: Element | null = n; p && !p.classList.contains('sl-slide'); p = p.parentElement) z *= parseFloat(getComputedStyle(p).zoom) || 1;
+    return z;
+  };
+
   /** Words of a text in runs, with their look and the click on which they come. */
   const collect = (nodes: Node[], out: Run[]) => {
     for (const n of nodes) {
@@ -443,7 +450,7 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
         }
         // A gap without a given word: a line to write on.
         if (n.classList.contains('sl-gap') && !n.textContent?.trim()) {
-          const size = parseFloat(cs.fontSize) || 36;
+          const size = (parseFloat(cs.fontSize) || 36) * zoomOf(n);
           out.push({
             text: ' ' + '_'.repeat(Math.max(4, Math.round(n.getBoundingClientRect().width / (size * 0.5)))) + ' ',
             el: n,
@@ -502,7 +509,7 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
     const cs = getComputedStyle(container);
     const align = /center/.test(cs.textAlign) ? 'center' : /right|end/.test(cs.textAlign) ? 'right' : 'left';
     // Text on one line stays on one line, even where PowerPoint's type is a little wider.
-    const size = parseFloat(cs.fontSize) || 36;
+    const size = (parseFloat(cs.fontSize) || 36) * zoomOf(container);
     bottoms.sort((a, b) => a - b);
     const lines = 1 + bottoms.filter((b, i) => i > 0 && b - bottoms[i - 1] > size * 0.5).length;
     // Long lines may wrap rather than run off the slide.
@@ -512,7 +519,7 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
     if (align === 'center') x1 -= room / 2;
     else if (align === 'right') x1 -= room;
     x2 += align === 'center' ? room / 2 : align === 'left' ? room : 0;
-    const lh = parseFloat(cs.lineHeight);
+    const lh = parseFloat(cs.lineHeight) * zoomOf(container);
     const lineSpacingMultiple = Number.isFinite(lh) ? Math.min(3, Math.max(0.7, lh / size / 1.2)) : undefined;
     // One box per click, all with the same words, so they lie exactly on top of each other: first the sentence
     // with its gap words in the colour of the background (only their line shows), on the click the whole sentence.
@@ -528,14 +535,14 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
           text: caseOf(r.text, rcs),
           options: {
             fontFace: fontFace(rcs),
-            fontSize: (parseFloat(rcs.fontSize) || size) * PT,
+            fontSize: (parseFloat(rcs.fontSize) * zoomOf(r.el) || size) * PT,
             bold: Number(rcs.fontWeight) >= 600,
             italic: rcs.fontStyle === 'italic',
             color: c.hex,
             transparency: transparency(c.alpha),
             highlight: !later && mark && r.el.closest('mark') ? mark.hex : undefined,
             underline: r.gap && !r.blank ? { style: 'sng' as const, color: cssColor(r.gap)?.hex } : undefined,
-            charSpacing: parseFloat(rcs.letterSpacing) ? parseFloat(rcs.letterSpacing) * PT : undefined,
+            charSpacing: parseFloat(rcs.letterSpacing) ? parseFloat(rcs.letterSpacing) * zoomOf(r.el) * PT : undefined,
             breakLine: r.br || undefined,
             lang,
           },

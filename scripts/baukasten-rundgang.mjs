@@ -442,6 +442,23 @@ async function main() {
         await page.getByRole("button", { name: "Übernehmen" }).click();
         await page.waitForTimeout(400);
         if ((await page.locator(".sl-thumb-wrap").count()) !== 3) funde.push(`${geraet} folien-ki: nach „Übernehmen“ stehen nicht die 3 neuen Folien da`);
+        // Folien bearbeiten wie Keynote: the heading chosen on the slide gets bigger, Rückgängig takes it back
+        try {
+          const ueberschrift = page.locator('.sl-stage-frame .sl-slide [data-part="title"]').first();
+          const vor = (await ueberschrift.boundingBox())?.height ?? 0;
+          const b = await ueberschrift.boundingBox();
+          await page.mouse.click(b.x + Math.min(30, b.width / 2), b.y + b.height / 2);
+          await page.getByRole("toolbar", { name: "Teil der Folie gestalten" }).getByRole("button", { name: "Größer", exact: true }).click({ timeout: 5000 });
+          await page.waitForTimeout(300);
+          const nach = (await ueberschrift.boundingBox())?.height ?? 0;
+          if (!(nach > vor * 1.08)) funde.push(`${geraet} folien-teil: „Größer“ macht die Überschrift nicht größer (${Math.round(vor)} → ${Math.round(nach)})`);
+          await schau("folien-teil");
+          await page.getByRole("button", { name: "Rückgängig" }).click();
+          await page.waitForTimeout(300);
+          if (Math.abs(((await ueberschrift.boundingBox())?.height ?? 0) - vor) > 1) funde.push(`${geraet} folien-teil: Rückgängig holt die alte Größe nicht zurück`);
+        } catch (e) {
+          funde.push(`${geraet} folien-teil: ${e.message.split("\n")[0]}`);
+        }
         await page.getByRole("button", { name: "Rückgängig" }).click();
         await page.waitForTimeout(300);
         if ((await page.locator(".sl-thumb-wrap").count()) !== folienVorher) funde.push(`${geraet} folien-ki: Rückgängig holt die alten Folien nicht zurück`);

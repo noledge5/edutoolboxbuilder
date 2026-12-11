@@ -26,7 +26,8 @@ export function snippet(text: string, max = 40): string {
 }
 
 const ownText = (el: Element) =>
-  [...el.childNodes]
+  // The look of changed parts (a <style> in the slide) is no text.
+  el.tagName === 'STYLE' ? '' : [...el.childNodes]
     .filter((n) => n.nodeType === Node.TEXT_NODE)
     .map((n) => n.textContent ?? '')
     .join('')

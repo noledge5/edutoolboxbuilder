@@ -1,10 +1,18 @@
-# Handoff – 11.12.2026 (Meine Fassung fertig; als Nächstes Folien bearbeiten wie Keynote)
+# Handoff – 11.12.2026 (Folien bearbeiten wie Keynote, Teil 1 fertig)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten (Plan:
 `docs/plan-gemeinsam-2027.md`). Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- Erledigt: D2 Teil 1, Folien bearbeiten wie Keynote (11.12.2026, Branch `claude/folien-keynote`): Die Teile der
+  Folienarten (Überschrift, Text, Einträge, Antworten, Bild) lassen sich auf der Folie wählen, ziehen (Hilfslinie zur
+  Mitte), mit dem runden Griff oder „kleiner/größer“ in der Textgröße ändern, fett, farbig, ausrichten, „Wie im
+  Layout“, entfernen; Pfeiltasten und Entf; alles mit Rückgängig. Modell `src/model/partstyle.ts` (`slide.styles`,
+  Einträge teilen sich `items`/`answers`), gezeichnet als `<style>` je Folie über `[data-sid]` mit CSS-`zoom`
+  (die Verschiebung ist durch den Zoom geteilt, damit sie in Folienpixeln stimmt). Leiste `PartTools` in
+  `SlideStage.tsx`, mehr im Seitenfeld (`PartPanel`). PowerPoint-Export rechnet den Zoom in die Schriftgröße ein.
+  Rundgang-Schritt „folien-teil“.
 - Erledigt: B1 Teil 2, Meine Fassung (11.12.2026, Branch `meine-fassung`): `src/library/meinefassung.ts` (Eintrag
   `mf-<lessonId>` mit Blatt, Folien, Design, Tafelbildern; Speicher `meine:`, Abgleich `f:` nur zwischen den
   eigenen Geräten: die neuere gilt, auf beiden geändert gibt einen Hinweis, „Gesehen“ zählt nicht als Änderung), Leiste
@@ -17,14 +25,13 @@ Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im B
   Wunsch KI-Bild; die Folien als Bild an Claude, einmal Nachbessern). Gemergt in `main`, live, keine offenen Branches.
 - Vorher fertig: Teil A (A1–A6), B1 Teil 1 (gemeinsames Curriculum, Modell), lange Lösungen auf dem Lösungsblatt.
   Einzelheiten je Schritt (Dateien, Abgleich, Rundgang): `git show 7f9cf72:HANDOFF.md`.
-- Tests: grün (vitest 1090, Typecheck, Build, Rundgang ohne Funde). Der Rundgang brach am 09.12. einmal bei
-  „loesungsblatt-lang“ mit einer Zeitüberschreitung ab, danach zweimal grün (lokal und CI): wohl wacklig, beobachten.
+- Tests: grün (vitest 1095, Typecheck, Build, Rundgang ohne Funde). Der Rundgang bricht ab und zu vor
+  „loesungsblatt-lang“ mit einer Zeitüberschreitung ab (09.12. und 11.12., je einmal), danach grün: wacklig, beobachten.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **Folien bearbeiten wie Keynote (D2, Wunsch der Lehrkraft 11.12.)**: Textgröße ändern, Elemente schieben,
-   entfernen, Aussehen ändern, auch bei den Teilen der Folienarten (Titel, Text, Stichpunkte, Karten), nicht nur bei
-   freien Elementen (die gehen schon: `src/slides/SlideStage.tsx`). Plan D2: Mehrfachauswahl, Hilfslinien, Ausrichten,
-   vor/zurück, Pfeiltasten, Kopieren zwischen Folien, alles mit Rückgängig.
+1. Rückmeldung der Lehrkraft zu „Folien bearbeiten wie Keynote“ (Teil 1) aufnehmen; danach D2 Teil 2 nach Wunsch:
+   Mehrfachauswahl, Ausrichten an anderen Teilen, Gruppieren, vor/zurück, Formen und Pfeile, Bild zuschneiden,
+   Kopieren zwischen Folien.
 2. Rückmeldung der Lehrkraft zum Folien-Agenten aufnehmen (echte Stunde; auf dem iPad: kommen die Folien als Bild an?).
 3. **B3 Abgleich je Raum**: zweiter Raum im `AutoSync` je Eintrag in `src/sync/gemeinsam.ts`; Module und Stunden des
    Curriculums gehen dorthin, private Einträge nie; danach `GEMEINSAM_SICHTBAR` entfernen. Testen ohne die
