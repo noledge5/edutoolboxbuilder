@@ -459,6 +459,21 @@ async function main() {
         } catch (e) {
           funde.push(`${geraet} folien-teil: ${e.message.split("\n")[0]}`);
         }
+        // Freie Elemente: a new text field, the bar over it duplicates it, Rückgängig takes both back
+        try {
+          const vorher = await page.locator(".sl-handle-box").count();
+          await page.locator(".sl-insert").getByRole("button", { name: "Textfeld" }).click();
+          await page.getByRole("toolbar", { name: "Element gestalten" }).getByRole("button", { name: /Duplizieren/ }).click({ timeout: 5000 });
+          await page.waitForTimeout(300);
+          if ((await page.locator(".sl-handle-box").count()) !== vorher + 2) funde.push(`${geraet} folien-element: „Duplizieren“ in der Leiste legt keine Kopie an`);
+          await schau("folien-element");
+          await page.getByRole("button", { name: "Rückgängig" }).click();
+          await page.getByRole("button", { name: "Rückgängig" }).click();
+          await page.waitForTimeout(300);
+          if ((await page.locator(".sl-handle-box").count()) !== vorher) funde.push(`${geraet} folien-element: Rückgängig nimmt Textfeld und Kopie nicht zurück`);
+        } catch (e) {
+          funde.push(`${geraet} folien-element: ${e.message.split("\n")[0]}`);
+        }
         await page.getByRole("button", { name: "Rückgängig" }).click();
         await page.waitForTimeout(300);
         if ((await page.locator(".sl-thumb-wrap").count()) !== folienVorher) funde.push(`${geraet} folien-ki: Rückgängig holt die alten Folien nicht zurück`);

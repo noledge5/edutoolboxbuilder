@@ -60,6 +60,7 @@ import {
   SLIDE_LAYOUTS,
   SLIDE_TRANSITIONS,
   setEditText,
+  TEXT_SIZES,
   slideParts,
   stepCount,
   type PartAnim,
@@ -73,6 +74,7 @@ import {
   type SlideTransition,
   type TextStyle,
 } from '../model/slides';
+import { CLIP_TYPE, clipOf, lastCopy, placeCopies, readClip } from './clip';
 import { canStyle, PART_COLORS, partStyleOf, removePart, setPartStyle, SIZE_MAX, SIZE_MIN, styleKey, type PartAlign, type PartColor, type PartStyle } from '../model/partstyle';
 import { SHEET_TYPES, THEMES, WORK_FORMS } from '../model/themes';
 import type { SheetType, WorkForm } from '../model/types';
@@ -130,6 +132,17 @@ interface SlidesViewProps {
   /** A lesson of a gemeinsames Curriculum: the shared slides or those of Meine Fassung, shown under the bar. */
   mine?: MineBarProps;
 }
+
+/** A dialog lies over the slides: keys and the clipboard belong to it. */
+const modalOpen = () => !!document.querySelector('[aria-modal="true"]');
+
+/** Writing in a field (not a checkbox or a choice): copying, pasting and undo belong to the field. */
+const writing = (t: EventTarget | null) =>
+  t instanceof HTMLElement && (t.isContentEditable || t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && /^(text|search|url|email|tel|number|password)$/.test(t.type)));
+
+/** Whether this browser sends clipboard events on the slides (Chrome does; Safari may not); `late`: what the stand-in
+ *  without an event did last, so an event coming after all does not do it twice. */
+const clipEvents = { copy: false, paste: false, late: null as null | { k: 'c' | 'x' | 'v'; at: number } };
 
 const MAX_HISTORY = 60;
 
@@ -191,13 +204,6 @@ const REVEAL_LABEL: Partial<Record<SlideLayout, string>> = {
   flow: 'Erklärungen in den Schritten beim Präsentieren',
 };
 
-const TEXT_SIZES = [
-  { v: 28, l: 'S' },
-  { v: 40, l: 'M' },
-  { v: 56, l: 'L' },
-  { v: 80, l: 'XL' },
-  { v: 120, l: 'XXL' },
-];
 
 export function SlidesView(p: SlidesViewProps) {
   const [sel, setSel] = useState(0);
@@ -413,12 +419,47 @@ export function SlidesView(p: SlidesViewProps) {
     setElements(slide.elements.filter((e) => e.id !== el.id));
     setSelEl(null);
   };
-  const duplicateEl = () => {
-    if (!slide || !el) return;
-    const copy = { ...el, id: uid(), x: Math.min(1920 - el.w, el.x + 40), y: Math.min(1080 - el.h, el.y + 40) };
-    setElements([...slide.elements, copy]);
-    setSelEl(copy.id);
+  const duplicateEl = () => el && pasteEls([el]);
+  /** Pastes elements on the slide (beside themselves when pasted on their own slide) and chooses the last. */
+  const pasteEls = (els: SlideElement[]) => {
+    if (!slide || !els.length) return;
+    const copies = placeCopies(slide, els);
+    setElements([...slide.elements, ...copies]);
+    setSelPart(null);
+    setSelEl(copies[copies.length - 1].id);
   };
+  /** A picture from the clipboard (a screenshot …): a picture element in the middle, as wide and high as it is. */
+  const pasteImage = (file: File) => {
+    if (!slide) return;
+    const slideId = slide.id;
+    Promise.all([storeImageFile(file), createImageBitmap(file)
+        .then((b) => {
+          const size = [b.width || 4, b.height || 3] as const;
+          b.close();
+          return size;
+        })
+        .catch(() => [4, 3] as const)])
+      .then(([image, [iw, ih]]) => {
+        const k = Math.min(960 / iw, 640 / ih);
+        const w = Math.max(120, Math.round(iw * k));
+        const h = Math.max(80, Math.round(ih * k));
+        const target = latest.current.find((s) => s.id === slideId);
+        if (!target) return;
+        const [e] = placeCopies(target, [createElement('image', { image, w, h, x: Math.round((1920 - w) / 2), y: Math.round((1080 - h) / 2) })]);
+        commit(latest.current.map((s) => (s.id === slideId ? { ...s, elements: [...s.elements, e] } : s)));
+        setSelPart(null);
+        setSelEl(e.id);
+      })
+      .catch((e) => window.alert('Das Bild konnte nicht eingefügt werden: ' + (e instanceof Error ? e.message : String(e))));
+  };
+  /** Text from the clipboard: a text field in the middle, high enough for its lines. */
+  const pasteText = (text: string) => {
+    const lines = text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 40)), 0);
+    const h = Math.min(960, Math.max(120, lines * 56 + 48));
+    pasteEls([createElement('text', { text, w: 900, h, x: 510, y: Math.max(0, Math.round((1080 - h) / 2)) })]);
+  };
+  /** ⌘C, ⌘X or ⌘V waiting for the browser's clipboard event; without one (Safari), the copy of this window is used. */
+  const clipWait = useRef<'c' | 'x' | 'v' | null>(null);
   const layerEl = (front: boolean) => {
     if (!slide || !el) return;
     const rest = slide.elements.filter((e) => e.id !== el.id);
@@ -493,10 +534,28 @@ export function SlidesView(p: SlidesViewProps) {
         } else if (e.key === 'Escape') endSketch();
         return;
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !writing(e.target)) {
         e.preventDefault();
         undo(e.shiftKey);
         return;
+      }
+      // Copy, cut, paste and duplicate free elements (⌘C, ⌘X, ⌘V, ⌘D), also onto other slides and lessons. The work is
+      // done by the clipboard events below; when the browser sends none, by `clipLater`.
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && !writing(e.target) && !modalOpen() && !sketch) {
+        const k = e.key.toLowerCase();
+        if (k === 'd' && el) {
+          e.preventDefault();
+          duplicateEl();
+          return;
+        }
+        if (((k === 'c' || k === 'x') && el && !window.getSelection()?.toString()) || k === 'v') {
+          // The browser's clipboard event does the work; only where none comes, the stand-in.
+          if (!clipEvents[k === 'v' ? 'paste' : 'copy']) {
+            clipWait.current = k;
+            setTimeout(clipLater, 150);
+          }
+          return;
+        }
       }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       if (el) {
@@ -527,8 +586,74 @@ export function SlidesView(p: SlidesViewProps) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') pick(Math.min(slides.length - 1, i + 1));
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') pick(Math.max(0, i - 1));
     };
+    /** No clipboard event came (a browser that sends none): copy within this window only. */
+    const clipLater = () => {
+      const k = clipWait.current;
+      clipWait.current = null;
+      if (!k || clipEvents[k === 'v' ? 'paste' : 'copy']) return;
+      if (k === 'v' && lastCopy.current) pasteEls(readClip(lastCopy.current.json));
+      else if ((k === 'c' || k === 'x') && el) {
+        lastCopy.current = clipOf([el]);
+        if (k === 'x') removeEl();
+      }
+      clipEvents.late = { k, at: Date.now() };
+    };
+    /** Safari offers copying and pasting on things that are not fields only when asked before. */
+    const onBefore = (e: Event) => {
+      if (writing(e.target) || modalOpen() || sketch || !slide) return;
+      if (e.type === 'beforepaste' || (el && !window.getSelection()?.toString())) e.preventDefault();
+    };
+    const onClip = (e: ClipboardEvent) => {
+      const paste = e.type === 'paste';
+      clipEvents[paste ? 'paste' : 'copy'] = true;
+      clipWait.current = null;
+      // The stand-in did it a moment ago (the event came late): not twice.
+      const late = clipEvents.late;
+      clipEvents.late = null;
+      if (late && Date.now() - late.at < 3000 && ((paste && late.k === 'v') || (e.type === 'cut' && late.k === 'x'))) {
+        e.preventDefault();
+        return;
+      }
+      if (writing(e.target) || modalOpen() || sketch || !slide) return;
+      if (paste) {
+        const data = e.clipboardData;
+        const text = (data?.getData('text/plain') ?? '').trim();
+        const image = [...(data?.files ?? [])].find((f) => f.type.startsWith('image/'));
+        let els = readClip(data?.getData(CLIP_TYPE) ?? '');
+        // Copied here, but the browser kept only the text: the copy of this window.
+        const mine = lastCopy.current;
+        if (!els.length && mine && !image && text === mine.text.trim()) els = readClip(mine.json);
+        // Word and Excel give a picture of the text along: the text is what was meant.
+        const asText = !!text && !!data?.types.includes('text/html');
+        if (els.length) pasteEls(els);
+        else if (image && !asText) pasteImage(image);
+        else if (text) pasteText(text);
+        else return;
+      } else {
+        if (!el || window.getSelection()?.toString()) return;
+        const c = clipOf([el]);
+        lastCopy.current = c;
+        e.clipboardData?.setData(CLIP_TYPE, c.json);
+        e.clipboardData?.setData('text/plain', c.text);
+        if (e.type === 'cut') removeEl();
+      }
+      clipWait.current = null;
+      e.preventDefault();
+    };
+    // Copied in another program meanwhile: the copy of this window would be old.
+    const onLeave = () => {
+      lastCopy.current = null;
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('blur', onLeave);
+    for (const t of ['beforecopy', 'beforecut', 'beforepaste']) document.addEventListener(t, onBefore);
+    for (const t of ['copy', 'cut', 'paste'] as const) document.addEventListener(t, onClip);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('blur', onLeave);
+      for (const t of ['beforecopy', 'beforecut', 'beforepaste']) document.removeEventListener(t, onBefore);
+      for (const t of ['copy', 'cut', 'paste'] as const) document.removeEventListener(t, onClip);
+    };
   });
 
   // The slide in the middle fills the space it has.
@@ -769,6 +894,7 @@ export function SlidesView(p: SlidesViewProps) {
               onEditText={(target, value) => set(setEditText(slide, target, value), `edit.${target}`)}
               onStyle={setPartLook}
               onRemovePart={removeLayoutPart}
+              elTools={{ duplicate: duplicateEl, front: () => layerEl(true), back: () => layerEl(false), remove: removeEl, size: (size) => setEl({ size }, 'size') }}
               sketch={
                 sketch
                   ? {

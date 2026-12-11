@@ -1,10 +1,15 @@
-# Handoff – 11.12.2026 (Folien bearbeiten wie Keynote, Teil 1 fertig)
+# Handoff – 11.12.2026 (Folien bearbeiten wie Keynote, Teil 1 und 2 fertig; Wunsch Figurenrunde Englisch 5)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten (Plan:
 `docs/plan-gemeinsam-2027.md`). Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- Erledigt: D2 Teil 2 (11.12.2026, Branch `claude/folien-keynote-2`): Ausrichtungslinien (`src/slides/guides.ts`,
+  Ziele aus dem DOM in `targetsFor`, ⌘ gedrückt ohne Einrasten), Rahmen beim Darüberfahren, Leiste über freien
+  Elementen (`ElementTools`, `FloatBar` misst sich selbst), Kopieren/Ausschneiden/Einfügen/Duplizieren
+  (`src/slides/clip.ts`; die Arbeit machen die Zwischenablage-Ereignisse, ohne sie (Safari?) eine Kopie im Fenster,
+  `clipEvents` verhindert doppeltes Einfügen). Safari/iPad mit Tastatur nie geprüft (kein WebKit installiert).
 - Erledigt: D2 Teil 1, Folien bearbeiten wie Keynote (11.12.2026, Branch `claude/folien-keynote`): Die Teile der
   Folienarten (Überschrift, Text, Einträge, Antworten, Bild) lassen sich auf der Folie wählen, ziehen (Hilfslinie zur
   Mitte), mit dem runden Griff oder „kleiner/größer“ in der Textgröße ändern, fett, farbig, ausrichten, „Wie im
@@ -25,13 +30,15 @@ Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im B
   Wunsch KI-Bild; die Folien als Bild an Claude, einmal Nachbessern). Gemergt in `main`, live, keine offenen Branches.
 - Vorher fertig: Teil A (A1–A6), B1 Teil 1 (gemeinsames Curriculum, Modell), lange Lösungen auf dem Lösungsblatt.
   Einzelheiten je Schritt (Dateien, Abgleich, Rundgang): `git show 7f9cf72:HANDOFF.md`.
-- Tests: grün (vitest 1095, Typecheck, Build, Rundgang ohne Funde). Der Rundgang bricht ab und zu vor
+- Tests: grün (vitest 1108, Typecheck, Build, Rundgang ohne Funde). Der Rundgang bricht ab und zu vor
   „loesungsblatt-lang“ mit einer Zeitüberschreitung ab (09.12. und 11.12., je einmal), danach grün: wacklig, beobachten.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. Rückmeldung der Lehrkraft zu „Folien bearbeiten wie Keynote“ (Teil 1) aufnehmen; danach D2 Teil 2 nach Wunsch:
-   Mehrfachauswahl, Ausrichten an anderen Teilen, Gruppieren, vor/zurück, Formen und Pfeile, Bild zuschneiden,
-   Kopieren zwischen Folien.
+1. **Figurenrunde Englisch 5 (Wunsch 11.12.)**: feste Figuren wie im Schulbuch, die durch das Jahr führen und in
+   Texten und Hörtexten vorkommen; je Figur ein Figurenbogen (Referenzbild für einheitliche KI-Bilder über OpenRouter,
+   `makeImage(..., inputs)` kann Referenzbilder mitgeben) und eine eigene Stimme (Google TTS wie
+   `src/lernquest/teacher/stimme.ts`). Rückfragen an die Lehrkraft offen (siehe Gespräch 11.12.).
+   Danach D2 Teil 3 nach Wunsch: Mehrfachauswahl, Ausrichten und Verteilen, Gruppieren, Formen und Pfeile, Bild zuschneiden.
 2. Rückmeldung der Lehrkraft zum Folien-Agenten aufnehmen (echte Stunde; auf dem iPad: kommen die Folien als Bild an?).
 3. **B3 Abgleich je Raum**: zweiter Raum im `AutoSync` je Eintrag in `src/sync/gemeinsam.ts`; Module und Stunden des
    Curriculums gehen dorthin, private Einträge nie; danach `GEMEINSAM_SICHTBAR` entfernen. Testen ohne die
