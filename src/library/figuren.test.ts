@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callNames, figurenIn, figurenInPicture, figurenOf, figurFiles, initials, newFigur, nextOrder, portraitAspect, portraitPrompt, readFigur, readFiguren, sheetPrompt } from './figuren';
+import { callNames, figurenIn, figurenInPicture, figurenOf, figurFiles, initials, newFigur, nextOrder, picturesToMake, portraitAspect, portraitPrompt, readFigur, readFiguren, sheetPrompt, showsFiguren, voiceText } from './figuren';
 import { hasProposal, proposalFor, RUNDE_ENGLISCH_5 } from './figurenrunde';
 import type { Figur } from './types';
 
@@ -114,5 +114,28 @@ describe('Bilder der Figuren', () => {
     const text = figurenInPicture([lena, fig({ name: 'Biscuit', art: 'tier', looks: 'beagle' })]);
     expect(text).toMatch(/1\. Lena Weber: girl.* 2\. Biscuit: beagle/);
     expect(figurenInPicture([])).toBe('');
+  });
+});
+
+describe('Figurenbogen', () => {
+  it('links the Figurenrunde where there are Figuren or a proposal', () => {
+    expect(showsFiguren({}, 'Englisch', 5)).toBe(true);
+    expect(showsFiguren({}, 'Geographie', 9)).toBe(false);
+    expect(showsFiguren({ figuren: [fig({ subject: 'Geographie', grade: 9 })] }, 'Geographie', 9)).toBe(true);
+  });
+
+  it('makes the portrait before the views and skips what is there', () => {
+    const list = [fig({ id: 'a' }), fig({ id: 'b', portrait: 'p1' }), fig({ id: 'c', portrait: 'p2', sheet: 's2' }), fig({ id: 'd', sheet: 's3' })];
+    expect(picturesToMake(list)).toEqual([
+      { id: 'a', todo: ['portrait', 'sheet'] },
+      { id: 'b', todo: ['sheet'] },
+      { id: 'd', todo: ['portrait'] },
+    ]);
+  });
+
+  it('hands the speech program who she is, how she sounds and the sample text', () => {
+    const lena = fig({ name: 'Lena Weber', role: '11, from Stuttgart', voice: 'Girl, 11, light German accent.', speech: 'Clear, simple English.', intro: "Hi, I'm Lena." });
+    expect(voiceText(lena)).toBe("Lena Weber (11, from Stuttgart)\nVoice: Girl, 11, light German accent.\nWay of speaking: Clear, simple English.\nSample text: Hi, I'm Lena.");
+    expect(voiceText(fig({}))).toBe('Neue Figur');
   });
 });

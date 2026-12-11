@@ -4,6 +4,7 @@
 // views, made by the image model and sent along as reference with every new picture of her) and how she sounds (a voice
 // the teacher makes in a speech program outside the Baukasten, with a sample).
 import { uid } from '../model/ops';
+import { hasProposal } from './figurenrunde';
 import type { Figur, FigurArt, Library } from './types';
 
 export const FIGUR_ARTEN: { v: FigurArt; l: string }[] = [
@@ -96,6 +97,32 @@ export function figurenIn(text: string, list: readonly Figur[]): Figur[] {
   return list.filter((f) =>
     callNames(f).some((n) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(n)}(?:'s|’s|s)?(?![\\p{L}\\p{N}])`, 'u').test(text)),
   );
+}
+
+/** Whether the Figurenrunde of a curriculum gets a link in the sidebar and on the class board: it has Figuren, or Claude
+ *  has a proposal for it (Englisch 5). Other curricula start one from the year plan („Mehr“). */
+export const showsFiguren = (lib: Pick<Library, 'figuren'>, subject: string, grade: number) => figurenOf(lib, subject, grade).length > 0 || hasProposal(subject, grade);
+
+/** The pictures of a Figurenbogen: the portrait, then the views made with it as reference. */
+export type FigurBild = 'portrait' | 'sheet';
+
+/** The pictures still missing, per Figur in the order they are made (the views need the portrait first). */
+export function picturesToMake(list: readonly Figur[]): { id: string; todo: FigurBild[] }[] {
+  return list
+    .map((f) => ({ id: f.id, todo: [...(f.portrait ? [] : (['portrait'] as const)), ...(f.sheet ? [] : (['sheet'] as const))] }))
+    .filter((x) => x.todo.length > 0);
+}
+
+/** What the teacher pastes into her speech program to make the voice of a Figur: who, how she sounds, the sample text. */
+export function voiceText(f: Figur): string {
+  return [
+    `${figurName(f)}${f.role.trim() ? ` (${f.role.trim()})` : ''}`,
+    f.voice.trim() ? `Voice: ${f.voice.trim()}` : '',
+    f.speech.trim() ? `Way of speaking: ${f.speech.trim()}` : '',
+    f.intro.trim() ? `Sample text: ${f.intro.trim()}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 const NO_TEXT = 'No text, no letters, no numbers, no logos, no watermark.';

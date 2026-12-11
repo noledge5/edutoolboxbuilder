@@ -22,7 +22,7 @@ export function boardPlace(lib: Library, subject?: string, grade?: number): Plac
 /** The place of any route; null where the sidebar has nothing to mark (Lernquest, an unknown module). */
 export function placeOf(lib: Library, route: Route): Place | null {
   if (route.view === 'overview') return boardPlace(lib, route.subject, route.grade);
-  if (route.view === 'plan') return { subject: route.subject, grade: route.grade };
+  if (route.view === 'plan' || route.view === 'figuren') return { subject: route.subject, grade: route.grade };
   if (route.view === 'module') {
     const m = lib.modules.find((x) => x.id === route.id);
     return m ? { subject: m.subject, grade: m.grade, moduleId: m.id } : null;

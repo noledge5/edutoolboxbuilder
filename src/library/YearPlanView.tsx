@@ -1,7 +1,7 @@
 // Year plan of a subject and grade: the school year as a strip of weeks with the modules on it, the modules with their
 // weeks and start, and every week in a list; printable on A4. Redesigned 26.11.2026 (Dose, stage 3).
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, CalendarPlus, CalendarRange, ChevronRight, GripVertical, MoreHorizontal, PackageOpen, Printer, Settings2, Sparkles, Undo2, Users } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, CalendarRange, ChevronRight, GripVertical, MoreHorizontal, PackageOpen, Printer, Settings2, Sparkles, Undo2, Users, UsersRound } from 'lucide-react';
 import { YearPlanAiDialog } from '../ai/YearPlanAiDialog';
 import { NumberField } from '../editor/fields';
 import { Menu } from '../editor/TopBar';
@@ -47,6 +47,8 @@ interface YearPlanViewProps {
   /** Opens „Gemeinsam planen“ (absent while the sync per curriculum is not there). */
   onShare?(): void;
   onSaveSettings(s: Settings): void;
+  /** The curriculum's Figurenrunde (also to start one where the sidebar has no link yet). */
+  onOpenFiguren(): void;
   onExport(): void;
   onImport(pkg: ParsedPackage): void;
 }
@@ -177,6 +179,11 @@ export function YearPlanView(p: YearPlanViewProps) {
                     label: 'Als Stundenpaket sichern',
                     icon: PackageOpen,
                     onClick: p.onExport,
+                  },
+                  {
+                    label: 'Figurenrunde',
+                    icon: UsersRound,
+                    onClick: p.onOpenFiguren,
                   },
                 ]}
               />

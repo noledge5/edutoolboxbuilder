@@ -1,10 +1,11 @@
 // The app's navigation (26.11.2026): subjects, the open subject's classes, the open class's modules and year plan,
 // then the tools. Always in the same place on the library screens, so the way back is never more than one click.
 import { useContext, useState } from 'react';
-import { Blocks, CalendarRange, FolderSync, Lock, Map as MapIcon, Plus, Search, Settings as SettingsIcon, Sparkles, Trash2, X } from 'lucide-react';
+import { Blocks, CalendarRange, FolderSync, Lock, Map as MapIcon, Plus, Search, Settings as SettingsIcon, Sparkles, Trash2, UsersRound, X } from 'lucide-react';
 import { Icon } from '../icons';
 import { ClaudeDialog } from '../library/ClaudeDialog';
 import { modulesOf, subjectsOf } from '../library/model';
+import { showsFiguren } from '../library/figuren';
 import { go, type Route } from '../library/router';
 import { SearchContext } from '../library/SearchDialog';
 import { subjectColor, subjectTint } from '../library/subjectColor';
@@ -125,6 +126,14 @@ export function Sidebar(p: SidebarProps) {
                                   <span className="side-text">Jahresplan</span>
                                 </button>
                               </li>
+                              {showsFiguren(lib, s, g) && (
+                                <li>
+                                  <button type="button" className="side-row side-module" aria-current={p.route.view === 'figuren' ? 'page' : undefined} onClick={() => nav({ view: 'figuren', subject: s, grade: g })}>
+                                    <Icon icon={UsersRound} size={16} />
+                                    <span className="side-text">Figurenrunde</span>
+                                  </button>
+                                </li>
+                              )}
                             </ul>
                           )}
                         </li>

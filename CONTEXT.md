@@ -58,6 +58,18 @@ Notiz, was lief und was offen blieb.
 Eine benannte Gruppe von Wörtern eines Moduls (z. B. „family“), je Wort englisch = deutsch, wahlweise mit Beispielsatz.
 _Avoid_: Vokabelliste (die entsteht aus Wortfeldern), Wortschatz-Paket
 
+**Figurenrunde**:
+Die festen Figuren eines Curriculums, die wie im Lehrwerk durch das Jahr führen und in Texten, auf Bildern und in
+Hörtexten vorkommen: Personen, Tiere und Orte (Englisch 5: Lena, Maya, Sam, Priya, Jack, Mr Evans, Biscuit und die
+Seaview School in Brighton).
+_Avoid_: Charaktere, Cast, Roster
+
+**Figurenbogen**:
+Alles zu einer Figur der Figurenrunde: wer sie ist, wie sie spricht, wie sie aussieht (Beschreibung, realistisches
+Porträt und Ansichten als Vorlage für jedes KI-Bild von ihr) und wie sie klingt (Stimmbeschreibung, Probetext, Hörprobe
+aus dem Sprachprogramm der Lehrkraft).
+_Avoid_: Character Sheet, Steckbrief (der ist nur ein Teil davon)
+
 **Kompetenzraster**:
 Die Kompetenzen eines Moduls mit „Ich kann …“ auf den Niveaus G, M und E, je einem Bereich des Bildungsplans zugeordnet.
 
@@ -73,6 +85,8 @@ _Avoid_: Klasse (für die Stufe)
 - Der **Jahresplan** zeigt je Modul seine Bildungsplan-Bereiche (aus den **Kompetenzrastern**), damit Lücken und
   Wiederholungen sichtbar werden.
 - Aus **Wortfeldern** entstehen Vokabellisten, Vokabeltests und Lernquest-Wortschatz.
+- Ein **Curriculum** hat höchstens eine **Figurenrunde**; im **gemeinsamen Curriculum** gilt sie für alle Lehrkräfte.
+- Jede Figur der **Figurenrunde** hat genau einen **Figurenbogen**; ihr Porträt geht mit jedem KI-Bild von ihr mit.
 - Eine **Stunde** eines **gemeinsamen Curriculums** hat höchstens eine **Meine Fassung** je Lehrkraft.
 - Ein **Modul** hat genau einen **Materialpool**; eine herausgenommene **Stunde** landet dort, nicht im Papierkorb.
 - Wer eine **Stunde** verschiebt, wird auf didaktische Brüche hingewiesen (Rolle, Abruf, Klassenarbeit), aber nicht

@@ -1,7 +1,7 @@
 // The class board (start page): one class of one subject, its modules with their first real sheet, and the lessons
 // edited last. Subjects and classes are chosen in the sidebar (src/shell/Sidebar.tsx).
 import { memo, useState, type DragEvent } from 'react';
-import { CalendarRange, Plus, Users } from 'lucide-react';
+import { CalendarRange, Plus, Users, UsersRound } from 'lucide-react';
 import { Icon } from '../icons';
 import { topicIcon } from '../topicIcons';
 import { PagePreview } from '../ai/LessonAiDialog';
@@ -9,6 +9,7 @@ import { ClassNotesDialog } from '../ai/ClassNotesDialog';
 import { statusText } from '../sync/AutoSyncPanel';
 import type { SyncStatus } from '../sync/engine';
 import { docForLesson, isWorkedOut, lastChange, lessonCode, lessonsOf, modulesOf, progressOf } from './model';
+import { showsFiguren } from './figuren';
 import type { Lesson, Library, Module } from './types';
 import type { Doc } from '../model/types';
 import { subjectColor, subjectTint } from './subjectColor';
@@ -32,6 +33,7 @@ interface OverviewProps {
   /** A file opened or dropped here: Stundenpaket, library backup or worksheet. */
   onOpenFile(file: File): void;
   onOpenPlan(subject: string, grade: number): void;
+  onOpenFiguren(subject: string, grade: number): void;
 }
 
 /** Scale of the worksheet thumbnails: on a module card and next to a recently edited lesson. */
@@ -212,6 +214,12 @@ export function Overview(p: OverviewProps) {
                   <Icon icon={CalendarRange} />
                   Jahresplan
                 </button>
+                {showsFiguren(lib, place.subject, place.grade) && (
+                  <button type="button" className="btn btn-secondary ui-btn" onClick={() => p.onOpenFiguren(place.subject, place.grade)}>
+                    <Icon icon={UsersRound} />
+                    Figurenrunde
+                  </button>
+                )}
                 <button type="button" className="btn btn-primary ui-btn" onClick={() => p.onAddModule(place.subject, place.grade)}>
                   <Icon icon={Plus} />
                   Neues Modul

@@ -8,7 +8,8 @@
 .mod :is(button):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 
 /* — Band — */
-.mod-band { flex-direction: column; align-items: stretch; gap: 16px; }
+/* Two classes: board.css may come later in the bundle and would push the head to the right. */
+.board-band.mod-band { flex-direction: column; align-items: stretch; gap: 16px; }
 .mod-band-head { min-width: 0; display: flex; align-items: flex-start; gap: 20px; }
 .mod-band-head > .board-band-text { flex: 1; }
 .mod-band-foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; padding-left: 76px; }

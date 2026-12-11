@@ -4,6 +4,7 @@
 //   #/stunde/<id>                  worksheet editor
 //   #/folien/<id>                  slides of a lesson
 //   #/jahresplan?fach=…&klasse=…   year plan of a subject and grade
+//   #/figuren?fach=…&klasse=…[&figur=<id>]  Figurenrunde of a curriculum, or the Figurenbogen of one Figur
 //   #/auswertung/<id>              results of a task handed out digitally
 //   #/lernquest                    Lernquest: classes, unlocking lessons, progress
 //   #/koppeln/<code>               pairing link of the automatic sync (opens the overview with the sync dialog)
@@ -17,7 +18,8 @@ export type Route =
   | { view: 'slides'; id: string }
   | { view: 'results'; id: string }
   | { view: 'lernquest' }
-  | { view: 'plan'; subject: string; grade: number; join?: string };
+  | { view: 'plan'; subject: string; grade: number; join?: string }
+  | { view: 'figuren'; subject: string; grade: number; figur?: string };
 
 export function parseRoute(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#/, '').split('?');
@@ -31,6 +33,7 @@ export function parseRoute(hash: string): Route {
   const q = new URLSearchParams(query);
   const grade = Number(q.get('klasse'));
   if (parts[0] === 'jahresplan' && q.get('fach') && grade > 0) return { view: 'plan', subject: q.get('fach')!, grade };
+  if (parts[0] === 'figuren' && q.get('fach') && grade > 0) return { view: 'figuren', subject: q.get('fach')!, grade, ...(q.get('figur') ? { figur: q.get('figur')! } : {}) };
   if (parts[0] === 'gemeinsam' && parts[1] && q.get('fach') && grade > 0) return { view: 'plan', subject: q.get('fach')!, grade, join: parts[1] };
   return { view: 'overview', subject: q.get('fach') ?? undefined, grade: Number.isFinite(grade) && grade > 0 ? grade : undefined };
 }
@@ -46,6 +49,10 @@ export function routeHash(r: Route): string {
   if (r.grade) q.set('klasse', String(r.grade));
   const s = q.toString();
   if (r.view === 'plan') return `#/jahresplan?${s}`;
+  if (r.view === 'figuren') {
+    if (r.figur) q.set('figur', r.figur);
+    return `#/figuren?${q.toString()}`;
+  }
   return s ? `#/?${s}` : '#/';
 }
 

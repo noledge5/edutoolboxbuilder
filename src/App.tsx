@@ -44,7 +44,8 @@ import { Overview } from './library/Overview';
 import { SyncDialog } from './library/SyncDialog';
 import { go, useRoute } from './library/router';
 import { addPackage, type ImportResult, type ParsedPackage } from './library/package';
-import type { ExtraPaket, Lesson, LessonVersion, Library, MeineFassung, Module, Nachbereitung, Settings, TrashEntry } from './library/types';
+import type { ExtraPaket, Figur, Lesson, LessonVersion, Library, MeineFassung, Module, Nachbereitung, Settings, TrashEntry } from './library/types';
+import { FigurenView } from './library/FigurenView';
 import { asMine, makeMine, mineOf, newsText, orphanMines, sharedNews, withMine } from './library/meinefassung';
 import type { MineBarProps } from './library/MineBar';
 import { dayOf, REVIEW_AFTER_MS, reviewBefore, reviewId, reviewOf, reviewText, withReview } from './library/nachbereitung';
@@ -399,6 +400,48 @@ export function App() {
   }, [making, putMine]);
   /** Meine Fassung of a lesson, when that is what is shown. */
   const mineShown = (l: Library, lessonId: string) => (sharedShown.has(lessonId) ? null : mineOf(l, lessonId));
+  /** Figuren of a Figurenrunde (part of the curriculum, its own sync entry): saved at once, with the teacher's name. */
+  const putFigur = useCallback((changed: Figur) => {
+    const f = byMe(changed, libRef.current?.figuren?.find((x) => x.id === changed.id));
+    const put = (l: Library): Library => {
+      const list = l.figuren ?? [];
+      return { ...l, figuren: list.some((x) => x.id === f.id) ? list.map((x) => (x.id === f.id ? f : x)) : [...list, f] };
+    };
+    if (libRef.current) libRef.current = put(libRef.current);
+    setLib((l) => l && put(l));
+    store.saveFigur(f).catch(failed);
+    return f;
+  }, []);
+  /** A picture or sample set on the Figur as she is now; null when she was deleted meanwhile. */
+  const patchFigur = useCallback(
+    (id: string, patch: Partial<Figur>): Figur | null => {
+      const f = libRef.current?.figuren?.find((x) => x.id === id);
+      return f ? putFigur({ ...f, ...patch, updatedAt: Date.now() }) : null;
+    },
+    [putFigur],
+  );
+  /** Deletes a Figur and remembers it, so a sync does not bring her back; the notice can take it back. */
+  const removeFigur = useCallback(
+    (f: Figur) => {
+      const l = libRef.current;
+      if (!l) return;
+      const deleted = { ...l.deleted, [f.id]: Date.now() };
+      const next = { ...l, deleted, figuren: (l.figuren ?? []).filter((x) => x.id !== f.id) };
+      libRef.current = next;
+      setLib(next);
+      store.deleteFigur(f.id).catch(failed);
+      store.saveDeleted(deleted).catch(failed);
+      setUndo({
+        text: `„${f.name.trim() || 'Neue Figur'}“ gelöscht.`,
+        run: () => {
+          // Newer than the deletion, so the sync keeps her.
+          putFigur({ ...f, updatedAt: Date.now() + 1 });
+          setUndo(null);
+        },
+      });
+    },
+    [putFigur],
+  );
   const removeExtra = useCallback((id: string) => {
     const l = libRef.current;
     if (!l) return;
@@ -960,6 +1003,7 @@ export function App() {
         shared={!!sharedOf(gemeinsam, subject, grade)}
         onShare={GEMEINSAM_SICHTBAR ? () => setPlanShare({ subject, grade }) : undefined}
         onSaveSettings={putSettings}
+        onOpenFiguren={() => go({ view: 'figuren', subject, grade })}
         onImport={(pkg) => importPackage(pkg, true)}
         onExport={async () => {
           try {
@@ -970,6 +1014,38 @@ export function App() {
             window.alert('Der Jahresplan konnte nicht gesichert werden: ' + errorText(e));
           }
         }}
+      />
+    );
+  } else if (route.view === 'figuren') {
+    const { grade, figur } = route;
+    subject = route.subject;
+    here = { subject, grade };
+    view = (
+      <FigurenView
+        key={`${subject}/${grade}`}
+        lib={lib}
+        subject={subject}
+        grade={grade}
+        figurId={figur}
+        onBack={() => go({ view: 'overview', subject, grade })}
+        onOpen={(id) => go({ view: 'figuren', subject, grade, ...(id ? { figur: id } : {}) })}
+        onPut={putFigur}
+        onPatch={patchFigur}
+        onGet={(id) => libRef.current?.figuren?.find((x) => x.id === id)}
+        onAdd={(list) => {
+          for (const f of list) putFigur(f);
+          if (list.length > 1) setNotice(`${list.length} Figuren übernommen. Porträts und Ansichten macht „Fehlende Bilder erzeugen“.`);
+        }}
+        onRemove={removeFigur}
+        onUndoable={(text, run) =>
+          setUndo({
+            text,
+            run: () => {
+              run();
+              setUndo(null);
+            },
+          })
+        }
       />
     );
   } else if (route.view === 'module') {
@@ -1125,6 +1201,7 @@ export function App() {
         }}
         onOpenFile={(file) => openFile(file)}
         onOpenPlan={(subject, grade) => go({ view: 'plan', subject, grade })}
+        onOpenFiguren={(subject, grade) => go({ view: 'figuren', subject, grade })}
       />
     );
   }
@@ -1134,7 +1211,7 @@ export function App() {
       <div className="subject-scope" style={subject ? subjectTint(subjectColor(lib.settings, subject)) : undefined}>
         <AiGradeContext.Provider value={here.grade}>
           <ClassNotesContext.Provider value={{ settings: lib.settings, save: putSettings }}>
-            {route.view === 'overview' || route.view === 'module' || route.view === 'plan' || route.view === 'lernquest' ? (
+            {route.view === 'overview' || route.view === 'module' || route.view === 'plan' || route.view === 'figuren' || route.view === 'lernquest' ? (
               <Shell
                 nav={(close) => (
                   <Sidebar
