@@ -223,6 +223,31 @@ async function main() {
         await page.getByRole("button", { name: "Code für die Kolleg:innen" }).click();
         await page.waitForSelector(".gm-dialog .pair-qr", { timeout: 5000 }).catch(() => funde.push(`${geraet} gemeinsam: kein Code mit QR für die Kolleg:innen`));
         await schau("jahresplan-gemeinsam");
+
+        // Meine Fassung (B1): in a lesson of the shared curriculum made, changed, switched to the shared one, deleted
+        await page.getByRole("button", { name: "Fertig" }).click();
+        await zu("#/stunde/demo-eng6-m1-s2", ".ed-mine");
+        await page.waitForTimeout(800);
+        const bloecke = () => page.locator(".page-frame [data-block-id]").count();
+        const gemeinsamAnfang = await bloecke();
+        await page.getByRole("radio", { name: "Meine Fassung anlegen" }).click();
+        await page.waitForSelector(".ed-mine.is-mine", { timeout: 5000 }).catch(() => funde.push(`${geraet} meine fassung: lässt sich nicht anlegen`));
+        await page.locator(".page-frame [data-block-id]").first().click();
+        await page.keyboard.press("Delete");
+        await page.waitForTimeout(600);
+        if ((await bloecke()) !== gemeinsamAnfang - 1) funde.push(`${geraet} meine fassung: ein Baustein lässt sich nicht löschen`);
+        await schau("stunde-meine-fassung");
+        await page.getByRole("radio", { name: "Gemeinsame Stunde" }).click();
+        await page.waitForTimeout(600);
+        if ((await bloecke()) !== gemeinsamAnfang) funde.push(`${geraet} meine fassung: die gemeinsame Stunde hat sich mit geändert`);
+        await page.getByRole("radio", { name: "Meine Fassung" }).click();
+        await page.waitForSelector(".ed-mine.is-mine", { timeout: 5000 });
+        page.once("dialog", (d) => d.accept());
+        await page.getByRole("button", { name: "Meine Fassung löschen" }).click();
+        await page.waitForTimeout(600);
+        if ((await page.locator(".ed-mine.is-mine").count()) || (await bloecke()) !== gemeinsamAnfang) funde.push(`${geraet} meine fassung: Löschen wirkt nicht`);
+        await zu("#/jahresplan?fach=Englisch&klasse=6", ".board-actions");
+        await page.getByRole("button", { name: "Gemeinsam geplant" }).click();
         page.once("dialog", (d) => d.accept());
         await page.getByRole("button", { name: "Nicht mehr gemeinsam" }).click();
         await page.waitForTimeout(200);

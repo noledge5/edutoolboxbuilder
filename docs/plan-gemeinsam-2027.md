@@ -84,7 +84,11 @@ Beginnt spätestens Mitte Januar, auch wenn A noch nicht fertig ist.
 1. **Modell:** Name je Gerät, Curriculum-Zugehörigkeit, Meine Fassung, „geändert von“.
    *Teil 1 erledigt 09.12.2026: Name in den Einstellungen, „geändert von“ an Modulen und Stunden, Zugehörigkeit je
    Fach und Stufe nur auf dem Gerät, Dialog „Gemeinsam planen“ mit Code, QR und Link (sichtbar erst mit B3).
-   Teil 2 offen: Meine Fassung.*
+   Teil 2 erledigt 11.12.2026: Meine Fassung (`src/library/meinefassung.ts`, eigener Eintrag `mf-<lessonId>` mit
+   Blatt, Folien, Design und Tafelbildern; Speicher `meine:`, Abgleich `f:` nur zwischen den eigenen Geräten, in der
+   Bibliothekssicherung, nie im Stundenpaket). Leiste „Gemeinsame Stunde | Meine Fassung“ über Blatt und Folien
+   (`MineBar.tsx`); wer eine hat, sieht sie zuerst; Hinweis, wenn eine Kollegin die gemeinsame Stunde danach geändert
+   hat („Gesehen“).*
 2. **Server:** ein verschlüsselter Raum je gemeinsamem Curriculum, Einladungscode und QR. Migration erst nach
    PGlite-Test und Probelauf, einspielen nur nach „spiel ein“. *Befund 09.12.2026: Der Abgleich-Server legt einen
    Raum beim ersten Zugriff selbst an (`abgleich_pruefen`, höchstens 50 Räume, Datenbank bis 300 MB); ein gemeinsames

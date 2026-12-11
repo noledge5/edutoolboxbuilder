@@ -13,6 +13,7 @@ import { mergeRemote, toSend, type Base, type MergeResult } from './merge';
 import { loadLehrkraft, SYNC_KEY as LERNQUEST, takeLehrkraft, readLehrkraft } from '../lernquest/lehrkraft';
 import { extraBilder } from '../lernquest/extra';
 import { materialFiles } from '../library/material';
+import { mineFiles } from '../library/meinefassung';
 import { isRefused, markRefused } from './refused';
 
 /** On this device only (never in backups): the pairing code and how far the sync got. */
@@ -63,6 +64,7 @@ export function libraryImages(lib: Library): string[] {
   for (const h of lib.handouts ?? []) for (const p of h.pages) for (const b of p.blocks) for (const id of blockImages(b)) ids.add(id);
   for (const id of extraBilder(lib.extras)) ids.add(id);
   for (const id of materialFiles(lib.modules)) ids.add(id);
+  for (const id of mineFiles(lib.mine ?? [])) ids.add(id);
   return [...ids];
 }
 

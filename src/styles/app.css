@@ -541,6 +541,17 @@ span.check-ref { cursor: default; }
   .ed-note.is-review span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 }
 .ed-note-ai { flex: none; padding-block: 4px; font-size: 13px; }
+/* Meine Fassung: which version of a lesson of a gemeinsames Curriculum is shown (src/library/MineBar.tsx). */
+.ed-mine { min-height: 44px; background: var(--ui-paper); color: var(--color-neutral-900); border-bottom-color: var(--color-divider); }
+.ed-mine.is-mine { background: var(--color-accent-100); color: var(--color-accent-900); border-bottom-color: var(--color-accent-200); }
+.ed-mine .ed-mine-seg { flex: none; flex-wrap: nowrap; gap: 4px; }
+.ed-mine .seg-pill { min-height: 28px; padding: 3px 12px; font-size: 13px; }
+.ed-mine-news { background: var(--color-accent-2-100); }
+@media (max-width: 640px) {
+  .ed-mine .ed-mine-text, .ed-mine .ed-mine-del { display: none; }
+  .ed-mine, .ed-mine-news { flex-wrap: wrap; }
+  .ed-mine-news span { flex: 1 1 calc(100% - 30px); }
+}
 
 /* — Image search (Openverse, Wikimedia Commons) — */
 .img-search { width: min(920px, 100%); max-height: calc(100dvh - 32px); }

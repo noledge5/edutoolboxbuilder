@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, type Announcements, type DragStartEvent } from '@dnd-kit/core';
 import { Archive, ClipboardCopy, Copy, NotebookPen, Scissors, Send, Trash2, X } from 'lucide-react';
 import { STATUS_ICONS } from '../library/NachbereitungDialog';
+import { MineBar, type MineBarProps } from '../library/MineBar';
 import type { Geschafft } from '../library/types';
 import { Icon } from '../icons';
 import { BLOCK_TYPES } from '../model/blockTypes';
@@ -150,6 +151,8 @@ export interface EditorProps {
   review?: { label: string; text: string; status: Geschafft | '' };
   /** Opens the Nachbereitung of this lesson. */
   onReview?(): void;
+  /** A lesson of a gemeinsames Curriculum: the shared lesson or Meine Fassung, shown above the page. */
+  mine?: MineBarProps;
   /** A block found by the search: selected, scrolled into view, its words marked. */
   focus?: SearchFocus;
   /** Hands out blocks (`ids`) or the whole worksheet (null) digitally, by link and QR code. */
@@ -192,6 +195,7 @@ export function Editor({
   onVersions,
   review,
   onReview,
+  mine,
   focus,
   onShare,
   handouts = [],
@@ -206,6 +210,7 @@ export function Editor({
   const [reviewOpen, setReviewOpen] = useState(true);
   const showNote = !!note && noteOpen;
   const showReview = !!review && reviewOpen;
+  const showNotes = showNote || showReview || !!mine;
   const [hist, dispatch] = useReducer(historyReducer, initialDoc, initHistory);
   const doc = hist.present;
   const [rawSel, setSel] = useState<Selection>({ kind: 'page', p: 0 });
@@ -1040,7 +1045,7 @@ export function Editor({
           (editing ? 'is-editing' : 'is-preview') +
           (compact ? ' is-compact' : '') +
           (dragItem ? ' is-dragging' : '') +
-          (showNote || showReview ? ' has-note' : '') +
+          (showNotes ? ' has-note' : '') +
           (compact && panelOpen && sel !== null && inline === null ? ' has-sheet' : '')
         }
       >
@@ -1112,8 +1117,9 @@ export function Editor({
             if (f) setPdfFile(f);
           }}
         />
-        {(showNote || showReview) && (
+        {showNotes && (
           <div className="ed-notes" data-noprint="1">
+            {mine && <MineBar {...mine} />}
             {review && showReview && (
               <div className={'ed-note is-review' + (review.status ? ' is-' + review.status : '')}>
                 <Icon icon={review.status ? STATUS_ICONS[review.status] : NotebookPen} size={16} />

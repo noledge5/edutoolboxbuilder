@@ -44,7 +44,9 @@ import { Overview } from './library/Overview';
 import { SyncDialog } from './library/SyncDialog';
 import { go, useRoute } from './library/router';
 import { addPackage, type ImportResult, type ParsedPackage } from './library/package';
-import type { ExtraPaket, Lesson, LessonVersion, Library, Module, Nachbereitung, Settings, TrashEntry } from './library/types';
+import type { ExtraPaket, Lesson, LessonVersion, Library, MeineFassung, Module, Nachbereitung, Settings, TrashEntry } from './library/types';
+import { asMine, makeMine, mineOf, newsText, orphanMines, sharedNews, withMine } from './library/meinefassung';
+import type { MineBarProps } from './library/MineBar';
 import { dayOf, REVIEW_AFTER_MS, reviewBefore, reviewId, reviewOf, reviewText, withReview } from './library/nachbereitung';
 import { NachbereitungDialog } from './library/NachbereitungDialog';
 import type { Block, Doc } from './model/types';
@@ -190,8 +192,19 @@ export function App() {
             if (!alive) return;
             setTrash(t);
             store.saveTrash(t).catch(() => {});
+            // Meine Fassung of a lesson gone for good goes too (remembered, so a sync does not bring it back).
+            const cur = libRef.current ?? l;
+            const orphans = orphanMines(cur, t.flatMap((e) => e.lessons.map((x) => x.id)));
+            if (orphans.length) {
+              const now = Date.now();
+              const next = { ...cur, deleted: { ...cur.deleted, ...Object.fromEntries(orphans.map((id) => [id, now])) }, mine: (cur.mine ?? []).filter((f) => !orphans.includes(f.id)) };
+              libRef.current = next;
+              setLib(next);
+              for (const id of orphans) store.deleteMine(id).catch(() => {});
+              store.saveDeleted(next.deleted).catch(() => {});
+            }
             // Images of the trash and of earlier versions stay; only what nothing uses goes.
-            store.cleanUpImages(l).catch(() => {});
+            store.cleanUpImages(libRef.current ?? l).catch(() => {});
           })
           .catch(() => {});
       })
@@ -229,6 +242,8 @@ export function App() {
   // The lessons opened last, for the empty search.
   const openLesson = route.view === 'lesson' || route.view === 'slides' ? route.id : '';
   useEffect(() => {
+    // Back to Meine Fassung once the lesson is left.
+    setSharedShown((s) => (s.size && [...s].some((id) => id !== openLesson) ? new Set([...s].filter((id) => id === openLesson)) : s));
     if (openLesson) noteRecent(openLesson);
     // A jump from the search is done once its lesson is left.
     setJump((j) => (j && j.lessonId === openLesson ? j : null));
@@ -335,6 +350,55 @@ export function App() {
   }, []);
   // The lesson whose Nachbereitung is open (`after`: right after presenting it).
   const [reviewing, setReviewing] = useState<{ lessonId: string; after?: boolean } | null>(null);
+  /** Meine Fassung of a lesson (private, its own sync entry); deleting it remembers it, so a sync does not bring it back. */
+  const putMine = useCallback((f: MeineFassung) => {
+    const put = (l: Library): Library => ({ ...l, mine: withMine(l.mine ?? [], f) });
+    if (libRef.current) libRef.current = put(libRef.current);
+    setLib((l) => l && put(l));
+    return store.saveMine(f);
+  }, []);
+  const removeMine = useCallback((id: string) => {
+    const l = libRef.current;
+    if (!l) return;
+    const deleted = { ...l.deleted, [id]: Date.now() };
+    const next = { ...l, deleted, mine: (l.mine ?? []).filter((x) => x.id !== id) };
+    libRef.current = next;
+    setLib(next);
+    store.deleteMine(id).catch(failed);
+    store.saveDeleted(deleted).catch(failed);
+  }, []);
+  /** Saves sheet, slides, their design or the Tafelbilder: into Meine Fassung when that is what the view showed (`mine`,
+   *  fixed when the view opened, so a late save never lands in the other one), else into the shared lesson. */
+  const putContent = useCallback(
+    (lessonId: string, mine: boolean, patch: Partial<Pick<Lesson, 'doc' | 'slides' | 'slideDesign' | 'boards'>>): Promise<void> => {
+      const l = libRef.current;
+      if (!l) return Promise.resolve();
+      if (mine) {
+        const f = mineOf(l, lessonId);
+        // Deleted meanwhile: nothing to save into, and the shared lesson is not touched.
+        return f ? putMine({ ...f, ...patch, updatedAt: Date.now() }) : Promise.resolve();
+      }
+      const lesson = l.lessons.find((x) => x.id === lessonId);
+      return lesson ? putLesson({ ...lesson, ...patch, updatedAt: Date.now() }) : Promise.resolve();
+    },
+    [putLesson, putMine],
+  );
+  /** Lessons whose shared version is shown although the teacher has her own (switched while the lesson is open; outside
+   *  it, in the module and the search, Meine Fassung counts). */
+  const [sharedShown, setSharedShown] = useState<ReadonlySet<string>>(() => new Set());
+  /** The lesson whose Meine Fassung is being made: the open view saves its last change first (on leaving), then the
+   *  copy is taken. */
+  const [making, setMaking] = useState<string | null>(null);
+  useEffect(() => {
+    if (!making) return;
+    const l = libRef.current;
+    const now = l?.lessons.find((x) => x.id === making);
+    if (l && now && !mineOf(l, making)) putMine(makeMine(now)).catch(failed);
+    setSharedShown((s) => (s.has(making) ? new Set([...s].filter((id) => id !== making)) : s));
+    setMaking(null);
+  }, [making, putMine]);
+  /** Meine Fassung of a lesson, when that is what is shown. */
+  const mineShown = (l: Library, lessonId: string) => (sharedShown.has(lessonId) ? null : mineOf(l, lessonId));
   const removeExtra = useCallback((id: string) => {
     const l = libRef.current;
     if (!l) return;
@@ -392,6 +456,7 @@ export function App() {
       if (entries.length) putTrash([...entries, ...trashRef.current]);
     }
     for (const k of r.keep) store.keepVersion(k.lesson, k.reason).catch(() => {});
+    const mineBefore = (lessonId: string) => !!mineOf(before, lessonId);
     libRef.current = r.library;
     setLib(r.library);
     const writes: Promise<unknown>[] = [
@@ -402,6 +467,8 @@ export function App() {
       ...r.removedExtras.map((id) => store.deleteExtra(id)),
       ...r.reviews.map((x) => store.saveReview(x)),
       ...r.removedReviews.map((id) => store.deleteReview(id)),
+      ...r.mine.map((f) => store.saveMine(f)),
+      ...r.removedMine.map((id) => store.deleteMine(id)),
     ];
     if (r.settings) writes.push(store.saveSettings(r.library.settings));
     if (r.deleted) writes.push(store.saveDeleted(r.library.deleted));
@@ -410,7 +477,12 @@ export function App() {
     const here = routeRef.current;
     const open = here.view === 'lesson' || here.view === 'slides' ? here.id : '';
     // Not while presenting: the slides on the projector stay until the end.
-    if (open && (r.lessons.some((l) => l.id === open) || r.removedLessons.includes(open)) && !document.querySelector('.sl-present')) setEditorRev((n) => n + 1);
+    const mineChanged = r.mine.some((f) => f.lessonId === open) || (r.removedMine.length > 0 && mineBefore(open) && !mineOf(r.library, open));
+    if (open && (r.lessons.some((l) => l.id === open) || r.removedLessons.includes(open) || mineChanged) && !document.querySelector('.sl-present')) setEditorRev((n) => n + 1);
+    if (r.mineConflicts.length) {
+      const titles = r.mineConflicts.map((id) => r.library.lessons.find((l) => l.id === id)?.title ?? 'einer Stunde');
+      setNotice(`Meine Fassung von „${titles.join('“, „')}“ wurde auf beiden Geräten geändert. Die neuere gilt.`);
+    }
     if (r.conflicts.length)
       setNotice(
         `${r.conflicts.length === 1 ? `„${r.conflicts[0]}“ wurde` : `${r.conflicts.length} Stunden wurden`} auf beiden Geräten geändert. Die neuere Fassung gilt, die andere steht unter „Frühere Fassungen“.`,
@@ -497,16 +569,16 @@ export function App() {
 
   // Saving from the editor: the lesson's document; a new topic icon chosen there applies to the whole module.
   const saveLessonDoc = useCallback(
-    (lessonId: string) => async (doc: Doc) => {
+    (lessonId: string, mine = false) => async (doc: Doc) => {
       const l = libRef.current;
       const lesson = l?.lessons.find((x) => x.id === lessonId);
       const m = lesson && l?.modules.find((x) => x.id === lesson.moduleId);
       if (!lesson || !m) return;
       // Icon, language and the help switch belong to the module: set in one worksheet, they apply to all.
       if (doc.icon !== m.icon || doc.lang !== m.lang || doc.help !== m.help) putModule({ ...m, icon: doc.icon, lang: doc.lang, help: doc.help, updatedAt: Date.now() });
-      await putLesson({ ...lesson, doc, updatedAt: Date.now() });
+      await putContent(lessonId, mine, { doc });
     },
-    [putLesson, putModule],
+    [putContent, putModule],
   );
 
   /** Replaces a lesson's slides; the notice can bring the old ones back. */
@@ -515,16 +587,18 @@ export function App() {
     const l = lib.lessons.find((x) => x.id === lessonId);
     const m = l && lib.modules.find((x) => x.id === l.moduleId);
     if (!l || !m) return;
-    const slides = make(l, m);
+    // With Meine Fassung shown, its slides.
+    const f = mineShown(lib, lessonId);
+    const shown = f ? asMine(l, f) : l;
+    const slides = make(shown, m);
     if (!slides) return;
-    const before = l.slides;
-    if (l.slides.length) store.keepVersion(l, 'Vor neuen Folien').catch(() => {});
-    putLesson({ ...l, slides, updatedAt: Date.now() }).catch(failed);
+    const before = shown.slides;
+    if (!f && l.slides.length) store.keepVersion(l, 'Vor neuen Folien').catch(() => {});
+    putContent(lessonId, !!f, { slides }).catch(failed);
     setUndo({
       text: text(slides.length),
       run: () => {
-        const now = libRef.current!.lessons.find((x) => x.id === lessonId);
-        if (now) putLesson({ ...now, slides: before, updatedAt: Date.now() }).catch(failed);
+        putContent(lessonId, !!f, { slides: before }).catch(failed);
         setUndo(null);
       },
     });
@@ -630,11 +704,12 @@ export function App() {
         const le = lib.lessons.find((x) => x.id === canvaFor);
         const mo = le && lib.modules.find((x) => x.id === le.moduleId);
         if (!le || !mo) return null;
+        const own = mineShown(lib, le.id);
         return (
           <CanvaDialog
             settings={lib.settings}
             module={mo}
-            lesson={le}
+            lesson={own ? asMine(le, own) : le}
             onSave={(c) => {
               const cur = libRef.current ?? lib;
               if (c.subjectTemplate !== undefined) {
@@ -683,20 +758,58 @@ export function App() {
     </div>
   );
 
+  // The search finds what the teacher holds: Meine Fassung where she has one.
+  const searchLib = searchOpen && lib.mine?.length ? { ...lib, lessons: lib.lessons.map((l) => (mineOf(lib, l.id) ? asMine(l, mineOf(lib, l.id)!) : l)) } : lib;
   let view;
   // The app takes the colour of the subject in view (the printed pages keep theirs).
   let subject = '';
   // Subject and grade in view: their hits come first in the search.
   let here: Here = {};
+  /** The bar above a lesson of a gemeinsames Curriculum (or one the teacher has her own version of). */
+  const mineBar = (lesson: Lesson, m: Module): MineBarProps | undefined => {
+    const f = mineOf(lib, lesson.id);
+    if (!f && !sharedOf(gemeinsam, m.subject, m.grade)) return undefined;
+    const news = f && sharedNews(lesson, f, lib.settings.name);
+    const show = (mine: boolean) =>
+      setSharedShown((s) => {
+        const n = new Set(s);
+        if (mine) n.delete(lesson.id);
+        else n.add(lesson.id);
+        return n;
+      });
+    return {
+      mine: !!f && !sharedShown.has(lesson.id),
+      has: !!f,
+      news: news ? newsText(news) : '',
+      onShow: show,
+      onCreate: () => setMaking(lesson.id),
+      onDelete: () => {
+        if (!f || !window.confirm(`Meine Fassung von Stunde ${lesson.number} „${lesson.title}“ löschen? Die gemeinsame Stunde bleibt, wie sie ist.`)) return;
+        removeMine(f.id);
+        show(true);
+      },
+      // Not a change of its own (same updatedAt): it must not win over a change made on the other device.
+      onSeen: () => {
+        const now = libRef.current && mineOf(libRef.current, lesson.id);
+        const shared = libRef.current?.lessons.find((x) => x.id === lesson.id);
+        if (now && shared) putMine({ ...now, seen: shared.updatedAt }).catch(failed);
+      },
+    };
+  };
+
   if (route.view === 'lesson') {
-    const lesson = lib.lessons.find((l) => l.id === route.id);
-    const m = lesson && lib.modules.find((x) => x.id === lesson.moduleId);
-    if (!lesson || !m) return <ToOverview />;
+    const raw = lib.lessons.find((l) => l.id === route.id);
+    const m = raw && lib.modules.find((x) => x.id === raw.moduleId);
+    if (!raw || !m) return <ToOverview />;
+    // Meine Fassung when the teacher has one (and has not switched to the shared lesson): its sheet and slides.
+    const own = mineShown(lib, raw.id);
+    const lesson = own ? asMine(raw, own) : raw;
     view = (
       <Editor
-        key={`${lesson.id}:${editorRev}`}
+        key={`${lesson.id}:${own ? 'meine' : making === raw.id ? 'neu' : 'gemeinsam'}:${editorRev}`}
         initialDoc={docForLesson(m, lesson)}
-        onSave={saveLessonDoc(lesson.id)}
+        onSave={saveLessonDoc(lesson.id, !!own)}
+        mine={mineBar(raw, m)}
         onBack={() => go({ view: 'module', id: m.id })}
         place={`${m.subject} · Klasse ${m.grade} · Modul ${m.number} · Stunde ${lesson.number}: ${lesson.title}`}
         codeLocked
@@ -722,7 +835,7 @@ export function App() {
         onCanva={() => setCanvaFor(lesson.id)}
         onSlidesAi={() => openSlidesAi(lesson.id)}
         onDeleteSlides={() => deleteSlides(lesson.id)}
-        onVersions={() => setVersionsOf(lesson.id)}
+        onVersions={own ? undefined : () => setVersionsOf(lesson.id)}
         focus={jump?.lessonId === lesson.id && jump.blockId ? { id: jump.blockId, query: jump.query, n: jump.n } : undefined}
         onShare={(doc, ids) => {
           const pages = handoutPages(doc, ids);
@@ -746,7 +859,7 @@ export function App() {
           },
           onApplied: (added) => {
             const now = libRef.current?.lessons.find((x) => x.id === lesson.id);
-            if (now) store.keepVersion(now, 'Vor Claude').catch(() => {});
+            if (now && !own) store.keepVersion(now, 'Vor Claude').catch(() => {});
             const mod = libRef.current?.modules.find((x) => x.id === m.id);
             if (mod && added.length) putModule({ ...mod, competences: [...mod.competences, ...added], updatedAt: Date.now() });
           },
@@ -776,32 +889,27 @@ export function App() {
     // Lessons in a Materialpool are not taught: Lernquest leaves them out.
     view = <LernquestView lib={inOrder(lib)} onBack={() => go({ view: 'overview' })} onDeviceChange={() => autoSync.current?.poke(1000)} onLessonChange={(l) => putLesson({ ...l, updatedAt: Date.now() }).catch(failed)} onExtraChange={(e) => putExtra({ ...e, updatedAt: Date.now() })} onExtraDelete={removeExtra} />;
   } else if (route.view === 'slides') {
-    const lesson = lib.lessons.find((l) => l.id === route.id);
-    const m = lesson && lib.modules.find((x) => x.id === lesson.moduleId);
-    if (!lesson || !m) return <ToOverview />;
+    const raw = lib.lessons.find((l) => l.id === route.id);
+    const m = raw && lib.modules.find((x) => x.id === raw.moduleId);
+    if (!raw || !m) return <ToOverview />;
+    const own = mineShown(lib, raw.id);
+    const lesson = own ? asMine(raw, own) : raw;
+    const mine = !!own;
     view = (
       <SlidesView
-        key={`${lesson.id}:${editorRev}`}
+        key={`${lesson.id}:${mine ? 'meine' : making === raw.id ? 'neu' : 'gemeinsam'}:${editorRev}`}
+        mine={mineBar(raw, m)}
         slides={lesson.slides}
         ctx={slideContext(m, lesson, lib.settings)}
         doc={docForLesson(m, lesson)}
         lessonTitle={lesson.title}
         suggest={{ earlier: earlierLessons(lib, m, lesson), lessonNumber: lesson.number }}
         place={`${m.subject} · Klasse ${m.grade} · Modul ${m.number} · Stunde ${lesson.number}: ${lesson.title}`}
-        onChange={(slides) => {
-          const current = libRef.current?.lessons.find((l) => l.id === lesson.id) ?? lesson;
-          putLesson({ ...current, slides, updatedAt: Date.now() }).catch(failed);
-        }}
-        onVersions={() => setVersionsOf(lesson.id)}
+        onChange={(slides) => putContent(lesson.id, mine, { slides }).catch(failed)}
+        onVersions={mine ? undefined : () => setVersionsOf(lesson.id)}
         boards={lesson.boards}
-        onBoards={(boards) => {
-          const current = libRef.current?.lessons.find((l) => l.id === lesson.id) ?? lesson;
-          putLesson({ ...current, boards, updatedAt: Date.now() }).catch(failed);
-        }}
-        onDesign={(slideDesign) => {
-          const current = libRef.current?.lessons.find((l) => l.id === lesson.id) ?? lesson;
-          putLesson({ ...current, slideDesign, updatedAt: Date.now() }).catch(failed);
-        }}
+        onBoards={(boards) => putContent(lesson.id, mine, { boards }).catch(failed)}
+        onDesign={(slideDesign) => putContent(lesson.id, mine, { slideDesign }).catch(failed)}
         onBack={() => go({ view: 'module', id: m.id })}
         onOpenSheet={() => go({ view: 'lesson', id: lesson.id })}
         focus={jump?.lessonId === lesson.id && jump.slideId ? { id: jump.slideId, query: jump.query, n: jump.n } : undefined}
@@ -953,6 +1061,7 @@ export function App() {
         onChangeLesson={(l) => putLesson(l).catch(failed)}
         onDuplicateLesson={(l) => putLesson(duplicateLesson(lib, m, l)).catch(failed)}
         reviews={lib.reviews ?? []}
+        mine={lib.mine ?? []}
         shared={!!sharedOf(gemeinsam, m.subject, m.grade)}
         myName={lib.settings.name}
         onReview={(l) => setReviewing({ lessonId: l.id })}
@@ -1050,7 +1159,7 @@ export function App() {
           </ClassNotesContext.Provider>
         </AiGradeContext.Provider>
       </div>
-      {searchOpen && <SearchDialog lib={lib} here={here} onOpen={openHit} onClose={closeSearch} />}
+      {searchOpen && <SearchDialog lib={searchLib} here={here} onOpen={openHit} onClose={closeSearch} />}
       {sharing &&
         (() => {
           const lesson = lib.lessons.find((l) => l.id === sharing.lessonId);
