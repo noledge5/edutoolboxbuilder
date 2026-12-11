@@ -469,6 +469,8 @@ export function App() {
       ...r.removedReviews.map((id) => store.deleteReview(id)),
       ...r.mine.map((f) => store.saveMine(f)),
       ...r.removedMine.map((id) => store.deleteMine(id)),
+      ...r.figuren.map((f) => store.saveFigur(f)),
+      ...r.removedFiguren.map((id) => store.deleteFigur(id)),
     ];
     if (r.settings) writes.push(store.saveSettings(r.library.settings));
     if (r.deleted) writes.push(store.saveDeleted(r.library.deleted));

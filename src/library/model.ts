@@ -413,11 +413,12 @@ export function syncLibrary(here: Library, file: Library): SyncResult {
   const extras = pick(here.extras ?? [], file.extras ?? []);
   const reviews = pick(here.reviews ?? [], file.reviews ?? []);
   const mineList = pick(here.mine ?? [], file.mine ?? []);
+  const figuren = pick(here.figuren ?? [], file.figuren ?? []);
   const newer = file.settings.updatedAt > here.settings.updatedAt ? file.settings : here.settings;
   const subjects = [...here.settings.subjects];
   for (const s of file.settings.subjects) if (!subjects.includes(s)) subjects.push(s);
   return {
-    library: { settings: { ...newer, subjects }, modules, lessons, handouts, extras, reviews, mine: mineList, deleted },
+    library: { settings: { ...newer, subjects }, modules, lessons, handouts, extras, reviews, mine: mineList, figuren, deleted },
     fromFile,
     keptHere,
     removed,
@@ -432,12 +433,12 @@ export function changedByMe<T extends { changedBy?: string; updatedAt: number }>
 
 /** Latest change of anything in the library (for "changed since the last backup"). */
 export function lastChange(lib: Library): number {
-  return Math.max(lib.settings.updatedAt, ...[...lib.modules, ...lib.lessons, ...(lib.handouts ?? []), ...(lib.extras ?? []), ...(lib.reviews ?? []), ...(lib.mine ?? [])].map((x) => x.updatedAt), ...Object.values(lib.deleted), 0);
+  return Math.max(lib.settings.updatedAt, ...[...lib.modules, ...lib.lessons, ...(lib.handouts ?? []), ...(lib.extras ?? []), ...(lib.reviews ?? []), ...(lib.mine ?? []), ...(lib.figuren ?? [])].map((x) => x.updatedAt), ...Object.values(lib.deleted), 0);
 }
 
 /** Number of modules and lessons changed (or deleted) after time `t`. */
 export const changedSince = (lib: Library, t: number) =>
-  [...lib.modules, ...lib.lessons, ...(lib.handouts ?? []), ...(lib.extras ?? []), ...(lib.reviews ?? []), ...(lib.mine ?? [])].filter((x) => x.updatedAt > t).length + Object.values(lib.deleted).filter((d) => d > t).length;
+  [...lib.modules, ...lib.lessons, ...(lib.handouts ?? []), ...(lib.extras ?? []), ...(lib.reviews ?? []), ...(lib.mine ?? []), ...(lib.figuren ?? [])].filter((x) => x.updatedAt > t).length + Object.values(lib.deleted).filter((d) => d > t).length;
 
 /** A copy of a lesson as the next lesson of its module. */
 export function duplicateLesson(lib: Library, m: Module, l: Lesson): Lesson {

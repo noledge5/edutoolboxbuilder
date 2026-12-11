@@ -14,6 +14,7 @@ import { loadLehrkraft, SYNC_KEY as LERNQUEST, takeLehrkraft, readLehrkraft } fr
 import { extraBilder } from '../lernquest/extra';
 import { materialFiles } from '../library/material';
 import { mineFiles } from '../library/meinefassung';
+import { figurFiles } from '../library/figuren';
 import { isRefused, markRefused } from './refused';
 
 /** On this device only (never in backups): the pairing code and how far the sync got. */
@@ -53,8 +54,8 @@ export interface SyncHost {
   onStatus(s: SyncStatus): void;
 }
 
-/** All stored files the library uses: pictures of worksheets, slides, handouts and Lernquest Extra-Pakete, and the
- *  files of the Materialpools (audio, PDF). */
+/** All stored files the library uses: pictures of worksheets, slides, handouts and Lernquest Extra-Pakete, the
+ *  files of the Materialpools (audio, PDF), and the pictures and voice samples of the Figuren. */
 export function libraryImages(lib: Library): string[] {
   const ids = new Set<string>();
   for (const l of lib.lessons) {
@@ -65,6 +66,7 @@ export function libraryImages(lib: Library): string[] {
   for (const id of extraBilder(lib.extras)) ids.add(id);
   for (const id of materialFiles(lib.modules)) ids.add(id);
   for (const id of mineFiles(lib.mine ?? [])) ids.add(id);
+  for (const id of figurFiles(lib.figuren)) ids.add(id);
   return [...ids];
 }
 
