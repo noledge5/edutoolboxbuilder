@@ -25,7 +25,8 @@ const fileId = (x: unknown) => (typeof x === 'string' && FILE_ID.test(x) ? x : '
 /** A Figur as stored, synced or in a file; null when it does not hold up. */
 export function readFigur(raw: unknown): Figur | null {
   if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id) return null;
-  const subject = text(raw.subject, 60);
+  // Not cut: the subject is the curriculum's (as a module's), names longer than 60 characters included.
+  const subject = typeof raw.subject === 'string' ? raw.subject.trim() : '';
   const grade = Number(raw.grade);
   if (!subject || !Number.isInteger(grade)) return null;
   const order = Number(raw.order);
@@ -106,6 +107,9 @@ export const showsFiguren = (lib: Pick<Library, 'figuren'>, subject: string, gra
 /** The pictures of a Figurenbogen: the portrait, then the views made with it as reference. */
 export type FigurBild = 'portrait' | 'sheet';
 
+/** What a picture of a Figur is called: a place has a picture („Bild“), a person or an animal a portrait. */
+export const bildName = (which: FigurBild, art: FigurArt) => (which === 'sheet' ? 'Ansichten' : art === 'ort' ? 'Bild' : 'Porträt');
+
 /** The pictures still missing, per Figur in the order they are made (the views need the portrait first). */
 export function picturesToMake(list: readonly Figur[]): { id: string; todo: FigurBild[] }[] {
   return list
@@ -130,19 +134,19 @@ const NO_TEXT = 'No text, no letters, no numbers, no logos, no watermark.';
 /** The portrait of a Figur (realistic, Lehrkraft 11.12.2026): the reference of all her pictures. */
 export function portraitPrompt(f: Figur): string {
   const looks = f.looks.trim() || f.name;
-  if (f.art === 'ort') return `Realistic photograph for an English school book: ${looks}. Daytime, friendly weather, wide view, natural colours, no people in the foreground. ${NO_TEXT}`;
-  if (f.art === 'tier') return `Realistic photograph for an English school book: ${looks}. Sitting and looking into the camera, soft daylight, plain light-grey background, sharp focus. ${NO_TEXT}`;
-  return `Realistic photograph for an English school book: head-and-shoulders portrait of a fictional character, ${looks}. Free-time clothes. Friendly, natural expression, looking into the camera, soft daylight, plain light-grey studio background, sharp focus, true-to-life colours. ${NO_TEXT}`;
+  if (f.art === 'ort') return `Realistic photograph for a school textbook: ${looks}. Daytime, friendly weather, wide view, natural colours, no people in the foreground. ${NO_TEXT}`;
+  if (f.art === 'tier') return `Realistic photograph for a school textbook: ${looks}. Sitting and looking into the camera, soft daylight, plain light-grey background, sharp focus. ${NO_TEXT}`;
+  return `Realistic photograph for a school textbook: head-and-shoulders portrait of a fictional character, ${looks}. Free-time clothes. Friendly, natural expression, looking into the camera, soft daylight, plain light-grey studio background, sharp focus, true-to-life colours. ${NO_TEXT}`;
 }
 
 /** The Figurenbogen: her views on one picture, made with the portrait as reference so she stays the same. */
 export function sheetPrompt(f: Figur): string {
   const looks = f.looks.trim() || f.name;
   if (f.art === 'ort')
-    return `Reference sheet for an English school book, realistic photographs. The same place as in the reference picture: ${looks}. Three views side by side on one picture: a wide view, a closer view of the entrance, a view from inside. Same buildings, colours and details in every view. ${NO_TEXT}`;
+    return `Reference sheet for a school textbook, realistic photographs. The same place as in the reference picture: ${looks}. Three views side by side on one picture: a wide view, a closer view of the entrance, a view from inside. Same buildings, colours and details in every view. ${NO_TEXT}`;
   if (f.art === 'tier')
-    return `Reference sheet for an English school book, realistic photographic style. The same animal as in the reference picture: ${looks}. On one plain light-grey background: four full views side by side (front, side, back, lying down) and two close-ups of the head (happy, curious). Same markings and collar in every view. ${NO_TEXT}`;
-  return `Character reference sheet for an English school book, realistic photographic style. The same person as in the reference picture: ${looks}. On one plain light-grey background: four full-body views side by side (front, three-quarter, side, back) in free-time clothes, and three head close-ups (happy, surprised, thinking). Same face, hair, body and clothes in every view, even soft light. ${NO_TEXT}`;
+    return `Reference sheet for a school textbook, realistic photographic style. The same animal as in the reference picture: ${looks}. On one plain light-grey background: four full views side by side (front, side, back, lying down) and two close-ups of the head (happy, curious). Same markings and collar in every view. ${NO_TEXT}`;
+  return `Character reference sheet for a school textbook, realistic photographic style. The same person as in the reference picture: ${looks}. On one plain light-grey background: four full-body views side by side (front, three-quarter, side, back) in free-time clothes, and three head close-ups (happy, surprised, thinking). Same face, hair, body and clothes in every view, even soft light. ${NO_TEXT}`;
 }
 
 /** Shape of a Figur's portrait: square for people and animals, wide for a place. */
@@ -155,5 +159,5 @@ export const portraitAspect = (f: Pick<Figur, 'art'>) => (f.art === 'ort' ? ('16
 export function figurenInPicture(list: readonly Figur[]): string {
   if (!list.length) return '';
   const lines = list.map((f, k) => `${k + 1}. ${figurName(f)}${f.looks.trim() ? `: ${f.looks.trim()}` : ''}`);
-  return `These recurring characters and places of the school book appear in the picture. Keep each one exactly as in the reference pictures and descriptions (same face, hair, body, clothes and colours): ${lines.join(' ')}`;
+  return `These recurring characters and places of the textbook appear in the picture. Keep each one exactly as in the reference pictures and descriptions (same face, hair, body, clothes and colours): ${lines.join(' ')}`;
 }

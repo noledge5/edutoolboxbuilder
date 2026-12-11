@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callNames, figurenIn, figurenInPicture, figurenOf, figurFiles, initials, newFigur, nextOrder, picturesToMake, portraitAspect, portraitPrompt, readFigur, readFiguren, sheetPrompt, showsFiguren, voiceText } from './figuren';
+import { bildName, callNames, figurenIn, figurenInPicture, figurenOf, figurFiles, initials, newFigur, nextOrder, picturesToMake, portraitAspect, portraitPrompt, readFigur, readFiguren, sheetPrompt, showsFiguren, voiceText } from './figuren';
 import { hasProposal, proposalFor, RUNDE_ENGLISCH_5 } from './figurenrunde';
 import type { Figur } from './types';
 
@@ -19,6 +19,13 @@ describe('Figuren lesen', () => {
     expect(f!.name).toHaveLength(60);
     expect(readFigur({ id: 'b', subject: 'Englisch', grade: 5, art: 'tier' })!.art).toBe('tier');
     expect(readFiguren([{ id: 'a', subject: 'Englisch', grade: 5 }, 'Unsinn', { id: '' }])).toHaveLength(1);
+  });
+
+  it('keeps a long subject whole, so her Figurenrunde finds her after a reload, and needs a whole grade', () => {
+    const subject = 'Bilingualer Sachfachunterricht Geographie (Englisch), Zug A und B';
+    expect(subject.length).toBeGreaterThan(60);
+    expect(readFigur({ id: 'a', subject, grade: 7 })!.subject).toBe(subject);
+    expect(readFigur({ id: 'a', subject: 'Englisch', grade: 5.5 })).toBeNull();
   });
 });
 
@@ -108,6 +115,20 @@ describe('Bilder der Figuren', () => {
     expect(sheetPrompt({ ...lena, art: 'tier' })).toMatch(/same animal/);
     expect(portraitAspect(lena)).toBe('1:1');
     expect(portraitAspect({ art: 'ort' })).toBe('16:9');
+  });
+
+  it('asks for a school textbook of any subject, not an English one', () => {
+    for (const f of [lena, { ...lena, art: 'tier' as const }, { ...lena, art: 'ort' as const }]) {
+      expect(portraitPrompt(f)).toMatch(/school textbook/);
+      expect(portraitPrompt(f) + sheetPrompt(f)).not.toMatch(/English/);
+    }
+  });
+
+  it('calls the picture of a place a picture, of a person or an animal a portrait', () => {
+    expect(bildName('portrait', 'person')).toBe('Porträt');
+    expect(bildName('portrait', 'tier')).toBe('Porträt');
+    expect(bildName('portrait', 'ort')).toBe('Bild');
+    expect(bildName('sheet', 'ort')).toBe('Ansichten');
   });
 
   it('names the Figuren of a picture in the order of their reference pictures', () => {

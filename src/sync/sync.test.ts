@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { newFigur } from '../library/figuren';
 import { newLesson, newModule, seedLibrary } from '../library/model';
 import type { Library } from '../library/types';
 import { decryptBlob, decryptJson, deriveKeys, encryptBlob, encryptJson, newCode, pairLink, readCode, serverName } from './keys';
@@ -160,5 +161,58 @@ describe('taking in', () => {
     const r = mergeRemote(sample, remoteOf([['m:m1', l.modules[0]], ['l:l1', l.lessons[0]]]), {});
     expect(r.library.modules.map((m) => m.id)).toEqual(['m1']);
     expect(r.removedLessons).toContain(sample.lessons[0].id);
+  });
+});
+
+describe('Figuren', () => {
+  const lena = { ...newFigur('Englisch', 5, 0, 100), id: 'c1', name: 'Lena Weber', portrait: 'p1' };
+  const keysOf = (l: Library, base: Record<string, number>) => toSend(l, base).map((e) => e.key);
+  const remoteFrom = (l: Library, base: Record<string, number>) => new Map(toSend(l, base).map((e) => [e.key, e.value]));
+
+  it('the newest copy of a Figur wins whole, either way', () => {
+    const here = { ...lib(), figuren: [{ ...lena, about: 'hier', updatedAt: 300 }] };
+    // Newer there: taken as it is, with its pictures.
+    const r = mergeRemote(here, remoteOf([['c:c1', { ...lena, about: 'dort', portrait: 'p2', updatedAt: 400 }]]), { 'c:c1': 100 });
+    expect(r.library.figuren).toHaveLength(1);
+    expect(r.library.figuren![0]).toMatchObject({ about: 'dort', portrait: 'p2', updatedAt: 400 });
+    expect(r.figuren.map((f) => f.id)).toEqual(['c1']);
+    expect(r.taken).toBe(1);
+    expect(keysOf(r.library, r.base)).not.toContain('c:c1');
+    // Newer here: this one stays and goes to the server.
+    const r2 = mergeRemote(here, remoteOf([['c:c1', { ...lena, about: 'dort', updatedAt: 200 }]]), { 'c:c1': 100 });
+    expect(r2.library.figuren![0].about).toBe('hier');
+    expect(r2.figuren).toEqual([]);
+    expect(keysOf(r2.library, r2.base)).toContain('c:c1');
+    // New there: added.
+    const r3 = mergeRemote(lib(), remoteOf([['c:c1', lena]]), {});
+    expect(r3.library.figuren!.map((f) => f.name)).toEqual(['Lena Weber']);
+    expect(r3.figuren).toHaveLength(1);
+  });
+
+  it('a Figur deleted on one device goes on the other, and an older copy does not bring her back', () => {
+    const a = { ...lib(), figuren: [], deleted: { c1: 500 } };
+    expect(keysOf(a, { 'c:c1': 300 })).toContain('d');
+    const b = { ...lib(), figuren: [{ ...lena, updatedAt: 300 }] };
+    const r = mergeRemote(b, remoteFrom(a, { 'c:c1': 300 }), { 'c:c1': 300 });
+    expect(r.library.figuren).toEqual([]);
+    expect(r.removedFiguren).toEqual(['c1']);
+    expect(r.deleted).toBe(true);
+    const r2 = mergeRemote(r.library, remoteOf([['d', { c1: 500 }], ['c:c1', { ...lena, updatedAt: 300 }]]), r.base);
+    expect(r2.library.figuren).toEqual([]);
+    expect(r2.figuren).toEqual([]);
+  });
+
+  it('a deletion taken back („Rückgängig“, dated after it) survives the sync on both devices', () => {
+    const undone = { ...lena, updatedAt: 501 };
+    const a = { ...lib(), figuren: [undone], deleted: { c1: 500 } };
+    expect(keysOf(a, { 'c:c1': 300 })).toEqual(expect.arrayContaining(['c:c1', 'd']));
+    const b = { ...lib(), figuren: [{ ...lena, updatedAt: 300 }] };
+    const r = mergeRemote(b, remoteFrom(a, { 'c:c1': 300 }), { 'c:c1': 300 });
+    expect(r.library.figuren!.map((f) => f.updatedAt)).toEqual([501]);
+    expect(r.removedFiguren).toEqual([]);
+    // Back here, with the deletion and the older copy still on the server: she stays.
+    const r2 = mergeRemote(a, remoteOf([['d', { c1: 500 }], ['c:c1', { ...lena, updatedAt: 300 }]]), { 'c:c1': 300 });
+    expect(r2.library.figuren).toEqual([undone]);
+    expect(r2.removedFiguren).toEqual([]);
   });
 });

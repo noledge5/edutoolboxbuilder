@@ -46,6 +46,7 @@ import { go, useRoute } from './library/router';
 import { addPackage, type ImportResult, type ParsedPackage } from './library/package';
 import type { ExtraPaket, Figur, Lesson, LessonVersion, Library, MeineFassung, Module, Nachbereitung, Settings, TrashEntry } from './library/types';
 import { FigurenView } from './library/FigurenView';
+import { figurName } from './library/figuren';
 import { asMine, makeMine, mineOf, newsText, orphanMines, sharedNews, withMine } from './library/meinefassung';
 import type { MineBarProps } from './library/MineBar';
 import { dayOf, REVIEW_AFTER_MS, reviewBefore, reviewId, reviewOf, reviewText, withReview } from './library/nachbereitung';
@@ -432,7 +433,7 @@ export function App() {
       store.deleteFigur(f.id).catch(failed);
       store.saveDeleted(deleted).catch(failed);
       setUndo({
-        text: `„${f.name.trim() || 'Neue Figur'}“ gelöscht.`,
+        text: `„${figurName(f)}“ gelöscht.`,
         run: () => {
           // Newer than the deletion, so the sync keeps her.
           putFigur({ ...f, updatedAt: Date.now() + 1 });
@@ -1029,7 +1030,6 @@ export function App() {
         figurId={figur}
         onBack={() => go({ view: 'overview', subject, grade })}
         onOpen={(id) => go({ view: 'figuren', subject, grade, ...(id ? { figur: id } : {}) })}
-        onPut={putFigur}
         onPatch={patchFigur}
         onGet={(id) => libRef.current?.figuren?.find((x) => x.id === id)}
         onAdd={(list) => {

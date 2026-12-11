@@ -33,7 +33,7 @@ export function parseRoute(hash: string): Route {
   const q = new URLSearchParams(query);
   const grade = Number(q.get('klasse'));
   if (parts[0] === 'jahresplan' && q.get('fach') && grade > 0) return { view: 'plan', subject: q.get('fach')!, grade };
-  if (parts[0] === 'figuren' && q.get('fach') && grade > 0) return { view: 'figuren', subject: q.get('fach')!, grade, ...(q.get('figur') ? { figur: q.get('figur')! } : {}) };
+  if (parts[0] === 'figuren' && q.get('fach') && Number.isInteger(grade) && grade > 0) return { view: 'figuren', subject: q.get('fach')!, grade, ...(q.get('figur') ? { figur: q.get('figur')! } : {}) };
   if (parts[0] === 'gemeinsam' && parts[1] && q.get('fach') && grade > 0) return { view: 'plan', subject: q.get('fach')!, grade, join: parts[1] };
   return { view: 'overview', subject: q.get('fach') ?? undefined, grade: Number.isFinite(grade) && grade > 0 ? grade : undefined };
 }

@@ -2,7 +2,7 @@
 // picture for an image field. The cost OpenRouter reports is counted like a Claude request.
 import { AiError } from './client';
 import { dollars } from './prices';
-import { imageKeyOf, overLimit, withSpent } from './settings';
+import { imageKeyOf, overLimit, withSpent, type AiSettings } from './settings';
 import { getAiSettings, setAiSettings } from './useAi';
 
 const OPENROUTER = 'https://openrouter.ai/api/v1';
@@ -112,12 +112,23 @@ export async function makeImage(key: string, model: string, prompt: string, aspe
   return { url, model: data.model ?? model, usd: typeof data.usage?.cost === 'number' ? data.usage.cost : 0 };
 }
 
+/** The question before pictures over this month's limit: true when the teacher wants to go on. */
+export const askOverLimit = (s: AiSettings) =>
+  window.confirm(`Diesen Monat hast du auf diesem Gerät schon ${dollars(s.spent)} für KI ausgegeben (Limit ${dollars(s.limit)}). Trotzdem fortfahren?`);
+
+export interface ImageRunOptions {
+  /** Answers instead of the question over the month's limit: a batch of pictures asks it once for all of them. */
+  overLimitOk?: (s: AiSettings) => boolean;
+}
+
 /** Pictures with this device's key: asks first over the month's limit, counts what they cost. null: no key or not wanted. */
-export async function runImages(prompt: string, aspect: ImageAspect, count: number, signal?: AbortSignal, inputs: string[] = []): Promise<MadeImage[] | null> {
+export async function runImages(prompt: string, aspect: ImageAspect, count: number, signal?: AbortSignal, inputs: string[] = [], opts: ImageRunOptions = {}): Promise<MadeImage[] | null> {
   const s = await getAiSettings();
   const key = imageKeyOf(s);
   if (!s || !key) return null;
-  if (overLimit(s) && !window.confirm(`Diesen Monat hast du auf diesem Gerät schon ${dollars(s.spent)} für KI ausgegeben (Limit ${dollars(s.limit)}). Trotzdem fortfahren?`)) return null;
+  // Cancelled meanwhile (the page left): no question about the limit.
+  if (signal?.aborted) throw new AiError('abort', 'Abgebrochen.');
+  if (overLimit(s) && !(opts.overLimitOk ?? askOverLimit)(s)) return null;
   const made = await Promise.allSettled(Array.from({ length: count }, () => makeImage(key, s.imageModel, prompt, aspect, signal, inputs)));
   const ok = made.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
   let now = (await getAiSettings()) ?? s;

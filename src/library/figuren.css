@@ -95,8 +95,6 @@
 .fig-pic-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .fig-pic-actions .iconbtn { width: 32px; height: 32px; border-radius: var(--ui-radius-control); color: var(--ui-muted); }
 .fig-pic-actions .iconbtn.is-danger:hover:not(:disabled) { color: var(--ui-danger); }
-.fig-upload { cursor: pointer; }
-.fig-upload:focus-within { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 
 .fig-hint { margin: 0; max-width: 72ch; font-size: 13px; line-height: 1.45; color: var(--ui-muted); text-wrap: pretty; }
 .fig-hint.is-warn { color: var(--ui-accent-deep); font-weight: 500; }

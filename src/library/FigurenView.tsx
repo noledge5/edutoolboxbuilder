@@ -4,20 +4,21 @@
 // by the image model with the portrait as reference) and how she sounds (a voice the teacher makes in her speech
 // program, with a sample). One view for both, so pictures being made go on while the teacher looks at another Figur.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AudioLines, Check, ChevronLeft, ChevronRight, ClipboardCopy, ImageUp, KeyRound, LoaderCircle, Maximize2, MoreHorizontal, Plus, Sparkles, Trash2, UsersRound, X } from 'lucide-react';
+import { AudioLines, Check, ChevronLeft, ChevronRight, ClipboardCopy, ImageUp, KeyRound, LoaderCircle, Maximize2, MoreHorizontal, Plus, Sparkles, Trash2, UsersRound, X, type LucideIcon } from 'lucide-react';
 import { Icon } from '../icons';
 import { Menu } from '../editor/TopBar';
 import { AiSettingsDialog } from '../ai/AiSettingsDialog';
 import { AiError } from '../ai/client';
 import { makeFigurBild } from '../ai/figurBilder';
+import { askOverLimit } from '../ai/images';
 import { dollars } from '../ai/prices';
-import { imageKeyOf } from '../ai/settings';
-import { useAiSettings } from '../ai/useAi';
+import { imageKeyOf, overLimit, type AiSettings } from '../ai/settings';
+import { getAiSettings, useAiSettings } from '../ai/useAi';
 import { storeMaterialFile } from '../storage/files';
 import { storeImageFile, useImageUrl } from '../storage/images';
 import { AudioPlayer } from '../ui/AudioPlayer';
 import { useDialog } from '../ui/useDialog';
-import { FIGUR_ARTEN, FIGUR_MAX, figurenOf, figurName, initials, newFigur, nextOrder, picturesToMake, voiceText, type FigurBild } from './figuren';
+import { bildName, FIGUR_ARTEN, FIGUR_MAX, figurenOf, figurName, initials, newFigur, nextOrder, picturesToMake, voiceText, type FigurBild } from './figuren';
 import { hasProposal, proposalFor, RUNDE_ENGLISCH_5 } from './figurenrunde';
 import type { Figur, Library } from './types';
 import './module.css';
@@ -33,9 +34,8 @@ interface FigurenViewProps {
   onBack(): void;
   /** Opens a Figurenbogen, or the Figurenrunde without an id. */
   onOpen(id?: string): void;
-  /** Typing and choices: saved at once. */
-  onPut(f: Figur): void;
-  /** A picture or sample that arrived: set on the Figur as she is now (the teacher may have typed meanwhile). */
+  /** Typing, choices, a picture or sample that arrived: set on the Figur as she is now (saved at once); null when she
+   *  was deleted meanwhile. */
   onPatch(id: string, patch: Partial<Figur>): Figur | null;
   /** The Figur as she is now (after pictures set a moment ago). */
   onGet(id: string): Figur | undefined;
@@ -48,22 +48,40 @@ interface FigurenViewProps {
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const count = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
-const BILD_NAME: Record<FigurBild, string> = { portrait: 'Porträt', sheet: 'Ansichten' };
+/** „Das Porträt entsteht“, „Die Ansichten entstehen“. */
+const arises = (which: FigurBild) => (which === 'sheet' ? 'entstehen' : 'entsteht');
 /** Pictures made at the same time by „Fehlende Bilder erzeugen“. */
 const AT_ONCE = 3;
+
+/** A picture made and set: the Figur as she is then. 'stop': not wanted (the month's limit), no key, cancelled, or a
+ *  batch stopped by a wrong key or no credit; 'gone': she was deleted meanwhile; 'failed': it did not work (her card
+ *  says why). */
+type Made = Figur | 'stop' | 'gone' | 'failed';
+/** The pictures of „Fehlende Bilder erzeugen“: one controller for all of them, the month's limit asked once. */
+interface Batch {
+  ctrl: AbortController;
+  overLimitOk(s: AiSettings): boolean;
+}
+/** The files of a Figur. */
+type FigurFile = FigurBild | 'sample';
 
 export function FigurenView(p: FigurenViewProps) {
   const list = figurenOf(p.lib, p.subject, p.grade);
   const settings = useAiSettings();
   const hasKey = !!imageKeyOf(settings);
   const [keyOpen, setKeyOpen] = useState(false);
-  // Pictures being made (Figur → which), what went wrong, what this visit cost.
+  // Pictures being made (Figur → which; one at a time per Figur), what went wrong, what this visit cost.
   const [making, setMaking] = useState<Record<string, FigurBild>>({});
+  const busy = useRef(new Set<string>());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [spent, setSpent] = useState(0);
   const [batch, setBatch] = useState<{ done: number; total: number } | null>(null);
-  // Views made before the portrait changed in this visit: they show her as she was.
-  const [stale, setStale] = useState<ReadonlySet<string>>(() => new Set());
+  // What stopped the last batch (a wrong key, no credit): said once, not on every card.
+  const [batchErr, setBatchErr] = useState('');
+  // The portrait each sheet of views goes with, as far as this visit knows (sheet id → portrait id): views made before
+  // the portrait changed show her as she was. By ids, so „Rückgängig“ on either brings the right hint back.
+  const [sheetBase, setSheetBase] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const stale = (f: Figur) => !!f.sheet && !!f.portrait && sheetBase.has(f.sheet) && sheetBase.get(f.sheet) !== f.portrait;
   const aborts = useRef(new Set<AbortController>());
   const batchCtrl = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -78,69 +96,102 @@ export function FigurenView(p: FigurenViewProps) {
     return rest;
   };
 
-  /** Makes one picture of a Figur and sets it: the Figur as she is then; 'stop' when the teacher did not want to go over
-   *  the month's limit (or there is no key, or it was cancelled), 'failed' when it did not work (the card says why). */
-  const make = async (f: Figur, which: FigurBild, ctrl = new AbortController()): Promise<Figur | 'stop' | 'failed'> => {
-    aborts.current.add(ctrl);
+  /** Sets a picture or the sample on the Figur as she is now (she may have changed since the click: typed, uploaded);
+   *  what it replaces can come back with „Rückgängig“ (`said`: the notice, from her before). `madeWith`: the portrait
+   *  new views were made with (an upload: the one she has). null: she was deleted. */
+  const putFile = (id: string, which: FigurFile, value: string, said: (before: Figur) => string, madeWith?: string): Figur | null => {
+    const before = p.onGet(id);
+    const next = before ? p.onPatch(id, { [which]: value }) : null;
+    if (!before || !next) return null;
+    const was = before[which];
+    const { sheet, portrait } = before;
+    if (which === 'sheet' && value) setSheetBase((m) => new Map(m).set(value, madeWith ?? portrait));
+    if (which === 'portrait' && sheet) setSheetBase((m) => (m.has(sheet) ? m : new Map(m).set(sheet, portrait)));
+    if (was && was !== value) p.onUndoable(said(before), () => p.onPatch(id, { [which]: was }));
+    return next;
+  };
+
+  /** Makes one picture of a Figur and sets it on her as she is then: a picture it replaces can come back. In a batch
+   *  (its controller, the limit asked once) a wrong key or no credit stops all, and a picture uploaded meanwhile stays. */
+  const make = async (f: Figur, which: FigurBild, run?: Batch): Promise<Made> => {
+    const ctrl = run?.ctrl ?? new AbortController();
+    // A batch's controller is the batch's: leaving the page cancels it until its last picture.
+    if (!run) aborts.current.add(ctrl);
+    busy.current.add(f.id);
     setMaking((m) => ({ ...m, [f.id]: which }));
     setErrors((e) => without(e, f.id));
     try {
-      const got = await makeFigurBild(f, which, ctrl.signal);
-      if (!got || ctrl.signal.aborted) return 'stop';
+      const got = await makeFigurBild(f, which, ctrl.signal, run && { overLimitOk: run.overLimitOk });
+      if (!got) return 'stop';
       setSpent((s) => s + got.usd);
-      if (which === 'portrait' && f.sheet) setStale((s) => new Set(s).add(f.id));
-      if (which === 'sheet') setStale((s) => (s.has(f.id) ? new Set([...s].filter((x) => x !== f.id)) : s));
-      return p.onPatch(f.id, { [which]: got.id }) ?? 'stop';
+      const now = p.onGet(f.id);
+      if (!now) return 'gone';
+      if (run && now[which]) return now;
+      const name = bildName(which, f.art);
+      return putFile(f.id, which, got.id, (b) => `${which === 'sheet' ? 'Neue' : 'Neues'} ${name} für ${figurName(b)}.`, f.portrait) ?? 'gone';
     } catch (e) {
-      if (e instanceof AiError && e.kind === 'abort') return 'stop';
-      setErrors((x) => ({ ...x, [f.id]: `${BILD_NAME[which]}: ${errorText(e)}` }));
+      // Cancelled, also while the picture came in (then it reads as no picture): nothing to say.
+      if (ctrl.signal.aborted || (e instanceof AiError && e.kind === 'abort')) return 'stop';
+      if (run && e instanceof AiError && (e.kind === 'key' || e.kind === 'credit')) {
+        setBatchErr(e.message);
+        return 'stop';
+      }
+      setErrors((x) => ({ ...x, [f.id]: `${bildName(which, f.art)}: ${errorText(e)}` }));
       return 'failed';
     } finally {
-      aborts.current.delete(ctrl);
+      if (!run) aborts.current.delete(ctrl);
+      busy.current.delete(f.id);
       setMaking((m) => without(m, f.id));
     }
-  };
-
-  /** One picture from the Figurenbogen: a picture it replaces can come back with „Rückgängig“. */
-  const makeOne = async (f: Figur, which: FigurBild) => {
-    const before = f[which];
-    const now = await make(f, which);
-    if (typeof now === 'object' && before) p.onUndoable(`Neues ${which === 'portrait' ? 'Porträt' : 'Ansichtsbild'} für ${figurName(f)}.`, () => p.onPatch(f.id, { [which]: before }));
   };
 
   const todo = picturesToMake(list);
   const missing = todo.reduce((n, x) => n + x.todo.length, 0);
   const runAll = async () => {
-    if (!missing || batch) return;
-    if (!window.confirm(`${count(missing, 'Bild', 'Bilder')} erzeugen (${count(todo.length, 'Figur', 'Figuren')})? Erst die Porträts, dann mit jedem Porträt als Vorlage die Ansichten. Je Bild ein paar Cent; was es kostet, steht danach hier und unter „KI im Baukasten“.`)) return;
+    if (!missing || batchCtrl.current) return;
+    if (
+      !window.confirm(
+        `${count(missing, 'Bild', 'Bilder')} erzeugen (${count(todo.length, 'Figur', 'Figuren')})? Je Figur zuerst das Porträt (bei einem Ort das Bild), dann mit ihm als Vorlage die Ansichten, drei Figuren zugleich. Je Bild ein paar Cent; was es kostet, steht danach hier und unter „KI im Baukasten“.`,
+      )
+    )
+      return;
     const ctrl = new AbortController();
     batchCtrl.current = ctrl;
     aborts.current.add(ctrl);
+    setBatchErr('');
+    // Over the month's limit (now, or when a picture of the batch goes over it): asked once for all.
+    let goOn: boolean | undefined;
+    const run: Batch = { ctrl, overLimitOk: (s) => (goOn ??= !ctrl.signal.aborted && askOverLimit(s)) };
     let done = 0;
-    setBatch({ done, total: missing });
-    const queue = [...todo];
-    const worker = async () => {
-      for (let x = queue.shift(); x && !ctrl.signal.aborted; x = queue.shift()) {
-        let f = p.onGet(x.id);
-        for (const [k, which] of x.todo.entries()) {
-          const next = f && !ctrl.signal.aborted ? await make(f, which, ctrl) : 'stop';
-          if (typeof next !== 'object') {
-            // Not wanted (the month's limit) stops them all; without the portrait no views.
-            if (next === 'stop') ctrl.abort();
-            done += x.todo.length - k;
-            break;
+    try {
+      const s = await getAiSettings();
+      if (s && overLimit(s) && !run.overLimitOk(s)) return;
+      setBatch({ done, total: missing });
+      const queue = [...todo];
+      const worker = async () => {
+        for (let x = queue.shift(); x && !ctrl.signal.aborted; x = queue.shift()) {
+          for (const [k, which] of x.todo.entries()) {
+            // As she is now: deleted, a picture uploaded, or one being made from her Figurenbogen meanwhile.
+            const f = p.onGet(x.id);
+            const next: Made = !f || busy.current.has(f.id) ? 'gone' : f[which] ? f : ctrl.signal.aborted ? 'stop' : await make(f, which, run);
+            if (typeof next !== 'object') {
+              // Not wanted (the month's limit), cancelled, a wrong key: all stop. Without the portrait no views.
+              if (next === 'stop') ctrl.abort();
+              done += x.todo.length - k;
+              break;
+            }
+            done++;
+            setBatch({ done, total: missing });
           }
-          f = next;
-          done++;
           setBatch({ done, total: missing });
         }
-        setBatch({ done, total: missing });
-      }
-    };
-    await Promise.all(Array.from({ length: AT_ONCE }, worker));
-    aborts.current.delete(ctrl);
-    batchCtrl.current = null;
-    setBatch(null);
+      };
+      await Promise.all(Array.from({ length: AT_ONCE }, worker));
+    } finally {
+      aborts.current.delete(ctrl);
+      batchCtrl.current = null;
+      setBatch(null);
+    }
   };
 
   const addNew = () => {
@@ -165,14 +216,14 @@ export function FigurenView(p: FigurenViewProps) {
       </button>
     </div>
   );
-  const shared = { making, errors, hasKey, onMake: makeOne };
+  const shared = { making, errors, hasKey, onMake: (f: Figur, which: FigurBild) => void make(f, which), onPutFile: putFile };
 
   const open = p.figurId ? list.find((f) => f.id === p.figurId) : undefined;
   return (
     <div className="board mod fig">
       <main className="board-main mod-main">
         {open ? (
-          <Bogen {...p} f={open} list={list} {...shared} stale={stale.has(open.id)} keyHint={keyHint} />
+          <Bogen key={open.id} {...p} f={open} list={list} {...shared} stale={stale(open)} keyHint={keyHint} />
         ) : (
           <>
             <header className="board-band mod-band">
@@ -192,13 +243,13 @@ export function FigurenView(p: FigurenViewProps) {
                 <div className="mod-band-foot">
                   <p className="board-meta">
                     <span>{count(list.length, 'Figur', 'Figuren')}</span>
-                    <span>{list.filter((f) => f.portrait).length} mit Porträt</span>
+                    <span>{list.filter((f) => f.portrait).length} mit Bild</span>
                     <span>{list.filter((f) => f.sample).length} mit Hörprobe</span>
                     {spent > 0 && <span>KI-Bilder eben: etwa {dollars(spent)}</span>}
                   </p>
                   <div className="board-actions">
                     {missing > 0 && (
-                      <button type="button" className="btn btn-secondary ui-btn" disabled={!hasKey || !!batch} onClick={() => void runAll()} title="Porträts, dann die Ansichten mit dem Porträt als Vorlage">
+                      <button type="button" className="btn btn-secondary ui-btn" disabled={!hasKey || !!batch} onClick={() => void runAll()} title="Je Figur das Porträt, dann die Ansichten mit ihm als Vorlage">
                         <Icon icon={Sparkles} />
                         <span className="btn-label">Fehlende Bilder erzeugen ({missing})</span>
                       </button>
@@ -228,6 +279,11 @@ export function FigurenView(p: FigurenViewProps) {
                 </button>
               </div>
             )}
+            {batchErr && (
+              <p className="fig-err" role="alert">
+                {batchErr}
+              </p>
+            )}
             {missing > 0 && list.length > 0 && keyHint}
 
             {list.length > 0 ? (
@@ -236,13 +292,13 @@ export function FigurenView(p: FigurenViewProps) {
                   <li key={f.id}>
                     <button type="button" className="fig-card" onClick={() => p.onOpen(f.id)}>
                       <span className={'fig-card-pic is-' + f.art}>
-                        <FigurPic f={f} id={f.portrait} />
+                        <FigurPic f={f} id={f.portrait} alt="" />
                         {making[f.id] && (
                           <span className="fig-making">
                             <span className="is-spinning">
                               <Icon icon={LoaderCircle} size={16} />
                             </span>
-                            {BILD_NAME[making[f.id]]} entsteht …
+                            {bildName(making[f.id], f.art)} {arises(making[f.id])} …
                           </span>
                         )}
                       </span>
@@ -251,7 +307,7 @@ export function FigurenView(p: FigurenViewProps) {
                         <span className="fig-card-name">{figurName(f)}</span>
                         {f.role && <span className="fig-card-role">{f.role}</span>}
                         <span className="fig-card-has">
-                          <Has on={!!f.portrait}>Porträt</Has>
+                          <Has on={!!f.portrait}>{bildName('portrait', f.art)}</Has>
                           <Has on={!!f.sheet}>Ansichten</Has>
                           {f.art !== 'ort' && <Has on={!!f.sample}>Hörprobe</Has>}
                         </span>
@@ -330,9 +386,9 @@ function Has({ on, children }: { on: boolean; children: ReactNode }) {
 }
 
 /** A stored picture of a Figur, or her initials while there is none. */
-function FigurPic({ f, id, alt }: { f: Figur; id: string; alt?: string }) {
+function FigurPic({ f, id, alt }: { f: Figur; id: string; alt: string }) {
   const state = useImageUrl(id);
-  if (state.status === 'ready') return <img src={state.url} alt={alt ?? `Porträt: ${figurName(f)}`} />;
+  if (state.status === 'ready') return <img src={state.url} alt={alt} />;
   return (
     <span className="fig-initials" aria-hidden="true">
       {state.status === 'missing' ? '?' : initials(figurName(f))}
@@ -348,7 +404,8 @@ interface BogenProps extends FigurenViewProps {
   hasKey: boolean;
   stale: boolean;
   keyHint: ReactNode;
-  onMake(f: Figur, which: FigurBild): Promise<void>;
+  onMake(f: Figur, which: FigurBild): void;
+  onPutFile(id: string, which: FigurFile, value: string, said: (before: Figur) => string): Figur | null;
 }
 
 function Bogen(p: BogenProps) {
@@ -357,7 +414,8 @@ function Bogen(p: BogenProps) {
   const [big, setBig] = useState<FigurBild | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState('');
-  const set = (patch: Partial<Figur>) => p.onPut({ ...f, ...patch, updatedAt: Date.now() });
+  // On the Figur as she is now, not as rendered: a picture that came in a moment ago stays.
+  const set = (patch: Partial<Figur>) => p.onPatch(f.id, patch);
   // A new Figur without a name: the name first (with a mouse or trackpad; on a touch screen no keyboard pops up).
   useEffect(() => {
     if (!f.name && window.matchMedia?.('(pointer: fine)').matches) document.getElementById(`fig-name-${f.id}`)?.focus();
@@ -378,31 +436,21 @@ function Bogen(p: BogenProps) {
   );
 
   /** A picture from the device instead of the image model; the one it replaces can come back. */
-  const upload = async (which: FigurBild, file: File | undefined) => {
-    if (!file) return;
+  const upload = async (which: FigurBild, file: File) => {
     try {
-      const before = f[which];
       const stored = await storeImageFile(file);
-      p.onPatch(f.id, { [which]: stored });
-      if (before) p.onUndoable(`${BILD_NAME[which]} von ${figurName(f)} ersetzt.`, () => p.onPatch(f.id, { [which]: before }));
+      p.onPutFile(f.id, which, stored, (b) => `${bildName(which, b.art)} von ${figurName(b)} ersetzt.`);
     } catch (e) {
       window.alert(errorText(e));
     }
   };
-  const removePic = (which: FigurBild) => {
-    const before = f[which];
-    p.onPatch(f.id, { [which]: '' });
-    p.onUndoable(`${BILD_NAME[which]} von ${figurName(f)} entfernt.`, () => p.onPatch(f.id, { [which]: before }));
-  };
-  const uploadSample = async (file: File | undefined) => {
-    if (!file) return;
+  const removePic = (which: FigurBild) => p.onPutFile(f.id, which, '', (b) => `${bildName(which, b.art)} von ${figurName(b)} entfernt.`);
+  const uploadSample = async (file: File) => {
     setBusy('Die Hörprobe wird abgelegt …');
     try {
       const m = await storeMaterialFile(file);
       if (m.kind !== 'audio') throw new Error(`„${file.name}“ ist keine Audiodatei.`);
-      const before = f.sample;
-      p.onPatch(f.id, { sample: m.file });
-      if (before) p.onUndoable(`Hörprobe von ${figurName(f)} ersetzt.`, () => p.onPatch(f.id, { sample: before }));
+      p.onPutFile(f.id, 'sample', m.file, (b) => `Hörprobe von ${figurName(b)} ersetzt.`);
     } catch (e) {
       window.alert(errorText(e));
     } finally {
@@ -419,7 +467,8 @@ function Bogen(p: BogenProps) {
     }
   };
 
-  const pic = (which: FigurBild, title: string, hint: string) => {
+  const pic = (which: FigurBild, hint: string) => {
+    const title = bildName(which, f.art);
     const busyHere = p.making[f.id] === which;
     const busyOther = !!p.making[f.id] && !busyHere;
     const needsPortrait = which === 'sheet' && !f.portrait;
@@ -435,37 +484,39 @@ function Bogen(p: BogenProps) {
               </span>
             </button>
           ) : (
-            <span className="fig-pic-empty">{which === 'portrait' ? <FigurPic f={f} id="" /> : 'Noch keine Ansichten'}</span>
+            <span className="fig-pic-empty">{which === 'portrait' ? <FigurPic f={f} id="" alt="" /> : 'Noch keine Ansichten'}</span>
           )}
           {busyHere && (
             <span className="fig-making">
               <span className="is-spinning">
                 <Icon icon={LoaderCircle} size={16} />
               </span>
-              {title} entsteht … (10 bis 30 Sekunden)
+              {title} {arises(which)} … (10 bis 30 Sekunden)
             </span>
           )}
         </div>
-        {which === 'sheet' && p.stale && f.sheet && <p className="fig-hint is-warn">Das Porträt ist neu; die Ansichten zeigen sie noch wie vorher.</p>}
+        {which === 'sheet' && p.stale && f.sheet && (
+          <p className="fig-hint is-warn">
+            Das {bildName('portrait', f.art)} ist neu; die Ansichten zeigen {f.art === 'ort' ? 'den Ort' : 'sie'} noch wie vorher.
+          </p>
+        )}
         <p className="fig-hint">{hint}</p>
         <div className="fig-pic-actions">
           <button
             type="button"
             className="btn btn-secondary ui-btn is-small"
             disabled={!p.hasKey || busyHere || busyOther || needsPortrait}
-            title={needsPortrait ? 'Erst das Porträt: Die Ansichten entstehen mit ihm als Vorlage.' : undefined}
+            title={needsPortrait ? `Erst das ${bildName('portrait', f.art)}: Die Ansichten entstehen mit ihm als Vorlage.` : undefined}
             onClick={() => void p.onMake(f, which)}
           >
             <Icon icon={Sparkles} />
             {f[which] ? 'Neu erzeugen' : 'Erzeugen'}
           </button>
-          <label className="btn btn-secondary ui-btn is-small fig-upload">
-            <Icon icon={ImageUp} />
+          <UploadButton icon={ImageUp} accept="image/*" disabled={busyHere} onFile={(file) => void upload(which, file)}>
             Hochladen …
-            <input type="file" accept="image/*" hidden onChange={(e) => (void upload(which, e.target.files?.[0]), (e.target.value = ''))} />
-          </label>
+          </UploadButton>
           {f[which] && (
-            <button type="button" className="iconbtn is-danger" title={`${title} entfernen`} aria-label={`${title} entfernen`} onClick={() => removePic(which)}>
+            <button type="button" className="iconbtn is-danger" disabled={busyHere} title={`${title} entfernen`} aria-label={`${title} entfernen`} onClick={() => removePic(which)}>
               <Icon icon={Trash2} size={16} />
             </button>
           )}
@@ -529,8 +580,8 @@ function Bogen(p: BogenProps) {
 
       <div className="fig-sheet">
         <div className="fig-pics">
-          {pic('portrait', f.art === 'ort' ? 'Bild' : 'Porträt', f.art === 'ort' ? 'Die Vorlage für jedes Bild des Ortes.' : 'Realistisch, von vorn. Geht als Vorlage mit jedem Bild von ihr an die Bild-KI.')}
-          {pic('sheet', 'Ansichten', f.art === 'ort' ? 'Drei Blicke auf den Ort, mit dem Porträt als Vorlage.' : 'Ganz von vorn, schräg, seitlich, von hinten und drei Gesichter, mit dem Porträt als Vorlage.')}
+          {pic('portrait', f.art === 'ort' ? 'Die Vorlage für jedes Bild des Ortes.' : 'Realistisch, von vorn. Geht als Vorlage mit jedem Bild von ihr an die Bild-KI.')}
+          {pic('sheet', f.art === 'ort' ? 'Drei Blicke auf den Ort, mit dem Bild als Vorlage.' : 'Ganz von vorn, schräg, seitlich, von hinten und drei Gesichter, mit dem Porträt als Vorlage.')}
         </div>
 
         <div className="fig-fields">
@@ -539,9 +590,9 @@ function Bogen(p: BogenProps) {
               Steckbrief
             </h2>
             <p className="fig-hint">Auf Englisch: Die Texte gehen so an die KI, wenn sie Texte, Hörtexte und Bilder mit der Figur schreibt.</p>
-            <div className="seg-pills" role="radiogroup" aria-label="Art">
+            <div className="seg-pills" role="group" aria-label="Art">
               {FIGUR_ARTEN.map((a) => (
-                <button key={a.v} type="button" role="radio" aria-checked={f.art === a.v} className={'seg-pill' + (f.art === a.v ? ' is-on' : '')} onClick={() => set({ art: a.v })}>
+                <button key={a.v} type="button" aria-pressed={f.art === a.v} className={'seg-pill' + (f.art === a.v ? ' is-on' : '')} onClick={() => set({ art: a.v })}>
                   {a.l}
                 </button>
               ))}
@@ -580,22 +631,16 @@ function Bogen(p: BogenProps) {
                 <span className="mod-label">Hörprobe</span>
                 {f.sample ? <AudioPlayer id={f.sample} title={`Hörprobe: ${figurName(f)}`} /> : <p className="fig-hint">Noch keine Hörprobe.</p>}
                 <div className="fig-pic-actions">
-                  <label className="btn btn-secondary ui-btn is-small fig-upload">
-                    <Icon icon={AudioLines} />
+                  <UploadButton icon={AudioLines} accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" disabled={!!busy} onFile={(file) => void uploadSample(file)}>
                     {f.sample ? 'Andere hochladen …' : 'Hochladen …'}
-                    <input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" hidden onChange={(e) => (void uploadSample(e.target.files?.[0]), (e.target.value = ''))} />
-                  </label>
+                  </UploadButton>
                   {f.sample && (
                     <button
                       type="button"
                       className="iconbtn is-danger"
                       title="Hörprobe entfernen"
                       aria-label="Hörprobe entfernen"
-                      onClick={() => {
-                        const before = f.sample;
-                        p.onPatch(f.id, { sample: '' });
-                        p.onUndoable(`Hörprobe von ${figurName(f)} entfernt.`, () => p.onPatch(f.id, { sample: before }));
-                      }}
+                      onClick={() => p.onPutFile(f.id, 'sample', '', (b) => `Hörprobe von ${figurName(b)} entfernt.`)}
                     >
                       <Icon icon={Trash2} size={16} />
                     </button>
@@ -607,7 +652,31 @@ function Bogen(p: BogenProps) {
           )}
         </div>
       </div>
-      {big && f[big] && <BigPicture f={f} id={f[big]} title={BILD_NAME[big]} onClose={() => setBig(null)} />}
+      {big && f[big] && <BigPicture f={f} id={f[big]} title={bildName(big, f.art)} onClose={() => setBig(null)} />}
+    </>
+  );
+}
+
+/** A button that opens the file picker: reached with Tab and disabled like any button (the file input stays hidden). */
+function UploadButton({ icon, accept, disabled, onFile, children }: { icon: LucideIcon; accept: string; disabled?: boolean; onFile(file: File): void; children: ReactNode }) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className="btn btn-secondary ui-btn is-small" disabled={disabled} onClick={() => input.current?.click()}>
+        <Icon icon={icon} />
+        {children}
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept={accept}
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) onFile(file);
+        }}
+      />
     </>
   );
 }
