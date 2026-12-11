@@ -1,6 +1,7 @@
-/* Controls of the chrome (06.12.2026, Ultraviolet): pills throughout. The primary is a violet pill, the secondary an
-   inset ring of the second rule, quiet ones have no ring until hovered; choices fill pale violet when chosen. Depth is a
-   hairline, never a moulded rim. Loaded after app.css, so these are the only definitions of these controls. */
+/* Controls of the chrome (Papier, 11.12.2026): cut at 3px. The primary is filled with the accent (the subject's ink
+   inside a subject, else the ink itself), the secondary an inset hairline of the second rule, quiet ones have no line
+   until hovered; choices fill with the accent's pale step and take its line when chosen. Depth is a hairline, never a
+   moulded rim. Loaded after app.css, so these are the only definitions of these controls. */
 
 .ui-btn {
   display: inline-flex;
@@ -15,11 +16,11 @@
   color: var(--ui-ink);
   font: 500 14px/1.2 var(--ui-font);
   white-space: nowrap;
-  box-shadow: inset 0 0 0 1.5px var(--ui-rule-2);
+  box-shadow: inset 0 0 0 1px var(--ui-rule-2);
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
 }
-.ui-btn:hover:not(:disabled) { background: var(--ui-hover); box-shadow: inset 0 0 0 1.5px var(--ui-ink-2); }
+.ui-btn:hover:not(:disabled) { background: var(--ui-hover); box-shadow: inset 0 0 0 1px var(--ui-ink-2); }
 .ui-btn:active:not(:disabled) { transform: scale(0.97); }
 .ui-btn:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .ui-btn:disabled { background: var(--ui-paper-2); box-shadow: none; color: var(--ui-muted); cursor: not-allowed; }
@@ -35,46 +36,46 @@
 .topbar .ui-btn.btn-secondary { box-shadow: none; }
 .topbar .ui-btn.btn-secondary:hover:not(:disabled) { background: var(--ui-hover); box-shadow: none; }
 .topbar .ui-btn.btn-secondary.is-on { background: var(--ui-accent-soft); }
-.topbar-title { font-family: var(--ui-font-display); font-weight: 500; letter-spacing: -0.02em; }
+.topbar-title { font-family: var(--ui-font-display); font-variant-numeric: lining-nums; font-weight: 600; letter-spacing: -0.01em; }
 /* Every top bar sits on the paper with a hairline under it, like the editor's. */
 .topbar { background: var(--ui-paper); box-shadow: none; border-bottom: 1px solid var(--ui-rule); }
 
-/* Fields: a pill for one line, a box for several; an inset ring of the second rule that turns ink on hover and violet on
-   focus. */
+/* Fields: an inset hairline of the second rule that turns ink on hover and takes the accent on focus. */
 .input {
   min-height: 36px;
   padding: 6px 14px;
   border: 0;
   border-radius: var(--ui-radius-box);
   background: var(--ui-surface);
-  box-shadow: inset 0 0 0 1.5px var(--ui-rule-2);
+  box-shadow: inset 0 0 0 1px var(--ui-rule-2);
   color: var(--ui-ink);
   font-family: var(--ui-font);
   caret-color: var(--ui-accent);
 }
 input.input:not([type='checkbox']):not([type='radio']), select.input { border-radius: var(--ui-radius-control); }
-.input:hover { box-shadow: inset 0 0 0 1.5px var(--ui-ink-2); }
+.input:hover { box-shadow: inset 0 0 0 1px var(--ui-ink-2); }
 .input:focus-visible { box-shadow: inset 0 0 0 2px var(--ui-focus); outline: 3px solid color-mix(in oklab, var(--ui-focus) 22%, transparent); outline-offset: 0; }
 .input:disabled { background: var(--ui-paper-2); box-shadow: none; color: var(--ui-muted); cursor: not-allowed; }
 textarea.input { border-radius: var(--ui-radius-box); }
 .input::placeholder { color: var(--color-neutral-600); }
 
-/* Choices: pills, pale violet when chosen. */
+/* Choices: hairline chips, the accent's pale step and line when chosen. */
 .seg-pill {
   min-height: 32px;
-  padding: 4px 14px;
+  padding: 4px 10px;
+  white-space: nowrap;
   border: 0;
   border-radius: var(--ui-radius-control);
   background: transparent;
   color: var(--ui-ink-2);
   font: 500 13px/1.2 var(--ui-font);
-  box-shadow: inset 0 0 0 1.5px var(--ui-rule);
+  box-shadow: inset 0 0 0 1px var(--ui-rule);
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
 }
-.seg-pill:hover:not(.is-on) { background: var(--ui-hover); box-shadow: inset 0 0 0 1.5px var(--ui-rule-2); }
+.seg-pill:hover:not(.is-on) { background: var(--ui-hover); box-shadow: inset 0 0 0 1px var(--ui-rule-2); }
 .seg-pill:active { transform: scale(0.97); }
-.seg-pill.is-on { background: var(--ui-accent-soft); color: var(--ui-ink); box-shadow: inset 0 0 0 1.5px var(--ui-accent); }
+.seg-pill.is-on { background: var(--ui-accent-soft); color: var(--ui-ink); box-shadow: inset 0 0 0 1px var(--ui-accent); }
 .seg-pill:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .seg { border-radius: var(--ui-radius-control); border-color: var(--ui-rule-2); }
 .seg-opt:has(input:checked) { background: var(--ui-accent-soft); color: var(--ui-ink); }
@@ -86,7 +87,7 @@ textarea.input { border-radius: var(--ui-radius-box); }
 .menu-item:hover { background: var(--ui-paper-2); }
 .dialog { border-radius: var(--ui-radius-card); background: var(--ui-surface); box-shadow: 0 0 0 1px var(--ui-rule), var(--ui-shadow-pop); }
 .dialog-backdrop { background: var(--ui-scrim); }
-.dialog-title { font: 500 22px/1.15 var(--ui-font-display); letter-spacing: var(--ui-tracking-display); text-wrap: balance; }
+.dialog-title { font: 600 22px/1.15 var(--ui-font-display); font-variant-numeric: lining-nums; letter-spacing: var(--ui-tracking-display); text-wrap: balance; }
 
 @media (prefers-reduced-motion: reduce) {
   .ui-btn, .seg-pill { transition: none; }

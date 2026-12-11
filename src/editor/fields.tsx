@@ -365,7 +365,7 @@ export function CompetenceField({ label, value, competences, onChange }: { label
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <select id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">– keine –</option>
+        <option value="">keine</option>
         {competences.map((c) => (
           <option key={c.id} value={c.id}>
             {c.area || 'Kompetenz ohne Namen'}

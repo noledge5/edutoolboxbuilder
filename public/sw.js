@@ -2,7 +2,7 @@
 // Registered with ?v=<build id>, so every deployment installs a fresh copy and removes the old one.
 const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev';
 const CACHE = 'baukasten-' + VERSION;
-const CORE = ['./', './manifest.webmanifest', './favicon.svg', './icons/icon-192.png', './icons/apple-touch-icon.png'];
+const CORE = ['./', './modus.js', './manifest.webmanifest', './favicon.svg', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 
 /** The hashed build files the page needs: scripts and styles from index.html, fonts from the styles. */
 async function buildFiles() {

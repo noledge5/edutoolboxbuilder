@@ -1,59 +1,78 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: Ultraviolet (deal 2/3, seed worksheet-lesson-builder-teacher-d13c·eb728414·2026-12-06·r0) · redesign: full
- * nav: sidebar kept (subjects, classes, modules) · signature: the white A4 sheet as the only white on a lavender desk, the violet only for the next step and the current place · states: empty, planned, loading, notices
- * ultraviolet: lavender · axes: light/geometric-sans/cool · posture: committed · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, an app has no photographs; the sheets themselves carry the screen */
-/* Hallmark · theme rule set aside: Ultraviolet sets heads in lowercase; German capitalises nouns, so lowercasing would change the teacher's words: heads and controls stay in sentence case */
-/* Hallmark · waive 37 · Caprasimo, Figtree, Noto Sans, Kalam and the subject faces · they belong to the worksheets and slides, the chrome uses Outfit, Onest and JetBrains Mono only */
-/* Hallmark · waive 24b · older 6, 10 and 14 px gaps in src/styles/app.css and src/library/library.css · the editor, sync and print panels were restyled, not re-laid; their gaps keep the A4 page fit and the iPad bars as tested */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Garden, as "Papier" (by request: whiter, papery, few rounded corners) · redesign: full
+ * nav: sidebar kept (subjects, classes, modules) · signature: the white A4 sheet on papery white, drawn with hairlines, each subject in its own ink · states: empty, planned, loading, notices
+ * garden: papier/subject inks/hairline · axes: light+dark/serif-display/warm · modes: light+dark · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, an app has no photographs; the sheets on the paper carry the screen */
+/* Hallmark · theme rule set aside: Garden keeps one leaf green under 5% of a screen; here each subject brings its own ink (the teacher asked for subjects told apart by colour), the chrome without a subject uses the ink itself */
+/* Hallmark · theme rule set aside: Garden's controls are pills; the teacher asked for fewer rounded corners, so every control and box is cut at 3px */
+/* Hallmark · waive 37 · Caprasimo, Figtree, Noto Sans, Kalam, JetBrains Mono and the subject faces · they belong to the worksheets and slides, the chrome uses Vollkorn and Hanken Grotesk only */
+/* Hallmark · waive 24b · older 6, 10 and 14 px gaps in src/styles/app.css, src/library/library.css and src/editor/editor.css · the editor, sync and print panels were restyled, not re-laid; their gaps keep the A4 page fit and the iPad bars as tested */
 /* Hallmark · waive 39b · button.rcard at 92px · a recent lesson is a whole card that opens the lesson, not a control */
 /* Hallmark · waive 72 · button.rcard meta line · the subject and module line is cut with an ellipsis on purpose */
 /* Hallmark · dismissed 20 on the URL · the demo build strips comments; the stamp heads this file */
 /* The scaffold's base.css is not imported: its global h1 to h3 and p rules would restyle the printed A4 sheets. */
 
-/* The app's own system (Ultraviolet, 06.12.2026; before: Dose, 26.11.2026): lavender paper, violet-black ink, one
-   saturated violet in two strengths for the next step and the current place, Outfit heads over Onest, pills for every
-   control, depth held to a hairline. The worksheets and slides keep the Organic system (src/styles/tokens.css): the
-   chrome re-points the shared names on <body>, the documents point them back. */
+/* The app's own system (Papier, 11.12.2026; before: Ultraviolet 06.12., Dose 26.11.): white paper with a faint fibre,
+   green-black ink, Vollkorn heads over Hanken Grotesk, boxes drawn with hairlines and cut at 3px, no floating shadows.
+   Colour belongs to the subjects: inside a subject everything that signals (the primary button, the chosen chip, the
+   current place, focus, progress) takes that subject's ink; without a subject the ink itself does it. Light and dark
+   (data-mode on <html>, set by src/ui/modus.ts). The worksheets and slides keep the Organic system
+   (src/styles/tokens.css) and stay light in both modes. */
 
 :root {
-  --ui-paper: oklch(96% 0.016 300);
-  --ui-paper-2: oklch(93.2% 0.024 300);
-  --ui-paper-3: oklch(90% 0.032 300);
-  --ui-desk: oklch(91.5% 0.022 300);
-  --ui-surface: oklch(99.3% 0.005 300);
-  --ui-ink: oklch(19% 0.02 300);
-  --ui-ink-2: oklch(30% 0.03 300);
-  --ui-muted: oklch(46% 0.05 300);
-  --ui-rule: oklch(86% 0.035 300);
-  --ui-rule-2: oklch(70% 0.08 295);
-  --ui-accent: oklch(50% 0.25 290);
-  --ui-accent-deep: oklch(43% 0.22 290);
-  --ui-accent-soft: oklch(88% 0.07 295);
-  --ui-accent-wash: oklch(94% 0.035 295);
-  --ui-on-accent: oklch(98% 0.01 300);
-  --ui-focus: oklch(50% 0.25 290);
-  --ui-danger: oklch(50% 0.19 27);
-  --ui-scrim: oklch(19% 0.02 300 / 0.36);
-  --ui-hover: oklch(19% 0.02 300 / 0.06);
+  color-scheme: light;
+  --ui-paper: oklch(98.3% 0.006 95);
+  --ui-paper-2: oklch(96.3% 0.009 95);
+  --ui-paper-3: oklch(93.6% 0.012 95);
+  --ui-desk: oklch(95% 0.009 95);
+  --ui-surface: oklch(99.5% 0.003 95);
+  --ui-ink: oklch(23% 0.05 152);
+  --ui-ink-2: oklch(33% 0.045 150);
+  --ui-muted: oklch(45% 0.03 142);
+  --ui-rule: oklch(89% 0.012 110);
+  --ui-rule-2: oklch(64% 0.03 140);
+  /* Without a subject the ink signals; a subject brings its own ink (subjectTint, src/library/subjectColor.ts). */
+  --ui-accent: oklch(27% 0.045 152);
+  --ui-accent-deep: oklch(19% 0.04 152);
+  --ui-accent-soft: oklch(91% 0.014 110);
+  --ui-accent-wash: oklch(95.5% 0.01 100);
+  --ui-on-accent: oklch(98.5% 0.006 95);
+  --ui-focus: var(--ui-accent);
+  --ui-danger: oklch(49% 0.17 27);
+  --ui-good: oklch(47% 0.12 150);
+  --ui-warn: oklch(52% 0.12 75);
+  --ui-scrim: oklch(23% 0.05 152 / 0.32);
+  --ui-hover: oklch(23% 0.05 152 / 0.05);
   --ui-glint: transparent;
-  --ui-font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
-  --ui-font: 'Onest', ui-sans-serif, system-ui, sans-serif;
-  --ui-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --ui-tracking-display: -0.03em;
-  --ui-radius-control: 999px;
-  --ui-radius-box: 10px;
-  --ui-radius-card: 16px;
-  --ui-shadow-card: 0 1px 2px oklch(19% 0.02 300 / 0.06);
-  --ui-shadow-lift: 0 1px 2px oklch(19% 0.02 300 / 0.08), 0 12px 28px -16px oklch(30% 0.08 295 / 0.35);
-  --ui-shadow-pop: 0 1px 2px oklch(19% 0.02 300 / 0.1), 0 16px 40px -12px oklch(30% 0.08 295 / 0.32);
-  --ui-shadow-sheet: 0 1px 2px oklch(19% 0.02 300 / 0.14), 0 10px 22px -14px oklch(30% 0.06 295 / 0.45);
+  /* The levels of a subject's ink; its hue comes from the subject. */
+  --sa-l: 47%; --sa-c: 0.13;
+  --sa-deep-l: 39%;
+  --sa-soft-l: 92%; --sa-soft-c: 0.045;
+  --sa-wash-l: 96.5%; --sa-wash-c: 0.022;
+  --sa-mark-l: 55%; --sa-mark-c: 0.13;
+  --sa-tint-l: 90%; --sa-tint-c: 0.05;
+  --ui-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ui-font-display: 'Vollkorn', ui-serif, Georgia, serif;
+  --ui-font: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  /* Codes and figures: the text face with tabular figures (no mono in the chrome). */
+  --ui-font-mono: var(--ui-font);
+  --ui-tracking-display: -0.012em;
+  --ui-radius-control: 3px;
+  --ui-radius-box: 3px;
+  --ui-radius-card: 3px;
+  /* Depth is a hairline. Only what floats over the page (menus, dialogs) casts a short shadow. */
+  --ui-shadow-card: none;
+  --ui-shadow-lift: none;
+  --ui-shadow-pop: 0 0 0 1px var(--ui-rule-2), 0 14px 28px -18px oklch(23% 0.05 152 / 0.35);
+  --ui-shadow-sheet: 0 0 0 0.5px oklch(23% 0.05 152 / 0.18), 0 3px 8px -4px oklch(23% 0.05 152 / 0.25);
   /* Presenting on a beamer: a near-black that still reads as a blank screen, white for chalk-light controls. */
-  --ui-beamer-black: oklch(9% 0.012 300);
-  --ui-beamer-white: oklch(99.5% 0.003 300);
-  --ui-on-dark: oklch(98% 0.006 300);
-  --ui-veil-dark: oklch(9% 0.012 300 / 0.78);
-  --ui-veil-light: oklch(99.5% 0.003 300 / 0.85);
-  --ui-shade-soft: oklch(9% 0.012 300 / 0.25);
+  --ui-beamer-black: oklch(9% 0.01 150);
+  --ui-beamer-white: oklch(99.5% 0.003 95);
+  --ui-on-dark: oklch(98% 0.006 95);
+  --ui-veil-dark: oklch(9% 0.01 150 / 0.78);
+  --ui-veil-light: oklch(99.5% 0.003 95 / 0.85);
+  --ui-shade-soft: oklch(9% 0.01 150 / 0.25);
+  /* A dark chip over a picture or a slide, in both modes. */
+  --ui-chip-dark: oklch(16% 0.012 150 / 0.84);
 
   /* The documents' own values, taken here while the shared names still hold them (see the top of this file). */
   --doc-text: var(--color-text);
@@ -71,7 +90,42 @@
   --doc-neutral-900: var(--color-neutral-900);
 }
 
-/* The chrome: the shared names take the Ultraviolet values. Greys lean to the ink's violet, the signal ramp is the violet. */
+/* Dunkel: dark paper, the same ink and subject hues re-derived (lighter, calmer), elevation by lightness. */
+:root[data-mode='dark'] {
+  color-scheme: dark;
+  --ui-paper: oklch(19.5% 0.01 100);
+  --ui-paper-2: oklch(22% 0.011 100);
+  --ui-paper-3: oklch(26.5% 0.012 100);
+  --ui-desk: oklch(16.5% 0.01 100);
+  --ui-surface: oklch(23% 0.011 100);
+  --ui-ink: oklch(94% 0.012 95);
+  --ui-ink-2: oklch(84% 0.014 100);
+  --ui-muted: oklch(72% 0.016 110);
+  --ui-rule: oklch(33% 0.012 100);
+  --ui-rule-2: oklch(56% 0.02 110);
+  --ui-accent: oklch(90% 0.014 95);
+  --ui-accent-deep: oklch(97% 0.008 95);
+  --ui-accent-soft: oklch(33% 0.014 100);
+  --ui-accent-wash: oklch(26% 0.012 100);
+  --ui-on-accent: oklch(19% 0.012 100);
+  --ui-danger: oklch(73% 0.14 27);
+  --ui-good: oklch(76% 0.12 150);
+  --ui-warn: oklch(80% 0.11 80);
+  --ui-scrim: oklch(8% 0.01 100 / 0.62);
+  --ui-hover: oklch(100% 0 0 / 0.06);
+  --sa-l: 77%; --sa-c: 0.11;
+  --sa-deep-l: 85%;
+  --sa-soft-l: 33%; --sa-soft-c: 0.06;
+  --sa-wash-l: 25%; --sa-wash-c: 0.03;
+  --sa-mark-l: 70%; --sa-mark-c: 0.12;
+  --sa-tint-l: 32%; --sa-tint-c: 0.05;
+  --ui-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .93 0 0 0 0 .86 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ui-shadow-pop: 0 0 0 1px var(--ui-rule-2), 0 18px 36px -18px oklch(5% 0.01 100 / 0.8);
+  --ui-shadow-sheet: 0 0 0 0.5px oklch(5% 0.01 100 / 0.5), 0 4px 10px -4px oklch(5% 0.01 100 / 0.6);
+}
+
+/* The chrome: the shared names take the Papier values. The neutral ramp runs from a quiet fill (100) to strong text
+   (900) in both modes; the signal ramp is the accent (the subject's ink inside a subject). */
 body {
   --color-text: var(--ui-ink);
   --color-bg: var(--ui-paper);
@@ -80,37 +134,55 @@ body {
   --color-divider: var(--ui-rule);
   --color-ui-rule: var(--ui-rule);
   --color-ui-hover: var(--ui-hover);
-  --color-neutral-100: oklch(97.4% 0.008 300);
-  --color-neutral-200: oklch(94.5% 0.014 300);
-  --color-neutral-300: oklch(90.5% 0.02 300);
-  --color-neutral-400: oklch(84% 0.026 300);
-  --color-neutral-500: oklch(71% 0.03 300);
-  --color-neutral-600: oklch(59% 0.036 300);
-  --color-neutral-700: oklch(48% 0.04 300);
-  --color-neutral-800: oklch(33% 0.032 300);
-  --color-neutral-900: oklch(24% 0.026 300);
+  --color-neutral-100: oklch(96.5% 0.008 95);
+  --color-neutral-200: oklch(93.5% 0.011 100);
+  --color-neutral-300: oklch(88% 0.014 105);
+  --color-neutral-400: oklch(79% 0.02 115);
+  --color-neutral-500: oklch(64% 0.026 130);
+  --color-neutral-600: oklch(52% 0.03 138);
+  --color-neutral-700: oklch(44% 0.036 142);
+  --color-neutral-800: oklch(33% 0.042 148);
+  --color-neutral-900: oklch(25% 0.05 152);
   --color-accent: var(--ui-accent);
   --color-accent-ink: var(--ui-accent-deep);
   --color-accent-100: var(--ui-accent-wash);
-  --color-accent-200: oklch(91% 0.05 295);
+  --color-accent-200: var(--ui-accent-soft);
   --color-accent-300: var(--ui-accent-soft);
-  --color-accent-400: oklch(74% 0.14 292);
-  --color-accent-500: oklch(60% 0.21 290);
+  --color-accent-400: var(--ui-accent);
+  --color-accent-500: var(--ui-accent);
   --color-accent-600: var(--ui-accent);
   --color-accent-700: var(--ui-accent-deep);
-  --color-accent-800: oklch(36% 0.17 290);
-  --color-accent-900: oklch(27% 0.11 292);
+  --color-accent-800: var(--ui-accent-deep);
+  --color-accent-900: var(--ui-accent-deep);
   --font-ui: var(--ui-font);
   background: var(--ui-paper);
   color: var(--ui-ink);
   font-family: var(--ui-font);
+  font-variant-numeric: tabular-nums;
 }
-::selection { background: color-mix(in oklab, var(--ui-accent) 25%, transparent); }
+:root[data-mode='dark'] body {
+  --color-neutral-100: oklch(24.5% 0.011 100);
+  --color-neutral-200: oklch(28% 0.012 100);
+  --color-neutral-300: oklch(33% 0.012 100);
+  --color-neutral-400: oklch(43% 0.016 105);
+  --color-neutral-500: oklch(58% 0.018 110);
+  --color-neutral-600: oklch(68% 0.016 110);
+  --color-neutral-700: oklch(76% 0.015 105);
+  --color-neutral-800: oklch(85% 0.013 100);
+  --color-neutral-900: oklch(93% 0.012 95);
+}
+::selection { background: color-mix(in oklab, var(--ui-accent) 22%, transparent); }
+/* Paper is printed light, whatever the screen shows. */
+@media print { :root[data-mode='dark'] { color-scheme: light; } }
 html { scrollbar-color: var(--ui-rule-2) transparent; }
 
-/* The worksheets and the slides keep their own system wherever they are drawn (editor, previews, print). */
+/* The worksheets, the slides and the printed Korrekturbogen keep their own light system wherever they are drawn
+   (editor, previews, print), in both modes. */
 .ws-page,
-.sl-slide {
+.sl-slide,
+.grading-page {
+  color-scheme: light;
+  font-variant-numeric: normal;
   --color-text: var(--doc-text);
   --color-bg: var(--doc-bg);
   --color-surface: var(--doc-surface);
@@ -127,5 +199,5 @@ html { scrollbar-color: var(--ui-rule-2) transparent; }
   color: var(--doc-text);
 }
 
-/* A subject's identity in the chrome: a small swatch of its pale ramp step (set by subjectTint), never a band or a signal. */
-:root, .subject-scope { --subject-tint: oklch(91% 0.03 300); --subject-tint-2: oklch(95.5% 0.02 300); --subject-mark: oklch(60% 0.06 300); }
+/* A subject's identity outside its scope: a small square swatch (set by subjectTint). */
+:root, .subject-scope { --subject-tint: oklch(90% 0.02 110); --subject-tint-2: oklch(95% 0.012 100); --subject-mark: oklch(55% 0.03 140); }

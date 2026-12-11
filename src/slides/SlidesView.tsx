@@ -8,6 +8,7 @@ import {
   ArrowUp,
   Bold,
   BringToFront,
+  ChevronRight,
   Copy,
   Download,
   Eye,
@@ -704,8 +705,15 @@ export function SlidesView(p: SlidesViewProps) {
           <Icon icon={topicIcon(p.ctx.icon)} size={20} />
         </div>
         <div className="topbar-name">
+          <div className="ed-crumbs" title={p.place}>
+            {[...p.place.split(' · ').slice(0, -1), 'Folien'].map((c, i) => (
+              <span key={i}>
+                {i > 0 && <ChevronRight size={12} strokeWidth={2.5} aria-hidden="true" focusable="false" />}
+                {c}
+              </span>
+            ))}
+          </div>
           <div className="topbar-title" title={p.place}>{p.place.split(' · ').at(-1)}</div>
-          <div className="topbar-place">Folien · {p.place.split(' · ').slice(0, -1).join(' · ')}</div>
         </div>
         <SearchButton />
         <div className="seg sl-undo">

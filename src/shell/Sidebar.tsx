@@ -84,7 +84,7 @@ export function Sidebar(p: SidebarProps) {
             return (
               <li key={s} className={'side-subject' + (here ? ' is-here' : '')} style={subjectTint(subjectColor(lib.settings, s))}>
                 <div className="side-subject-row">
-                  <button type="button" className="side-row" aria-current={here && p.route.view === 'overview' && !place?.moduleId ? 'page' : undefined} onClick={() => nav({ view: 'overview', subject: s })}>
+                  <button type="button" className="side-row" aria-current={here && p.route.view === 'overview' && !place?.moduleId && !grades.some((g) => g === place.grade) ? 'page' : undefined} onClick={() => nav({ view: 'overview', subject: s })}>
                     <span className="side-tab" aria-hidden="true" />
                     <span className="side-text">{s}</span>
                   </button>
