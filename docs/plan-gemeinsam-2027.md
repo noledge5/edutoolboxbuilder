@@ -114,6 +114,13 @@ Beginnt spätestens Mitte Januar, auch wenn A noch nicht fertig ist.
    Stil des Baukastens.
 2. **Bearbeiten wie Keynote:** Mehrfachauswahl, Hilfslinien und Ausrichten, Gruppieren, vor/zurück, Formen und
    Pfeile, Bild zuschneiden, Pfeiltasten, Kopieren zwischen Folien, alles mit Rückgängig.
+   *Teil 1 erledigt (11.12.2026, Wunsch der Lehrkraft):* Die Teile der Folienarten (Überschrift, Text, Einträge,
+   Antworten, Bild) lassen sich auf der Folie anfassen: ziehen verschiebt (Hilfslinie zur Folienmitte), der runde
+   Griff und „kleiner/größer“ ändern die Textgröße, dazu fett, Farbe, Ausrichtung, „Wie im Layout“ und Entfernen;
+   Pfeiltasten schieben, Entf entfernt, alles mit Rückgängig. Einträge teilen sich ein Aussehen (alle Fragen, alle
+   Antworten). Gespeichert als `styles` der Folie (`src/model/partstyle.ts`), gezeichnet als `<style>` in der Folie
+   (Zoom statt Schriftgröße, damit jede Folienart mitwächst), auch im PowerPoint-Export. Offen: Mehrfachauswahl,
+   Ausrichten an anderen Teilen, Gruppieren, vor/zurück, Formen und Pfeile, Bild zuschneiden, Kopieren zwischen Folien.
 3. **Folien-Anleitung und Folien-Agent** (ADR 0003): Planungsgespräch, roter Faden, Folienarten, Bilder (eigenes
    Material, dann Openverse mit Quelle, dann erzeugt), Selbstprüfung am Bild; derselbe Text für den Chat-Weg.
    *Vorgezogen am 09.12.2026 (die Lehrkraft braucht es dringend). Schritt 1 erledigt: „Mit KI bauen: Folien“ über

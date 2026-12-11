@@ -3,6 +3,7 @@
 // a big Caprasimo heading and one of a few layouts. Colours follow the sheet types, so slides and
 // worksheets of a phase look alike.
 import { normalizeStrokes, type Stroke } from './ink';
+import { readStyles, type PartStyle } from './partstyle';
 import { uid } from './ops';
 import { THEMES, WORK_FORMS } from './themes';
 import type { SheetType, WorkForm } from './types';
@@ -133,6 +134,8 @@ export interface Slide {
    * "image", "item:0", "answer:0" … (see `slideParts`).
    */
   anims: Record<string, PartAnim>;
+  /** Parts of the layout the teacher changed on the slide (moved, size, colour …), by `styleKey` (see partstyle.ts). */
+  styles?: Record<string, PartStyle>;
   /** Speaker notes, only for the teacher. */
   notes: string;
 }
@@ -494,6 +497,7 @@ export function normalizeSlides(raw: unknown, note: (text: string) => void = () 
       transition: pick(r.transition, SLIDE_TRANSITIONS, BASE.transition),
       elements: normalizeElements(r.elements, `Folie ${i + 1}`, note),
       anims: normalizeAnims(r.anims),
+      ...(readStyles(r.styles) ? { styles: readStyles(r.styles) } : {}),
       notes: str(r.notes),
     });
   });

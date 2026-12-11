@@ -73,6 +73,7 @@ import {
   type SlideTransition,
   type TextStyle,
 } from '../model/slides';
+import { canStyle, PART_COLORS, partStyleOf, removePart, setPartStyle, SIZE_MAX, SIZE_MIN, styleKey, type PartAlign, type PartColor, type PartStyle } from '../model/partstyle';
 import { SHEET_TYPES, THEMES, WORK_FORMS } from '../model/themes';
 import type { SheetType, WorkForm } from '../model/types';
 import { storeImageFile } from '../storage/images';
@@ -262,6 +263,18 @@ export function SlidesView(p: SlidesViewProps) {
   const el = slide?.elements.find((e) => e.id === selEl) ?? null;
   const partInfo = slide && selPart ? (slideParts(slide).find((x) => x.key === selPart) ?? null) : null;
   /** When a part of the layout appears: its own click and animation, or back to what build/reveal give. */
+  /** The look of a part of the layout (moved, size, colour …); `merge` joins quick changes into one undo step. */
+  const setPartLook = (part: string, patch: Partial<PartStyle> | null, merge = '') => {
+    if (!slide) return;
+    set(setPartStyle(slide, part, patch), merge && `style.${styleKey(part)}.${merge}`);
+  };
+  /** Takes a part of the layout away (its text, entry or picture); ⌘Z brings it back. */
+  const removeLayoutPart = (part: string) => {
+    const patch = slide && removePart(slide, part);
+    if (!patch) return;
+    set(patch);
+    setSelPart(null);
+  };
   const setPartAnim = (key: string, a: PartAnim | null) => {
     if (!slide) return;
     const anims = { ...slide.anims };
@@ -499,8 +512,19 @@ export function SlidesView(p: SlidesViewProps) {
         e.preventDefault();
         return;
       }
-      if (e.key === 'Escape' && selPart) setSelPart(null);
-      else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') pick(Math.min(slides.length - 1, i + 1));
+      if (selPart && slide) {
+        // A chosen part of the layout: arrows move it (Shift: further), Delete takes it away, Esc lets it go.
+        const by = e.shiftKey ? 50 : 10;
+        const nudge: Record<string, [number, number]> = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] };
+        const st = partStyleOf(slide, selPart);
+        if (nudge[e.key] && canStyle(slide, selPart)) setPartLook(selPart, { dx: st.dx + nudge[e.key][0], dy: st.dy + nudge[e.key][1] }, 'nudge');
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && removePart(slide, selPart)) removeLayoutPart(selPart);
+        else if (e.key === 'Escape') setSelPart(null);
+        else return;
+        e.preventDefault();
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') pick(Math.min(slides.length - 1, i + 1));
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') pick(Math.max(0, i - 1));
     };
     window.addEventListener('keydown', onKey);
@@ -743,6 +767,8 @@ export function SlidesView(p: SlidesViewProps) {
                 requestAnimationFrame(() => elText.current?.focus());
               }}
               onEditText={(target, value) => set(setEditText(slide, target, value), `edit.${target}`)}
+              onStyle={setPartLook}
+              onRemovePart={removeLayoutPart}
               sketch={
                 sketch
                   ? {
@@ -840,7 +866,16 @@ export function SlidesView(p: SlidesViewProps) {
               onSketch={() => startSketch(el)}
             />
           ) : slide && partInfo ? (
-            <PartPanel part={partInfo} own={!!slide.anims[partInfo.key]} nextStep={stepCount(slide) + 1} onChange={(a) => setPartAnim(partInfo.key, a)} onBack={() => setSelPart(null)} />
+            <PartPanel
+              part={partInfo}
+              own={!!slide.anims[partInfo.key]}
+              nextStep={stepCount(slide) + 1}
+              onChange={(a) => setPartAnim(partInfo.key, a)}
+              onBack={() => setSelPart(null)}
+              look={canStyle(slide, partInfo.key) ? partStyleOf(slide, partInfo.key) : undefined}
+              onLook={(patch, merge) => setPartLook(partInfo.key, patch, merge)}
+              onRemove={removePart(slide, partInfo.key) ? () => removeLayoutPart(partInfo.key) : undefined}
+            />
           ) : slide && info ? (
             <>
               <div className="panel-head">
@@ -1299,7 +1334,20 @@ function Sequence({ slide, onPart, onElement, onClear }: { slide: Slide; onPart(
 }
 
 /** When and how one part of the layout appears. */
-function PartPanel({ part, own, nextStep, onChange, onBack }: { part: SlidePart; own: boolean; nextStep: number; onChange(a: PartAnim | null): void; onBack(): void }) {
+function PartPanel(props: {
+  part: SlidePart;
+  own: boolean;
+  nextStep: number;
+  onChange(a: PartAnim | null): void;
+  onBack(): void;
+  /** Not for parts that keep the layout's look (gap words, sort cards). */
+  look?: PartStyle;
+  onLook(patch: Partial<PartStyle> | null, merge?: string): void;
+  onRemove?: () => void;
+}) {
+  const { part, own, nextStep, onChange, onBack, look, onLook, onRemove } = props;
+  const entries = styleKey(part.key) !== part.key;
+  const changed = look && (look.dx || look.dy || look.size !== 100 || look.color || look.bold || look.align);
   return (
     <>
       <div className="panel-head">
@@ -1308,6 +1356,54 @@ function PartPanel({ part, own, nextStep, onChange, onBack }: { part: SlidePart;
         </button>
         <div className="panel-title">{part.label}</div>
       </div>
+      {look && (
+        <div className="panel-section">
+          <div className="panel-section-label">Aussehen</div>
+          {entries && <p className="panel-note">Gilt für alle Einträge der Folie, damit sie gleich aussehen.</p>}
+          <NumberField label="Textgröße in %" value={look.size} min={SIZE_MIN} max={SIZE_MAX} onChange={(size) => onLook({ size }, 'size')} />
+          <SegField<PartColor | ''> label="Farbe" value={look.color} options={PART_COLORS.map((c) => ({ v: c.v, l: c.label }))} onPick={(color) => onLook({ color })} />
+          <SegField<boolean>
+            label="Schrift"
+            value={look.bold}
+            options={[
+              { v: false, l: 'normal' },
+              { v: true, l: 'fett' },
+            ]}
+            onPick={(bold) => onLook({ bold })}
+          />
+          <SegField<PartAlign | ''>
+            label="Ausrichtung"
+            value={look.align}
+            options={[
+              { v: '', l: 'wie im Layout' },
+              { v: 'left', l: 'links' },
+              { v: 'center', l: 'Mitte' },
+              { v: 'right', l: 'rechts' },
+            ]}
+            onPick={(align) => onLook({ align })}
+          />
+          {changed ? (
+            <button type="button" className="btn btn-secondary ui-btn" onClick={() => onLook(null)}>
+              Wie im Layout
+            </button>
+          ) : null}
+          <p className="panel-note">Auf der Folie: ziehen verschiebt, der runde Griff ändert die Größe, die Pfeiltasten schieben genau (mit Umschalt weiter).</p>
+          {onRemove && (
+            <button type="button" className="btn btn-secondary ui-btn" onClick={onRemove}>
+              <Icon icon={Trash2} />
+              Entfernen
+            </button>
+          )}
+        </div>
+      )}
+      {!look && onRemove && (
+        <div className="panel-section">
+          <button type="button" className="btn btn-secondary ui-btn" onClick={onRemove}>
+            <Icon icon={Trash2} />
+            Entfernen
+          </button>
+        </div>
+      )}
       <div className="panel-section">
         <div className="panel-section-label">Erscheinen</div>
         <SegField<boolean>

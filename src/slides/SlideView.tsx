@@ -11,6 +11,7 @@ import { lookClasses, typeClass, type Look } from '../model/look';
 import { useImageUrl } from '../storage/images';
 import { topicIcon } from '../topicIcons';
 import { ElementView } from './elements';
+import { partCss } from '../model/partstyle';
 import { Rich } from './Rich';
 
 export { Rich };
@@ -871,8 +872,13 @@ export function SlideView({ slide: s, number, ctx, step, edit = false, live = fa
   };
   let covers = 0;
   const framed = s.layout !== 'title' && s.layout !== 'exit' && s.layout !== 'full';
+  // Parts the teacher changed on the slide (moved, size, colour …), for this slide only.
+  const sid = s.id.replace(/[^\w-]/g, '');
+  // Twice the class: stronger than the designs' rules for headings and answers.
+  const changed = s.styles ? partCss(s, `.sl-slide.sl-slide[data-sid="${sid}"]`) : '';
   return (
-    <div className={`sl-slide is-${s.layout} is-d-${ctx.design}` + (look ? lookClasses(look) + typeClass(s.type) : '')} style={vars} lang={lang}>
+    <div className={`sl-slide is-${s.layout} is-d-${ctx.design}` + (look ? lookClasses(look) + typeClass(s.type) : '')} style={vars} lang={lang} data-sid={sid}>
+      {changed && <style>{changed}</style>}
       {framed && <Header slide={s} ctx={ctx} edit={edit} />}
       {body}
       {framed && <Footer ctx={ctx} number={number} />}
