@@ -34,10 +34,19 @@ Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im B
   „loesungsblatt-lang“ mit einer Zeitüberschreitung ab (09.12. und 11.12., je einmal), danach grün: wacklig, beobachten.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **Figurenrunde Englisch 5 (Wunsch 11.12.)**: feste Figuren wie im Schulbuch, die durch das Jahr führen und in
-   Texten und Hörtexten vorkommen; je Figur ein Figurenbogen (Referenzbild für einheitliche KI-Bilder über OpenRouter,
-   `makeImage(..., inputs)` kann Referenzbilder mitgeben) und eine eigene Stimme (Google TTS wie
-   `src/lernquest/teacher/stimme.ts`). Rückfragen an die Lehrkraft offen (siehe Gespräch 11.12.).
+1. **Figurenrunde Englisch 5 (Wunsch 11.12.), Teil 1 als wip auf Branch `claude/figurenrunde`** (nicht gemergt,
+   Tests grün). Entscheidungen der Lehrkraft: realistische Bilder; Claude entwirft die Figuren (fertig:
+   `src/library/figurenrunde.ts`, Lena aus Stuttgart, Maya, Sam, Priya, Jack, Mr Evans, Biscuit, Seaview School
+   Brighton); die Runde gehört zum gemeinsamen Curriculum (Figuren je Fach+Stufe, B3 muss sie mitnehmen); Stimmen macht
+   sie in einem externen Programm (Baukasten liefert Stimmbeschreibung + Probetext, nimmt die Hörprobe auf).
+   Fertig: Modell `Figur` (types.ts), `src/library/figuren.ts` (lesen, Namen finden, Prompts) mit Tests, Speicher
+   `figur:`, Abgleich `c:<id>`, Sicherung, App speichert, was der Abgleich bringt. Offen: Route
+   `#/figuren?fach=&klasse=&figur=`, Seite Figurenrunde (Karten, „Figurenrunde für Englisch 5 übernehmen“, „Alle
+   Bilder erzeugen“) und Figurenbogen (Felder, Porträt erzeugen/hochladen, Ansichten mit Porträt als Referenz über
+   `runImages(..., inputs)`, Hörprobe hochladen mit `putImage`, Löschen über `deleted`), Links in Übersicht und
+   Seitenleiste, dann Figuren in KI-Bildern (`figurenIn`, `figurenInPicture`, Referenzbilder in ImageAiPane und
+   slidePictures), dann in KI-Texten/Hörtexten (Kontext, Sprecherskript). CONTEXT.md (Figurenrunde, Figurenbogen),
+   roadmap-Entscheidungen, Rundgang-Schritt, PR.
    Danach D2 Teil 3 nach Wunsch: Mehrfachauswahl, Ausrichten und Verteilen, Gruppieren, Formen und Pfeile, Bild zuschneiden.
 2. Rückmeldung der Lehrkraft zum Folien-Agenten aufnehmen (echte Stunde; auf dem iPad: kommen die Folien als Bild an?).
 3. **B3 Abgleich je Raum**: zweiter Raum im `AutoSync` je Eintrag in `src/sync/gemeinsam.ts`; Module und Stunden des
