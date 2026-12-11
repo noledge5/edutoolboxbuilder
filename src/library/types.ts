@@ -243,6 +243,25 @@ export interface Nachbereitung {
   updatedAt: number;
 }
 
+/**
+ * Meine Fassung (CONTEXT.md): the teacher's own version of a lesson of a gemeinsames Curriculum, for her class only.
+ * Its own entry, like the Nachbereitung: private (ADR 0002), never in the shared room, a Stundenpaket or a plan file.
+ * The shared lesson keeps everything else (title, plan, competences, Lernquest).
+ */
+export interface MeineFassung {
+  /** `mf-<lessonId>`: the same on every device of the teacher. */
+  id: string;
+  lessonId: string;
+  doc: Doc;
+  slides: Slide[];
+  slideDesign: SlideDesign;
+  boards: Board[];
+  /** The shared lesson's `updatedAt` the teacher has seen (when she made it, or „Gesehen“ since): a newer change by a
+   *  colleague is pointed out. */
+  seen: number;
+  updatedAt: number;
+}
+
 export interface Library {
   settings: Settings;
   modules: Module[];
@@ -253,6 +272,8 @@ export interface Library {
   extras?: ExtraPaket[];
   /** The teacher's Nachbereitung of held lessons, one per lesson (private: never shared, never in a Stundenpaket). */
   reviews?: Nachbereitung[];
+  /** Meine Fassung of lessons of gemeinsame Curricula, at most one per lesson (private like the Nachbereitung). */
+  mine?: MeineFassung[];
   /** Deleted modules and lessons (id → time of deletion), so a sync does not bring them back. */
   deleted: Record<string, number>;
 }

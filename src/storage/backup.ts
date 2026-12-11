@@ -10,6 +10,7 @@ import type { SchoolYear } from '../library/types';
 import { getImage, putImageAs } from './db';
 import { readDeleted, readExtras, readHandouts, readLesson, readModule, readSettings } from '../library/read';
 import { readReviews } from '../library/nachbereitung';
+import { mineFiles, readMines } from '../library/meinefassung';
 import { extraBilder } from '../lernquest/extra';
 import { materialFiles } from '../library/material';
 
@@ -106,7 +107,8 @@ async function imagesOf(docs: Doc[], alsoUsed: string[] = []): Promise<Record<st
   return images;
 }
 
-/** The whole library (all subjects, modules, lessons, Extra-Pakete, Nachbereitungen and images) as one file. */
+/** The whole library (all subjects, modules, lessons, Extra-Pakete, Nachbereitungen, Meine Fassungen and images) as
+ *  one file (the teacher's own backup: her private entries belong in it). */
 export async function createLibraryBackup(library: Library): Promise<LibraryFile> {
   return {
     format: LIBRARY_FORMAT,
@@ -115,7 +117,7 @@ export async function createLibraryBackup(library: Library): Promise<LibraryFile
     library,
     images: await imagesOf(
       library.lessons.map((l) => l.doc),
-      [...library.lessons.flatMap((l) => slideImages(l.slides)), ...extraBilder(library.extras), ...materialFiles(library.modules)],
+      [...library.lessons.flatMap((l) => slideImages(l.slides)), ...extraBilder(library.extras), ...materialFiles(library.modules), ...mineFiles(library.mine ?? [])],
     ),
   };
 }
@@ -174,7 +176,7 @@ export async function readAnyFile(text: string): Promise<OpenedFile> {
     return {
       kind: 'library',
       savedAt,
-      library: { settings: readSettings(lib.settings), modules, lessons, handouts: readHandouts(lib.handouts), extras: readExtras(lib.extras), reviews: readReviews(lib.reviews), deleted: readDeleted(lib.deleted) },
+      library: { settings: readSettings(lib.settings), modules, lessons, handouts: readHandouts(lib.handouts), extras: readExtras(lib.extras), reviews: readReviews(lib.reviews), mine: readMines(lib.mine), deleted: readDeleted(lib.deleted) },
     };
   }
   return { kind: 'doc', doc: await readBackup(text) };

@@ -32,6 +32,7 @@ import {
   Table,
   Trash2,
   Undo2,
+  UserRound,
   X,
 } from 'lucide-react';
 import { vocabOf, type VocabEntry } from '../model/language';
@@ -60,8 +61,9 @@ import { domainsFor } from './curriculum';
 import { isLessonRole, LESSON_ROLES, roleLabel } from './planning';
 import { planModules, schoolWeeks } from './yearplan';
 import { ageOf, DEFAULT_MODULE_LOOK, ENG_VARIANTS, FACH_LABELS, fachOf, HEAD_FONTS, lookFor, lookKey, LOOK_NAMES, type EngVariant, type Fach, type HeadFont, type ModuleLook } from '../model/look';
-import type { Competence, Lesson, Library, Material, Module, Nachbereitung, Settings } from './types';
+import type { Competence, Lesson, Library, Material, MeineFassung, Module, Nachbereitung, Settings } from './types';
 import { reviewText, statusLabel } from './nachbereitung';
+import { asMine, sharedNews } from './meinefassung';
 import { agoText } from '../sync/AutoSyncPanel';
 import { STATUS_ICONS } from './NachbereitungDialog';
 import { MaterialPool } from './MaterialPool';
@@ -99,6 +101,8 @@ interface ModuleViewProps {
   myName?: string;
   /** The teacher's Nachbereitung of held lessons (private) and opening it for a lesson. */
   reviews: Nachbereitung[];
+  /** Meine Fassung of lessons: the row shows its sheets and says so. */
+  mine: MeineFassung[];
   onReview(l: Lesson): void;
   onDeleteLesson(l: Lesson): void;
   onImportFile(file: File): void;
@@ -961,11 +965,12 @@ function LessonList(p: LessonListProps) {
           const open = () => p.onOpenLesson(saved);
           const set = (patch: Partial<Lesson>) => p.onChangeLesson({ ...saved, ...patch, updatedAt: Date.now() });
           const at = p.lessons.indexOf(saved);
+          const own = p.mine.find((f) => f.lessonId === l.id);
           return (
             <li key={l.id} data-flip={l.id} className={'lrow' + (planned ? ' is-planned' : '') + (drag?.id === l.id ? ' is-dragged' : '')}>
               {/* The sheets open the lesson too; the button "Öffnen" is the one keyboard and screen readers use. */}
               <button type="button" className="lrow-tray" tabIndex={-1} aria-hidden="true" onClick={open}>
-                <span className="lrow-fan">{planned ? <span className="lrow-blank" /> : <LessonSheets m={p.module} l={l} />}</span>
+                <span className="lrow-fan">{planned ? <span className="lrow-blank" /> : <LessonSheets m={p.module} l={own ? asMine(l, own) : l} />}</span>
                 {planned && <span className="mcard-stamp">geplant</span>}
               </button>
               <div className="lrow-main">
@@ -1061,6 +1066,12 @@ function LessonList(p: LessonListProps) {
                     {saved.updatedAt ? ` · ${agoText(saved.updatedAt)}` : ''}
                   </p>
                 )}
+                {own && (
+                  <p className="lrow-by lrow-mine">
+                    <Icon icon={UserRound} size={13} />
+                    Meine Fassung{sharedNews(saved, own, p.myName) ? ' · die gemeinsame Stunde wurde seither geändert' : ''}
+                  </p>
+                )}
                 {(() => {
                   const r = p.reviews.find((x) => x.lessonId === l.id);
                   if (!r) return null;
@@ -1088,7 +1099,7 @@ function LessonList(p: LessonListProps) {
                 <button type="button" className="btn btn-secondary ui-btn" onClick={open}>
                   {planned ? 'Ausarbeiten' : 'Öffnen'}
                 </button>
-                <SlidesMenu className="lib-slides-btn" count={l.slides.length} onOpen={() => p.onOpenSlides(saved)} onPresent={() => p.onPresent(saved)} onDelete={() => p.onDeleteSlides(saved)} onAi={p.onSlidesAi && (() => p.onSlidesAi!(saved))} />
+                <SlidesMenu className="lib-slides-btn" count={(own ?? l).slides.length} onOpen={() => p.onOpenSlides(saved)} onPresent={() => p.onPresent(saved)} onDelete={() => p.onDeleteSlides(saved)} onAi={p.onSlidesAi && (() => p.onSlidesAi!(saved))} />
                 <Menu
                   label="Mehr"
                   icon={MoreHorizontal}

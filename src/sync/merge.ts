@@ -3,8 +3,9 @@
 // per entry the `updatedAt` both sides last agreed on: newer here means "send", newer there means "take", both newer
 // is a conflict. The newest wins; for a lesson the other side is kept as an earlier version.
 import { readExtra, readHandout, readLesson, readModule, readSettings } from '../library/read';
-import type { ExtraPaket, Lesson, Library, Module, Nachbereitung, Settings } from '../library/types';
+import type { ExtraPaket, Lesson, Library, MeineFassung, Module, Nachbereitung, Settings } from '../library/types';
 import { readReview } from '../library/nachbereitung';
+import { readMine } from '../library/meinefassung';
 import type { Handout } from '../share/assignment';
 import { isObj } from '../model/text';
 import { unionMaterial } from '../library/material';
@@ -33,6 +34,7 @@ export function entriesOf(lib: Library): Entry[] {
     ...(lib.handouts ?? []).map((h) => ({ key: `h:${h.id}`, updatedAt: h.updatedAt, value: h })),
     ...(lib.extras ?? []).map((e) => ({ key: `x:${e.id}`, updatedAt: e.updatedAt, value: e })),
     ...(lib.reviews ?? []).map((r) => ({ key: `n:${r.id}`, updatedAt: r.updatedAt, value: r })),
+    ...(lib.mine ?? []).map((f) => ({ key: `f:${f.id}`, updatedAt: f.updatedAt, value: f })),
     { key: 's', updatedAt: lib.settings.updatedAt, value: lib.settings },
     { key: 'd', updatedAt: maxOf(lib.deleted), value: lib.deleted },
   ];
@@ -64,6 +66,10 @@ export interface MergeResult {
   /** Nachbereitungen changed there (to store) and deleted there. */
   reviews: Nachbereitung[];
   removedReviews: string[];
+  /** Meine Fassungen changed there (to store) and deleted there; lessons whose Meine Fassung changed on both devices. */
+  mine: MeineFassung[];
+  removedMine: string[];
+  mineConflicts: string[];
   /** The side of a conflict that lost, to keep as an earlier version of its lesson. */
   keep: { lesson: Lesson; reason: string }[];
   /** Titles of lessons changed on both devices. */
@@ -99,6 +105,9 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
   const changedX = new Map<string, ExtraPaket>();
   const reviews = new Map((lib.reviews ?? []).map((r) => [r.id, r]));
   const changedN = new Map<string, Nachbereitung>();
+  const mine = new Map((lib.mine ?? []).map((f) => [f.id, f]));
+  const changedF = new Map<string, MeineFassung>();
+  const mineConflicts: string[] = [];
   const keep: MergeResult['keep'] = [];
   const conflicts: string[] = [];
   let settings = lib.settings;
@@ -150,6 +159,32 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
         changedN.set(r.id, r);
         reviews.set(r.id, r);
         taken++;
+      }
+      continue;
+    }
+    if (kind === 'f') {
+      // Meine Fassung, between the teacher's own devices: the newer one wins (changed on both: reported). What was
+      // marked „Gesehen“ stays seen on both (it is not a change of its own, so it never undoes one).
+      const there = readMine(value);
+      if (!there) continue;
+      const b = base[key] ?? 0;
+      nextBase[key] = Math.max(b, there.updatedAt);
+      if ((deleted[there.id] ?? -1) >= there.updatedAt) continue;
+      const here = mine.get(there.id);
+      const seen = Math.max(there.seen, here?.seen ?? 0);
+      if (!here || there.updatedAt > here.updatedAt) {
+        if (here && here.updatedAt > b) mineConflicts.push(there.lessonId);
+        const f = { ...there, seen };
+        changedF.set(f.id, f);
+        mine.set(f.id, f);
+        taken++;
+      } else {
+        if (there.updatedAt < here.updatedAt && there.updatedAt > b) mineConflicts.push(there.lessonId);
+        if (seen > here.seen) {
+          const f = { ...here, seen };
+          changedF.set(f.id, f);
+          mine.set(f.id, f);
+        }
       }
       continue;
     }
@@ -230,8 +265,16 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
       if ((lib.reviews ?? []).some((x) => x.id === r.id)) removedReviews.push(r.id);
     }
 
+  const removedMine: string[] = [];
+  for (const f of [...mine.values()])
+    if ((deleted[f.id] ?? -1) >= f.updatedAt) {
+      mine.delete(f.id);
+      changedF.delete(f.id);
+      if ((lib.mine ?? []).some((x) => x.id === f.id)) removedMine.push(f.id);
+    }
+
   return {
-    library: { ...lib, settings, modules: [...modules.values()], lessons: [...lessons.values()], handouts: [...handouts.values()], extras: [...extras.values()], reviews: [...reviews.values()], deleted },
+    library: { ...lib, settings, modules: [...modules.values()], lessons: [...lessons.values()], handouts: [...handouts.values()], extras: [...extras.values()], reviews: [...reviews.values()], mine: [...mine.values()], deleted },
     base: nextBase,
     modules: [...changedM.values()],
     lessons: [...changedL.values()],
@@ -240,6 +283,9 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
     removedExtras,
     reviews: [...changedN.values()],
     removedReviews,
+    mine: [...changedF.values()],
+    removedMine,
+    mineConflicts,
     settings: settingsChanged,
     deleted: deletedChanged,
     removedModules,

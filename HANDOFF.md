@@ -1,23 +1,31 @@
-# Handoff – 11.12.2026 (Folien-Agent fertig; als Nächstes B1 Teil 2: Meine Fassung)
+# Handoff – 11.12.2026 (Meine Fassung fertig; als Nächstes Folien bearbeiten wie Keynote)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten (Plan:
 `docs/plan-gemeinsam-2027.md`). Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
 
 ## Stand
+- Erledigt: B1 Teil 2, Meine Fassung (11.12.2026, Branch `meine-fassung`): `src/library/meinefassung.ts` (Eintrag
+  `mf-<lessonId>` mit Blatt, Folien, Design, Tafelbildern; Speicher `meine:`, Abgleich `f:` nur zwischen den
+  eigenen Geräten: die neuere gilt, auf beiden geändert gibt einen Hinweis, „Gesehen“ zählt nicht als Änderung), Leiste
+  `src/library/MineBar.tsx` in Editor und Folienansicht. App: `mineShown`, `putContent(lessonId, mine, patch)` (die
+  Fassung steht fest, wenn die Ansicht öffnet), `making` (erst speichert die offene Ansicht, dann die Kopie),
+  `sharedShown` gilt nur, solange die Stunde offen ist. Fassungen gelöschter Stunden gehen beim Start mit
+  (`orphanMines`). Rundgang-Schritt „stunde-meine-fassung“.
 - Erledigt: Folien-Agent Schritt 1 (#189, über den Chat) und Schritt 2 (#190, mit Schlüssel direkt im Baukasten:
   Rückfragen als Karten mit Vorschlag, Bauen, Bilder aus Blatt/Materialpool, dann Openverse/Commons mit Quelle, auf
   Wunsch KI-Bild; die Folien als Bild an Claude, einmal Nachbessern). Gemergt in `main`, live, keine offenen Branches.
 - Vorher fertig: Teil A (A1–A6), B1 Teil 1 (gemeinsames Curriculum, Modell), lange Lösungen auf dem Lösungsblatt.
   Einzelheiten je Schritt (Dateien, Abgleich, Rundgang): `git show 7f9cf72:HANDOFF.md`.
-- Tests: grün (vitest 1084, Typecheck, Build, Rundgang ohne Funde). Der Rundgang brach am 09.12. einmal bei
+- Tests: grün (vitest 1090, Typecheck, Build, Rundgang ohne Funde). Der Rundgang brach am 09.12. einmal bei
   „loesungsblatt-lang“ mit einer Zeitüberschreitung ab, danach zweimal grün (lokal und CI): wohl wacklig, beobachten.
 
 ## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. Rückmeldung der Lehrkraft zum Folien-Agenten aufnehmen (echte Stunde; auf dem iPad: kommen die Folien als Bild an?).
-2. **B1 Teil 2: Meine Fassung**: privat wie die Nachbereitung (eigener Eintrag `mf-<lessonId>` mit Blatt, eigener
-   Abgleich-Schlüssel, nie im gemeinsamen Raum). Im Editor einer Stunde eines gemeinsamen Curriculums „Meine Fassung
-   anlegen“, Umschalter gemeinsam/meine, Hinweis, wenn die gemeinsame Stunde danach geändert wurde (von wem).
+1. **Folien bearbeiten wie Keynote (D2, Wunsch der Lehrkraft 11.12.)**: Textgröße ändern, Elemente schieben,
+   entfernen, Aussehen ändern, auch bei den Teilen der Folienarten (Titel, Text, Stichpunkte, Karten), nicht nur bei
+   freien Elementen (die gehen schon: `src/slides/SlideStage.tsx`). Plan D2: Mehrfachauswahl, Hilfslinien, Ausrichten,
+   vor/zurück, Pfeiltasten, Kopieren zwischen Folien, alles mit Rückgängig.
+2. Rückmeldung der Lehrkraft zum Folien-Agenten aufnehmen (echte Stunde; auf dem iPad: kommen die Folien als Bild an?).
 3. **B3 Abgleich je Raum**: zweiter Raum im `AutoSync` je Eintrag in `src/sync/gemeinsam.ts`; Module und Stunden des
    Curriculums gehen dorthin, private Einträge nie; danach `GEMEINSAM_SICHTBAR` entfernen. Testen ohne die
    Produktions-Datenbank (eigene Supabase oder PGlite), in die echte erst nach Rückfrage.

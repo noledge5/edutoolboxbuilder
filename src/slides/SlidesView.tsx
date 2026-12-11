@@ -91,6 +91,7 @@ import { SlideStage } from './SlideStage';
 import { SLIDE_H, SLIDE_W, SlideBox, type SlideContext } from './SlideView';
 import { videoInfo } from './elements';
 import type { Doc } from '../model/types';
+import { MineBar, type MineBarProps } from '../library/MineBar';
 
 interface SlidesViewProps {
   slides: Slide[];
@@ -125,6 +126,8 @@ interface SlidesViewProps {
   ai?(): SlidesAiContext;
   buildAi?: boolean;
   onBuildAiStarted?(): void;
+  /** A lesson of a gemeinsames Curriculum: the shared slides or those of Meine Fassung, shown under the bar. */
+  mine?: MineBarProps;
 }
 
 const MAX_HISTORY = 60;
@@ -543,7 +546,7 @@ export function SlidesView(p: SlidesViewProps) {
   const info = slide ? SLIDE_LAYOUTS[slide.layout] : null;
   const revealLabel = slide && (REVEAL_LABEL[slide.layout] ?? (GAP_TITLE.includes(slide.layout) && hasGap(slide.title) ? 'Lücken beim Präsentieren' : ''));
   return (
-    <div className="app sl-app">
+    <div className={'app sl-app' + (p.mine ? ' has-note' : '')}>
       <header className="topbar topbar-ed">
         <button type="button" className="iconbtn topbar-back" onClick={p.onBack} title="Zum Modul" aria-label="Zum Modul">
           <Icon icon={ArrowLeft} size={18} />
@@ -633,6 +636,11 @@ export function SlidesView(p: SlidesViewProps) {
           <span className="btn-label">Referentenansicht</span>
         </button>
       </header>
+      {p.mine && (
+        <div className="ed-notes">
+          <MineBar {...p.mine} />
+        </div>
+      )}
 
       <div className="sl-work">
         <nav className="sl-thumbs" aria-label="Folien">
