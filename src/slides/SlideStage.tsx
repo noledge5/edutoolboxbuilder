@@ -1,11 +1,12 @@
 // The slide being edited, with its free elements selectable, movable and resizable by mouse or finger.
 // While dragging only a draft changes; the slide is saved once when the pointer is let go.
 // A double click (on the iPad: a double tap) on a text writes right there, in the slide's own type.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import type { Stroke } from '../model/ink';
-import { editText, type Slide, type SlideElement } from '../model/slides';
-import { canStyle, partStyleOf, removePart, setPartStyle, SIZE_MAX, SIZE_MIN, SIZE_STEPS, styleKey, type PartStyle } from '../model/partstyle';
-import { Bold, Minus, Plus, RotateCcw, Trash2, Type } from 'lucide-react';
+import { editText, TEXT_SIZES, type Slide, type SlideElement } from '../model/slides';
+import { canStyle, partSelector, partStyleOf, removePart, setPartStyle, SIZE_MAX, SIZE_MIN, SIZE_STEPS, styleKey, type PartStyle } from '../model/partstyle';
+import { Bold, BringToFront, Copy, Minus, Plus, RotateCcw, SendToBack, Trash2, Type } from 'lucide-react';
+import { RESIZE, snapRect, type Guide, type Rect } from './guides';
 import { Icon } from '../icons';
 import { InkSvg } from './Ink';
 import { useInkInput, type PenSettings } from './Pen';
@@ -35,6 +36,17 @@ interface SlideStageProps {
   onStyle?(part: string, patch: Partial<PartStyle> | null, merge?: string): void;
   /** A part of the layout taken away (its text, entry or picture). */
   onRemovePart?(part: string): void;
+  /** What the bar over a chosen free element does. */
+  elTools?: ElementToolActions;
+}
+
+/** The bar over a chosen free element: copy, front, back, delete, and the size of a text field. */
+export interface ElementToolActions {
+  duplicate(): void;
+  front(): void;
+  back(): void;
+  remove(): void;
+  size(n: number): void;
 }
 
 /** Sketching: the strokes in slide pixels, the one being drawn, the pen; `hide` is the sketch being changed. */
@@ -77,8 +89,18 @@ const snap = (n: number) => Math.round(n / GRID) * GRID;
 /** The next text size up or down. */
 const stepSize = (size: number, up: boolean) => (up ? (SIZE_STEPS.find((s) => s > size) ?? SIZE_MAX) : ([...SIZE_STEPS].reverse().find((s) => s < size) ?? SIZE_MIN));
 
-/** How close (slide pixels) a part's middle snaps to the middle of the slide. */
-const GUIDE_SNAP = 14;
+/** How close (screen pixels) an edge or middle snaps to a guide; a finger is less exact. */
+const SNAP_MOUSE = 5;
+const SNAP_TOUCH = 8;
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+/** Where a bar of tools goes: above the thing, else below it, else inside at its top (it fills the slide). */
+const toolTop = (top: number, height: number, frameH: number) => (top >= 44 ? top - 44 : top + height + 52 <= frameH ? top + height + 8 : top + 8);
+
+/** The next text size of a text field up or down (the sizes of the panel). */
+const stepElSize = (size: number, up: boolean) =>
+  up ? (TEXT_SIZES.find((s) => s.v > size)?.v ?? TEXT_SIZES[TEXT_SIZES.length - 1].v) : ([...TEXT_SIZES].reverse().find((s) => s.v < size)?.v ?? TEXT_SIZES[0].v);
 
 /** How much the parts around a part are zoomed (bigger or smaller entries), up to the slide. */
 function outerZoom(n: HTMLElement) {
@@ -87,7 +109,7 @@ function outerZoom(n: HTMLElement) {
   return z;
 }
 
-export function SlideStage({ slide, number, ctx, width, selected, onSelect, selectedPart, onPart, onBox, onOpen, onEditText, sketch = null, onStyle, onRemovePart }: SlideStageProps) {
+export function SlideStage({ slide, number, ctx, width, selected, onSelect, selectedPart, onPart, onBox, onOpen, onEditText, sketch = null, onStyle, onRemovePart, elTools }: SlideStageProps) {
   const scale = width / SLIDE_W;
   const frame = useRef<HTMLDivElement>(null);
   const [partBox, setPartBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -189,11 +211,37 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
   }, [editing?.value, editBox]);
 
   // A part being moved or resized: only a draft until the pointer is let go.
-  const [partDraft, setPartDraft] = useState<{ part: string; dx: number; dy: number; size: number } | null>(null);
+  const [partDraft, setPartDraft] = useState<{ part: string; mode: 'move' | 'size'; dx: number; dy: number; size: number } | null>(null);
   /** `anc`: how much the parts around it are zoomed (an answer inside a bigger entry), so the part follows the pointer. */
-  const partDrag = useRef<{ part: string; mode: 'move' | 'size'; x: number; y: number; st: PartStyle; box: { left: number; top: number; width: number; height: number }; anc: number; slop: number; moved: boolean } | null>(null);
-  /** Guides through the middle of the slide while a part's middle sits on it. */
-  const [guides, setGuides] = useState<{ x: boolean; y: boolean }>({ x: false, y: false });
+  const partDrag = useRef<{ part: string; mode: 'move' | 'size'; x: number; y: number; st: PartStyle; box: { left: number; top: number; width: number; height: number }; anc: number; slop: number; targets: Rect[]; tol: number; moved: boolean } | null>(null);
+  /** The lines of what the thing being moved lines up with. */
+  const [guides, setGuides] = useState<Guide[]>([]);
+  /** The part under the mouse, framed thinly to show it can be chosen. */
+  const [hover, setHover] = useState<{ key: string; box: { left: number; top: number; width: number; height: number } } | null>(null);
+  useEffect(() => setHover(null), [slide, width]);
+
+  /** What a moved thing can line up with (slide pixels): the parts of the layout and the free elements, except the
+   *  moved part (with all that moves along: every entry when an entry moves) and the moved element. */
+  const targetsFor = (part: string | null, el: string | null): Rect[] => {
+    const f = frame.current;
+    if (!f) return [];
+    const a = f.getBoundingClientRect();
+    const moving = part ? [...f.querySelectorAll<HTMLElement>(`.sl-slide ${partSelector(styleKey(part))}`)] : [];
+    const out: Rect[] = [];
+    for (const n of f.querySelectorAll<HTMLElement>('.sl-slide [data-part]')) {
+      // Not the gap words, not what lies inside another part (an answer in its entry), not what cannot be seen: on a
+      // full slide the lines would lie too close.
+      if (n.classList.contains('sl-gap') || moving.some((m) => m.contains(n)) || n.parentElement?.closest('[data-part]')) continue;
+      const cs = getComputedStyle(n);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
+      const b = n.getBoundingClientRect();
+      if (b.width < 2 || b.height < 2) continue;
+      out.push({ x: (b.left - a.left) / scale, y: (b.top - a.top) / scale, w: b.width / scale, h: b.height / scale });
+    }
+    for (const e of slide.elements) if (e.id !== el) out.push({ x: e.x, y: e.y, w: e.w, h: e.h });
+    return out;
+  };
+  const tolFor = (ev: PointerEvent) => (ev.pointerType === 'mouse' ? SNAP_MOUSE : SNAP_TOUCH) / scale;
 
   // The chosen part gets a frame, measured where the slide shows it.
   useLayoutEffect(() => {
@@ -224,7 +272,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     if (part && hit && onStyle && frame.current && !hit.classList.contains('sl-gap') && canStyle(slide, part)) {
       const a = frame.current.getBoundingClientRect();
       const b = hit!.getBoundingClientRect();
-      partDrag.current = { part, mode: 'move', x: ev.clientX, y: ev.clientY, st: partStyleOf(slide, part), box: { left: b.left - a.left, top: b.top - a.top, width: b.width, height: b.height }, anc: outerZoom(hit), slop: ev.pointerType === 'mouse' ? 5 : 12, moved: false };
+      partDrag.current = { part, mode: 'move', x: ev.clientX, y: ev.clientY, st: partStyleOf(slide, part), box: { left: b.left - a.left, top: b.top - a.top, width: b.width, height: b.height }, anc: outerZoom(hit), slop: ev.pointerType === 'mouse' ? 5 : 12, targets: targetsFor(part, null), tol: tolFor(ev), moved: false };
       (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
     }
   };
@@ -232,7 +280,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     ev.stopPropagation();
     ev.preventDefault();
     if (!selectedPart || !partBox) return;
-    partDrag.current = { part: selectedPart, mode: 'size', x: ev.clientX, y: ev.clientY, st: partStyleOf(slide, selectedPart), box: partBox, anc: 1, slop: 3, moved: false };
+    partDrag.current = { part: selectedPart, mode: 'size', x: ev.clientX, y: ev.clientY, st: partStyleOf(slide, selectedPart), box: partBox, anc: 1, slop: 3, targets: [], tol: 0, moved: false };
     // Caught by the layer that handles moving, so the pull ends wherever the pointer is let go.
     (ev.currentTarget as Element).closest('.sl-overlay')?.setPointerCapture?.(ev.pointerId);
   };
@@ -249,26 +297,27 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     if (d.mode === 'size') {
       // The handle sits on the bottom edge, which follows the text as it grows (its width stays the layout's).
       const size = Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round((d.st.size * Math.max(8, d.box.height + my)) / d.box.height / 5) * 5));
-      setPartDraft({ part: d.part, dx: d.st.dx, dy: d.st.dy, size });
+      setPartDraft({ part: d.part, mode: 'size', dx: d.st.dx, dy: d.st.dy, size });
       return true;
     }
-    let dx = snap(d.st.dx + mx / scale / d.anc);
-    let dy = snap(d.st.dy + my / scale / d.anc);
-    // Its middle snaps to the middle of the slide (guides show it).
-    const cx = (d.box.left + d.box.width / 2) / scale + (dx - d.st.dx) * d.anc;
-    const cy = (d.box.top + d.box.height / 2) / scale + (dy - d.st.dy) * d.anc;
-    const gx = Math.abs(cx - SLIDE_W / 2) < GUIDE_SNAP;
-    const gy = Math.abs(cy - SLIDE_H / 2) < GUIDE_SNAP;
-    if (gx) dx += Math.round((SLIDE_W / 2 - cx) / d.anc);
-    if (gy) dy += Math.round((SLIDE_H / 2 - cy) / d.anc);
-    setGuides({ x: gx, y: gy });
-    setPartDraft({ part: d.part, dx, dy, size: d.st.size });
+    // Where it would lie (slide pixels); its edges and middle snap to the guides, else to the grid. ⌘ or Ctrl held:
+    // exactly where the pointer is.
+    const loose = ev.metaKey || ev.ctrlKey;
+    const rawX = d.st.dx + mx / scale / d.anc;
+    const rawY = d.st.dy + my / scale / d.anc;
+    const r = { x: d.box.left / scale + (rawX - d.st.dx) * d.anc, y: d.box.top / scale + (rawY - d.st.dy) * d.anc, w: d.box.width / scale, h: d.box.height / scale };
+    const s = loose ? null : snapRect(r, d.targets, d.tol);
+    const on = (axis: 'x' | 'y') => !!s?.guides.some((g) => g.axis === axis);
+    const dx = on('x') ? Math.round(rawX + s!.dx / d.anc) : loose ? Math.round(rawX) : snap(rawX);
+    const dy = on('y') ? Math.round(rawY + s!.dy / d.anc) : loose ? Math.round(rawY) : snap(rawY);
+    setGuides(s?.guides ?? []);
+    setPartDraft({ part: d.part, mode: 'move', dx, dy, size: d.st.size });
     return true;
   };
   const endPart = () => {
     const d = partDrag.current;
     partDrag.current = null;
-    setGuides({ x: false, y: false });
+    setGuides([]);
     if (d?.moved && partDraft && onStyle) onStyle(d.part, d.mode === 'size' ? { size: partDraft.size } : { dx: partDraft.dx, dy: partDraft.dy });
     setPartDraft(null);
     return !!d;
@@ -278,7 +327,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     pendingEdit.current = null;
   };
   const [draft, setDraft] = useState<{ id: string; box: Box } | null>(null);
-  const drag = useRef<{ id: string; mode: 'move' | 'size'; x: number; y: number; box: Box } | null>(null);
+  const drag = useRef<{ id: string; mode: 'move' | 'size'; x: number; y: number; box: Box; slop: number; targets: Rect[]; tol: number; moved: boolean } | null>(null);
 
   const dragged: Slide = partDraft ? { ...slide, ...setPartStyle(slide, partDraft.part, { dx: partDraft.dx, dy: partDraft.dy, size: partDraft.size }) } : slide;
   const moved: Slide = draft ? { ...dragged, elements: dragged.elements.map((e) => (e.id === draft.id ? { ...e, ...draft.box } : e)) } : dragged;
@@ -292,19 +341,50 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     onPart(null);
     onSelect(e.id);
     (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
-    drag.current = { id: e.id, mode, x: ev.clientX, y: ev.clientY, box: { x: e.x, y: e.y, w: e.w, h: e.h } };
+    // A click stays a click: it moves only after a few pixels (a finger: a few more), so it does not jump to the grid.
+    const slop = mode === 'size' ? 2 : ev.pointerType === 'mouse' ? 4 : 10;
+    drag.current = { id: e.id, mode, x: ev.clientX, y: ev.clientY, box: { x: e.x, y: e.y, w: e.w, h: e.h }, slop, targets: targetsFor(null, e.id), tol: tolFor(ev), moved: false };
+  };
+
+  /** The part under the mouse gets a thin frame (not while something is pulled). */
+  const hoverAt = (ev: PointerEvent) => {
+    const f = frame.current;
+    if (ev.pointerType !== 'mouse' || ev.buttons || !f) return;
+    const n =
+      ev.target === ev.currentTarget
+        ? (document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x instanceof HTMLElement && !!x.dataset.part && f.contains(x)) as HTMLElement | undefined)
+        : undefined;
+    const key = n?.dataset.part;
+    if (!n || !key) return hover && setHover(null);
+    if (hover?.key === key) return;
+    const a = f.getBoundingClientRect();
+    const b = n.getBoundingClientRect();
+    setHover({ key, box: { left: b.left - a.left, top: b.top - a.top, width: b.width, height: b.height } });
   };
 
   const move = (ev: PointerEvent) => {
     if (dragPart(ev)) return;
     const d = drag.current;
-    if (!d) return;
-    const dx = (ev.clientX - d.x) / scale;
-    const dy = (ev.clientY - d.y) / scale;
+    if (!d) return hoverAt(ev);
+    const mx = ev.clientX - d.x;
+    const my = ev.clientY - d.y;
+    if (!d.moved && Math.hypot(mx, my) < d.slop) return;
+    d.moved = true;
+    pendingEdit.current = null;
+    const dx = mx / scale;
+    const dy = my / scale;
     const b = d.box;
-    let box: Box;
-    if (d.mode === 'move') box = { ...b, x: Math.min(SLIDE_W - b.w, Math.max(0, snap(b.x + dx))), y: Math.min(SLIDE_H - b.h, Math.max(0, snap(b.y + dy))) };
-    else box = { ...b, w: Math.min(SLIDE_W - b.x, Math.max(MIN, snap(b.w + dx))), h: Math.min(SLIDE_H - b.y, Math.max(MIN, snap(b.h + dy))) };
+    // Edges and middle snap to the guides, else to the grid; ⌘ or Ctrl held: exactly where the pointer is.
+    const loose = ev.metaKey || ev.ctrlKey;
+    const fit = (n: number) => (loose ? Math.round(n) : snap(n));
+    const r = d.mode === 'move' ? { ...b, x: b.x + dx, y: b.y + dy } : { ...b, w: b.w + dx, h: b.h + dy };
+    const s = loose ? null : snapRect(r, d.targets, d.tol, d.mode === 'move' ? undefined : RESIZE);
+    const on = (axis: 'x' | 'y') => !!s?.guides.some((g) => g.axis === axis);
+    const box: Box =
+      d.mode === 'move'
+        ? { ...b, x: clamp(on('x') ? Math.round(r.x + s!.dx) : fit(r.x), 0, SLIDE_W - b.w), y: clamp(on('y') ? Math.round(r.y + s!.dy) : fit(r.y), 0, SLIDE_H - b.h) }
+        : { ...b, w: clamp(on('x') ? Math.round(r.w + s!.dx) : fit(r.w), MIN, SLIDE_W - b.x), h: clamp(on('y') ? Math.round(r.h + s!.dy) : fit(r.h), MIN, SLIDE_H - b.y) };
+    setGuides(s?.guides ?? []);
     setDraft({ id: d.id, box });
   };
 
@@ -312,11 +392,13 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     if (endPart()) return;
     const d = drag.current;
     drag.current = null;
-    if (d && draft && draft.id === d.id) onBox(d.id, draft.box);
+    setGuides([]);
+    if (d?.moved && draft && draft.id === d.id) onBox(d.id, draft.box);
     setDraft(null);
   };
 
   const chip = partTarget(selectedPart);
+  const selEl = selected ? (shown.elements.find((e) => e.id === selected) ?? null) : null;
   const hidden = editing ? (editing.target.startsWith('el:') ? `[data-el="${CSS.escape(editing.target.slice(3))}"] > div` : `[data-edit="${CSS.escape(editing.target)}"]`) : '';
   return (
     <div ref={frame} className="sl-stage-frame sl-box-frame" style={{ width, height: SLIDE_H * scale }}>
@@ -330,11 +412,23 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
         onPointerMove={move}
         onPointerUp={end}
         onPointerCancel={end}
+        onPointerLeave={() => setHover(null)}
         onClick={onClick}
         onDoubleClick={(ev) => startEdit(targetAt(ev.clientX, ev.clientY))}
       >
-        {guides.x && <div className="sl-guide is-x" style={{ left: (SLIDE_W / 2) * scale }} />}
-        {guides.y && <div className="sl-guide is-y" style={{ top: (SLIDE_H / 2) * scale }} />}
+        {guides.map((g) =>
+          g.axis === 'x' ? (
+            <div key={`x${g.at}`} className="sl-guide is-x" style={{ left: g.at * scale, top: g.from * scale, height: (g.to - g.from) * scale }} />
+          ) : (
+            <div key={`y${g.at}`} className="sl-guide is-y" style={{ top: g.at * scale, left: g.from * scale, width: (g.to - g.from) * scale }} />
+          ),
+        )}
+        {hover && hover.key !== selectedPart && !editing && !partDraft && !draft && <div className="sl-part-hover" style={hover.box} />}
+        {partDraft?.mode === 'size' && partBox && (
+          <div className="sl-size-badge" style={{ left: partBox.left + partBox.width, top: partBox.top + partBox.height }}>
+            {partDraft.size} %
+          </div>
+        )}
         {partBox && !selected && !editing && (
           <div className="sl-part-box" style={partBox}>
             {onStyle && selectedPart && canStyle(slide, selectedPart) && <span className="sl-resize" onPointerDown={startSize} aria-label="Größe ändern" title="Ziehen: Text größer oder kleiner" />}
@@ -343,8 +437,9 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
         {partBox && selectedPart && !selected && !editing && !partDraft && (
           <PartTools
             compact={width < 520}
-            left={Math.max(0, Math.min(partBox.left, width - (width < 520 ? 250 : 300)))}
-            top={partBox.top >= 44 ? partBox.top - 44 : partBox.top + partBox.height + 8}
+            frame={width}
+            left={partBox.left}
+            top={toolTop(partBox.top, partBox.height, SLIDE_H * scale)}
             text={chip && editText(slide, chip) !== null ? () => startEdit(chip) : undefined}
             style={partStyleOf(slide, selectedPart)}
             entries={styleKey(selectedPart) !== selectedPart}
@@ -372,6 +467,17 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
             </div>
           );
         })}
+        {selEl && elTools && !editing && !draft && (
+          <ElementTools
+            compact={width < 520}
+            frame={width}
+            left={selEl.x * scale}
+            top={toolTop(selEl.y * scale, selEl.h * scale, SLIDE_H * scale)}
+            el={selEl}
+            onText={selEl.kind === 'text' ? () => startEdit(`el:${selEl.id}`) : undefined}
+            tools={elTools}
+          />
+        )}
         {editing && editBox && (
           <textarea
             ref={input}
@@ -406,10 +512,95 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
   );
 }
 
+const stopPointer = (ev: PointerEvent) => ev.stopPropagation();
+const stopEvent = (ev: { stopPropagation(): void }) => ev.stopPropagation();
+
+/** A bar of tools over something on the slide: kept within the slide by its own width; clicks and double clicks
+ *  stay in it (a quick second click on „Größer“ must not start writing in the text below). */
+function FloatBar({ left, top, frame, label, children }: { left: number; top: number; frame: number; label: string; children: ReactNode }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const n = bar.current?.offsetWidth ?? 0;
+    if (n !== w) setW(n);
+  });
+  return (
+    <div ref={bar} className="sl-part-tools" style={{ left: clamp(left, 0, Math.max(0, frame - w)), top }} role="toolbar" aria-label={label} onPointerDown={stopPointer} onClick={stopEvent} onDoubleClick={stopEvent}>
+      {children}
+    </div>
+  );
+}
+
+/** A button of the bars on the slide (icon with its name for screen readers and as a tip). */
+function ToolButton({ label, icon, onClick, on = false, disabled = false }: { label: string; icon: Parameters<typeof Icon>[0]['icon']; onClick(): void; on?: boolean; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={'sl-tool' + (on ? ' is-on' : '')}
+      title={label}
+      aria-label={label}
+      aria-pressed={on || undefined}
+      disabled={disabled}
+      onPointerDown={stopPointer}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        onClick();
+      }}
+    >
+      <Icon icon={icon} size={16} />
+    </button>
+  );
+}
+
+/** „Text ändern“: writes right on the slide (on a phone only the icon). */
+function TextButton({ compact, onClick }: { compact: boolean; onClick(): void }) {
+  return (
+    <button
+      type="button"
+      className="sl-tool is-text"
+      aria-label="Text ändern"
+      title="Text ändern"
+      onPointerDown={stopPointer}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        onClick();
+      }}
+    >
+      <Icon icon={Type} size={15} />
+      {!compact && 'Text ändern'}
+    </button>
+  );
+}
+
+/** The tools of a chosen free element: write and its size (text fields), copy, to the front or back, delete. */
+function ElementTools({ compact, frame, left, top, el, onText, tools }: { compact: boolean; frame: number; left: number; top: number; el: SlideElement; onText?: () => void; tools: ElementToolActions }) {
+  const sizes = TEXT_SIZES.map((s) => s.v);
+  return (
+    <FloatBar left={left} top={top} frame={frame} label="Element gestalten">
+      {onText && <TextButton compact={compact} onClick={onText} />}
+      {el.kind === 'text' && (
+        <>
+          <ToolButton label="Kleiner" icon={Minus} onClick={() => tools.size(stepElSize(el.size, false))} disabled={el.size <= sizes[0]} />
+          {!compact && <span className="sl-tool-size">{TEXT_SIZES.find((s) => s.v === el.size)?.l ?? el.size}</span>}
+          <ToolButton label="Größer" icon={Plus} onClick={() => tools.size(stepElSize(el.size, true))} disabled={el.size >= sizes[sizes.length - 1]} />
+          {!compact && <span className="sl-tool-sep" aria-hidden="true" />}
+        </>
+      )}
+      <ToolButton label="Duplizieren (⌘D)" icon={Copy} onClick={tools.duplicate} />
+      {/* On a phone the bar keeps to the slide; front and back are in the panel. */}
+      {!compact && <ToolButton label="Nach vorne holen" icon={BringToFront} onClick={tools.front} />}
+      {!compact && <ToolButton label="Nach hinten legen" icon={SendToBack} onClick={tools.back} />}
+      <ToolButton label="Löschen" icon={Trash2} onClick={tools.remove} />
+    </FloatBar>
+  );
+}
+
 /** The tools of a chosen part, right on the slide: write, smaller, bigger, bold, back to the layout, take away. */
 function PartTools(props: {
   /** A small slide (phone): icons only. */
   compact: boolean;
+  /** Width of the slide on screen (the bar stays within it). */
+  frame: number;
   left: number;
   top: number;
   text?: () => void;
@@ -418,58 +609,21 @@ function PartTools(props: {
   onStyle?: (patch: Partial<PartStyle> | null, merge?: string) => void;
   onRemove?: () => void;
 }) {
-  const { compact, left, top, text, style, entries, onStyle, onRemove } = props;
-  const stop = (ev: PointerEvent) => ev.stopPropagation();
+  const { compact, frame, left, top, text, style, entries, onStyle, onRemove } = props;
   const changed = style.dx || style.dy || style.size !== 100 || style.color || style.bold || style.align;
-  const btn = (label: string, icon: Parameters<typeof Icon>[0]['icon'], run: () => void, on = false, disabled = false) => (
-    <button
-      type="button"
-      className={'sl-tool' + (on ? ' is-on' : '')}
-      title={label}
-      aria-label={label}
-      aria-pressed={on || undefined}
-      disabled={disabled}
-      onPointerDown={stop}
-      onClick={(ev) => {
-        ev.stopPropagation();
-        run();
-      }}
-    >
-      <Icon icon={icon} size={16} />
-    </button>
-  );
   return (
-    <div className="sl-part-tools" style={{ left, top }} role="toolbar" aria-label={entries ? 'Alle Einträge gestalten' : 'Teil der Folie gestalten'} onPointerDown={stop}>
-      {text && (
-        <button
-          type="button"
-          className="sl-tool is-text"
-          aria-label="Text ändern"
-          title="Text ändern"
-          onPointerDown={stop}
-          onClick={(ev) => {
-            ev.stopPropagation();
-            text();
-          }}
-        >
-          <Icon icon={Type} size={15} />
-          {!compact && 'Text ändern'}
-        </button>
-      )}
+    <FloatBar left={left} top={top} frame={frame} label={entries ? 'Alle Einträge gestalten' : 'Teil der Folie gestalten'}>
+      {text && <TextButton compact={compact} onClick={text} />}
       {onStyle && (
         <>
-          {btn(entries ? 'Alle Einträge kleiner' : 'Kleiner', Minus, () => onStyle({ size: stepSize(style.size, false) }, 'size'), false, style.size <= SIZE_MIN)}
-          {!compact && (
-            <span className="sl-tool-size" aria-live="polite">
-              {style.size} %
-            </span>
-          )}
-          {btn(entries ? 'Alle Einträge größer' : 'Größer', Plus, () => onStyle({ size: stepSize(style.size, true) }, 'size'), false, style.size >= SIZE_MAX)}
-          {btn('Fett', Bold, () => onStyle({ bold: !style.bold }), style.bold)}
-          {changed ? btn('Wie im Layout', RotateCcw, () => onStyle(null)) : null}
+          <ToolButton label={entries ? 'Alle Einträge kleiner' : 'Kleiner'} icon={Minus} onClick={() => onStyle({ size: stepSize(style.size, false) }, 'size')} disabled={style.size <= SIZE_MIN} />
+          {!compact && <span className="sl-tool-size">{style.size} %</span>}
+          <ToolButton label={entries ? 'Alle Einträge größer' : 'Größer'} icon={Plus} onClick={() => onStyle({ size: stepSize(style.size, true) }, 'size')} disabled={style.size >= SIZE_MAX} />
+          <ToolButton label="Fett" icon={Bold} onClick={() => onStyle({ bold: !style.bold })} on={style.bold} />
+          {changed ? <ToolButton label="Wie im Layout" icon={RotateCcw} onClick={() => onStyle(null)} /> : null}
         </>
       )}
-      {onRemove && btn('Entfernen', Trash2, onRemove)}
-    </div>
+      {onRemove && <ToolButton label="Entfernen" icon={Trash2} onClick={onRemove} />}
+    </FloatBar>
   );
 }

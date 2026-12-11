@@ -39,7 +39,7 @@ const PLAIN: PartStyle = { dx: 0, dy: 0, size: 100, color: '', bold: false, alig
 export const styleKey = (part: string) => (part.startsWith('item:') ? 'items' : part.startsWith('answer:') ? 'answers' : part);
 
 // Gap words carry their part too (they come on a click), but stay in their sentence.
-const selector = (key: string) => (key === 'items' ? '[data-part^="item:"]' : key === 'answers' ? '[data-part^="answer:"]:not(.sl-gap)' : `[data-part="${key}"]`);
+export const partSelector = (key: string) => (key === 'items' ? '[data-part^="item:"]' : key === 'answers' ? '[data-part^="answer:"]:not(.sl-gap)' : `[data-part="${key}"]`);
 
 /** Whether a part's look can change: not the gap words of a sentence (Merksatz, task entries), not the solution or
  *  the cards of a sort (they move while presenting). */
@@ -111,7 +111,7 @@ export function partCss(s: Slide, scope: string): string {
       if (st.bold) inner.push('font-weight: 800;');
       if (st.align) inner.push(`text-align: ${st.align};`);
       const own = d.concat(inner);
-      const sel = `${scope} ${selector(key)}`;
+      const sel = `${scope} ${partSelector(key)}`;
       return [own.length ? `${sel} { ${own.join(' ')} }` : '', inner.length ? `${sel} :is(h1, h2, h3, blockquote) { ${inner.join(' ')} }` : ''].filter(Boolean).join('\n');
     })
     .filter(Boolean)

@@ -764,9 +764,17 @@ span.check-ref { cursor: default; }
 .sl-tool.is-text:hover { background: var(--color-accent-700); }
 .sl-tool-size { min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; color: var(--color-neutral-700); }
 @media (pointer: coarse) { .sl-tool { min-width: 40px; height: 40px; } }
-.sl-guide { position: absolute; z-index: 4; pointer-events: none; background: var(--color-accent-7-600, #d0342c); }
-.sl-guide.is-x { top: 0; bottom: 0; width: 1px; }
-.sl-guide.is-y { left: 0; right: 0; height: 1px; }
+/* Ausrichtungslinien: what a moved thing lines up with (from one to the other, or over the whole slide). */
+.sl-guide { position: absolute; z-index: 4; pointer-events: none; background: #e0352b; }
+.sl-guide.is-x { width: 1px; margin-left: -0.5px; }
+.sl-guide.is-y { height: 1px; margin-top: -0.5px; }
+/* The part under the mouse: a thin frame shows it can be chosen. */
+.sl-part-hover { position: absolute; z-index: 2; box-sizing: border-box; border: 1.5px solid color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: 8px; pointer-events: none; }
+.sl-size-badge {
+  position: absolute; z-index: 5; transform: translate(10px, 10px); padding: 3px 8px; border-radius: 7px; pointer-events: none;
+  background: var(--color-neutral-900, #222); color: #fff; font: 700 12px/1.3 var(--font-ui); font-variant-numeric: tabular-nums;
+}
+.sl-tool-sep { width: 1px; height: 20px; margin: 0 3px; background: var(--color-divider); }
 .sl-sequence { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .sl-sequence li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; align-items: start; }
 .sl-seq-num { padding-top: 5px; font-size: 12px; font-weight: 700; color: var(--color-neutral-700); }

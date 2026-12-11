@@ -121,6 +121,13 @@ Beginnt spätestens Mitte Januar, auch wenn A noch nicht fertig ist.
    Antworten). Gespeichert als `styles` der Folie (`src/model/partstyle.ts`), gezeichnet als `<style>` in der Folie
    (Zoom statt Schriftgröße, damit jede Folienart mitwächst), auch im PowerPoint-Export. Offen: Mehrfachauswahl,
    Ausrichten an anderen Teilen, Gruppieren, vor/zurück, Formen und Pfeile, Bild zuschneiden, Kopieren zwischen Folien.
+   *Teil 2 erledigt (11.12.2026):* Ausrichtungslinien wie in Keynote für Teile und freie Elemente (Folienrand, Mitte,
+   Ränder der Folienarten, Kanten und Mitten der anderen; ⌘ gedrückt: ohne Einrasten; `src/slides/guides.ts`), dünner
+   Rahmen beim Darüberfahren, Leiste über freien Elementen (Text ändern, kleiner/größer, Duplizieren, nach vorn/hinten,
+   Löschen), Kopieren, Ausschneiden, Einfügen, Duplizieren mit ⌘C/⌘X/⌘V/⌘D auch auf andere Folien und in andere
+   Stunden, Bild oder Text aus der Zwischenablage (z. B. ein Bildschirmfoto) wird ein Bild- oder Textfeld
+   (`src/slides/clip.ts`). Ein Klick verschiebt nichts mehr. Offen: Mehrfachauswahl, Ausrichten und Verteilen,
+   Gruppieren, Formen und Pfeile, Bild zuschneiden.
 3. **Folien-Anleitung und Folien-Agent** (ADR 0003): Planungsgespräch, roter Faden, Folienarten, Bilder (eigenes
    Material, dann Openverse mit Quelle, dann erzeugt), Selbstprüfung am Bild; derselbe Text für den Chat-Weg.
    *Vorgezogen am 09.12.2026 (die Lehrkraft braucht es dringend). Schritt 1 erledigt: „Mit KI bauen: Folien“ über

@@ -360,6 +360,15 @@ const ELEMENT_DEFAULTS: Record<SlideElementKind, Partial<SlideElement>> = {
   ink: { w: 600, h: 300, x: 660, y: 390 },
 };
 
+/** The text sizes of a text field (slide pixels), as offered in the panel and stepped through on the slide. */
+export const TEXT_SIZES = [
+  { v: 28, l: 'S' },
+  { v: 40, l: 'M' },
+  { v: 56, l: 'L' },
+  { v: 80, l: 'XL' },
+  { v: 120, l: 'XXL' },
+];
+
 /** A new element, in the middle of the slide. */
 export function createElement(kind: SlideElementKind, patch: Partial<SlideElement> = {}): SlideElement {
   return { ...ELEMENT_BASE, ...ELEMENT_DEFAULTS[kind], strokes: [], ...patch, id: uid(), kind };
