@@ -3,7 +3,8 @@
 // per entry the `updatedAt` both sides last agreed on: newer here means "send", newer there means "take", both newer
 // is a conflict. The newest wins; for a lesson the other side is kept as an earlier version.
 import { readExtra, readHandout, readLesson, readModule, readSettings } from '../library/read';
-import type { ExtraPaket, Lesson, Library, MeineFassung, Module, Nachbereitung, Settings } from '../library/types';
+import type { ExtraPaket, Figur, Lesson, Library, MeineFassung, Module, Nachbereitung, Settings } from '../library/types';
+import { readFigur } from '../library/figuren';
 import { readReview } from '../library/nachbereitung';
 import { readMine } from '../library/meinefassung';
 import type { Handout } from '../share/assignment';
@@ -35,6 +36,7 @@ export function entriesOf(lib: Library): Entry[] {
     ...(lib.extras ?? []).map((e) => ({ key: `x:${e.id}`, updatedAt: e.updatedAt, value: e })),
     ...(lib.reviews ?? []).map((r) => ({ key: `n:${r.id}`, updatedAt: r.updatedAt, value: r })),
     ...(lib.mine ?? []).map((f) => ({ key: `f:${f.id}`, updatedAt: f.updatedAt, value: f })),
+    ...(lib.figuren ?? []).map((f) => ({ key: `c:${f.id}`, updatedAt: f.updatedAt, value: f })),
     { key: 's', updatedAt: lib.settings.updatedAt, value: lib.settings },
     { key: 'd', updatedAt: maxOf(lib.deleted), value: lib.deleted },
   ];
@@ -70,6 +72,9 @@ export interface MergeResult {
   mine: MeineFassung[];
   removedMine: string[];
   mineConflicts: string[];
+  /** Figuren of Figurenrunden changed there (to store) and deleted there. */
+  figuren: Figur[];
+  removedFiguren: string[];
   /** The side of a conflict that lost, to keep as an earlier version of its lesson. */
   keep: { lesson: Lesson; reason: string }[];
   /** Titles of lessons changed on both devices. */
@@ -107,6 +112,8 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
   const changedN = new Map<string, Nachbereitung>();
   const mine = new Map((lib.mine ?? []).map((f) => [f.id, f]));
   const changedF = new Map<string, MeineFassung>();
+  const figuren = new Map((lib.figuren ?? []).map((f) => [f.id, f]));
+  const changedC = new Map<string, Figur>();
   const mineConflicts: string[] = [];
   const keep: MergeResult['keep'] = [];
   const conflicts: string[] = [];
@@ -185,6 +192,18 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
           changedF.set(f.id, f);
           mine.set(f.id, f);
         }
+      }
+      continue;
+    }
+    if (kind === 'c') {
+      const f = readFigur(value);
+      if (!f) continue;
+      nextBase[key] = Math.max(base[key] ?? 0, f.updatedAt);
+      if ((deleted[f.id] ?? -1) >= f.updatedAt) continue;
+      if (f.updatedAt > (figuren.get(f.id)?.updatedAt ?? -1)) {
+        changedC.set(f.id, f);
+        figuren.set(f.id, f);
+        taken++;
       }
       continue;
     }
@@ -273,8 +292,16 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
       if ((lib.mine ?? []).some((x) => x.id === f.id)) removedMine.push(f.id);
     }
 
+  const removedFiguren: string[] = [];
+  for (const f of [...figuren.values()])
+    if ((deleted[f.id] ?? -1) >= f.updatedAt) {
+      figuren.delete(f.id);
+      changedC.delete(f.id);
+      if ((lib.figuren ?? []).some((x) => x.id === f.id)) removedFiguren.push(f.id);
+    }
+
   return {
-    library: { ...lib, settings, modules: [...modules.values()], lessons: [...lessons.values()], handouts: [...handouts.values()], extras: [...extras.values()], reviews: [...reviews.values()], mine: [...mine.values()], deleted },
+    library: { ...lib, settings, modules: [...modules.values()], lessons: [...lessons.values()], handouts: [...handouts.values()], extras: [...extras.values()], reviews: [...reviews.values()], mine: [...mine.values()], figuren: [...figuren.values()], deleted },
     base: nextBase,
     modules: [...changedM.values()],
     lessons: [...changedL.values()],
@@ -286,6 +313,8 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
     mine: [...changedF.values()],
     removedMine,
     mineConflicts,
+    figuren: [...changedC.values()],
+    removedFiguren,
     settings: settingsChanged,
     deleted: deletedChanged,
     removedModules,

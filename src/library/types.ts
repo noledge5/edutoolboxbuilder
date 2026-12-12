@@ -136,6 +136,48 @@ export interface Lesson {
   updatedAt: number;
 }
 
+/** What a Figur of a Figurenrunde is: a person, an animal or a place the stories happen at. */
+export type FigurArt = 'person' | 'tier' | 'ort';
+
+/**
+ * A Figur of a curriculum's Figurenrunde (CONTEXT.md), like the children of an English textbook: she leads through the
+ * year and appears in texts, pictures and listenings. What she is like, looks like and sounds like is her Figurenbogen.
+ * Part of the curriculum (subject and grade), so in a gemeinsames Curriculum everybody uses the same Figuren. The
+ * texts about her are English: they go into English texts and into prompts for pictures and voices.
+ */
+export interface Figur {
+  id: string;
+  subject: string;
+  grade: number;
+  /** Place in the Figurenrunde (smaller first). */
+  order: number;
+  art: FigurArt;
+  /** As texts call her: „Lena Weber“, „Mr Evans“, „Biscuit“, „Seaview School, Brighton“. */
+  name: string;
+  /** One line under the name: „11, new in Brighton (from Stuttgart)“. */
+  role: string;
+  /** The Steckbrief: family, home, hobbies, character, what texts may tell about her. */
+  about: string;
+  /** How she talks in texts and listenings: tone, words she likes. */
+  speech: string;
+  /** How she looks in every picture, for the image model: fixed and exact. */
+  looks: string;
+  /** A few sentences she introduces herself with; the sample text for her voice. */
+  intro: string;
+  /** Her voice for the speech program the teacher makes the voices in (Lehrkraft 11.12.2026): age, accent, pitch, pace. */
+  voice: string;
+  /** Name of her voice in that program, so everybody picks the same one. */
+  voiceName: string;
+  /** Stored files: the portrait (reference of every picture of her), the Figurenbogen with her views, and a sample
+   *  of her voice made in the speech program; '' = none yet. */
+  portrait: string;
+  sheet: string;
+  sample: string;
+  /** Who changed it last (the name in the settings, ADR 0002), shown in a gemeinsames Curriculum. */
+  changedBy?: string;
+  updatedAt: number;
+}
+
 /** Lernquest: a package of exercises on one topic (Grammatik, Wortschatz or the teacher's own material) that belongs to
  *  no lesson. Claude writes the exercises from the topic, the words of a vocabulary list and the material she brings
  *  (text, pictures of worksheets or maps, her instructions); the teacher checks them like the KI-Fragenpool. */
@@ -274,6 +316,8 @@ export interface Library {
   reviews?: Nachbereitung[];
   /** Meine Fassung of lessons of gemeinsame Curricula, at most one per lesson (private like the Nachbereitung). */
   mine?: MeineFassung[];
+  /** The Figuren of the curricula's Figurenrunden; older libraries have none. */
+  figuren?: Figur[];
   /** Deleted modules and lessons (id → time of deletion), so a sync does not bring them back. */
   deleted: Record<string, number>;
 }

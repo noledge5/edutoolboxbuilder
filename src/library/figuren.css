@@ -1,0 +1,131 @@
+/* Figurenrunde and Figurenbogen (FigurenView.tsx): the Figuren as cards with their portraits, and one Figur's sheet
+   with her pictures on the left and her texts on the right; one column on an iPad held upright. */
+
+.fig-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* — Figurenrunde — */
+.fig-grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 208px), 1fr)); gap: 20px; }
+.fig-grid > li { min-width: 0; display: flex; }
+.fig-card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-rule), var(--ui-shadow-card);
+  color: var(--ui-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.fig-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--ui-rule-2), var(--ui-shadow-lift); }
+.fig-card:active { transform: translateY(0); }
+.fig-card:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.fig-card-pic { position: relative; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; background: var(--ui-paper-2); }
+.fig-card-pic > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; transition: scale var(--dur-short) var(--ease-out); }
+.fig-card:hover .fig-card-pic > img { scale: 1.03; }
+.fig-card-pic .fig-initials { font-size: 52px; }
+.fig-card-body { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 16px; }
+.fig-card-art { font: 400 12px var(--ui-font-mono); color: var(--ui-muted); }
+.fig-card-name { font: 500 19px/1.15 var(--ui-font-display); letter-spacing: -0.02em; overflow-wrap: break-word; text-wrap: balance; }
+.fig-card-role { font-size: 13.5px; line-height: 1.35; color: var(--ui-ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fig-card-has { margin-top: auto; padding-top: 8px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.fig-has { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; color: var(--color-neutral-600); }
+.fig-has.is-on { color: var(--ui-ink-2); }
+.fig-has.is-on svg { color: var(--ui-accent); }
+.fig-card-err, .fig-err { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ui-danger); }
+
+.fig-initials {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font: 500 64px/1 var(--ui-font-display);
+  letter-spacing: -0.02em;
+  color: var(--ui-muted);
+  background: color-mix(in oklab, var(--subject-mark, var(--ui-accent)) 12%, var(--ui-paper-2));
+}
+
+/* A picture being made: a quiet tag over it, no pulsing. */
+.fig-making {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--ui-radius-box);
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-rule), var(--ui-shadow-card);
+  color: var(--ui-ink-2);
+  font: 500 12.5px/1.3 var(--ui-font);
+}
+.fig-making svg { color: var(--ui-accent); }
+
+.fig-batch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px 10px 16px; border-radius: var(--ui-radius-card); background: var(--ui-accent-wash); color: var(--ui-ink-2); font-size: 14px; }
+.fig-batch > span:nth-child(2) { flex: 1 1 240px; }
+.fig-batch svg { color: var(--ui-accent); }
+.fig-key { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+
+/* — Figurenbogen — */
+.fig-head-pic { width: 56px; height: 56px; flex: none; margin-top: 28px; overflow: hidden; border-radius: 50%; background: var(--ui-paper-2); box-shadow: inset 0 0 0 1px var(--ui-rule); }
+.fig-head-pic.is-ort { border-radius: var(--ui-radius-card); }
+.fig-head-pic > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.fig-head-pic .fig-initials { font-size: 20px; }
+
+.fig-sheet { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 32px; align-items: start; }
+.fig-pics { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.fig-pic { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fig-pic-frame { position: relative; overflow: hidden; border-radius: var(--ui-radius-card); background: var(--ui-paper-2); box-shadow: inset 0 0 0 1px var(--ui-rule); aspect-ratio: 1; }
+.fig-pic.is-sheet .fig-pic-frame, .fig-pic.is-portrait.is-ort .fig-pic-frame { aspect-ratio: 16 / 9; }
+.fig-pic-open { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.fig-pic-open > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.fig-pic.is-sheet .fig-pic-open > img { object-fit: contain; background: var(--ui-surface); }
+.fig-pic-open:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.fig-pic-zoom { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ui-surface); color: var(--ui-ink-2); box-shadow: var(--ui-shadow-card); opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }
+.fig-pic-open:hover .fig-pic-zoom, .fig-pic-open:focus-visible .fig-pic-zoom { opacity: 1; }
+.fig-pic-empty { display: grid; place-items: center; width: 100%; height: 100%; color: var(--ui-muted); font-size: 14px; }
+.fig-pic-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fig-pic-actions .iconbtn { width: 32px; height: 32px; border-radius: var(--ui-radius-control); color: var(--ui-muted); }
+.fig-pic-actions .iconbtn.is-danger:hover:not(:disabled) { color: var(--ui-danger); }
+
+.fig-hint { margin: 0; max-width: 72ch; font-size: 13px; line-height: 1.45; color: var(--ui-muted); text-wrap: pretty; }
+.fig-hint.is-warn { color: var(--ui-accent-deep); font-weight: 500; }
+
+.fig-fields { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.fig-group { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: var(--ui-radius-card); background: var(--ui-surface); box-shadow: inset 0 0 0 1px var(--ui-rule), var(--ui-shadow-card); }
+.fig-group > .mod-h2 + .fig-hint { margin-top: -6px; }
+.fig-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fig .fig-field > label { margin: 0; font-size: 13px; font-weight: 500; color: var(--ui-ink-2); }
+.fig-field .input { width: 100%; font-size: 15px; }
+.fig-field textarea.input { min-height: 0; padding: 8px 12px; line-height: 1.5; resize: vertical; }
+.fig-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px 16px; }
+.fig-voice-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.fig-sample { display: flex; flex-direction: column; gap: 8px; }
+.fig-sample .mod-label { margin: 0; font-weight: 500; }
+
+.fig-big { width: min(1100px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 12px; }
+.fig-big-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fig-big > img { display: block; width: 100%; max-height: calc(100dvh - 160px); object-fit: contain; border-radius: var(--ui-radius-box); background: var(--ui-paper-2); }
+
+@media (max-width: 900px) {
+  .fig-sheet { grid-template-columns: minmax(0, 1fr); }
+  .fig-pics { position: static; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; gap: 16px; }
+}
+@media (max-width: 600px) {
+  .fig-pics { grid-template-columns: minmax(0, 1fr); }
+  .fig-pair { grid-template-columns: minmax(0, 1fr); }
+  .fig-group { padding: 16px; }
+  .fig-head-pic { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fig-card, .fig-card-pic > img { transition: none; }
+  .fig-card:hover { transform: none; }
+}

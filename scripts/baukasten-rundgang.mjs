@@ -1,5 +1,6 @@
 // Walkthrough of the Baukasten with Playwright, run in CI on every push: the sample library of `npm run demo`
-// (src/demo), on a Mac screen and an iPad held both ways. It opens the overview, a module, the year plan and a lesson,
+// (src/demo), on a Mac screen and an iPad held both ways. It opens the overview, a module, the year plan, a lesson and the
+// Figurenrunde Englisch 5 with a Figurenbogen (on the Mac with a portrait from the image model, played by the walkthrough),
 // and on the Mac also the shortcut list, the search, the print dialog and „Mit KI bauen“ with a broken answer pasted
 // (the error box must offer the repair request; nothing is sent anywhere), a new Klassenarbeit from the module, and in
 // the year plan a module dragged to another place and longer, then taken back with ⌘Z, and in the module a lesson
@@ -116,6 +117,7 @@ async function main() {
       // the editor moves blocks of a too full page on; give it a moment
       await page.waitForTimeout(1500);
       await schau("stunde");
+
 
       if (geraet === "mac") {
         const dialog = page.locator('[role="dialog"]');
@@ -540,6 +542,39 @@ async function main() {
         }
         await page.evaluate(() => import("/src/ai/useAi.ts").then((m) => m.setAiSettings(null)));
         await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
+      // Figurenrunde Englisch 5: Claude's proposal taken over, Lena's Figurenbogen open. On the Mac her portrait is made
+      // by the image model (played by the walkthrough, nothing leaves the machine) and appears on the sheet.
+      try {
+        await zu("#/figuren?fach=Englisch&klasse=5", ".fig");
+        await page.getByRole("button", { name: "Figurenrunde für Englisch 5 übernehmen" }).click();
+        await page.waitForSelector(".fig-card", { timeout: 5000 });
+        if ((await page.locator(".fig-card").count()) !== 8) funde.push(`${geraet} figurenrunde: nach „übernehmen“ stehen nicht 8 Figuren da`);
+        await schau("figurenrunde");
+        await page.locator(".fig-card", { hasText: "Lena Weber" }).click();
+        await page.waitForSelector(".fig-sheet", { timeout: 5000 });
+        if (geraet === "mac") {
+          const bildKi = [];
+          const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+          const jpg = readFileSync(new URL("../src/lernquest/werkstatt/vorlage.jpg", import.meta.url)).toString("base64");
+          await page.route("https://openrouter.ai/**", (route) => {
+            if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+            bildKi.push(JSON.parse(route.request().postData() ?? "{}"));
+            return route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify({ model: "google/gemini-3.1-flash-image", usage: { cost: 0.04 }, choices: [{ message: { images: [{ image_url: { url: "data:image/jpeg;base64," + jpg } }] } }] }) });
+          });
+          await page.evaluate(() =>
+            import("/src/ai/useAi.ts").then((m) => m.setAiSettings({ provider: "anthropic", key: "sk-ant-rundgang", models: { big: "claude-opus-5-5", small: "claude-sonnet-5-5" }, limit: 0, imageKey: "sk-or-rundgang", imageModel: "google/gemini-3.1-flash-image", month: "2026-12", spent: 0, log: [] })),
+          );
+          await page.locator(".fig-pic.is-portrait").getByRole("button", { name: "Erzeugen" }).click();
+          await page.waitForSelector(".fig-pic.is-portrait .fig-pic-open img", { timeout: 10000 }).catch(() => funde.push(`${geraet} figurenbogen: das erzeugte Porträt erscheint nicht`));
+          const prompt = JSON.stringify(bildKi[0]?.messages ?? "");
+          if (!prompt.includes("Realistic photograph") || !prompt.includes("ponytail")) funde.push(`${geraet} figurenbogen: der Bildauftrag nimmt Lenas Aussehen nicht mit`);
+          await page.evaluate(() => import("/src/ai/useAi.ts").then((m) => m.setAiSettings(null)));
+          await page.unroute("https://openrouter.ai/**");
+        }
+        await schau("figurenbogen");
+      } catch (e) {
+        funde.push(`${geraet} figurenrunde: ${e.message.split("\n")[0]}`);
       }
       await ctx.close();
     }
