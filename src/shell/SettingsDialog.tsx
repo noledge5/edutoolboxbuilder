@@ -11,7 +11,7 @@ import { SUBJECT_COLORS, subjectColor, swatch } from '../library/subjectColor';
 import type { SchoolYear, Settings } from '../library/types';
 import { BW_2026_27, holidaysText } from '../library/yearplan';
 import { SperreEinstellung } from '../sperre/SperreRahmen';
-import { currentModus, MODI, setModus, type Modus } from '../ui/modus';
+import { BLAETTER, currentBlatt, currentModus, MODI, setBlatt, setModus, type Blatt, type Modus } from '../ui/modus';
 import { useDialog } from '../ui/useDialog';
 
 export function SettingsDialog({ settings, subjects, onSave, onClose }: { settings: Settings; subjects: string[]; onSave(s: Settings): void; onClose(): void }) {
@@ -23,6 +23,11 @@ export function SettingsDialog({ settings, subjects, onSave, onClose }: { settin
   const chooseModus = (m: Modus) => {
     setModus(m);
     setModusState(m);
+  };
+  const [blatt, setBlattState] = useState<Blatt>(currentBlatt);
+  const chooseBlatt = (b: Blatt) => {
+    setBlatt(b);
+    setBlattState(b);
   };
   const y = settings.schoolYear;
   const [yearName, setYearName] = useState(y?.name ?? '');
@@ -73,7 +78,16 @@ export function SettingsDialog({ settings, subjects, onSave, onClose }: { settin
               </button>
             ))}
           </div>
-          <p className="sync-tip">Gilt sofort und nur auf diesem Gerät. Arbeitsblätter und Folien bleiben hell, so wie sie gedruckt und gezeigt werden.</p>
+          <p className="sync-tip">Gilt sofort und nur auf diesem Gerät.</p>
+          <div className="panel-section-label" id="settings-paper-label">Blätter im Dunkelmodus</div>
+          <div className="seg-pills" role="radiogroup" aria-labelledby="settings-paper-label">
+            {BLAETTER.map((b) => (
+              <button key={b.key} type="button" role="radio" aria-checked={blatt === b.key} className={'seg-pill' + (blatt === b.key ? ' is-on' : '')} onClick={() => chooseBlatt(b.key)}>
+                {b.label}
+              </button>
+            ))}
+          </div>
+          <p className="sync-tip">Nur am Bildschirm, damit das weiße Blatt im Dunkeln nicht blendet. Gedruckt, beim Präsentieren und als Datei bleiben Blätter und Folien hell.</p>
         </div>
         {subjects.length > 0 && (
           <div className="settings-colors">

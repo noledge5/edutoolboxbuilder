@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDark, readModus } from './modus';
+import { isDark, readBlatt, readModus } from './modus';
 
 describe('Hell, Dunkel oder wie das System', () => {
   it('reads only the two fixed choices, everything else follows the system', () => {
@@ -8,6 +8,13 @@ describe('Hell, Dunkel oder wie das System', () => {
     expect(readModus('system')).toBe('system');
     expect(readModus(null)).toBe('system');
     expect(readModus('dark')).toBe('system');
+  });
+
+  it('dims the sheet in the dark unless warm or bright is chosen', () => {
+    expect(readBlatt(null)).toBe('gedimmt');
+    expect(readBlatt('warm')).toBe('warm');
+    expect(readBlatt('hell')).toBe('hell');
+    expect(readBlatt('dunkel')).toBe('gedimmt');
   });
 
   it('is dark when chosen, or when the system is dark and nothing is chosen', () => {
