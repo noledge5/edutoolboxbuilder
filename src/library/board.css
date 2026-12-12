@@ -4,7 +4,7 @@
 .board { height: 100%; min-height: 0; overflow: auto; background: var(--ui-paper); color: var(--ui-ink); font-family: var(--ui-font); }
 .board.is-dropping { outline: 3px dashed var(--ui-accent); outline-offset: -8px; }
 .board-main { max-width: 1280px; margin: 0 auto; padding: 32px 40px 80px; display: flex; flex-direction: column; gap: 32px; }
-.board-h2 { margin: 0; font: 500 18px/1.2 var(--ui-font-display); letter-spacing: -0.02em; color: var(--ui-ink); }
+.board-h2 { margin: 0; font: 600 18px/1.2 var(--ui-font-display); font-variant-numeric: lining-nums; letter-spacing: -0.01em; color: var(--ui-ink); }
 
 /* Recently edited: a label each, the lesson code in mono like on a pharmacy label */
 .board-recent { display: flex; flex-direction: column; gap: 12px; }
@@ -42,9 +42,10 @@
 }
 .rcard-sheet > .ai-page { position: absolute; top: 8px; left: 50%; translate: -50% 0; box-shadow: var(--ui-shadow-sheet); }
 .rcard-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rcard-code { font: 400 12px var(--ui-font-mono); color: var(--ui-muted); }
+/* The lesson's code as three quiet figures with space between them (no dots). */
+.rcard-code { display: flex; gap: 8px; font: 400 12px var(--ui-font-mono); color: var(--ui-muted); }
 .rcard-title, .rcard-place { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rcard-title { font: 500 16px/1.25 var(--ui-font-display); letter-spacing: -0.01em; }
+.rcard-title { font: 600 16px/1.25 var(--ui-font-display); font-variant-numeric: lining-nums; letter-spacing: -0.01em; }
 .rcard-place { font-size: 13px; color: var(--ui-muted); }
 
 /* The class: a plain head on the paper (where, title, figures; the actions at its right), a hairline, then the modules */
@@ -61,7 +62,7 @@
 .board-band-text { min-width: 0; }
 .board-kicker { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--ui-ink-2); }
 .board-kicker::before { content: ''; width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--subject-mark); }
-.board-title { margin: 0; font: 500 44px/1 var(--ui-font-display); letter-spacing: var(--ui-tracking-display); overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+.board-title { margin: 0; font: 600 44px/1 var(--ui-font-display); font-variant-numeric: lining-nums; letter-spacing: var(--ui-tracking-display); overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
 .board-meta { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font: 400 14px var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-muted); }
 .board-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -82,7 +83,7 @@
   cursor: pointer;
   transition: box-shadow var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
 }
-.mcard:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--ui-rule-2), var(--ui-shadow-lift); }
+.mcard:hover { box-shadow: inset 0 0 0 1px var(--ui-rule-2), var(--ui-shadow-lift); }
 .mcard:active { transform: translateY(0); }
 .mcard:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .mcard-tray {
@@ -104,7 +105,7 @@
   padding: 0 10px;
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface);
-  box-shadow: inset 0 0 0 1.5px var(--ui-rule-2);
+  box-shadow: inset 0 0 0 1px var(--ui-rule-2);
   color: var(--ui-ink-2);
   font: 500 12px/24px var(--ui-font);
 }
@@ -112,9 +113,9 @@
 .mcard-body { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 16px; }
 .mcard-code { display: flex; align-items: center; gap: 8px; font: 400 12px var(--ui-font-mono); color: var(--ui-muted); }
 .mcard-code svg { flex: none; color: var(--ui-ink-2); }
-.mcard-title { font: 500 19px/1.15 var(--ui-font-display); letter-spacing: -0.02em; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+.mcard-title { font: 600 19px/1.15 var(--ui-font-display); font-variant-numeric: lining-nums; letter-spacing: -0.01em; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
 .mcard-meta { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 2px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ui-muted); }
-.mcard-progress { height: 4px; margin-top: 8px; overflow: hidden; border-radius: 2px; background: var(--ui-paper-3); }
+.mcard-progress { height: 2px; margin-top: 10px; overflow: hidden; background: var(--ui-rule); }
 .mcard-progress > span { display: block; height: 100%; background: var(--ui-accent); transform-origin: left; }
 
 .board-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 32px; border-radius: var(--ui-radius-card); background: var(--ui-paper-2); color: var(--ui-ink-2); }

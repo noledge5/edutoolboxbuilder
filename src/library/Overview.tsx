@@ -178,7 +178,7 @@ export function Overview(p: OverviewProps) {
                       <SheetThumb m={m} lessons={[l]} scale={RECENT_SCALE} />
                     </span>
                     <span className="rcard-text">
-                      <span className="rcard-code">{lessonCode(m, l.number)}</span>
+                      <span className="rcard-code">{lessonCode(m, l.number).split(' · ').map((x, i) => <span key={i}>{x}</span>)}</span>
                       <span className="rcard-title">{l.title}</span>
                       <span className="rcard-place">
                         {m.subject}, {m.title}

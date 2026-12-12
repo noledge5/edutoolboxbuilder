@@ -11,6 +11,7 @@ import { SUBJECT_COLORS, subjectColor, swatch } from '../library/subjectColor';
 import type { SchoolYear, Settings } from '../library/types';
 import { BW_2026_27, holidaysText } from '../library/yearplan';
 import { SperreEinstellung } from '../sperre/SperreRahmen';
+import { currentModus, MODI, setModus, type Modus } from '../ui/modus';
 import { useDialog } from '../ui/useDialog';
 
 export function SettingsDialog({ settings, subjects, onSave, onClose }: { settings: Settings; subjects: string[]; onSave(s: Settings): void; onClose(): void }) {
@@ -18,6 +19,11 @@ export function SettingsDialog({ settings, subjects, onSave, onClose }: { settin
   const [footerBase, setFooterBase] = useState(settings.footerBase);
   const [name, setName] = useState(settings.name ?? '');
   const [colors, setColors] = useState(settings.subjectColors);
+  const [modus, setModusState] = useState<Modus>(currentModus);
+  const chooseModus = (m: Modus) => {
+    setModus(m);
+    setModusState(m);
+  };
   const y = settings.schoolYear;
   const [yearName, setYearName] = useState(y?.name ?? '');
   const [start, setStart] = useState(y?.start ?? '');
@@ -58,6 +64,17 @@ export function SettingsDialog({ settings, subjects, onSave, onClose }: { settin
             <input id="my-name" className="input" value={name} maxLength={40} placeholder="z. B. Frau Weber" onChange={(e) => setName(e.target.value)} />
           </div>
         )}
+        <div className="settings-mode">
+          <div className="panel-section-label" id="settings-mode-label">Darstellung</div>
+          <div className="seg-pills" role="radiogroup" aria-labelledby="settings-mode-label">
+            {MODI.map((m) => (
+              <button key={m.key} type="button" role="radio" aria-checked={modus === m.key} className={'seg-pill' + (modus === m.key ? ' is-on' : '')} onClick={() => chooseModus(m.key)}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <p className="sync-tip">Gilt sofort und nur auf diesem Gerät. Arbeitsblätter und Folien bleiben hell, so wie sie gedruckt und gezeigt werden.</p>
+        </div>
         {subjects.length > 0 && (
           <div className="settings-colors">
             <div className="panel-section-label">Farbe je Fach</div>

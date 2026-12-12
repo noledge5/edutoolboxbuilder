@@ -707,7 +707,7 @@ function YearPlanPrint(
                         <div key={w.monday} className={'yp-prow' + (w.holiday ? ' is-holiday' : '')}>
                           <span className="yp-kw">KW {w.kw}</span>
                           <span className="yp-dates">
-                            {dayText(w.monday)}–{dayText(addFriday(w.monday))}
+                            {dayText(w.monday)} bis {dayText(addFriday(w.monday))}
                           </span>
                           <span className="yp-what">
                             {w.holiday ? (

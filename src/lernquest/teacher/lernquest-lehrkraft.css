@@ -885,8 +885,8 @@ li.lqt-extra-bild {
   aspect-ratio: 16 / 9;
   border-radius: 14px;
   overflow: hidden;
-  background: var(--color-neutral-900);
-  color: var(--color-neutral-200);
+  background: var(--ui-beamer-black);
+  color: var(--ui-on-dark);
   display: grid;
   place-items: center;
   text-align: center;

@@ -42,16 +42,15 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import '@fontsource/jetbrains-mono/latin-ext-700.css';
 import '@fontsource/space-grotesk/latin-700.css';
 import '@fontsource/space-grotesk/latin-ext-700.css';
-// The app's own faces (Ultraviolet, 06.12.2026): Outfit for heads, Onest for the interface; JetBrains Mono (above) for
-// codes and numbers.
-import '@fontsource/outfit/latin-500.css';
-import '@fontsource/outfit/latin-ext-500.css';
-import '@fontsource/onest/latin-400.css';
-import '@fontsource/onest/latin-ext-400.css';
-import '@fontsource/onest/latin-500.css';
-import '@fontsource/onest/latin-ext-500.css';
-import '@fontsource/onest/latin-600.css';
-import '@fontsource/onest/latin-ext-600.css';
+// The app's own faces (Papier, 11.12.2026): Vollkorn for heads, Hanken Grotesk for the interface, codes and figures.
+import '@fontsource/vollkorn/latin-600.css';
+import '@fontsource/vollkorn/latin-ext-600.css';
+import '@fontsource/hanken-grotesk/latin-400.css';
+import '@fontsource/hanken-grotesk/latin-ext-400.css';
+import '@fontsource/hanken-grotesk/latin-500.css';
+import '@fontsource/hanken-grotesk/latin-ext-500.css';
+import '@fontsource/hanken-grotesk/latin-600.css';
+import '@fontsource/hanken-grotesk/latin-ext-600.css';
 // The worksheets' faces (src/sheet/blatt.css): titles, labels and the lesson code.
 import '@fontsource/schibsted-grotesk/latin-700.css';
 import '@fontsource/instrument-sans/latin-400.css';
@@ -72,6 +71,10 @@ import './ui/controls.css';
 import './styles/print.css';
 import { App } from './App';
 import { SperreRahmen } from './sperre/SperreRahmen';
+import { watchModus } from './ui/modus';
+
+// Hell oder Dunkel: public/modus.js set it before the first paint; this keeps following the system.
+watchModus();
 
 // Offline support and "Zum Home-Bildschirm" (only in the built app, not while developing).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

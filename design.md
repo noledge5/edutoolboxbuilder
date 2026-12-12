@@ -5,41 +5,46 @@ The locked system of the app around the worksheets. Every Hallmark run reads thi
 ## System
 - Genre: modern-minimal
 - Shape of the first page: app screen (sidebar + class board)
-- Theme: Ultraviolet, lavender colourway (dealt 2/3, seed worksheet-lesson-builder-teacher-d13c·eb728414·2026-12-06·r0), since 06.12.2026; before: Dose (26.11.2026)
-- Axes: light/geometric-sans/cool · posture: committed · ground: lavender paper, the A4 sheet the only true white
+- Theme: Garden as **Papier** (by request: whiter, papery, few rounded corners, away from the usual AI look), since 11.12.2026; before: Ultraviolet (06.12.2026), Dose (26.11.2026)
+- Axes: light + dark / serif display / warm · posture: committed · ground: white paper with a faint fibre, the A4 sheet the brightest thing on it
+- Modes: Hell, Dunkel, Wie das System (`data-mode` on `<html>`, set before the first paint by `public/modus.js`, kept by `src/ui/modus.ts`; one setting per device, in localStorage, not synced)
 
 ## Tokens
-`src/ui/tokens.css` is the source of truth. The roles:
+`src/ui/tokens.css` is the source of truth. The roles (light; the dark block re-derives each):
 ```css
 :root {
-  --ui-paper: oklch(96% 0.016 300);  --ui-paper-2: oklch(93.2% 0.024 300);  --ui-paper-3: oklch(90% 0.032 300);  --ui-desk: oklch(91.5% 0.022 300);
-  --ui-surface: oklch(99.3% 0.005 300);  --ui-ink: oklch(19% 0.02 300);  --ui-ink-2: oklch(30% 0.03 300);  --ui-muted: oklch(46% 0.05 300);
-  --ui-rule: oklch(86% 0.035 300);  --ui-rule-2: oklch(70% 0.08 295);
-  --ui-accent: oklch(50% 0.25 290);  --ui-accent-deep: oklch(43% 0.22 290);  --ui-accent-soft: oklch(88% 0.07 295);  --ui-accent-wash: oklch(94% 0.035 295);
-  --ui-on-accent: oklch(98% 0.01 300);  --ui-focus: oklch(50% 0.25 290);  --ui-danger: oklch(50% 0.19 27);
-  --ui-font-display: "Outfit" 500;  --ui-font: "Onest" 400/500/600;  --ui-font-mono: "JetBrains Mono" 400;
-  --ui-radius-control: 999px;  --ui-radius-box: 10px;  --ui-radius-card: 16px;  depth: a hairline and one soft shadow (--ui-shadow-*).
+  --ui-paper: oklch(98.3% 0.006 95);  --ui-paper-2: oklch(96.3% 0.009 95);  --ui-paper-3: oklch(93.6% 0.012 95);  --ui-desk: oklch(95% 0.009 95);
+  --ui-surface: oklch(99.5% 0.003 95);  --ui-ink: oklch(23% 0.05 152);  --ui-ink-2: oklch(33% 0.045 150);  --ui-muted: oklch(45% 0.03 142);
+  --ui-rule: oklch(89% 0.012 110);  --ui-rule-2: oklch(64% 0.03 140);
+  --ui-accent: the ink without a subject, the subject's ink inside one (see Subjects);  --ui-on-accent: oklch(98.5% 0.006 95);
+  --ui-danger / --ui-good / --ui-warn: toned to the paper;  --ui-grain: an SVG fibre on the shell and the sidebar
+  --ui-font-display: "Vollkorn" 600, lining figures;  --ui-font: "Hanken Grotesk" 400/500/600;  --ui-font-mono: the text face with tabular figures
+  --ui-radius-control / box / card: 3px;  depth: hairlines; only menus and dialogs cast a short shadow (--ui-shadow-pop)
 }
+:root[data-mode='dark'] { paper oklch(19.5% 0.01 100), surface 23%, ink 94%, rules 33% / 56%; cards are lighter than the canvas, no shadows }
 ```
-On `<body>` the shared Organic names (`--color-text`, `--color-neutral-*`, `--color-accent-*`) are re-pointed to these; `.ws-page` and `.sl-slide` point them back, so a sheet looks the same in the app and in print.
+On `<body>` the shared Organic names (`--color-text`, `--color-neutral-*`, `--color-accent-*`) are re-pointed to these (the neutral ramp runs from a quiet fill at 100 to strong text at 900 in both modes); `.ws-page`, `.sl-slide` and `.grading-page` point them back and stay `color-scheme: light`, so a sheet looks the same in the app, in dark mode and in print. Things that are dark in both modes (the presenting screen, chips over pictures, the Ampel) use `--ui-beamer-black` and `--ui-chip-dark`, never the flipping neutral ramp.
 
 ## Subjects
-- A subject is identity, never a signal: `subjectTint()` gives `--subject-mark`, shown only as a small square swatch (sidebar, class head). No tinted bands or trays. The violet does every signal.
+- Colour belongs to the subjects. Each of the seven subject colours has a hue (`SUBJECT_HUE` in `src/library/subjectColor.ts`, at least 30° apart); lightness and chroma come from `--sa-*` in tokens.css, different in light and dark, so contrast holds in both.
+- `subjectTint()` sets `--ui-accent`, `-deep`, `-soft`, `-wash`, `--ui-focus` and the shared `--color-accent-*` on the subject scope, the sidebar's subject and the recent-lesson cards: inside a subject the primary button, chosen chips, the current place, focus, tabs and progress take its ink. `--subject-mark` is its small square swatch.
+- Without a subject (Lernquest, settings outside a subject) the ink itself signals.
 
 ## Controls
-- Every control is a pill, 32 to 40 px. Primary: filled violet, deep violet on hover. Secondary: an inset ring of the second rule, ink on hover; quiet (no ring) in a top bar. Press: scale 0.97.
-- Choices: pills, pale violet with a violet ring when chosen. Fields: a pill for one line, a 10 px box for several; ring of the second rule, ink on hover, violet on focus.
-- Disabled: a paler ink, no ring, the not-allowed cursor; never only faded.
-- Codes and numbers (K9 · M1 · S2, counts, weeks): JetBrains Mono 400. Heads: Outfit 500, tracked -0.02 to -0.03 em. Labels: Onest 500, sentence case, never tracked capitals. German capitalises nouns, so the theme's lowercase heads are set aside.
+- Every control is cut at 3px, 32 to 40 px tall. Primary: filled with the accent, the deep step on hover. Secondary: an inset hairline of the second rule, ink on hover; quiet (no line) in a top bar. Press: scale 0.97.
+- Choices: hairline chips, the accent's pale step and an accent line when chosen, never wrapped. Fields: an inset hairline of the second rule, ink on hover, the accent on focus.
+- Disabled: a paler ink, no line, the not-allowed cursor; never only faded.
+- Codes and numbers (K9 M1 S2, counts, weeks): Hanken Grotesk with tabular figures, muted. Heads: Vollkorn 600 with lining figures, tracked -0.01 em. Labels: Hanken Grotesk 500, sentence case, never tracked capitals. No weight above 600 in the chrome.
+- Icons are drawn free at text size in the text's colour: no coins, no tiles.
 
 ## Screens
-- Every library screen opens with a plain head on the paper: the subject's swatch and name, the title in Outfit, figures in muted Onest, the actions at the right with one primary (Neues Modul, Neue Stunde; on the year plan Drucken), then a hairline. The sidebar is the navigation; where you are is the one violet-ringed row.
-- Class board: modules as white cards, each with its first real sheet on a lavender tray; a planned or empty module carries a quiet pill tag.
-- Module page: lessons first, one white row each with its real sheets fanned on a lavender tray (a planned lesson: a blank dashed sheet, an outlined row); title, Lehrwerk, role and plan are quiet fields that show their ring on hover. Module data in a side panel. Tabs underlined in violet.
-- Year plan: the year as a strip of weeks (holidays hatched, a violet line at this week), each module a pale violet pill bar (dashed while only planned); below it the modules and weeks as tables.
-- Editor: a lavender bar (back, topic key, path over the lesson's title, undo, Bearbeiten/Vorschau, the menus, the one primary Drucken / PDF). The toolbox is a grid of white keys, two to a row, a violet ring on hover; the subject's favourites on a lavender tray; the Ablage a dashed tray. The page's guide columns show only while a block is dragged. Selection on the page is the violet.
-- Slides view: the same bar, rail and panel as the editor; an empty lesson says what to do in one head and one sentence.
-- Ranges in the chrome are written with "bis" (KW 38 bis 42), never with a dash.
+- Every library screen opens with a plain head on the paper: the subject's swatch and name, the title in Vollkorn, figures in muted text, the actions at the right with one primary (Neues Modul, Neue Stunde; on the year plan Drucken), then a hairline. The sidebar is the navigation; where you are is the one white slip ruled in the subject's ink (only one row at a time).
+- Class board: modules as white cards drawn with a hairline, each with its first real sheet on a paper tray; a planned or empty module carries a quiet tag; progress is a 2px line. Cards never move on hover.
+- Module page: lessons first, one white row each with its real sheets fanned on a paper tray (a planned lesson: a blank dashed sheet); title, Lehrwerk, role and plan are quiet fields that show their line on hover. Tabs underlined in the accent; counts are plain muted numbers.
+- Year plan: the year as a strip of weeks (holidays hatched, a line at this week), each module a pale bar in the subject's ink (dashed while only planned); below it the modules and weeks as tables.
+- Editor and slides: a paper bar (back, topic key, path as crumbs over the title, undo, Bearbeiten/Vorschau, the menus, the one primary). The toolbox is a grid of white keys; the subject's favourites on a paper tray; the Ablage a dashed tray. Selection on the page is the subject's ink.
+- Settings: Darstellung (Hell, Dunkel, Wie das System) applies at once on this device; the subject colours are square swatches.
+- Ranges in the chrome are written with "bis" (KW 38 bis 42), never with a dash; meta is set apart by space or crumbs, never joined with middle dots.
 
 ## Motion
 - Character: calm; press and hover only, 120 to 220 ms, one easing; rings appear at once; under reduced motion everything ends at once.

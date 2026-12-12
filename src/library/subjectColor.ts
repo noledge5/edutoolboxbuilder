@@ -1,6 +1,6 @@
-// Every subject has its own colour in the app (buttons, icons, chosen chips), so Englisch and Geographie
-// are told apart at a glance. The printed page keeps the design's orange. The colour is one of the
-// token ramps; the teacher can change it in the settings.
+// Every subject has its own colour in the app (buttons, chosen chips, the current place), so Englisch and
+// Geographie are told apart at a glance. The printed page keeps its own design. The teacher can change the colour in
+// the settings.
 import type { CSSProperties } from 'react';
 import type { Settings } from './types';
 
@@ -49,15 +49,51 @@ export function subjectVars(color: SubjectColor): CSSProperties {
   return vars as CSSProperties;
 }
 
-/** The subject's identity in the chrome (Ultraviolet, 06.12.2026): a small square swatch of --subject-mark; the pale
- *  steps stay available. Never a signal; the app's violet does those. Read by src/ui/tokens.css. */
+/** The hue of each subject colour in the chrome (Papier, 11.12.2026): about 45° or more apart, so subjects are told
+ *  apart at a glance. Lightness and chroma come from src/ui/tokens.css (--sa-*), different in light and dark. */
+export const SUBJECT_HUE: Record<SubjectColor, number> = {
+  accent: 50,
+  'accent-2': 140,
+  'accent-3': 250,
+  'accent-4': 305,
+  'accent-5': 85,
+  'accent-6': 195,
+  'accent-7': 355,
+};
+
+const ink = (hue: number, l: string, c: string) => `oklch(var(--sa-${l}-l) var(--sa-${c}-c) ${hue})`;
+
+/** A subject's own ink in the chrome (Papier, 11.12.2026): inside the element everything that signals (the primary
+ *  button, a chosen chip, the current place, focus, progress) takes the subject's colour, and --subject-mark is its
+ *  swatch. Set on the subject scope, the sidebar's subject and the recent-lesson cards; read by src/ui/tokens.css. */
 export function subjectTint(color: SubjectColor): CSSProperties {
-  const ramp = color === 'accent' ? '--color-accent-1' : `--color-${color}`;
-  return { '--subject-tint': `var(${ramp}-200)`, '--subject-tint-2': `var(${ramp}-100)`, '--subject-mark': `var(${ramp}-600)` } as CSSProperties;
+  const h = SUBJECT_HUE[color];
+  return {
+    '--subject-mark': ink(h, 'mark', 'mark'),
+    '--subject-tint': ink(h, 'tint', 'tint'),
+    '--subject-tint-2': ink(h, 'wash', 'wash'),
+    '--ui-accent': `oklch(var(--sa-l) var(--sa-c) ${h})`,
+    '--ui-accent-deep': `oklch(var(--sa-deep-l) var(--sa-c) ${h})`,
+    '--ui-accent-soft': ink(h, 'soft', 'soft'),
+    '--ui-accent-wash': ink(h, 'wash', 'wash'),
+    '--ui-focus': 'var(--ui-accent)',
+    // The shared names, re-pointed on <body>, are re-pointed here again so they follow the subject.
+    '--color-accent': 'var(--ui-accent)',
+    '--color-accent-ink': 'var(--ui-accent-deep)',
+    '--color-accent-100': 'var(--ui-accent-wash)',
+    '--color-accent-200': 'var(--ui-accent-soft)',
+    '--color-accent-300': 'var(--ui-accent-soft)',
+    '--color-accent-400': 'var(--ui-accent)',
+    '--color-accent-500': 'var(--ui-accent)',
+    '--color-accent-600': 'var(--ui-accent)',
+    '--color-accent-700': 'var(--ui-accent-deep)',
+    '--color-accent-800': 'var(--ui-accent-deep)',
+    '--color-accent-900': 'var(--ui-accent-deep)',
+  } as CSSProperties;
 }
 
 /** The colour itself, for a swatch or a dot next to the subject's name. */
-export const swatch = (color: SubjectColor) => (color === 'accent' ? 'var(--color-accent-1)' : color === 'accent-2' ? 'var(--color-accent-2)' : `var(--color-${color}-600)`);
+export const swatch = (color: SubjectColor) => ink(SUBJECT_HUE[color], 'mark', 'mark');
 
 /** The subjects' chosen colours as read from storage or a backup. */
 export function readSubjectColors(raw: unknown): Record<string, SubjectColor> {

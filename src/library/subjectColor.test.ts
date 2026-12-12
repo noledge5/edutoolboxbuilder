@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { favoriteBlocks, seedLibrary } from './model';
 import { readSettings } from './read';
-import { readSubjectColors, subjectColor, subjectTint, subjectVars } from './subjectColor';
+import { readSubjectColors, SUBJECT_COLORS, SUBJECT_HUE, subjectColor, subjectTint, subjectVars, swatch } from './subjectColor';
 import type { Lesson } from './types';
 
 describe('subject colours', () => {
@@ -38,8 +38,19 @@ describe('favourite blocks of a subject', () => {
 });
 
 describe('subjectTint', () => {
-  it('points band, ground and mark at the pale steps of the subject ramp, orange for the design colour', () => {
-    expect(subjectTint('accent-3')).toEqual({ '--subject-tint': 'var(--color-accent-3-200)', '--subject-tint-2': 'var(--color-accent-3-100)', '--subject-mark': 'var(--color-accent-3-600)' });
-    expect(subjectTint('accent')).toMatchObject({ '--subject-tint': 'var(--color-accent-1-200)' });
+  it("gives the subject its own ink for every signal, at the mode's lightness", () => {
+    expect(subjectTint('accent-3')).toMatchObject({
+      '--ui-accent': 'oklch(var(--sa-l) var(--sa-c) 250)',
+      '--ui-accent-deep': 'oklch(var(--sa-deep-l) var(--sa-c) 250)',
+      '--ui-focus': 'var(--ui-accent)',
+      '--color-accent': 'var(--ui-accent)',
+      '--subject-mark': 'oklch(var(--sa-mark-l) var(--sa-mark-c) 250)',
+    });
+    expect(swatch('accent-2')).toBe('oklch(var(--sa-mark-l) var(--sa-mark-c) 140)');
+  });
+
+  it('keeps the seven colours at least 30° apart, so subjects are told apart', () => {
+    const hues = SUBJECT_COLORS.map((c) => SUBJECT_HUE[c.key]);
+    for (const a of hues) for (const b of hues) if (a !== b) expect(Math.min(Math.abs(a - b), 360 - Math.abs(a - b))).toBeGreaterThanOrEqual(30);
   });
 });

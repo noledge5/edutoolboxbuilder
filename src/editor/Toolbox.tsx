@@ -164,8 +164,8 @@ export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste,
           )}
           {GROUPS.map((g, gi) => (
             <div className={'tb-group' + (isClosed(g) ? ' is-closed' : '')} key={g.label}>
-              <button type="button" className="tb-group-label" aria-expanded={!isClosed(g)} onClick={() => toggle(g)}>
-                {g.label}
+              <button type="button" className="tb-group-label" aria-expanded={!isClosed(g)} onClick={() => toggle(g)} title={g.label}>
+                <span className="tb-group-name">{g.label}</span>
                 <Icon icon={ChevronDown} size={14} />
               </button>
               {!isClosed(g) && (
