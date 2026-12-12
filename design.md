@@ -23,7 +23,7 @@ The locked system of the app around the worksheets. Every Hallmark run reads thi
 }
 :root[data-mode='dark'] { paper oklch(19.5% 0.01 100), surface 23%, ink 94%, rules 33% / 56%; cards are lighter than the canvas, no shadows }
 ```
-On `<body>` the shared Organic names (`--color-text`, `--color-neutral-*`, `--color-accent-*`) are re-pointed to these (the neutral ramp runs from a quiet fill at 100 to strong text at 900 in both modes); `.ws-page`, `.sl-slide` and `.grading-page` point them back and stay `color-scheme: light`, so a sheet looks the same in the app, in dark mode and in print. Things that are dark in both modes (the presenting screen, chips over pictures, the Ampel) use `--ui-beamer-black` and `--ui-chip-dark`, never the flipping neutral ramp.
+On `<body>` the shared Organic names (`--color-text`, `--color-neutral-*`, `--color-accent-*`) are re-pointed to these (the neutral ramp runs from a quiet fill at 100 to strong text at 900 in both modes); `.ws-page`, `.sl-slide` and `.grading-page` point them back and stay `color-scheme: light`, so a sheet looks the same in the app, in dark mode and in print. In Dunkel the screen dims them (`data-paper` on `<html>`: Gedimmt by default, Warm, or Hell; a CSS filter on `.ws-page`/`.sl-slide` inside `@media screen`), so the white sheet does not glare; presenting, the speaker view, exports and print show the full sheet. Things that are dark in both modes (the presenting screen, chips over pictures, the Ampel) use `--ui-beamer-black` and `--ui-chip-dark`, never the flipping neutral ramp.
 
 ## Subjects
 - Colour belongs to the subjects. Each of the seven subject colours has a hue (`SUBJECT_HUE` in `src/library/subjectColor.ts`, at least 30° apart); lightness and chroma come from `--sa-*` in tokens.css, different in light and dark, so contrast holds in both.
@@ -43,7 +43,7 @@ On `<body>` the shared Organic names (`--color-text`, `--color-neutral-*`, `--co
 - Module page: lessons first, one white row each with its real sheets fanned on a paper tray (a planned lesson: a blank dashed sheet); title, Lehrwerk, role and plan are quiet fields that show their line on hover. Tabs underlined in the accent; counts are plain muted numbers.
 - Year plan: the year as a strip of weeks (holidays hatched, a line at this week), each module a pale bar in the subject's ink (dashed while only planned); below it the modules and weeks as tables.
 - Editor and slides: a paper bar (back, topic key, path as crumbs over the title, undo, Bearbeiten/Vorschau, the menus, the one primary). The toolbox is a grid of white keys; the subject's favourites on a paper tray; the Ablage a dashed tray. Selection on the page is the subject's ink.
-- Settings: Darstellung (Hell, Dunkel, Wie das System) applies at once on this device; the subject colours are square swatches.
+- Settings: Darstellung (Hell, Dunkel, Wie das System) and Blätter im Dunkelmodus (Gedimmt, Warm, Hell) apply at once on this device; the subject colours are square swatches.
 - Ranges in the chrome are written with "bis" (KW 38 bis 42), never with a dash; meta is set apart by space or crumbs, never joined with middle dots.
 
 ## Motion

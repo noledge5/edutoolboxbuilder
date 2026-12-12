@@ -7,4 +7,10 @@
     dark = m === 'dunkel' || (m !== 'hell' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   } catch (e) {}
   document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+  var paper = 'gedimmt';
+  try {
+    var p = localStorage.getItem('baukasten-blatt-dunkel');
+    if (p === 'warm' || p === 'hell') paper = p;
+  } catch (e) {}
+  document.documentElement.dataset.paper = paper;
 })();

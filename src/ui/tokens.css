@@ -174,6 +174,14 @@ body {
 ::selection { background: color-mix(in oklab, var(--ui-accent) 22%, transparent); }
 /* Paper is printed light, whatever the screen shows. */
 @media print { :root[data-mode='dark'] { color-scheme: light; } }
+/* Dunkel, on screen only: the white sheet would glare on the dark paper, so it is dimmed (data-paper gedimmt, the
+   default), dimmed and warmed (warm), or left as printed (hell). Presenting, the speaker view and the hidden export
+   stages keep the full sheet for the room and for exports; print never changes. */
+@media screen {
+  :root[data-mode='dark']:not([data-paper='hell']) :is(.ws-page, .sl-slide) { filter: brightness(0.82) contrast(1.04); }
+  :root[data-mode='dark'][data-paper='warm'] :is(.ws-page, .sl-slide) { filter: brightness(0.8) sepia(0.28) contrast(1.03); }
+  :root[data-mode='dark'] :is(.sl-present, .sl-speaker, .sl-export, .sl-shots) :is(.ws-page, .sl-slide) { filter: none; }
+}
 html { scrollbar-color: var(--ui-rule-2) transparent; }
 
 /* The worksheets, the slides and the printed Korrekturbogen keep their own light system wherever they are drawn

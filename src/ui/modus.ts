@@ -12,6 +12,21 @@ export const MODI: { key: Modus; label: string }[] = [
   { key: 'system', label: 'Wie das System' },
 ];
 
+/** How the white sheet looks in the dark (12.12.2026): dimmed (the default), warm, or bright as printed. */
+export type Blatt = 'gedimmt' | 'warm' | 'hell';
+
+export const BLATT_KEY = 'baukasten-blatt-dunkel';
+
+export const BLAETTER: { key: Blatt; label: string }[] = [
+  { key: 'gedimmt', label: 'Gedimmt' },
+  { key: 'warm', label: 'Warm' },
+  { key: 'hell', label: 'Hell' },
+];
+
+export function readBlatt(raw: unknown): Blatt {
+  return raw === 'warm' || raw === 'hell' ? raw : 'gedimmt';
+}
+
 export function readModus(raw: unknown): Modus {
   return raw === 'hell' || raw === 'dunkel' ? raw : 'system';
 }
@@ -31,9 +46,33 @@ function stored(): Modus {
 
 const query = () => (typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null);
 
+function storedBlatt(): Blatt {
+  try {
+    return readBlatt(localStorage.getItem(BLATT_KEY));
+  } catch {
+    return 'gedimmt';
+  }
+}
+
+export function currentBlatt(): Blatt {
+  return storedBlatt();
+}
+
+/** Sets how the sheet looks in the dark; only the screen changes, never the print. */
+export function setBlatt(blatt: Blatt) {
+  try {
+    if (blatt === 'gedimmt') localStorage.removeItem(BLATT_KEY);
+    else localStorage.setItem(BLATT_KEY, blatt);
+  } catch {
+    // private mode: the choice lasts until the page is closed
+  }
+  document.documentElement.dataset.paper = blatt;
+}
+
 function apply(modus: Modus) {
   const dark = isDark(modus, query()?.matches ?? false);
   document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+  document.documentElement.dataset.paper = storedBlatt();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', dark ? '#1c1d19' : '#fbfaf6');
 }
