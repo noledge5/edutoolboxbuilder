@@ -1,60 +1,29 @@
-# Handoff – 11.12.2026 (Folien bearbeiten wie Keynote, Teil 1 und 2 fertig; Wunsch Figurenrunde Englisch 5)
+# Handoff – 14.12.2026 (Papier und Dunkelmodus live; Plan „Blatt im Unterricht“; zwei Zwischenstände pausiert)
 
 ## Ziel
 Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten (Plan:
-`docs/plan-gemeinsam-2027.md`). Lernquest ruht weiter (Paket 2: `git show a2a74a5:HANDOFF.md`).
+`docs/plan-gemeinsam-2027.md`). Neu (Wunsch 14.12.): „GoodNotes im Baukasten“, also das Blatt im Unterricht mit Stift,
+Tastatur, Textfeldern und Bildern, im Einklang mit den Folien. Plan mit Prüfung und Gegenkritik: `docs/plan-unterricht.md`.
 
 ## Stand
-- Erledigt: D2 Teil 2 (11.12.2026, Branch `claude/folien-keynote-2`): Ausrichtungslinien (`src/slides/guides.ts`,
-  Ziele aus dem DOM in `targetsFor`, ⌘ gedrückt ohne Einrasten), Rahmen beim Darüberfahren, Leiste über freien
-  Elementen (`ElementTools`, `FloatBar` misst sich selbst), Kopieren/Ausschneiden/Einfügen/Duplizieren
-  (`src/slides/clip.ts`; die Arbeit machen die Zwischenablage-Ereignisse, ohne sie (Safari?) eine Kopie im Fenster,
-  `clipEvents` verhindert doppeltes Einfügen). Safari/iPad mit Tastatur nie geprüft (kein WebKit installiert).
-- Erledigt: D2 Teil 1, Folien bearbeiten wie Keynote (11.12.2026, Branch `claude/folien-keynote`): Die Teile der
-  Folienarten (Überschrift, Text, Einträge, Antworten, Bild) lassen sich auf der Folie wählen, ziehen (Hilfslinie zur
-  Mitte), mit dem runden Griff oder „kleiner/größer“ in der Textgröße ändern, fett, farbig, ausrichten, „Wie im
-  Layout“, entfernen; Pfeiltasten und Entf; alles mit Rückgängig. Modell `src/model/partstyle.ts` (`slide.styles`,
-  Einträge teilen sich `items`/`answers`), gezeichnet als `<style>` je Folie über `[data-sid]` mit CSS-`zoom`
-  (die Verschiebung ist durch den Zoom geteilt, damit sie in Folienpixeln stimmt). Leiste `PartTools` in
-  `SlideStage.tsx`, mehr im Seitenfeld (`PartPanel`). PowerPoint-Export rechnet den Zoom in die Schriftgröße ein.
-  Rundgang-Schritt „folien-teil“.
-- Erledigt: B1 Teil 2, Meine Fassung (11.12.2026, Branch `meine-fassung`): `src/library/meinefassung.ts` (Eintrag
-  `mf-<lessonId>` mit Blatt, Folien, Design, Tafelbildern; Speicher `meine:`, Abgleich `f:` nur zwischen den
-  eigenen Geräten: die neuere gilt, auf beiden geändert gibt einen Hinweis, „Gesehen“ zählt nicht als Änderung), Leiste
-  `src/library/MineBar.tsx` in Editor und Folienansicht. App: `mineShown`, `putContent(lessonId, mine, patch)` (die
-  Fassung steht fest, wenn die Ansicht öffnet), `making` (erst speichert die offene Ansicht, dann die Kopie),
-  `sharedShown` gilt nur, solange die Stunde offen ist. Fassungen gelöschter Stunden gehen beim Start mit
-  (`orphanMines`). Rundgang-Schritt „stunde-meine-fassung“.
-- Erledigt: Folien-Agent Schritt 1 (#189, über den Chat) und Schritt 2 (#190, mit Schlüssel direkt im Baukasten:
-  Rückfragen als Karten mit Vorschlag, Bauen, Bilder aus Blatt/Materialpool, dann Openverse/Commons mit Quelle, auf
-  Wunsch KI-Bild; die Folien als Bild an Claude, einmal Nachbessern). Gemergt in `main`, live, keine offenen Branches.
-- Vorher fertig: Teil A (A1–A6), B1 Teil 1 (gemeinsames Curriculum, Modell), lange Lösungen auf dem Lösungsblatt.
-  Einzelheiten je Schritt (Dateien, Abgleich, Rundgang): `git show 7f9cf72:HANDOFF.md`.
-- Tests: grün (vitest 1108, Typecheck, Build, Rundgang ohne Funde). Der Rundgang bricht ab und zu vor
-  „loesungsblatt-lang“ mit einer Zeitüberschreitung ab (09.12. und 11.12., je einmal), danach grün: wacklig, beobachten.
+- Live (main): Figurenrunde Englisch 5 (#194); Oberfläche „Papier“ mit eigenen Fachfarben und Dunkelmodus (#195,
+  System in `design.md`); im Dunkelmodus gedimmte Blätter und Folien, Einstellungen → Darstellung → „Blätter im
+  Dunkelmodus“ (#196).
+- Pausiert, nur lokal committet, nicht gepusht (Worktrees unter `.claude/worktrees/`):
+  - `claude/neue-bausteine` (4d273b0): 8 neue Blatt-Bausteine (Reihenfolge, Sortieren, Zeitstrahl, Steckbrief,
+    Fehlertext, Kreuzworträtsel, Wortgitter, Diagramm) und 4 Folienarten (Zeitstrahl, Diagramm, Bild beschriften,
+    Fehler finden); Typecheck und neue Tests grün. Offen: „Aus dem Arbeitsblatt einfügen“ für die neuen Folien,
+    `npm run anleitung`, alle Prüfungen, Bildschirmfotos der Folien, Roadmap.
+  - `claude/lernquest-lehrkraft-neu` (bed5cfd): Lernquest-Klassen in der Seitenleiste, Kopf je Klasse, sechs Bereiche,
+    Variante A (Reiter) und B (eine Seite mit Inhaltsverzeichnis, nur mit `?labor`), CSS auf Token; 1148 Tests grün.
+    Offen: Kritik und Feinschliff, Doku, Build, Rundgang, Ausliefern, Wahl der Lehrkraft.
+  - `claude/mappe-labor`: leer (gestoppt, bevor etwas gebaut war); kann weg.
+- Tests auf main: 1134 grün, Typecheck, Build, Rundgang ohne Funde (12.12.).
 
-## Nächste Schritte (je einer pro Session, neuer Branch von `main`)
-1. **Figurenrunde Englisch 5 (Wunsch 11.12.), Teil 1 als wip auf Branch `claude/figurenrunde`** (nicht gemergt,
-   Tests grün). Entscheidungen der Lehrkraft: realistische Bilder; Claude entwirft die Figuren (fertig:
-   `src/library/figurenrunde.ts`, Lena aus Stuttgart, Maya, Sam, Priya, Jack, Mr Evans, Biscuit, Seaview School
-   Brighton); die Runde gehört zum gemeinsamen Curriculum (Figuren je Fach+Stufe, B3 muss sie mitnehmen); Stimmen macht
-   sie in einem externen Programm (Baukasten liefert Stimmbeschreibung + Probetext, nimmt die Hörprobe auf).
-   Fertig: Modell `Figur` (types.ts), `src/library/figuren.ts` (lesen, Namen finden, Prompts) mit Tests, Speicher
-   `figur:`, Abgleich `c:<id>`, Sicherung, App speichert, was der Abgleich bringt. Offen: Route
-   `#/figuren?fach=&klasse=&figur=`, Seite Figurenrunde (Karten, „Figurenrunde für Englisch 5 übernehmen“, „Alle
-   Bilder erzeugen“) und Figurenbogen (Felder, Porträt erzeugen/hochladen, Ansichten mit Porträt als Referenz über
-   `runImages(..., inputs)`, Hörprobe hochladen mit `putImage`, Löschen über `deleted`), Links in Übersicht und
-   Seitenleiste, dann Figuren in KI-Bildern (`figurenIn`, `figurenInPicture`, Referenzbilder in ImageAiPane und
-   slidePictures), dann in KI-Texten/Hörtexten (Kontext, Sprecherskript). CONTEXT.md (Figurenrunde, Figurenbogen),
-   roadmap-Entscheidungen, Rundgang-Schritt, PR.
-   Danach D2 Teil 3 nach Wunsch: Mehrfachauswahl, Ausrichten und Verteilen, Gruppieren, Formen und Pfeile, Bild zuschneiden.
-2. Rückmeldung der Lehrkraft zum Folien-Agenten aufnehmen (echte Stunde; auf dem iPad: kommen die Folien als Bild an?).
-3. **B3 Abgleich je Raum**: zweiter Raum im `AutoSync` je Eintrag in `src/sync/gemeinsam.ts`; Module und Stunden des
-   Curriculums gehen dorthin, private Einträge nie; danach `GEMEINSAM_SICHTBAR` entfernen. Testen ohne die
-   Produktions-Datenbank (eigene Supabase oder PGlite), in die echte erst nach Rückfrage.
-4. Offen aus A5: Audio in der digitalen Fassung für die Klasse, Prüfung am echten iPad (Blob-Audio, Dateiauswahl,
-   Ziehen in den Pool), große Stundenpakete mit Audio/PDF, KI-Vorschläge im Pool.
-5. Probelauf mit den Kolleg:innen bis Ende Januar (B2 bis B5 danach in dieser Reihenfolge).
+## Nächste Schritte
+Reihenfolge und Kriterien in `docs/plan-unterricht.md` (S0 bis S9, P1 bis P6). Zuerst die Antworten der Lehrkraft auf
+die acht Fragen dort, dann S0: neue Bausteine fertig und live, Rundgang-Schritte fürs heutige Präsentieren. B3
+(Abgleich je Raum) ist der kritische Pfad für den Probelauf Ende Januar; davor die Tafelbilder aus der Stunde lösen (S2).
 
 ## Wichtig zu wissen
 - Begriffe: **Stunde** (nicht „Stundenpaket“, das ist die Datei), **Modul** (nicht „Einheit“), Jahresplan ist eine
@@ -74,3 +43,11 @@ Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im B
   nur dafür, mit Ausgabengrenze.
 - PRs und Merges darf Claude selbst machen (Freigabe 06.12.). Supabase schreiben nur nach „spiel ein“.
   `.hallmark/` und `supabase/.temp/` nie committen. Nach sichtbaren Änderungen `npm run rundgang:baukasten`.
+- Impeccable (pbakaus/impeccable, Apache 2.0) liegt als Skill unter `~/.claude/skills/impeccable`. Das Prüfprogramm
+  `scripts/impeccable` lädt eine Programmdatei und wurde von der Rechteprüfung blockiert; Kritik deshalb nach den
+  Playbooks (`reference/critique.md`, `craft-floor.md`, `polish.md`) mit Bildschirmfotos aus Playwright.
+- Bildschirmfotos aus einem Worktree: Der Vite-Dev-Server liefert dort die Schriften nicht (403). Stattdessen
+  `npx vite build --mode demo --outDir <scratch>` und `npx vite preview --outDir <scratch> --port 51xx`.
+- Oberfläche und Blätter sind zwei Systeme: `--ui-*` in `src/ui/tokens.css` für die Oberfläche (hell und dunkel über
+  `data-mode`), Organic in `src/styles/tokens.css` und `src/sheet/*.css` für Blätter und Folien (bleiben hell; im
+  Dunkelmodus nur am Bildschirm gedimmt über `data-paper`).
