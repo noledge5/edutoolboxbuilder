@@ -21,8 +21,9 @@ Tastatur, Textfeldern und Bildern, im Einklang mit den Folien. Plan mit Prüfung
 - Tests auf main: 1134 grün, Typecheck, Build, Rundgang ohne Funde (12.12.).
 
 ## Nächste Schritte
-Reihenfolge und Kriterien in `docs/plan-unterricht.md` (S0 bis S9, P1 bis P6). Zuerst die Antworten der Lehrkraft auf
-die acht Fragen dort, dann S0: neue Bausteine fertig und live, Rundgang-Schritte fürs heutige Präsentieren. B3
+Reihenfolge und Kriterien in `docs/plan-unterricht.md` (S0 bis S10, P1 bis P6). Die Antworten der Lehrkraft vom 14.12.
+stehen dort. Jetzt S0: neue Bausteine fertig und live, Rundgang-Schritte fürs heutige Präsentieren, Playwright-WebKit;
+parallel S1, das iPad-Labor (Blatt beschriften hat Priorität 1, externe PDFs kommen als S6 direkt danach). B3
 (Abgleich je Raum) ist der kritische Pfad für den Probelauf Ende Januar; davor die Tafelbilder aus der Stunde lösen (S2).
 
 ## Wichtig zu wissen

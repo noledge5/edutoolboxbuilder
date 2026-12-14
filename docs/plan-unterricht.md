@@ -1,6 +1,6 @@
 # Plan: Blatt im Unterricht („GoodNotes im Baukasten“) und die offenen Punkte (14.12.2026)
 
-**Status:** Entwurf. Wartet auf die Antworten der Lehrkraft (Fragen am Ende). Danach je Schritt ein Branch und ein PR.
+**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR.
 
 **Wie der Plan entstand:** Vorschlag v1 ([plan-unterricht-vorschlag-v1.md](plan-unterricht-vorschlag-v1.md)) →
 unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Belegen) → Gegenkritik (unten) → dieser Plan.
@@ -17,6 +17,19 @@ unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Beleg
 >
 > Mach keine Fehler denn ich vertraue dir und es hängt viel davon ab das es fehlerfrei und sauber läuft und impeccable
 > aussieht.
+
+## Antworten der Lehrkraft (14.12.2026)
+
+| Frage | Antwort | Folge für den Plan |
+|---|---|---|
+| 1 Was zuerst? | Alles; das Blatt beschriften hat Priorität 1. | Die Reihenfolge bleibt: S5 (Stift auf dem Blatt) kommt vor dem Tippen. Nichts wird gestrichen. |
+| 2 Weg zum Beamer | Apple TV | Am iPad läuft die Bildschirmsynchronisierung über AirPlay: Der Beamer zeigt den ganzen iPad-Bildschirm im iPad-Format, mit Rändern links und rechts. Die Lesbarkeit wird darum an der Bildhöhe gemessen (Leitentscheidung 5); quer zu arbeiten ist der Normalfall. iPad- und Pencil-Modell liest der Labor-Bericht selbst aus. |
+| 3 Browser | iPad: App auf dem Home-Bildschirm. Mac: Chrome. | Das Labor lässt sich selbst zum Home-Bildschirm hinzufügen, damit unter echten Bedingungen getestet wird. Home-Bildschirm-Apps behalten ihre Daten (keine Löschung nach 7 Tagen). Am Mac wird Chrome geprüft, mit WebKit wird das iPad nachgestellt. |
+| 4 Fassung am Beamer | Alle Aufgaben | Die Unterrichtsansicht startet mit „Alle Aufgaben“; G/M/E und Gruppe B bleiben wählbar. |
+| 5 Fremde Seiten | Oft, als externe PDFs | Das Beschriften von PDFs wird vorgezogen und bekommt einen eigenen Schritt S6 direkt nach S5. Das Labor (S1) bekommt einen PDF-Test. |
+| 6 Tafelbilder privat | Ja | Wie geplant (S2 vor S3). Begriff (Vorschlag, Widerspruch jederzeit möglich): „Mitschrift“ für alles, was im Unterricht entsteht, „Tafel“ für eine leere Seite. |
+| 7 Playwright-WebKit | Ja | Kommt in S0: Der Rundgang läuft lokal und im CI auch in WebKit. |
+| 8 Zeit für Tests | Ja, viel Zeit | Das Labor kommt in Etappen. Jede Etappe wird am iPad getestet, nicht erst am Ende. |
 
 ## Leitentscheidungen
 
@@ -37,9 +50,11 @@ unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Beleg
    Lücken hängen an Aufgabe und Lücke, nicht an Koordinaten.
 5. **Lesbar am Beamer.** Blattseiten werden in der Breite eingepasst und gescrollt, nicht als ganze A4-Seite gezeigt.
    Ganz eingepasst wäre Fließtext am Beamer nur etwa 14 px hoch. „Aufgabe heranholen“: Antippen der Aufgabennummer
-   zoomt auf die Aufgabe. Maßstab: Fließtext mindestens 28 px bei 1920 × 1080.
+   zoomt auf die Aufgabe. Maßstab: Fließtext mindestens 1/38 der Bildhöhe am Beamer (28 px bei 1080 px). Über Apple TV
+   gespiegelt heißt das am iPad quer mindestens 1/38 der iPad-Bildschirmhöhe (rund 22 px beim 11-Zoll-iPad);
+   hochkant wird das Bild am Beamer deutlich kleiner.
 6. **Beamer-sauber.** Am iPad zeigt der Beamer den ganzen Bildschirm, weil Safari kein eigenes Beamer-Bild kann. Also
-   höchstens 8 sichtbare Werkzeuge, alles Weitere dort, wo es gebraucht wird, und nichts Privates sichtbar (Notizen,
+   höchstens 8 sichtbare Werkzeuge (gilt genauso für Apple TV), alles Weitere dort, wo es gebraucht wird, und nichts Privates sichtbar (Notizen,
    noch nicht gezeigte Lösungen, Namen). Am Mac bleibt die Referentenansicht mit zweitem Fenster.
 7. **Lösungen ohne Verrutschen.** Die Lösungsfassung ändert heute die Höhen auf der Seite (Kopf mit Stempel statt
    Namensfeld, zusätzliche Schreiblinien, Antworten in Tabellen und Beschriftungen). Darum zuerst eine eigene
@@ -57,18 +72,19 @@ unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Beleg
 
 | Schritt | Inhalt | Ziel | Fertig, wenn |
 |---|---|---|---|
-| **S0 Sicherheitsnetz** | Neue Bausteine (P1) fertig und live, bevor jemand Folien- oder Präsentieren-Code anfasst. Rundgang-Schritte fürs heutige Präsentieren: Mac, iPad quer und hoch; ein Pencil-Strich (simuliert); Rückgängig; leere Tafel; Tafelbild sichern und laden; Referentenansicht. | diese Woche | Rundgang mit den neuen Schritten grün; P1 live. |
-| **S1 Durchstich am iPad** (Labor, die App bleibt unberührt) | Eine echte Blattseite der Demo-Stunde, dargestellt wie im Druck. Stift, Marker, Radierer, Laserpointer. Breite einpassen, Zoomen mit zwei Fingern, Aufgabe heranholen. Testfelder: Lücke direkt und über eine Eingabeleiste über der Tastatur; Scribble an und aus; Vollbild und Tippen; Hardware-Tastatur. Zwei Anordnungen (Reihe mit Miniaturen wie GoodNotes oder Präsentieren mit Übersicht auf Abruf) und zwei Leisten zum Umschalten. Eine Prüfliste zum Antippen (12 Punkte) mit „Bericht kopieren“. Adresse: …/labor/unterricht/. | vor den Ferien | Die Lehrkraft schickt Bericht und Wahl. |
+| **S0 Sicherheitsnetz** | Neue Bausteine (P1) fertig und live, bevor jemand Folien- oder Präsentieren-Code anfasst. Rundgang-Schritte fürs heutige Präsentieren: Mac, iPad quer und hoch; ein Pencil-Strich (simuliert); Rückgängig; leere Tafel; Tafelbild sichern und laden; Referentenansicht. Playwright-WebKit lokal und im CI; die Präsentieren-Schritte laufen in Chromium und WebKit. | diese Woche | Rundgang mit den neuen Schritten in beiden Engines grün; P1 live. |
+| **S1 Durchstich am iPad** (Labor, die App bleibt unberührt) | Eine echte Blattseite der Demo-Stunde, dargestellt wie im Druck. Stift, Marker, Radierer, Laserpointer. Breite einpassen, Zoomen mit zwei Fingern, Aufgabe heranholen. Testfelder: Lücke direkt und über eine Eingabeleiste über der Tastatur; Scribble an und aus; Vollbild und Tippen; Hardware-Tastatur. Eigene PDF öffnen und beschriften (Test für S6). Laufende Sicherung, damit Neuladen nichts verliert. Zwei Anordnungen (Reihe mit Miniaturen wie GoodNotes oder Präsentieren mit Übersicht auf Abruf) und zwei Leisten zum Umschalten. Eine Prüfliste zum Antippen (14 Punkte) mit „Bericht kopieren“; der Bericht enthält Wahl, Gerät, Bildschirm, Pencil-Druck und -Neigung und gemessene Bildraten. Lässt sich zum Home-Bildschirm hinzufügen. Adresse: …/labor/unterricht/. | vor den Ferien, in Etappen | Die Lehrkraft schickt Bericht und Wahl. |
 | **S2 Mitschrift privat** | Eintrag je Sitzung; Seiten mit eigener Größe; Striche, Textfelder und Bilder mit Anker; Schnappschuss mit Fassung; laufende Sicherung mit „Weiter, wo du warst“. Alte Tafelbilder werden nur noch gelesen. Abgleich, Sicherung und Bilderlisten nach dem Muster von Meine Fassung und Nachbereitung. | Ferienbeginn | Tests: alte Tafelbilder unverändert; Neuladen verliert nichts; die Mitschrift kommt nie in einen Eintrag für den gemeinsamen Raum; Tafelbild sichern ändert die Stunde nicht; Abgleich Mac und iPad gegen einen Test-Server. |
 | **S3 Gemeinsam planen B3** (Abgleich je Raum) | Wie in [plan-gemeinsam-2027.md](plan-gemeinsam-2027.md); die Privat-Liste bekommt Mitschrift und Tafelbilder dazu. Kritischer Pfad für den Probelauf mit den Kolleg:innen Ende Januar. | bis Mitte Januar | Wie im Plan, dazu: Eine Stunde mit Tafelbild geht ohne Tafelbild in den Raum. |
 | **S4 Präsentieren entflechten** | Ohne sichtbare Änderung: Seitengröße je Seite, Tinte als eigener Baustein mit Sicherung, ein Schiedsrichter für Stift, Finger, zwei Finger und Handballen, Tastenbelegung je Seitenart. | Januar, neben S3 | Rundgang aus S0 unverändert grün; Folien-Bildschirmfotos pixelgleich. |
-| **S5 Blatt im Unterricht** (das kleinste Stück mit vollem Nutzen) | Blattseiten der gewählten Fassung in der Reihe (ohne Lehrkraft-Seiten). Breite einpassen, scrollen, zoomen, Aufgabe heranholen. Stift, Marker, Radierer, Laser, Rückgängig und Wiederholen; Strichstärken passend zur Seitenart; Marker, der Schrift nicht grau macht. Lösungsseite neben der Blattseite. Mitschriften-Liste, PDF mit Eintragungen. Design: Kritik nach Impeccable mit zwei getrennten Prüfern, Feinschliff, Wahl der Lehrkraft bei der Leiste. | Ende Januar, erst nur für die Lehrkraft hinter einem Schalter | 45 Minuten Probe am echten iPad ohne Verlust; der Handballen blättert nie; Fließtext am Beamer mindestens 28 px; Rundgang Mac und iPad (Chromium und WebKit), hell und dunkel, ohne Befund; Design-Kritik ohne offenen Hauptpunkt. |
-| **S6 Tippen** | Lücken, Linien, Zellen und Beschriftungen bekommen eine feste Kennung; Eingabeweg nach dem Ergebnis aus S1; schwebende Textfelder in drei Größen; Tab und Enter am Mac. | Februar | Vertragstest: Für jeden Bausteintyp stimmen Kennungen auf dem Blatt und Eingabefelder überein; Eingaben überstehen Neuladen und stehen im PDF. |
-| **S7 Lösung je Aufgabe** | Anzeigemodus ohne Umbruch; lange Lösungen, Hörtexte und offene Antworten als verschiebbare Karte. | danach | Höhentest je Bausteintyp in Chromium und WebKit: aufgedeckt gleich hoch wie verdeckt. |
-| **S8 Bilder und fremde Seiten** | Bilder einfügen (Datei, Einfügen, Ziehen, Materialpool, Bildsuche), verschieben, skalieren; Foto oder PDF-Seite als eigene Seite (Schulbuch, Ersatz für die Dokumentenkamera); Lasso; Seite duplizieren. Formen und Pfeile zusammen mit dem Folien-Editor (D2 Teil 3). | danach | Rundgang und Abnahme am iPad. |
-| **S9 Vorlagen und Weitergabe** | Nach Rückmeldung: Vorlagen für Tafeln (zwei Spalten, Venn, Zeitstrahl, Koordinatensystem, stumme Karte), Mitschrift an die Klasse geben (Weg aus Phase 7). | nach Rückmeldung | – |
+| **S5 Blatt im Unterricht** (das kleinste Stück mit vollem Nutzen) | Blattseiten der gewählten Fassung in der Reihe (ohne Lehrkraft-Seiten). Breite einpassen, scrollen, zoomen, Aufgabe heranholen. Stift, Marker, Radierer, Laser, Rückgängig und Wiederholen; Strichstärken passend zur Seitenart; Marker, der Schrift nicht grau macht. Lösungsseite neben der Blattseite. Mitschriften-Liste, PDF mit Eintragungen. Design: Kritik nach Impeccable mit zwei getrennten Prüfern, Feinschliff, Wahl der Lehrkraft bei der Leiste. | Ende Januar, erst nur für die Lehrkraft hinter einem Schalter | 45 Minuten Probe am echten iPad ohne Verlust; der Handballen blättert nie; Fließtext mindestens 1/38 der Bildhöhe (Leitentscheidung 5); Rundgang Mac und iPad (Chromium und WebKit), hell und dunkel, ohne Befund; Design-Kritik ohne offenen Hauptpunkt. |
+| **S6 Externe PDFs beschriften** (vorgezogen, Antwort 5) | PDF öffnen (Dateien-App, Ziehen), ihre Seiten als Seiten der Mitschrift; beim Zoomen neu gerendert, damit sie scharf bleiben; Stift, Marker, Radierer und Laser wie in S5; PDF mit Eintragungen ausgeben. Die PDF bleibt privat auf den eigenen Geräten, nie im gemeinsamen Raum (Urheberrecht). Abgleich zwischen Mac und iPad wie bei Bildern, mit festgelegter Grenze für die Dateigröße. | Februar | PDF mit 20 Seiten am iPad ohne Ruckeln und ohne Absturz; scharf bei dreifachem Zoom; die Ausgabe enthält alle Striche; Rundgang in Chromium und WebKit. |
+| **S7 Tippen** | Lücken, Linien, Zellen und Beschriftungen bekommen eine feste Kennung; Eingabeweg nach dem Ergebnis aus S1; schwebende Textfelder in drei Größen; Tab und Enter am Mac. | Februar/März | Vertragstest: Für jeden Bausteintyp stimmen Kennungen auf dem Blatt und Eingabefelder überein; Eingaben überstehen Neuladen und stehen im PDF. |
+| **S8 Lösung je Aufgabe** | Anzeigemodus ohne Umbruch; lange Lösungen, Hörtexte und offene Antworten als verschiebbare Karte. | danach | Höhentest je Bausteintyp in Chromium und WebKit: aufgedeckt gleich hoch wie verdeckt. |
+| **S9 Bilder und Fotos** | Bilder einfügen (Datei, Einfügen, Ziehen, Materialpool, Bildsuche), verschieben, skalieren; Foto als eigene Seite (Schulbuch, Ersatz für die Dokumentenkamera); Lasso; Seite duplizieren. Formen und Pfeile zusammen mit dem Folien-Editor (D2 Teil 3). | danach | Rundgang und Abnahme am iPad. |
+| **S10 Vorlagen und Weitergabe** | Nach Rückmeldung: Vorlagen für Tafeln (zwei Spalten, Venn, Zeitstrahl, Koordinatensystem, stumme Karte), Mitschrift an die Klasse geben (Weg aus Phase 7). | nach Rückmeldung | – |
 
-**Prüfliste für S1** (zum Antippen im Labor, etwa 15 Minuten):
+**Prüfliste für S1** (zum Antippen im Labor, etwa 20 Minuten):
 
 1. Fühlt sich die Verzögerung beim Schreiben an wie in GoodNotes?
 2. Mit aufgelegter Hand schreiben: Wird nichts geblättert oder gezoomt?
@@ -82,6 +98,8 @@ unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Beleg
 10. Zur Kamera wechseln und zurück: Sind die Striche noch da?
 11. Am Beamer gespiegelt: Ist nichts Privates zu sehen?
 12. Mit 300 Strichen auf der Seite: Läuft es noch flüssig?
+13. Eigene PDF öffnen, beschreiben, auf das Dreifache zoomen: scharf und flüssig?
+14. Über Apple TV am Beamer: Ist der Fließtext von hinten lesbar, quer und hochkant?
 
 ## Die übrigen Punkte
 
@@ -90,7 +108,7 @@ unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Beleg
 - **P2 Lernquest-Seite der Lehrkraft** (Branch `claude/lernquest-lehrkraft-neu`, Zwischenstand bed5cfd): neben den
   anderen Schritten fertig machen, weil sie andere Dateien betrifft. Zwei Anordnungen im Labor, die Lehrkraft wählt,
   Merge nach P1.
-- **P3 Impeccable über alles:** je Schritt (P1, P2, S1, S5) eine Kritik nach dem Playbook mit zwei getrennten Prüfern
+- **P3 Impeccable über alles:** je Schritt (P1, P2, S1, S5, S6) eine Kritik nach dem Playbook mit zwei getrennten Prüfern
   (Design-Review und Befunde im Browser), dann Feinschliff. Das Prüfprogramm des Skills (lädt eine Programmdatei) wurde
   von der Rechteprüfung blockiert; es läuft nur, wenn die Lehrkraft es ausdrücklich erlaubt.
 - **P4 B3** ist S3.
@@ -111,19 +129,19 @@ unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Beleg
 | 7 Präsentieren nicht einfach erweitern | Übernommen: gemeinsamer Kern, altes Präsentieren bleibt bis zur Abnahme, vorher Rundgang-Schritte und Entflechtung. |
 | 8 Reihenfolge gefährdet B3 | Übernommen für B3 als kritischen Pfad. **Abweichung:** P2 wird nicht geparkt. Es betrifft andere Dateien und ist ein ausdrücklicher Wunsch; es läuft nebenher. |
 | 9 bis 15, 17, 18 (Strichstärken, Vollbild und Speicher am iPad, Scribble, Gesten, Fassung am Beamer, Datenmenge, höchstens 8 Werkzeuge, Leistung messen, Tastatur verdeckt das Blatt) | Übernommen, in S1, S2, S4 und S5 eingeplant. |
-| 16 Lücken gegenüber GoodNotes | Übernommen (Laser, Foto- und PDF-Seite, Wiederholen, Seite duplizieren). **Ergänzt:** große Schrift für das Unterrichtsgespräch kommt nicht erst mit den Vorlagen, sondern mit den schwebenden Textfeldern in S6. |
+| 16 Lücken gegenüber GoodNotes | Übernommen (Laser, Foto- und PDF-Seite, Wiederholen, Seite duplizieren). **Ergänzt:** große Schrift für das Unterrichtsgespräch kommt nicht erst mit den Vorlagen, sondern mit den schwebenden Textfeldern in S7. |
 | 19 Labor als technischer Durchstich | Übernommen. **Ergänzt** um die feste Arbeitsweise der Lehrkraft: zwei Anordnungen und zwei Leisten live zum Umschalten. |
 | 20 bis 22 (Code-Fakten, Begriffe, Spiegelung) | Übernommen. |
 | Nicht in der Prüfung | Eine eigene Designrunde für die Unterrichtsleiste mit Varianten; Impeccable-Kritik in S5; Termine sind Ziele, die Kriterien sind Pflicht. |
 
-## Fragen an die Lehrkraft
+## Fragen an die Lehrkraft (am 14.12. beantwortet, siehe „Antworten der Lehrkraft“)
 
-1. Was ist im Januar wichtiger: das Blatt am Beamer mit dem Stift beschriften (S5) oder Lücken tippen (S6)? Reicht
+1. Was ist im Januar wichtiger: das Blatt am Beamer mit dem Stift beschriften (S5) oder Lücken tippen (heute S7)? Reicht
    für Lösungen zuerst eine eigene Lösungsseite neben dem Blatt?
 2. Wie kommt das Bild zum Beamer: Kabel am iPad, Apple TV/AirPlay oder Mac am Beamer? Welches iPad, welcher Pencil?
 3. iPad: Baukasten im Safari-Tab oder als Home-Bildschirm-App? Mac: Safari oder Chrome?
 4. Welche Fassung zeigt der Beamer meist: alle Aufgaben, G/M/E oder Gruppe B?
-5. Wie oft werden Schulbuchseiten, PDFs oder Fotos beschriftet? Davon hängt ab, wie früh S8 kommt.
+5. Wie oft werden Schulbuchseiten, PDFs oder Fotos beschriftet? Davon hängt ab, wie früh die fremden Seiten kommen (heute S6).
 6. Sollen Tafelbilder für die Kolleg:innen unsichtbar sein (Empfehlung: ja)? Welcher Begriff: „Tafelbild“ oder
    „Mitschrift“?
 7. Darf Playwright-WebKit installiert werden (lokal und im CI), damit Safari-Verhalten automatisch geprüft wird?
