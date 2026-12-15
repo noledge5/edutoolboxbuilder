@@ -124,13 +124,33 @@ export function demoLibrary(): Library {
     lesson(wetter, 2, 'Klimadiagramme zeichnen', [
       page('Ein Klimadiagramm zeichnen', 'Klasse 7 · Wetter und Klima', 'uebung', 'allein', [
         b('flow', { steps: 'Achsen | zeichnen\nNiederschlag | als Säulen\nTemperatur | als Linie\nKlimazone | bestimmen' }),
-        b('draw', { prompt: 'Zeichne das Klimadiagramm von Freiburg.', height: 220 }),
+        b('chart', { mat: 'M1', kind: 'klima', mode: 'zeichnen', title: 'Freiburg im Breisgau (278 m)', values: 'J | 2,1 | 58\nF | 3,3 | 56\nM | 7,1 | 62\nA | 10,5 | 70\nM | 14,8 | 96\nJ | 18,0 | 105\nJ | 20,1 | 93\nA | 19,6 | 92\nS | 15,9 | 72\nO | 11,2 | 72\nN | 6,0 | 70\nD | 3,0 | 71', height: 230, source: 'Deutscher Wetterdienst, Mittel 1991 bis 2020' }, 12),
+        b('open', { prompt: 'Zeichne das Klimadiagramm von Freiburg in die Achsen von M1. Nimm die Werte aus der Tabelle.', lines: 0 }),
         b('merksatz', { text: 'Temperatur ist eine [[Linie]], Niederschlag sind [[Säulen]].' }),
       ]),
     ], '', 75),
   ];
   const gewaesser = mod('demo-geo7-m2', 'Geographie', 7, 2, 'Flüsse und Meere', 'waves', 'Vom Quellbach zur Mündung.', 3);
-  const gewLessons = [lesson(gewaesser, 1, 'Ein Fluss von der Quelle bis zur Mündung', null, 'Oberlauf, Mittellauf, Unterlauf am Rhein.', 180)];
+  const gewLessons = [
+    lesson(gewaesser, 1, 'Ein Fluss von der Quelle bis zur Mündung', [
+      page('Der Rhein', 'Klasse 7 · Flüsse und Meere', 'uebung', 'allein', [
+        b('order', {
+          prompt: 'Bringe die Abschnitte des Rheins in die richtige Reihenfolge. Nummeriere sie.',
+          items: 'Quelle: Der Rhein entspringt in den Alpen.\nOberlauf: Das Wasser fließt schnell und gräbt ein tiefes Tal.\nMittellauf: Der Fluss wird breiter und fließt ruhiger.\nUnterlauf: Der Fluss ist breit und langsam, er lagert Sand ab.\nMündung: Der Rhein fließt in die Nordsee.',
+          first: '1',
+          level: '1',
+        }),
+        b('profile', {
+          prompt: 'Ergänze den Steckbrief mit Hilfe der Karte im Atlas.',
+          title: 'Steckbrief: Der Rhein',
+          rows: 'Länge | 1233 km\nQuelle | [[in den Alpen (Schweiz)]]\nMündung | [[in die Nordsee]]\nLänder | [[Schweiz, Liechtenstein, Österreich, Deutschland, Frankreich, Niederlande]]\nGroße Städte am Rhein | ',
+          pic: 'ohne',
+          level: '2',
+        }),
+        b('errors', { level: '3' }),
+      ]),
+    ], '', 180),
+  ];
   const karten = mod('demo-geo5-m1', 'Geographie', 5, 1, 'Mit Karten unterwegs', 'map', 'Himmelsrichtungen, Maßstab und Legende.', 3);
   const kartenLessons = [
     lesson(karten, 1, 'Himmelsrichtungen', [
@@ -221,6 +241,13 @@ export function demoLibrary(): Library {
         b('image', { caption: 'M1: Part of the Tube map', height: 160 }),
         b('open', { prompt: 'Write down the way: Take the … line to …, then change to …', lines: 3 }),
         b('hint', { title: 'Useful phrases', text: 'Excuse me, how do I get to …? · Take the … line. · Change at …' }),
+        b('errors', {
+          prompt: 'There are three mistakes in Maya’s text. Find them and correct them.',
+          help: 'Im Text sind drei Fehler. Finde und verbessere sie.',
+          text: 'Yesterday Maya and her brother go to the London Eye. They takes the Tube from King’s Cross. The trip was great and they see the whole city.',
+          fixes: 'go | went\ntakes | took\nsee | saw',
+          mode: 'text',
+        }),
       ]),
     ], '', 40),
   ];
@@ -237,12 +264,40 @@ export function demoLibrary(): Library {
       ]),
     ], '', 12),
     lesson(algo, 2, 'Verzweigungen', null, 'if, elif, else am Beispiel Notenrechner.', 130),
+    lesson(algo, 3, 'Wie alles begann', [
+      page('Vom Rechenautomaten zum Smartphone', 'Klasse 10 · Algorithmen mit Python', 'uebung', 'allein', [
+        b('timeline', {}),
+        b('wordsearch', { prompt: 'Finde die acht Begriffe im Wortgitter und kreise sie ein.' }),
+      ]),
+    ], '', 125),
   ];
   const daten = mod('demo-inf10-m2', 'Informatik', 10, 2, 'Daten und Codierung', 'binary', '', 3);
   const datenLessons = [lesson(daten, 1, 'Binärzahlen', null, 'Zählen mit zwei Fingern: von 0 bis 31.', 170)];
 
-  const modules = [klima, platten, bevoelkerung, global, wetter, gewaesser, karten, school, family, london, algo, daten];
-  const lessons = [...klimaLessons, ...plattenLessons, ...bevLessons, ...wetterLessons, ...gewLessons, ...kartenLessons, ...schoolLessons, ...familyLessons, ...londonLessons, ...algoLessons, ...datenLessons];
+  // — Biologie —
+  const wald = mod('demo-bio5-m1', 'Biologie', 5, 1, 'Tiere im Wald', 'squirrel', 'Säugetiere und Vögel des Waldes, Steckbriefe, Spuren.', 4);
+  const waldLessons = [
+    lesson(wald, 1, 'Säugetiere und Vögel', [
+      page('Wer lebt im Wald?', 'Klasse 5 · Tiere im Wald', 'uebung', 'allein', [
+        b('sort', {
+          prompt: 'Was haben Säugetiere und Vögel gemeinsam? Ordne die Merkmale zu.',
+          groups: 'Säugetiere\nVögel',
+          items: 'Fell | 1\nFedern | 2\nsäugen ihre Jungen | 1\nlegen Eier | 2\nWirbelsäule | beide\ngleichwarm | beide\natmen mit Lungen | beide',
+          mode: 'venn',
+          level: '2',
+        }),
+        b('profile', { level: '1' }),
+      ]),
+      page('Rätsel zum Wald', 'Klasse 5 · Tiere im Wald', 'uebung', 'allein', [
+        b('crossword', { level: '1' }),
+        b('wordsearch', { prompt: 'Finde die acht Waldtiere im Wortgitter.', words: 'Fuchs\nDachs\nReh\nSpecht\nEule\nIgel\nHase\nWildschwein', size: 12, dirs: 'leicht', level: '1' }),
+      ]),
+    ], '', 8),
+    lesson(wald, 2, 'Spuren im Wald', null, 'Fährten, Fraßspuren und Kot bestimmen.', 160),
+  ];
+
+  const modules = [klima, platten, bevoelkerung, global, wetter, gewaesser, karten, school, family, london, algo, daten, wald];
+  const lessons = [...klimaLessons, ...plattenLessons, ...bevLessons, ...wetterLessons, ...gewLessons, ...kartenLessons, ...schoolLessons, ...familyLessons, ...londonLessons, ...algoLessons, ...datenLessons, ...waldLessons];
   return {
     settings: {
       subjects: ['Geographie', 'Englisch', 'Informatik', 'Biologie'],

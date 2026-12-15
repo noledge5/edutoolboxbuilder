@@ -112,6 +112,9 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** What a drawing inside an SVG takes from style rules; written onto its elements before it becomes a picture. */
+const SVG_PAINT = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'paint-order', 'display', 'visibility'];
+
 /** An SVG drawing as PNG data, `scale` times its size. */
 async function rasterSvg(xml: string, w: number, h: number, scale: number): Promise<string> {
   const img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml));
@@ -296,9 +299,10 @@ interface Run {
 
 const INLINE = new Set(['inline', 'contents']);
 
-/** Whether a child belongs to the text around it (words, bold, marks, gaps) rather than being a box of its own. */
+/** Whether a child belongs to the text around it (words, bold, marks, gaps, a mistake in a text) rather than being a
+ *  box of its own. */
 function inlineText(el: HTMLElement): boolean {
-  if (el.tagName === 'BR' || el.classList.contains('sl-gap') || el.classList.contains('sl-gap-word')) return true;
+  if (el.tagName === 'BR' || el.classList.contains('sl-gap') || el.classList.contains('sl-gap-word') || el.classList.contains('sl-err')) return true;
   if (!INLINE.has(getComputedStyle(el).display)) return false;
   return !el.querySelector('svg, img, video, iframe');
 }
@@ -432,15 +436,33 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
     return z;
   };
 
-  /** Words of a text in runs, with their look and the click on which they come. */
-  const collect = (nodes: Node[], out: Run[]) => {
+  /** Words of a text in runs, with their look and the click on which they come. With `lines`, the runs end where the
+   *  browser ends a line, so that shapes over single words (the strike over a mistake) stay on their word. */
+  const collect = (nodes: Node[], out: Run[], lines: { top: number | null } | null = null) => {
     for (const n of nodes) {
       if (n.nodeType === Node.TEXT_NODE) {
         const el = n.parentElement!;
-        const text = (n.textContent ?? '').replace(/\s+/g, ' ');
-        if (!text) continue;
         const gap = el.closest<HTMLElement>('.sl-gap');
-        out.push({ text, el, step: stepOf(el), gap: gap ? getComputedStyle(gap).borderBottomColor : '', blank: false, br: false });
+        const run = (text: string) => out.push({ text, el, step: stepOf(el), gap: gap ? getComputedStyle(gap).borderBottomColor : '', blank: false, br: false });
+        const raw = n.textContent ?? '';
+        let from = 0;
+        if (lines) {
+          const range = document.createRange();
+          for (const m of raw.matchAll(/\S+/g)) {
+            range.setStart(n, m.index);
+            range.setEnd(n, m.index + m[0].length);
+            const q = range.getClientRects()[0];
+            if (!q) continue;
+            if (lines.top != null && q.top > lines.top + q.height / 2) {
+              if (m.index > from) run(raw.slice(from, m.index).replace(/\s+/g, ' '));
+              if (out.length) out[out.length - 1].br = true;
+              from = m.index;
+            }
+            if (lines.top == null || q.top > lines.top + q.height / 2) lines.top = q.top;
+          }
+        }
+        const text = raw.slice(from).replace(/\s+/g, ' ');
+        if (text) run(text);
       } else if (n instanceof HTMLElement) {
         const cs = getComputedStyle(n);
         if (cs.display === 'none' || cs.visibility === 'hidden') continue;
@@ -448,6 +470,8 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
           if (out.length) out[out.length - 1].br = true;
           continue;
         }
+        // The strike and the right word over a mistake: shapes of their own (see flush).
+        if (n.classList.contains('sl-err-fix')) continue;
         // A gap without a given word: a line to write on.
         if (n.classList.contains('sl-gap') && !n.textContent?.trim()) {
           const size = (parseFloat(cs.fontSize) || 36) * zoomOf(n);
@@ -461,7 +485,7 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
           });
           continue;
         }
-        collect([...n.childNodes], out);
+        collect([...n.childNodes], out, lines);
       }
     }
   };
@@ -469,7 +493,7 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
   /** A text box for words that belong together (a heading, an entry, an answer …). */
   const text = (container: HTMLElement, nodes: Node[]) => {
     const runs: Run[] = [];
-    collect(nodes, runs);
+    collect(nodes, runs, container.classList.contains('sl-errors') ? { top: null } : null);
     // Spaces as the browser shows them: none at the start or end of a line, never two in a row.
     for (let i = 0; i < runs.length; i++) {
       const prev = runs[i - 1];
@@ -486,6 +510,7 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
     const range = document.createRange();
     const bottoms: number[] = [];
     const within = (n: Node) => {
+      if (n instanceof HTMLElement && n.classList.contains('sl-err-fix')) return;
       if (n.nodeType === Node.TEXT_NODE && n.textContent?.trim()) {
         range.selectNodeContents(n);
         for (const q of range.getClientRects()) {
@@ -572,9 +597,15 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
     clone.setAttribute('width', String(r.width));
     clone.setAttribute('height', String(r.height));
     if (Number(cs.opacity) < 1) clone.setAttribute('opacity', cs.opacity);
-    // Colours from CSS variables (the pen's ink) do not work in a picture on its own: they are written out.
-    const own = el.querySelectorAll('[fill^="var("]');
-    clone.querySelectorAll('[fill^="var("]').forEach((n, k) => n.setAttribute('fill', getComputedStyle(own[k]).fill));
+    // Colours from CSS variables (the pen's ink) and from the page's style rules (the lines and labels of a diagram) do
+    // not reach a picture on its own: the drawn values are written onto each element.
+    const own = [...el.querySelectorAll('*')];
+    clone.querySelectorAll('*').forEach((n, k) => {
+      const c = own[k] && getComputedStyle(own[k]);
+      if (!c) return;
+      const style = SVG_PAINT.map((p) => `${p}:${c.getPropertyValue(p)}`).join(';');
+      n.setAttribute('style', `${n.getAttribute('style') ?? ''};${style}`);
+    });
     const xml = new XMLSerializer().serializeToString(clone).replace(/currentColor/g, cs.color);
     const data = await rasterSvg(xml, r.width, r.height, Math.min(3, 1200 / Math.max(r.width, r.height)));
     const url = linkOf(el);
@@ -601,25 +632,27 @@ export async function drawSlide(root: HTMLElement, s: Slide, pptx: PptxGenJS, op
     }
     // Words directly in this box, in groups between the boxes inside it.
     let group: Node[] = [];
-    const flush = () => {
+    const flush = async () => {
       if (group.length) text(el, group);
+      // A mistake stays in its sentence; its strike and the right word lie over the text.
+      for (const n of group) if (n instanceof HTMLElement) for (const fix of n.querySelectorAll<HTMLElement>('.sl-err-fix')) await visit(fix);
       group = [];
     };
     for (const c of [...el.childNodes]) {
       if (c.nodeType === Node.TEXT_NODE) group.push(c);
       else if (c instanceof SVGSVGElement) {
-        flush();
+        await flush();
         await svg(c);
       } else if (c instanceof HTMLElement) {
         if (c.tagName === 'STYLE' || c.tagName === 'SCRIPT') continue;
         if (inlineText(c)) group.push(c);
         else {
-          flush();
+          await flush();
           await visit(c);
         }
       }
     }
-    flush();
+    await flush();
   };
 
   await visit(root);

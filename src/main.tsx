@@ -65,6 +65,7 @@ import './slides/slides.css';
 import './sheet/fachdesigns.css';
 import './sheet/faecher.css';
 import './sheet/blatt.css';
+import './sheet/moreblocks.css';
 import './styles/app.css';
 import './library/library.css';
 import './ui/controls.css';

@@ -15,6 +15,7 @@ import { typo, useSheetDoc, useSheetLang, useSheetText } from './lang';
 import { Figure } from './Figure';
 import { TaskRail } from './TaskRail';
 import { LanguageBlock, LanguageTaskBody } from './LanguageBlocks';
+import { ChartBlock, MORE_TASKS, MoreTaskBody } from './MoreBlocks';
 
 /** Block types drawn by LanguageBlocks.tsx. */
 const LANGUAGE_BLOCKS = new Set<BlockType>([
@@ -119,6 +120,8 @@ function BlockBody({ block, taskNum, editing, onImageFile, onPicFile }: BlockCon
       );
     case 'image':
       return <Figure block={block} editing={editing} onImageFile={onImageFile} />;
+    case 'chart':
+      return <ChartBlock block={block} target={t} editing={editing} />;
     case 'code':
       return <CodeBlock code={str(p.code)} python={str(p.language) !== 'plain'} />;
     case 'qr':
@@ -336,7 +339,13 @@ function BlockBody({ block, taskNum, editing, onImageFile, onPicFile }: BlockCon
                 <Marked text={typo(help, 'de')} />
               </div>
             )}
-            {LANGUAGE_BLOCKS.has(block.type) ? <LanguageTaskBody block={block} target={t} editing={editing} onPicFile={onPicFile} /> : <TaskBody block={block} target={t} />}
+            {LANGUAGE_BLOCKS.has(block.type) ? (
+              <LanguageTaskBody block={block} target={t} editing={editing} onPicFile={onPicFile} />
+            ) : MORE_TASKS.has(block.type) ? (
+              <MoreTaskBody block={block} target={t} editing={editing} onImageFile={onImageFile} />
+            ) : (
+              <TaskBody block={block} target={t} />
+            )}
             {editing && <CompetenceTag id={str(p.competence)} level={str(p.level)} />}
           </div>
         </div>

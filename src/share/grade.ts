@@ -4,6 +4,7 @@
 import { labelsWithoutWords } from '../model/labels';
 import { BLOCK_TYPES } from '../model/blockTypes';
 import { jumble, statements } from '../model/language';
+import { BOTH, crosswordAnswer, crosswordClues, crosswordTestCopy, orderTestCopy, printedSteps, sortCards, timelineEntries, timelineGaps, timelineTestCopy, timelineView } from '../model/moreTasks';
 import { cellRows, choices, lines, matchNumbers, rows, segments, str } from '../model/text';
 import type { Block } from '../model/types';
 
@@ -31,7 +32,20 @@ export interface Slot {
 }
 
 /** Task blocks that can be answered on a device; others show as on the sheet (or "auf Papier"). */
-export const DIGITAL_TASKS = new Set(['mc', 'gap', 'truefalse', 'match', 'table', 'open', 'jumble', 'transform', 'foldtest', 'picvocab', 'wordweb', 'syntax', 'mediation', 'writing']);
+export const DIGITAL_TASKS = new Set(['mc', 'gap', 'truefalse', 'match', 'table', 'open', 'jumble', 'transform', 'foldtest', 'picvocab', 'wordweb', 'syntax', 'mediation', 'writing', 'order', 'sort', 'timeline', 'profile', 'crossword']);
+
+/** The middle of two circles (Sortieren as Venn): the value of the choice "beide". */
+export const SORT_BOTH = 'b';
+
+/** Sortieren with two circles: each term goes left, in the middle or right (one choice). */
+const sortVenn = (p: Block['props']) => str(p.mode) === 'venn' && lines(p.groups).slice(0, 4).length === 2;
+
+/**
+ * Sortieren where a term may go under several groups: a table to tick, or a term in every column ("beide"). A test copy
+ * has no groups at its terms, so it keeps the answer in `several`, and its slots stay the same.
+ */
+const sortSeveral = (p: Block['props']) =>
+  str(p.several) ? str(p.several) === '1' : str(p.mode) === 'ankreuzen' || sortCards(lines(p.groups).slice(0, 4), p.items).some((c) => c.group === BOTH);
 
 /** Gaps in a line: `[[answer]]`, or `___` without an answer. */
 const gapsOf = (text: string) => segments(text).filter((s) => s.blank);
@@ -93,6 +107,40 @@ export function taskSlots(b: Block): Slot[] {
           .map((w) => w.trim())
           .flatMap((w, k) => (gapsOf(w).length ? [{ key: `w${i}-${k}`, kind: 'text' as const, expected: gapsOf(w)[0].solution ?? '', label: head }] : [])),
       );
+    case 'order': {
+      // One number per printed step; the example keeps its number and is not asked.
+      const steps = printedSteps(p, b.id + str(p.mix));
+      const nums = steps.map((_, k) => String(k + 1)).filter((n) => !steps.some((s) => s.given && String(s.pos) === n));
+      return steps.flatMap((s, k) => (s.given ? [] : [{ key: `o${k}`, kind: 'choice' as const, expected: s.pos ? String(s.pos) : '', options: nums.map((n) => ({ v: n, l: n })), label: s.text }]));
+    }
+    case 'sort': {
+      const groups = lines(p.groups).slice(0, 4);
+      const venn = sortVenn(p);
+      const several = !venn && sortSeveral(p);
+      const options = venn
+        ? [
+            { v: '0', l: groups[0] },
+            { v: SORT_BOTH, l: 'beide' },
+            { v: '1', l: groups[1] },
+          ]
+        : groups.map((g, k) => ({ v: String(k), l: g }));
+      return sortCards(groups, p.items).map((c, i) => {
+        const expected = c.group === BOTH ? (venn ? SORT_BOTH : groups.map((_, k) => String(k)).join('|')) : c.group >= 0 ? String(c.group) : '';
+        return { key: `k${i}`, kind: several ? ('multi' as const) : ('choice' as const), expected, options, label: c.text };
+      });
+    }
+    case 'timeline':
+      return timelineGaps(timelineView(timelineEntries(p.items), str(p.mode), '').entries).map((g, i) => ({ key: `l${i}`, kind: 'text', expected: g.solution, label: g.about || `${i + 1}. Lücke` }));
+    case 'profile': {
+      let n = 0;
+      return rows(p.rows).flatMap(([label = '', ...rest], k): Slot[] => {
+        const value = rest.join(' | ').trim();
+        if (!value) return [{ key: `r${k}`, kind: 'free', expected: '', label }];
+        return gapsOf(value).map((g) => ({ key: `p${n++}`, kind: 'text', expected: g.solution ?? '', label }));
+      });
+    }
+    case 'crossword':
+      return crosswordClues(p).map((c) => ({ key: `c${c.index}`, kind: 'text', expected: c.answer ? crosswordAnswer(c.answer) : '', label: `${c.num} ${c.down ? 'senkrecht' : 'waagerecht'}: ${c.clue}` }));
     case 'syntax': {
       const cols = lines(p.cols);
       return rows(p.rows).flatMap((cells, i) =>
@@ -269,6 +317,35 @@ export function stripSolutions(b: Block): Block {
       break;
     case 'listening':
       set('transcript', '');
+      break;
+    case 'order':
+      // The steps in their printed order, so the page source does not give the right one away.
+      Object.assign(p, orderTestCopy(p, b.id + str(p.mix)));
+      break;
+    case 'sort':
+      // The terms without their groups; whether one may go under several stays.
+      set('several', sortVenn(p) ? '' : sortSeveral(p) ? '1' : '0');
+      set(
+        'items',
+        rows(p.items)
+          .map(([t = '']) => t)
+          .join('\n'),
+      );
+      break;
+    case 'timeline':
+      // The gaps of the mode written in, so the general rule below takes their words out.
+      Object.assign(p, timelineTestCopy(p));
+      break;
+    case 'crossword':
+      // The numbered clues and the length of each word, no words (the grid is not drawn on the device).
+      Object.assign(p, crosswordTestCopy(p));
+      break;
+    case 'errors':
+      // Finding the mistakes is the task: neither the wrong words nor the corrections.
+      set('fixes', '');
+      break;
+    case 'wordsearch':
+      if (str(p.list) === 'ohne') set('words', '');
       break;
     case 'image':
       // Labels to fill in: the pins stay, the words go.

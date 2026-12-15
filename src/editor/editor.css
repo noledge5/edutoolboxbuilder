@@ -187,6 +187,16 @@
 .sl-app .panel-title { color: var(--ui-ink); font: 600 20px/1.2 var(--ui-font-display); font-variant-numeric: lining-nums; letter-spacing: -0.01em; }
 .sl-app .panel-section-label { color: var(--ui-ink); font: 600 15px/1.3 var(--ui-font-display); font-variant-numeric: lining-nums; letter-spacing: -0.01em; }
 .sl-app .panel-help { color: var(--ui-ink-2); font-size: 13.5px; line-height: 1.5; }
+/* Punkte setzen (slide „Bild beschriften“): words to choose, the picture to tap on */
+.sl-app .pinpad-word { justify-content: flex-start; gap: 8px; min-width: 0; text-align: left; }
+.sl-app .pinpad-num { flex: none; font-variant-numeric: lining-nums tabular-nums; font-weight: 600; }
+.sl-app .pinpad-term { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-app .pinpad-pic { position: relative; margin-top: 8px; border-radius: var(--ui-radius-box); box-shadow: inset 0 0 0 1px var(--ui-rule); background: var(--ui-paper-2); cursor: crosshair; touch-action: none; user-select: none; }
+.sl-app .pinpad-pic:not(.has-image) { aspect-ratio: 5 / 3; display: grid; place-items: center; }
+.sl-app .pinpad-pic img { display: block; width: 100%; height: auto; border-radius: var(--ui-radius-box); pointer-events: none; }
+.sl-app .pinpad-empty { padding: 0 16px; color: var(--ui-muted); font-size: 13px; text-align: center; }
+.sl-app .pinpad-pin { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; display: grid; place-items: center; border-radius: 50%; background: var(--ui-accent); color: var(--ui-on-accent); font: 600 12px/1 var(--ui-font); font-variant-numeric: lining-nums; box-shadow: 0 0 0 2px var(--ui-surface); pointer-events: none; }
+.sl-app .pinpad-pin.is-on { box-shadow: 0 0 0 2px var(--ui-surface), 0 0 0 4px var(--ui-focus); }
 .sl-empty { max-width: 44ch; text-align: center; }
 .sl-empty-title { margin: 0; color: var(--ui-ink); font: 600 24px/1.15 var(--ui-font-display); font-variant-numeric: lining-nums; letter-spacing: var(--ui-tracking-display); }
 .sl-empty .lib-empty { color: var(--ui-ink-2); font-size: 14px; line-height: 1.5; text-wrap: pretty; }

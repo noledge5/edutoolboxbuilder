@@ -117,3 +117,81 @@ describe('slides along the course of the lesson', () => {
     });
   });
 });
+
+describe('the newer blocks on slides', () => {
+  const sheet = (...blocks: Block[]): Doc => ({ ...seedDoc(), pages: [page('uebung', blocks, 'Flüsse')] });
+  const all = (doc: Doc) => suggestSlides(doc, 'T').flatMap((s) => s.items);
+  const of = (doc: Doc, prompt: string) => all(doc).find((i) => i.slide.title === prompt)!.slide;
+
+  it('make Ordnen slides of a Reihenfolge and of Sortieren, the middle of two circles a column between them', () => {
+    const doc = sheet(
+      createBlock('order', { prompt: 'Ordne.', items: 'Quelle\nOberlauf\nMündung' }),
+      createBlock('sort', { prompt: 'Sortiere.', groups: 'Säugetiere\nVögel', items: 'Fell | 1\nFedern | 2\nWirbelsäule | beide', mode: 'venn' }),
+      createBlock('sort', { prompt: 'Tabelle.', groups: 'A\nB', items: 'x | beide\ny | 1', mode: 'tabelle' }),
+    );
+    expect(of(doc, 'Ordne.')).toMatchObject({ layout: 'sort', items: 'Quelle\nOberlauf\nMündung', label: 'Aufgabe 1' });
+    expect(of(doc, 'Sortiere.')).toMatchObject({ layout: 'sort', items: 'Fell | Säugetiere\nWirbelsäule | beide\nFedern | Vögel' });
+    // A term in every column of a table has no column of its own: a task slide with its groups.
+    expect(of(doc, 'Tabelle.')).toMatchObject({ layout: 'task', items: 'x | A · B\ny | A' });
+  });
+
+  it('fall back to a task slide when a Reihenfolge or Sortieren is too long for Ordnen', () => {
+    const steps = Array.from({ length: 12 }, (_, i) => `Schritt ${i + 1}`).join('\n');
+    const doc = sheet(createBlock('order', { prompt: 'Lang.', items: steps }));
+    const slides = all(doc).filter((i) => i.slide.title === 'Lang.');
+    expect(slides.map((i) => i.slide.layout)).toEqual(['task', 'task']);
+    // Every step with its place, nothing dropped.
+    expect(slides.flatMap((i) => i.slide.items.split('\n'))).toHaveLength(12);
+  });
+
+  it('make a Zeitstrahl of a Zeitstrahl (gaps as plain words) and a task of one asking the times', () => {
+    const doc = sheet(
+      createBlock('timeline', { prompt: 'Ereignisse.', items: '1492 | Kolumbus\n1789 | [[Revolution]]', mode: 'ereignisse' }),
+      createBlock('timeline', { prompt: 'Zeiten.', items: '1492 | Kolumbus', mode: 'zeiten' }),
+    );
+    expect(of(doc, 'Ereignisse.')).toMatchObject({ layout: 'timeline', items: '1492 | Kolumbus\n1789 | Revolution', reveal: true });
+    expect(of(doc, 'Zeiten.')).toMatchObject({ layout: 'task', items: 'Kolumbus | 1492' });
+  });
+
+  it('make Fehler finden of a Fehlertext and task slides with solutions of the rest', () => {
+    const doc = sheet(
+      createBlock('errors', { prompt: 'Fehler.', text: 'Der Rhein mündet in die Ostsee.', fixes: 'Ostsee | Nordsee' }),
+      createBlock('profile', { prompt: 'Steckbrief.', rows: 'Name | Fuchs\nNahrung | [[Mäuse]]\nFeind | ' }),
+      createBlock('crossword', { prompt: 'Rätsel.', words: 'Fuchs | Tier\nDachs | Gräbt' }),
+      createBlock('wordsearch', { prompt: 'Suche.', words: 'Fuchs\nDachs' }),
+      createBlock('wordsearch', { prompt: 'Nicht alle.', words: 'Fuchs\nfuchs\nDonaudampfschifffahrt\nIgel', size: 8 }),
+    );
+    expect(of(doc, 'Fehler.')).toMatchObject({ layout: 'errors', text: 'Der Rhein mündet in die Ostsee.', items: 'Ostsee | Nordsee', reveal: true });
+    expect(of(doc, 'Steckbrief.')).toMatchObject({ layout: 'task', items: '**Name:** Fuchs\n**Nahrung:** | Mäuse\n**Feind:** …' });
+    expect(of(doc, 'Rätsel.').items.split('\n').sort()).toEqual(['1 Senkrecht: Gräbt | Dachs', '2 Waagerecht: Tier | Fuchs']);
+    expect(of(doc, 'Suche.')).toMatchObject({ layout: 'task', text: 'Fuchs · Dachs' });
+    // Only the words in the grid, as the sheet lists them: each once, none too long.
+    expect(of(doc, 'Nicht alle.')).toMatchObject({ text: 'Fuchs · Igel' });
+  });
+
+  it('show a diagram to read before the work, one to draw afterwards, with its kind and unit', () => {
+    const doc = sheet(
+      createBlock('chart', { title: 'Einwohner', kind: 'linie', values: '2000 | 5\n2010 | 6', unit: 'Mio.', mode: 'zeigen', source: 'Statistik' }),
+      createBlock('order', { prompt: 'Ordne.', items: 'a\nb' }),
+      createBlock('chart', { title: 'Zeichne', kind: 'klima', values: 'J | 1 | 50\nF | 2 | 40', mode: 'zeichnen' }),
+    );
+    const order = all(doc).map((i) => i.slide.title);
+    expect(order.indexOf('Einwohner')).toBeLessThan(order.indexOf('Ordne.'));
+    expect(order.indexOf('Zeichne')).toBeGreaterThan(order.indexOf('Ordne.'));
+    expect(of(doc, 'Einwohner')).toMatchObject({ layout: 'chart', items: '2000 | 5\n2010 | 6', chart: 'linie', unit: 'Mio.', source: 'Statistik' });
+    expect(of(doc, 'Zeichne')).toMatchObject({ layout: 'chart', items: 'J | 1 | 50\nF | 2 | 40', unit: '' });
+    // Without values there is nothing to show.
+    expect(all(sheet(createBlock('chart', { title: 'Leer', values: '' }))).some((i) => i.slide.title === 'Leer')).toBe(false);
+  });
+
+  it('keep a picture before a task with a slide of its own kind', () => {
+    const doc = sheet(createBlock('image', { image: 'data:image/png;base64,AAA', source: 'X' }), createBlock('order', { prompt: 'Ordne.', items: 'a\nb' }));
+    expect(all(doc).find((i) => i.slide.layout === 'image')?.slide).toMatchObject({ image: 'data:image/png;base64,AAA', source: 'X' });
+  });
+
+  it('never crash on empty newer blocks', () => {
+    const types = ['order', 'sort', 'timeline', 'profile', 'errors', 'crossword', 'wordsearch', 'chart'] as const;
+    const doc = sheet(...types.map((t) => createBlock(t, Object.fromEntries(Object.keys(createBlock(t).props).map((k) => [k, ''])))));
+    expect(() => pickedSlides(suggestSlides(doc, 'T'))).not.toThrow();
+  });
+});

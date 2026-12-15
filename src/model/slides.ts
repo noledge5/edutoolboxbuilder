@@ -22,6 +22,10 @@ export type SlideLayout =
   | 'statement'
   | 'compare'
   | 'flow'
+  | 'timeline'
+  | 'chart'
+  | 'labels'
+  | 'errors'
   | 'words'
   | 'image'
   | 'full'
@@ -138,6 +142,10 @@ export interface Slide {
   styles?: Record<string, PartStyle>;
   /** Speaker notes, only for the teacher. */
   notes: string;
+  /** Diagramm slides whose values have no third column: drawn as bars or a line ("Monat | °C | mm" is a Klimadiagramm). */
+  chart: 'saeulen' | 'linie';
+  /** Diagramm slides: unit of the values above the axis (bars and line), e.g. "Mio. Einwohner". */
+  unit: string;
 }
 
 export interface SlideLayoutInfo {
@@ -219,6 +227,34 @@ export const SLIDE_LAYOUTS: Record<SlideLayout, SlideLayoutInfo> = {
     text: 'Satz unter dem Schema',
     labelHint: '',
   },
+  timeline: {
+    label: 'Zeitstrahl',
+    use: 'Zeiten auf einem Zeitstrahl, die Ereignisse dazu auf Klick',
+    items: 'Ein Eintrag je Zeile: Zeit | Ereignis',
+    text: 'Satz unter dem Zeitstrahl',
+    labelHint: '',
+  },
+  chart: {
+    label: 'Diagramm',
+    use: 'Klimadiagramm, Säulen oder Linie groß zum gemeinsamen Auswerten, die Auswertung auf Klick',
+    items: 'Klimadiagramm je Monat: Monat | °C | mm; sonst je Zeile: Beschriftung | Wert',
+    text: 'Auswertung (erscheint auf Klick)',
+    labelHint: 'Kleine Zeile darüber, z. B. „M2“',
+  },
+  labels: {
+    label: 'Bild beschriften',
+    use: 'Ein Bild mit nummerierten Punkten, die Begriffe auf Klick; die Punkte setzt du unter „Punkte setzen“',
+    items: 'Ein Begriff je Zeile (die Stelle kommt mit „Punkte setzen“ dazu)',
+    text: 'Auftrag unter der Überschrift',
+    labelHint: '',
+  },
+  errors: {
+    label: 'Fehler finden',
+    use: 'Ein Text mit Fehlern: die Klasse sucht sie, auf Klick werden sie durchgestrichen und verbessert',
+    items: 'Ein Fehler je Zeile: falsch | richtig (in der Reihenfolge im Text)',
+    text: 'Der Text mit den Fehlern',
+    labelHint: 'Kleine Zeile darüber',
+  },
   words: { label: 'Wörter', use: 'Vokabeln oder Fachbegriffe als Karten, Bedeutung auf Klick', items: 'Ein Wort je Zeile: Wort | Bedeutung', text: 'Auftrag unter der Überschrift', labelHint: '' },
   image: { label: 'Bild', use: 'Ein großes Bild mit Text daneben', items: '', text: 'Text neben dem Bild', labelHint: '' },
   full: { label: 'Vollbild', use: 'Bildimpuls: das Bild über die ganze Folie, Überschrift oder Frage darauf', items: '', text: 'Frage oder Impuls unter der Überschrift', labelHint: 'Kleine Zeile darüber, z. B. „Bildimpuls“' },
@@ -248,6 +284,35 @@ const LAYOUT_DEFAULTS: Record<SlideLayout, Partial<Slide>> = {
   statement: { type: 'versuch', phase: 'Deutung', form: 'Plenum', label: 'Deutung', title: 'Eine Aussage, die die Klasse festhält.', text: '**Wichtiger Hinweis:** Was man dabei beachten muss.' },
   compare: { type: 'sicherung', phase: 'Sicherung', form: 'allein', title: 'Zwei Begriffe, ein Unterschied', items: 'Erster Begriff | Erklärung\nZweiter Begriff | Erklärung' },
   flow: { type: 'sicherung', phase: 'Sicherung', form: 'allein', title: 'Wie hängt das zusammen?', items: 'Ursache | Erklärung\nZwischenschritt | Erklärung\nFolge | Erklärung' },
+  timeline: {
+    type: 'uebung',
+    phase: 'Erarbeitung',
+    form: 'Plenum',
+    title: 'Wie ging es weiter?',
+    items: '1941 | Zuse baut den ersten Computer\n1969 | Die erste Nachricht im Internet\n1981 | Der erste PC\n1991 | Das World Wide Web\n2007 | Das erste Smartphone',
+    reveal: true,
+  },
+  chart: {
+    type: 'uebung',
+    phase: 'Erarbeitung',
+    form: 'Plenum',
+    label: 'M1',
+    title: 'Freiburg im Breisgau (278 m)',
+    items: 'J | 2,1 | 58\nF | 3,3 | 56\nM | 7,1 | 62\nA | 10,5 | 70\nM | 14,8 | 96\nJ | 18,0 | 105\nJ | 20,1 | 93\nA | 19,6 | 92\nS | 15,9 | 72\nO | 11,2 | 72\nN | 6,0 | 70\nD | 3,0 | 71',
+    text: 'Das ganze Jahr feucht, im Sommer warm: gemäßigtes Klima.',
+    reveal: true,
+  },
+  labels: { type: 'sicherung', phase: 'Sicherung', form: 'Plenum', title: 'Beschriftet das Bild.', items: 'Begriff 1 | 30 | 40\nBegriff 2 | 70 | 30\nBegriff 3 | 50 | 75', reveal: true },
+  errors: {
+    type: 'uebung',
+    phase: 'Übung',
+    form: 'Plenum',
+    title: 'Findet die drei Fehler.',
+    text: 'Der Rhein entspringt in den Alpen in Österreich. Er fließt durch den Bodensee. Bei Koblenz mündet die Donau in den Rhein. In den Niederlanden mündet der Rhein in die Ostsee.',
+    items: 'in Österreich | in der Schweiz\nDonau | Mosel\nOstsee | Nordsee',
+    reveal: true,
+    build: true,
+  },
   words: { type: 'vocab', phase: 'Vocabulary', form: 'Plenum', title: 'New words', items: 'classroom | Klassenzimmer\nteacher | Lehrer/in\nboard | Tafel\npencil case | Federmäppchen', reveal: true },
   image: { type: 'uebung', phase: 'Erarbeitung', form: 'zu zweit', title: 'Was seht ihr?', text: 'Beschreibt das Bild in drei Sätzen.' },
   full: { type: 'lehrkraft', phase: 'Einstieg', form: 'Plenum', minutes: 5, label: 'Bildimpuls', title: 'Was ist hier passiert?', text: 'Beschreibt, was ihr seht.' },
@@ -298,6 +363,8 @@ const BASE: Omit<Slide, 'id' | 'layout'> = {
   elements: [],
   anims: {},
   notes: '',
+  chart: 'saeulen',
+  unit: '',
 };
 
 /** A new slide of a layout, with example content that shows how it is meant. */
@@ -508,6 +575,8 @@ export function normalizeSlides(raw: unknown, note: (text: string) => void = () 
       anims: normalizeAnims(r.anims),
       ...(readStyles(r.styles) ? { styles: readStyles(r.styles) } : {}),
       notes: str(r.notes),
+      chart: r.chart === 'linie' ? 'linie' : 'saeulen',
+      unit: str(r.unit),
     });
   });
   return out;
@@ -558,13 +627,13 @@ export function setEditText(s: Slide, target: string, value: string): Partial<Sl
 }
 
 /** How many entries each layout shows (the rest are left out). */
-export const ITEM_LIMIT: Partial<Record<SlideLayout, number>> = { list: 8, bullets: 7, task: 8, quiz: 4, sort: 10, work: 5, compare: 3, flow: 5, words: 12 };
+export const ITEM_LIMIT: Partial<Record<SlideLayout, number>> = { list: 8, bullets: 7, task: 8, quiz: 4, sort: 10, work: 5, compare: 3, flow: 5, timeline: 7, labels: 8, errors: 8, words: 12 };
 
 /** The entries a slide shows. */
 export const shownItems = (s: Slide) => (ITEM_LIMIT[s.layout] ? slideItems(s.items).slice(0, ITEM_LIMIT[s.layout]) : []);
 
 /** Layouts whose entries have a second part (answer, text of a box, detail of a step, meaning) that can come on a click. */
-const TWO_PART: SlideLayout[] = ['list', 'bullets', 'task', 'quiz', 'words', 'compare', 'flow'];
+const TWO_PART: SlideLayout[] = ['list', 'bullets', 'task', 'quiz', 'words', 'compare', 'flow', 'timeline', 'labels'];
 
 /** A gap in an entry of a task slide or in a Merksatz: "The cat [[sits]] on the mat." */
 export const SLIDE_GAP = /\[\[(.+?)\]\]/g;
@@ -575,11 +644,22 @@ export const GAP_TITLE: SlideLayout[] = ['exit', 'statement'];
 const titleGaps = (s: Slide) => GAP_TITLE.includes(s.layout) && hasGap(s.title);
 
 /** Whether an entry has something that can come on a click: its second part, or the words in its gaps (task slides). */
-const hasAnswer = (s: Slide, [head, second]: [string, string]) => s.layout !== 'sort' && (!!second || (s.layout === 'task' && hasGap(head)));
+const hasAnswer = (s: Slide, [head, second]: [string, string]) =>
+  s.layout === 'labels' ? !!head : s.layout !== 'sort' && (!!second || (s.layout === 'task' && hasGap(head)));
+
+/** A pin of a "Bild beschriften" slide: "Begriff | x | y" (per cent of the picture), as the sheet's image labels. */
+export function labelPin(item: [string, string]): { term: string; x: number; y: number } | null {
+  const [x, y] = item[1].split('|').map((v) => Number(v.trim().replace(',', '.')));
+  return Number.isFinite(x) && Number.isFinite(y) ? { term: item[0], x: Math.min(100, Math.max(0, x)), y: Math.min(100, Math.max(0, y)) } : null;
+}
 
 /** Whether a slide has answers, box texts, meanings or a task's solution to uncover while presenting. */
 export const hasReveal = (s: Slide) =>
-  s.reveal && ((TWO_PART.includes(s.layout) && shownItems(s).some((it) => hasAnswer(s, it))) || (s.layout === 'task' && !!s.text.trim()) || (s.layout === 'sort' && shownItems(s).length > 0) || titleGaps(s));
+  s.reveal &&
+  ((TWO_PART.includes(s.layout) && shownItems(s).some((it) => hasAnswer(s, it))) ||
+    ((s.layout === 'task' || s.layout === 'chart') && !!s.text.trim()) ||
+    ((s.layout === 'sort' || s.layout === 'errors') && shownItems(s).length > 0) ||
+    titleGaps(s));
 
 /**
  * On which click each entry and its second part appear by default (0 = with the slide). Entries one after
@@ -617,6 +697,8 @@ const SECOND: Partial<Record<SlideLayout, [string, string]>> = {
   words: ['Wort', 'Bedeutung'],
   compare: ['Kasten', 'Text im Kasten'],
   flow: ['Schritt', 'Erklärung im Schritt'],
+  timeline: ['Zeit', 'Ereignis'],
+  labels: ['Punkt', 'Begriff'],
 };
 
 const clip = (t: string) => (t.length > 28 ? t.slice(0, 26).trimEnd() + ' …' : t);
@@ -626,16 +708,32 @@ export function slideParts(s: Slide): SlidePart[] {
   const parts: { key: string; label: string; answer?: boolean; step?: number; anim?: SlideAnim }[] = [];
   const t = !!s.text.trim();
   const titleLabel = s.layout === 'quote' ? 'Leitfrage' : s.layout === 'exit' ? 'Merksatz' : s.layout === 'task' ? 'Arbeitsauftrag' : s.layout === 'work' ? 'Kurzauftrag' : 'Überschrift';
-  const textLabel: Partial<Record<SlideLayout, string>> = { text: 'Text', bullets: 'Satz darunter', title: 'Untertitel', quote: 'Zitat', statement: 'Hinweis', image: 'Text neben dem Bild', full: 'Frage', big: 'Satz darunter', exit: 'Rückbezug', work: 'Hinweis' };
+  const textLabel: Partial<Record<SlideLayout, string>> = {
+    text: 'Text',
+    bullets: 'Satz darunter',
+    title: 'Untertitel',
+    quote: 'Zitat',
+    statement: 'Hinweis',
+    image: 'Text neben dem Bild',
+    full: 'Frage',
+    big: 'Satz darunter',
+    exit: 'Rückbezug',
+    work: 'Hinweis',
+    errors: 'Text mit Fehlern',
+  };
   if (s.layout === 'quote' || s.layout === 'exit') {
     if (t) parts.push({ key: 'text', label: textLabel[s.layout]! });
     if (s.title.trim()) parts.push({ key: 'title', label: titleLabel });
   } else {
     if (s.title.trim()) parts.push({ key: 'title', label: titleLabel });
-    if (t && (['title', 'statement', 'list', 'bullets', 'text', 'sort', 'words', 'work', 'full', 'big'] as SlideLayout[]).includes(s.layout)) parts.push({ key: 'text', label: textLabel[s.layout] ?? 'Auftrag' });
+    if (t && (['title', 'statement', 'list', 'bullets', 'text', 'sort', 'words', 'work', 'full', 'big', 'labels', 'errors'] as SlideLayout[]).includes(s.layout)) parts.push({ key: 'text', label: textLabel[s.layout] ?? 'Auftrag' });
   }
   if (titleGaps(s)) parts.push({ key: 'gaps', label: s.layout === 'exit' ? 'Lücken im Merksatz' : 'Lücken', answer: true, step: s.reveal ? 1 : 0, anim: 'fade' });
-  if (s.layout === 'image' || s.layout === 'full' || (s.layout === 'task' && s.image)) parts.push({ key: 'image', label: 'Bild' });
+  if (s.layout === 'image' || s.layout === 'full' || s.layout === 'labels' || (s.layout === 'task' && s.image)) parts.push({ key: 'image', label: 'Bild' });
+  if (s.layout === 'chart') parts.push({ key: 'image', label: 'Diagramm' });
+  // Fehler finden: the corrections only (the wrong words are in the text); one per click or all on the first.
+  if (s.layout === 'errors')
+    shownItems(s).forEach(([wrong], i) => parts.push({ key: `answer:${i}`, label: `Verbesserung ${i + 1}: ${clip(wrong)}`, answer: true, step: s.reveal ? (s.build ? i + 1 : 1) : 0, anim: 'fade' }));
   const names = s.layout === 'work' ? undefined : SECOND[s.layout];
   if (names) {
     const defaults = defaultItemSteps(s);
@@ -644,10 +742,11 @@ export function slideParts(s: Slide): SlidePart[] {
       if (hasAnswer(s, it)) parts.push({ key: `answer:${i}`, label: `${names[1]} ${i + 1}`, answer: true, step: defaults[i].answer, anim: 'fade' });
     });
   }
-  if (t && (s.layout === 'compare' || s.layout === 'flow' || s.layout === 'image')) parts.push({ key: 'text', label: textLabel[s.layout] ?? 'Satz darunter' });
+  if (t && (s.layout === 'compare' || s.layout === 'flow' || s.layout === 'timeline' || s.layout === 'image')) parts.push({ key: 'text', label: textLabel[s.layout] ?? 'Satz darunter' });
   // Ordnen: the cards in their right places; Quiz: the explanation with the right answer.
   if (s.layout === 'sort' && shownItems(s).length) parts.push({ key: 'solution', label: 'Lösung', answer: true, step: s.reveal ? 1 : 0, anim: 'fade' });
   if (t && s.layout === 'quiz') parts.push({ key: 'text', label: 'Erklärung', answer: true, step: s.reveal ? 1 : 0, anim: 'fade' });
+  if (t && s.layout === 'chart') parts.push({ key: 'text', label: 'Auswertung', answer: true, step: s.reveal ? 1 : 0, anim: 'fade' });
   if (t && s.layout === 'task') {
     // The solution of a task: after the entries' solutions, or with them.
     const last = parts.reduce((n, p) => Math.max(n, p.step ?? 0), 0);

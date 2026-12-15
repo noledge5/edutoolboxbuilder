@@ -11,7 +11,7 @@ import { defaultStyle, fileOfDataUrl, imagePrompt, runImages } from './images';
 export type PictureWay = 'search' | 'make' | 'teacher';
 
 /** A slide whose picture is still missing: a layout that shows one, no picture yet, words to find it. */
-export const wantsPicture = (s: Slide) => !s.image && !!(s.search.trim() || s.describe.trim()) && (s.layout === 'image' || s.layout === 'full' || s.layout === 'task');
+export const wantsPicture = (s: Slide) => !s.image && !!(s.search.trim() || s.describe.trim()) && (s.layout === 'image' || s.layout === 'full' || s.layout === 'task' || s.layout === 'labels');
 
 /** The hit to take: big enough for the wall, landscape for a picture over the whole slide. */
 export function bestHit(found: FoundImage[], layout: Slide['layout']): FoundImage | null {

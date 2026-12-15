@@ -69,7 +69,7 @@ Bevor du eine Stunde oder ein Blatt baust, fragst du die Lehrkraft kurz aus, dam
 **Seite** (A4 hoch): `title` (kurz, ≤ 40 Zeichen), `kicker` (z. B. „Klasse 9 · Modellversuch“, Englisch „Class 5 · Unit 1“), `type`, `form` (`"allein"`, `"zu zweit"`, `"Gruppe"`, `"Plenum"`), `nameField` (`"name"`, `"namen"`, `"klasse"` für Tests, `"aus"` für Lehrkraft-Seiten), `back: true` (Rückseite der Seite davor, gleicher `type`, `nameField` `"aus"`), `blocks`.
 Blatt-Typen (`type`): `uebung`, `versuch`, `sicherung`, `vocab`, `grammar`, `listening`, `speaking`, `test`, `lehrkraft` (keine Seitenzahl, nur in der Lösungsfassung).
 
-**Baustein:** `{"type":"…","span":12,"props":{…}}`. `span` ist die Breite im 12er-Raster (12, 8, 6, 4); `6`+`6` oder `8`+`4` stehen nebeneinander. Fehlende Felder bekommen den Standardwert; unbekannte Felder werden gemeldet. Aufgaben nummeriert der Baukasten selbst.
+**Baustein:** `{"type":"…","span":12,"props":{…}}`. `span` ist die Breite im 12er-Raster (12, 8, 6, 4; ohne `span` 12 oder die Breite aus „Alle Bausteine“); `6`+`6` oder `8`+`4` stehen nebeneinander. Fehlende Felder bekommen den Standardwert; unbekannte Felder werden gemeldet. Aufgaben nummeriert der Baukasten selbst.
 
 **Schreibweisen:**
 - Listen: eine Zeile je Eintrag (`\n`) oder eine JSON-Liste. Spalten in einer Zeile mit ` | `.
@@ -85,7 +85,7 @@ Jede Aufgabe hat außerdem: `sym` (Symbol der Tätigkeit unter der Nummer; leer 
 ## Die Lehrkraft-Seite
 
 Knapp halten: Ziel mit der Kernidee in einem Satz (`goal`), Einstieg (`hook`), Lernweg (`path`), grober Verlauf (`plan`). Nach Bedarf: Erwartungshorizont mit typischen Fehlern (`expect`) für offene Aufgaben, Abruffragen (`recall`). Passt sie nicht auf ein Blatt, kommt der Rest auf ihre Rückseite (`"back": true`).
-- **Einstieg:** `kind` ist eine von `bild`, `schaetzen` (mit `answer`), `zitat`, `fall`, `video` (nur mit Link der Lehrkraft), `versuch`, `abstimmung` (Antworten in `answer` mit ` / `), `raetsel`, `vorwissen`; `impulse` und `question` (Leitfrage). Die Liste ist eine Ideensammlung, wähle frei, was zur Stunde passt.
+- **Einstieg:** `kind` ist eine von `bild`, `schaetzen` (mit `answer`), `zitat`, `fall`, `video` (nur mit Link der Lehrkraft), `versuch`, `abstimmung` (Antworten in `answer` mit ` / `), `raetsel`, `vorwissen`; `impulse` und `question` (Leitfrage). Wähle frei, was zur Stunde passt.
 - **Stundenverlauf:** grob, wenige Zeilen `Zeit | Phase | Ablauf | Sozialform | Material`, z. B. `10–25 | Erarbeitung | Lies M1 und … | Partner | AB S. 1`; leere Spalten sind in Ordnung. Phasen eindeutig benennen (Abrufphase, Einstieg, Erarbeitung, Übung, Besprechung, Sicherung, Exit); Sozialform `Einzel`, `Partner`, `Gruppe`, `Plenum`.
 - **Abruffragen:** zwei bis vier Fragen mit kurzer Antwort, `Frage | Antwort`.
 
@@ -109,16 +109,16 @@ Für ein anderes Schuljahr: `"schoolYear": {"name":"…","start":"2026-09-14","e
 
 ## Bilder
 
-Keine Fotos: eine Abbildung (`image`) mit Bildunterschrift (`caption`), englischen Suchwörtern (`search`) und einer englischen Bildbeschreibung ohne Text im Bild (`describe`); die Lehrkraft sucht das Bild oder lässt es erzeugen. Beschriftungen: Fachbegriffe in `labels`, nur die Wörter (die Lehrkraft setzt sie aufs Bild), `labelStyle` `"nummern"`, `"luecken"` (zum Ausfüllen) oder `"text"`. Bild-Vokabeln mit Emojis. Eine eigene SVG-Grafik geht als `"images": {"abb1": "data:image/svg+xml;base64,…"}` und `"image": "abb1"`.
+Keine Fotos: eine Abbildung (`image`) mit Bildunterschrift (`caption`), englischen Suchwörtern (`search`) und einer englischen Bildbeschreibung ohne Text im Bild (`describe`); die Lehrkraft sucht das Bild oder lässt es erzeugen. Beschriftungen: Fachbegriffe in `labels` (siehe `image`). Bild-Vokabeln mit Emojis. Eine eigene SVG-Grafik geht als `"images": {"abb1": "data:image/svg+xml;base64,…"}` und `"image": "abb1"`.
 **Klasse 5 und 6: anschaulich:** auf jeder Schülerseite mindestens ein Bild, Bilder auch in Aufgaben (Zuordnen, Beschriften), kurze Sätze, abwechslungsreiche Formen.
 
 ## Digital lösbar
 
-Die Lehrkraft teilt Aufgaben auch digital aus. Automatisch ausgewertet werden Ankreuzen, Lückentext, Richtig/Falsch, Zuordnen, Tabelle, Wörter ordnen, Umformen, Knick-Vokabeltest, Bild-Vokabeln, Wortnetz und Satzbaustellen: Lösungen dort kurz und eindeutig, nie „z. B.“ in `[[…]]`. Frei geschrieben (Offene Frage, Schreibrahmen, Sprachmittlung) zeigt die Übung danach die `solution`. Zeichenfeld und Bingo gehen nur auf Papier.
+Die Lehrkraft teilt Aufgaben auch digital aus. Aufgaben mit fester Lösung (Ankreuzen, Lücken, Richtig/Falsch, Zuordnen, Tabelle, Ordnen, Sortieren, Zeitstrahl, Steckbrief, Kreuzworträtsel, Vokabeltests …) wertet der Baukasten aus: Lösungen dort kurz und eindeutig, nie „z. B.“ in `[[…]]`. Frei geschrieben (Offene Frage, Schreibrahmen, Sprachmittlung) zeigt die Übung danach die `solution`. Zeichenfeld, Bingo, Fehlertext und Wortgitter gehen nur auf Papier.
 
 ## Platz auf der Seite
 
-Plane so, dass alles passt. Was trotzdem übersteht, schiebt der Baukasten beim Öffnen auf die Rückseite oder ein neues Blatt; dann reißt aber der Zusammenhang einer Seite. Platz für Bausteine: Vorderseite **940 px**, Rückseite **990 px**, zwischen Bausteinen 18 px. **Klasse 5 und 6 haben größere Schrift: dort alles + 15 %.** Richtwerte bei voller Breite (Klasse 7–10): Überschrift 25; Textblock 23 je Zeile à 100 Zeichen (Klasse 5–6: 25 je Zeile à 75; halbe Breite: halb so viele Zeichen); Material mit `mat` + 26; Hinweis 75; Merksatz 120; Abbildung `height` + 25 (+ 22 je Reihe Beschriftungen); Aufgabe 35 für den Auftrag (+ 23 je weitere Zeile, + 18 mit Hilfe); Offene Frage + 28 je Linie; Ankreuzen 72; Lückentext + 30 je Zeile à 70 Zeichen; Tabelle 60 + 30 je Zeile mit Kopf; Zuordnen + 42 je Paar; Richtig/Falsch 65 + 43 je Aussage; Lesetext 60 + 23 je Zeile; Vokabelliste 65 + 35 je Wort; Lernweg 40 + 56 je Schritt; Stundenverlauf 40 + 75 je Phase. `6`+`6` zählt einmal.
+Plane so, dass alles passt: Was übersteht, schiebt der Baukasten beim Öffnen auf die Rückseite oder ein neues Blatt, und der Zusammenhang reißt. Platz für Bausteine: Vorderseite **940 px**, Rückseite **990 px**, zwischen Bausteinen 18 px. **Klasse 5 und 6 haben größere Schrift: dort alles + 15 %.** Richtwerte bei voller Breite (Klasse 7–10): Überschrift 25; Textblock 23 je Zeile à 100 Zeichen (Klasse 5–6: 25 je Zeile à 75; halbe Breite: halb so viele Zeichen); Material mit `mat` + 26; Hinweis 75; Merksatz 120; Abbildung `height` + 25 (+ 22 je Reihe Beschriftungen); Aufgabe 35 für den Auftrag (+ 23 je weitere Zeile, + 18 mit Hilfe); Offene Frage + 28 je Linie; Ankreuzen 72; Lückentext + 30 je Zeile à 70 Zeichen; Tabelle 60 + 30 je Zeile mit Kopf; Zuordnen + 42 je Paar; Richtig/Falsch 65 + 43 je Aussage; Lesetext 60 + 23 je Zeile; Vokabelliste 65 + 35 je Wort; Lernweg 40 + 56 je Schritt; Stundenverlauf 40 + 75 je Phase. `6`+`6` zählt einmal.
 **Faustregel für eine Schülerseite:** ein Material (Text höchstens 120 Wörter, in Klasse 5–6 höchstens 80) oder eine Abbildung (`height` höchstens 240) und 3–4 Aufgaben. Mehr passt nicht: dann eine Seite mehr oder eine Rückseite (`"back": true`).
 
 ## Folien
@@ -140,6 +140,10 @@ Eine Folie (`slides` in der Stunde) hat `layout`, `type` (Farbe wie ein Blatt-Ty
 | `list` | Fragen, `Frage \| Antwort` |
 | `quiz` | Frage, 2–4 Antworten A–D, `Antwort \| richtig`; Hände zählen, Lösung und Erklärung (`text`) auf Klick |
 | `sort` | Karten `Karte \| Spalte` (2–3 Spalten) oder ohne Spalten in richtiger Reihenfolge; die Klasse ordnet, Lösung auf Klick |
+| `timeline` | Zeitstrahl, bis 7 `Zeit \| Ereignis`, Ereignisse auf Klick |
+| `chart` | Diagramm groß: `Monat \| °C \| mm` (Klima) oder `Beschriftung \| Wert` mit `chart` (`saeulen`/`linie`) und `unit`; Auswertung in `text` |
+| `labels` | Bild mit Punkten, bis 8 `Begriff \| x \| y` (Prozent), Begriffe auf Klick |
+| `errors` | Text mit Fehlern (`text`), bis 8 `falsch \| richtig`, auf Klick verbessert |
 | `work` | Arbeitsauftrag mit Zeit und Sozialform, Schritte `Ich: Lies M1. \| 5` (Timer) |
 | `task` | Aufgabe des Blatts zur Besprechung, `Eintrag \| Lösung` oder Lücken `[[…]]`, Lösung in `text` |
 | `compare` | 2–3 Kästen `Überschrift \| Text` |

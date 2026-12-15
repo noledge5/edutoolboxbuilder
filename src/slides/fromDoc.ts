@@ -7,7 +7,8 @@
 import { BLOCK_TYPES, HOOK_KINDS } from '../model/blockTypes';
 import { jumble, statements } from '../model/language';
 import { sheetNumbers } from '../model/ops';
-import { createElement, createSlide, type Slide } from '../model/slides';
+import { createElement, createSlide, ITEM_LIMIT, type Slide } from '../model/slides';
+import { BOTH, crosswordClues, errorFixes, hiddenWords, NONE, printedSteps, sortCards, timelineEntries, timelineView } from '../model/moreTasks';
 import { cellRows, choices, flowSteps, lines, matchNumbers, num, rows, str } from '../model/text';
 import { THEMES } from '../model/themes';
 import type { Block, Doc, Page, SheetType, WorkForm } from '../model/types';
@@ -29,6 +30,9 @@ const entry = (s: string) =>
     .replace(/\|/g, '/')
     .trim();
 const pair = (head: string, solution: string) => (solution.trim() ? `${entry(head)} | ${entry(solution)}` : entry(head));
+
+/** Gaps with their answers as plain words: "[[1492]]" is "1492". */
+const answers = (s: string) => s.replace(/\[\[(.*?)\]\]/g, '$1').replace(/_{3,}/g, '…').trim();
 
 /** Entries per task slide; longer tasks go on to a second slide. */
 const TASK_ITEMS = 6;
@@ -305,8 +309,82 @@ function taskBody(b: Block, en: boolean): TaskBody {
       const check = lines(p.checklist);
       return { items: lines(p.starters).map(entry), solution: '', notes: check.length ? `${t.checklist}: ${check.join(' · ')}` : '' };
     }
+    // The newer tasks, when they do not fit a slide of their own kind (see ownSlides): entries with their solutions.
+    case 'order':
+      return { items: printedSteps(p, b.id + str(p.mix)).map((s) => pair(s.text, s.pos ? String(s.pos) : '')), solution: '' };
+    case 'sort': {
+      const groups = lines(p.groups).slice(0, 4);
+      return {
+        items: sortCards(groups, p.items).map((c) => pair(c.text, c.group === BOTH ? (str(p.mode) === 'venn' ? t.both : groups.join(' · ')) : c.group >= 0 ? groups[c.group] : '')),
+        solution: '',
+      };
+    }
+    case 'timeline': {
+      const zeiten = str(p.mode) === 'zeiten';
+      return { items: timelineEntries(p.items).map((e) => (zeiten ? pair(answers(e.event), answers(e.time)) : pair(answers(e.time), answers(e.event)))), solution: '' };
+    }
+    case 'profile':
+      return {
+        items: rows(p.rows).map(([label = '', ...rest]) => {
+          const value = rest.join(' | ').trim();
+          return /\[\[/.test(value) ? pair(`**${label}:**`, answers(value)) : entry(`**${label}:** ${value || '…'}`);
+        }),
+        solution: '',
+      };
+    case 'errors':
+      return { items: errorFixes(p.fixes).map((f) => pair(f.wrong, f.right)), solution: '', notes: str(p.text).trim() };
+    case 'crossword':
+      return { items: crosswordClues(p).map((c) => pair(`${c.num} ${c.down ? t.down : t.across}: ${c.clue || '…'}`, c.answer)), solution: '' };
+    case 'wordsearch':
+      // The words the grid hides (as printed: each once, none too long for it).
+      return { items: [], solution: hiddenWords(p, b.id + str(p.mix)).join(' · ') };
     default:
       return { items: [], solution: str(p.solution).trim() };
+  }
+}
+
+/**
+ * Tasks with a slide of their own kind: Reihenfolge and Sortieren become Ordnen (the class orders the cards on the
+ * board), Zeitstrahl a Zeitstrahl (events on a click), Fehlertext Fehler finden. null when the task does not fit
+ * (too many entries, more columns than the slide has): then it is a task slide with its solutions like any other.
+ */
+function ownSlides(b: Block, en: boolean): Slide[] | null {
+  const p = b.props;
+  const t = SHEET_TEXT[en ? 'en' : 'de'];
+  switch (b.type) {
+    case 'order': {
+      // Ordnen without columns: the lines in the right order.
+      const steps = lines(p.items).map(entry);
+      if (steps.length < 2 || steps.length > ITEM_LIMIT.sort!) return null;
+      return [{ ...createSlide('sort'), items: steps.join('\n') }];
+    }
+    case 'sort': {
+      const groups = lines(p.groups).slice(0, 4);
+      const venn = str(p.mode) === 'venn' && groups.length === 2;
+      const cards = sortCards(groups, p.items);
+      // The middle of two circles is a column of its own, between them; in a table a term in every group has none.
+      const column = (g: number) => (g === BOTH ? (venn ? t.both : null) : g === NONE ? '' : groups[g]);
+      if (!cards.length || cards.length > ITEM_LIMIT.sort! || cards.some((c) => column(c.group) === null)) return null;
+      const order = [0, BOTH, 1, 2, 3, NONE];
+      const sorted = [...cards].sort((a, c) => order.indexOf(a.group) - order.indexOf(c.group));
+      if (new Set(sorted.map((c) => column(c.group)).filter(Boolean)).size > 3) return null;
+      return [{ ...createSlide('sort'), items: sorted.map((c) => pair(c.text, column(c.group) ?? '')).join('\n') }];
+    }
+    case 'timeline': {
+      // Times to fill in are the task: a task slide with the events and their times.
+      if (str(p.mode) === 'zeiten') return null;
+      const view = timelineView(timelineEntries(p.items), str(p.mode), '');
+      const items = view.entries.map((e) => pair(answers(e.time), answers(e.event)));
+      if (!items.length) return null;
+      return chunks(items, ITEM_LIMIT.timeline!).map((part) => ({ ...createSlide('timeline'), items: part.join('\n'), text: '', reveal: str(p.mode) !== 'zeigen' }));
+    }
+    case 'errors': {
+      const fixes = errorFixes(p.fixes);
+      if (!fixes.length || fixes.length > ITEM_LIMIT.errors! || !str(p.text).trim()) return null;
+      return [{ ...createSlide('errors'), text: str(p.text).trim(), items: fixes.map((f) => pair(f.wrong, f.right)).join('\n'), reveal: true, build: true }];
+    }
+    default:
+      return null;
   }
 }
 
@@ -674,6 +752,30 @@ function workSection(g: Group, no: number, c: WorkCtx): SuggestSection {
       const tip = str(props.tip).trim();
       const notes = [body.notes, tip && `Tipp: ${tip}`].filter(Boolean).join('\n');
       const label = taskLabel(b, taskNo, sheet?.number ?? null, c.withPage, en);
+      const own = ownSlides(b, en);
+      if (own) {
+        // A picture right before the task keeps a slide of its own, looked at before the work.
+        if (picture) before.push(item(`Bild: ${clip(heading || sheet?.page.title || '')}`, { ...createSlide('image'), ...base, title: heading || sheet?.page.title || '', image: picture.image, source: picture.source }));
+        own.forEach((s, ch) => {
+          const of = own.length > 1 ? ` ${ch + 1}/${own.length}` : '';
+          after.push(
+            item(`${tx.task} ${taskNo}${of ? ` (${ch + 1}/${own.length})` : ''}: ${clip(str(props.prompt)) || BLOCK_TYPES[b.type].label}`, {
+              ...s,
+              ...base,
+              phase: tx.discuss,
+              form: 'Plenum',
+              label: of ? `${label} ·${of}` : label,
+              title: slideText(str(props.prompt)) || BLOCK_TYPES[b.type].label,
+              help: '',
+              notes,
+            }),
+          );
+        });
+        picture = null;
+        return;
+      }
+      // A Steckbrief brings its own picture.
+      if (b.type === 'profile' && str(props.pic) === 'bild' && str(props.image)) picture = { image: str(props.image), source: str(props.source) };
       const parts = chunks(body.items, TASK_ITEMS);
       const has = body.items.length > 0 || !!body.solution;
       parts.forEach((items, ch) => {
@@ -718,6 +820,30 @@ function workSection(g: Group, no: number, c: WorkCtx): SuggestSection {
         const beside = [blocks[k - 1], next].find((x) => x?.type === 'text' && str(x.props.text).length <= 320);
         // Pictures are looked at together before the work.
         before.push(item(`Bild: ${clip(caption || heading || sheet?.page.title || '')}`, { ...createSlide('image'), ...base, title: caption || heading || sheet?.page.title || '', text: beside ? str(beside.props.text) : '', image, source, search: str(props.search), describe: str(props.describe) }, !!image));
+        break;
+      }
+      case 'chart': {
+        // A diagram to read is looked at together before the work; one the class draws is compared afterwards.
+        const kind = str(props.kind);
+        const values = rows(props.values)
+          .filter((r) => r.some(Boolean))
+          .map(([label = '', ...v]) => [label, ...v.slice(0, kind === 'klima' ? 2 : 1)].join(' | '));
+        if (!values.length) break;
+        const title = str(props.title).trim() || heading || sheet?.page.title || '';
+        (str(props.mode) === 'zeichnen' ? after : before).push(
+          item(`Diagramm: ${clip(title)}`, {
+            ...createSlide('chart'),
+            ...base,
+            label: str(props.mat),
+            title,
+            text: '',
+            items: values.join('\n'),
+            reveal: false,
+            chart: kind === 'linie' ? 'linie' : 'saeulen',
+            unit: kind === 'klima' ? '' : str(props.unit),
+            source: str(props.source),
+          }),
+        );
         break;
       }
       case 'flow': {

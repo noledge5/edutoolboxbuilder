@@ -22,7 +22,10 @@ const levelOf = (b: Block) => String(num(b.props.level, 0));
 export const hasLevels = (doc: Doc) => doc.pages.some((p) => p.blocks.some((b) => BLOCK_TYPES[b.type]?.task && levelOf(b) !== '0'));
 
 /** Task types whose answers or entries group B gets in another order. */
-const SHUFFLED = new Set(['mc', 'truefalse', 'match', 'jumble', 'transform', 'foldtest', 'picvocab', 'bingo']);
+const SHUFFLED = new Set(['mc', 'truefalse', 'match', 'jumble', 'transform', 'foldtest', 'picvocab', 'bingo', 'order', 'sort', 'timeline', 'crossword', 'wordsearch']);
+
+/** Tasks laid out from a seed (the block id): group B gets another seed, `mix`, so another order or grid. */
+const MIXED = new Set(['order', 'sort', 'timeline', 'crossword', 'wordsearch']);
 
 /** Whether group B differs from group A. */
 export const hasShuffle = (doc: Doc) => doc.pages.some((p) => p.blocks.some((b) => SHUFFLED.has(b.type)));
@@ -57,6 +60,7 @@ function shuffleBlock(b: Block): Block {
     const l = lineList(key);
     return { ...b, props: { ...p, [key]: pick(l, order(l.length, b.id)).join('\n') } };
   };
+  if (MIXED.has(b.type)) return { ...b, props: { ...p, mix: 'B' } };
   switch (b.type) {
     case 'mc':
       return withLines('options');

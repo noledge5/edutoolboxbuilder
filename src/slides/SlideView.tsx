@@ -2,7 +2,10 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { Check, Hand, Lightbulb, MessagesSquare, Star, Timer, User, Users, UsersRound } from 'lucide-react';
 import { Icon } from '../icons';
-import { partSteps, shownItems, SORT_AT, SORT_PICK, sortGroups, sortMixed, workSteps, type Slide, type SlideAnim, type SlideDesign } from '../model/slides';
+import { labelPin, partSteps, shownItems, SORT_AT, SORT_PICK, sortGroups, sortMixed, workSteps, type Slide, type SlideAnim, type SlideDesign } from '../model/slides';
+import { chartRows, climateStats, formatNum } from '../model/chart';
+import { errorParts } from '../model/moreTasks';
+import { chartKindOf, ChartSvg } from '../sheet/MoreBlocks';
 import { THEMES, WORK_FORMS_EN } from '../model/themes';
 import type { Lang, WorkForm } from '../model/types';
 import { typo } from '../sheet/lang';
@@ -67,8 +70,8 @@ const NO_KEYS: ReadonlySet<string> = new Set();
 export const formIcon = (form: WorkForm | '') => (form === 'allein' ? User : form === 'zu zweit' ? Users : form === 'Gruppe' ? UsersRound : form === 'Plenum' ? MessagesSquare : User);
 
 const TEXT = {
-  de: { question: 'Leitfrage', note: 'Hinweis', solution: 'Lösung', minutes: 'Minuten', votes: 'Hände' },
-  en: { question: 'Key question', note: 'Note', solution: 'Solution', minutes: 'minutes', votes: 'hands' },
+  de: { question: 'Leitfrage', note: 'Hinweis', solution: 'Lösung', minutes: 'Minuten', votes: 'Hände', evaluation: 'Auswertung' },
+  en: { question: 'Key question', note: 'Note', solution: 'Solution', minutes: 'minutes', votes: 'hands', evaluation: 'What it shows' },
 };
 
 function Header({ slide, ctx, edit }: { slide: Slide; ctx: SlideContext; edit: boolean }) {
@@ -117,6 +120,20 @@ function Picture({ id, source, hint }: { id: string; source: string; hint?: stri
     <figure className="sl-figure">
       <div className={'sl-picture' + (img.status === 'ready' ? ' has-image' : '')}>
         {img.status === 'ready' ? <img src={img.url} alt="" /> : <span>{img.status === 'missing' ? 'Bild fehlt auf diesem Gerät' : hint || 'Bild'}</span>}
+      </div>
+      {source && <figcaption>Quelle: {source}</figcaption>}
+    </figure>
+  );
+}
+
+/** A picture at its own proportions with pins over it, placed in per cent of the picture (Bild beschriften). */
+function PinPicture({ id, source, hint, children }: { id: string; source: string; hint?: string; children: ReactNode }) {
+  const img = useImageUrl(id);
+  return (
+    <figure className="sl-figure sl-pinpic">
+      <div className={'sl-pinpic-box' + (img.status === 'ready' ? ' has-image' : '')}>
+        {img.status === 'ready' ? <img src={img.url} alt="" /> : <span className="sl-pinpic-empty">{img.status === 'missing' ? 'Bild fehlt auf diesem Gerät' : hint || 'Bild'}</span>}
+        {children}
       </div>
       {source && <figcaption>Quelle: {source}</figcaption>}
     </figure>
@@ -759,6 +776,165 @@ export function SlideView({ slide: s, number, ctx, step, edit = false, live = fa
         </>
       );
       break;
+    case 'timeline': {
+      const n = Math.max(1, items.length);
+      body = (
+        <>
+          {h1()}
+          <div className={'sl-tl' + (n > 5 ? ' is-many' : '')} style={{ gridTemplateColumns: `repeat(${n * 2}, minmax(0, 1fr))` }}>
+            <div className="sl-tl-axis" style={{ gridColumn: `1 / ${2 * n + 1}` }} />
+            {items.map(([time, event], i) => {
+              const p = part(`item:${i}`);
+              // Events above and below the line by turns, so each may be twice as wide as its place.
+              const w = Math.min(1, 2 * i, 2 * n - 2 - 2 * i);
+              return (
+                <Fragment key={i}>
+                  <div className={'sl-tl-mark' + p.cls} style={{ gridColumn: `${2 * i + 1} / ${2 * i + 3}` }} {...p.data}>
+                    {p.badge}
+                    <span className="sl-tl-time" {...ed(`item:${i}`)}>
+                      <Rich text={time} lang={lang} />
+                    </span>
+                  </div>
+                  {event && (
+                    <div className={'sl-tl-cell ' + (i % 2 ? 'is-below' : 'is-above')} style={{ gridColumn: `${2 * i + 1 - w} / ${2 * i + 3 + w}` }}>
+                      {second(i, 'sl-tl-event', event)}
+                    </div>
+                  )}
+                </Fragment>
+              );
+            })}
+          </div>
+          {sub()}
+        </>
+      );
+      break;
+    }
+    case 'chart': {
+      const pic = part('image');
+      const x = part('text');
+      const data = chartRows(s.items).slice(0, 24);
+      // Three columns (Monat | °C | mm) make a Klimadiagramm; other values are bars or a line, as chosen.
+      const kind = chartKindOf(data) === 'klima' ? 'klima' : s.chart;
+      const stats = kind === 'klima' ? climateStats(data) : null;
+      body = (
+        <>
+          <div className="sl-head">
+            {s.label && (
+              <div className="sl-label" {...ed('label')}>
+                {s.label}
+              </div>
+            )}
+            {h1()}
+          </div>
+          <div className={'sl-chart-row' + (s.text.trim() ? ' has-text' : '')}>
+            <div className={'sl-chart' + pic.cls} {...pic.data}>
+              {pic.badge}
+              {stats && (
+                <div className="sl-chart-stats">
+                  <span className="is-temp">{stats.mean != null ? `${formatNum(stats.mean, lang, 1, true)} °C` : ''}</span>
+                  <span className="is-rain">{stats.sum != null ? `${formatNum(stats.sum, lang, 0)} mm` : ''}</span>
+                </div>
+              )}
+              <ChartSvg data={data} kind={kind} w={kind === 'klima' ? 420 : 460} h={240} lang={lang} label={s.title} unit={kind === 'klima' ? '' : s.unit.trim()} />
+              {s.source.trim() && <div className="sl-chart-source">Quelle: {s.source.trim()}</div>}
+            </div>
+            {s.text.trim() && (
+              <div className={'sl-solution' + (edit && x.at > 0 ? ' is-ghost' : '') + x.cls} {...x.data}>
+                {x.badge}
+                <div className="sl-solution-label">{TEXT[lang].evaluation}</div>
+                <div className="sl-solution-text" {...ed('text')}>
+                  <Rich text={s.text} lang={lang} />
+                </div>
+                {x.covered && <Card k="text" label={TEXT[lang].evaluation} />}
+              </div>
+            )}
+          </div>
+        </>
+      );
+      break;
+    }
+    case 'labels': {
+      const pic = part('image');
+      body = (
+        <>
+          <div className="sl-head">
+            {h1()}
+            {sub()}
+          </div>
+          <div className="sl-labels">
+            <div className={'sl-labels-pic' + pic.cls} {...pic.data}>
+              {pic.badge}
+              <PinPicture id={s.image} source={s.source} hint={s.describe}>
+                {items.map((it, i) => {
+                  const pin = labelPin(it);
+                  if (!pin) return null;
+                  const p = part(`item:${i}`);
+                  return (
+                    <span key={i} className={'sl-pin' + p.cls} style={{ left: `${pin.x}%`, top: `${pin.y}%` }} {...p.data}>
+                      {p.badge}
+                      {i + 1}
+                    </span>
+                  );
+                })}
+              </PinPicture>
+            </div>
+            <div className={'sl-legend' + (items.length > 5 ? ' is-many' : '')}>
+              {items.map(([term], i) => {
+                const p = part(`answer:${i}`);
+                return (
+                  <div key={i} className="sl-legend-row">
+                    <span className="sl-num">{i + 1}</span>
+                    <div className={'sl-legend-term' + (ghost(i) ? ' is-ghost' : '') + p.cls} {...p.data} {...ed(`item:${i}`)}>
+                      {p.badge}
+                      <Rich text={term} lang={lang} />
+                      {p.covered && <Card k={`answer:${i}`} label={String(i + 1)} />}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      );
+      break;
+    }
+    case 'errors': {
+      const x = part('text');
+      const { parts: bits } = errorParts(
+        s.text,
+        items.map(([wrong, right]) => ({ wrong, right })),
+      );
+      body = (
+        <>
+          <div className="sl-head">
+            {s.label && (
+              <div className="sl-label" {...ed('label')}>
+                {s.label}
+              </div>
+            )}
+            {h1()}
+          </div>
+          <div className={'sl-errors' + (s.text.length > 240 ? ' is-long' : '') + x.cls} {...x.data} {...ed('text')}>
+            {x.badge}
+            {bits.map((b, k) => {
+              if (!b.fix) return <Rich key={k} text={b.text} lang={lang} />;
+              const p = part(`answer:${b.n}`);
+              return (
+                <span key={k} className="sl-err">
+                  {typo(b.text, lang)}
+                  <span className={'sl-err-fix' + (edit && p.at > 0 ? ' is-ghost' : '') + p.cls} {...p.data}>
+                    {p.badge}
+                    <span className="sl-err-strike" />
+                    {b.fix.right && <span className="sl-err-right">{typo(b.fix.right, lang)}</span>}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        </>
+      );
+      break;
+    }
     case 'words':
       body = (
         <>

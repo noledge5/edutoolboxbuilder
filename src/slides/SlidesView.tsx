@@ -61,6 +61,8 @@ import {
   SLIDE_LAYOUTS,
   SLIDE_TRANSITIONS,
   setEditText,
+  shownItems,
+  slideItems,
   TEXT_SIZES,
   slideParts,
   stepCount,
@@ -93,6 +95,10 @@ import { PenBar, usePenSettings } from './Pen';
 import { SlidesPrint, type SlidesPrintKind } from './SlidesPrint';
 import { SlideStage } from './SlideStage';
 import { SLIDE_H, SLIDE_W, SlideBox, type SlideContext } from './SlideView';
+import { PinPad } from './PinPad';
+import { chartKindOf } from '../sheet/MoreBlocks';
+import { chartRows } from '../model/chart';
+import { errorParts } from '../model/moreTasks';
 import { videoInfo } from './elements';
 import type { Doc } from '../model/types';
 import { MineBar, type MineBarProps } from '../library/MineBar';
@@ -203,6 +209,10 @@ const REVEAL_LABEL: Partial<Record<SlideLayout, string>> = {
   words: 'Bedeutungen beim Präsentieren',
   compare: 'Text in den Kästen beim Präsentieren',
   flow: 'Erklärungen in den Schritten beim Präsentieren',
+  timeline: 'Ereignisse beim Präsentieren',
+  chart: 'Auswertung beim Präsentieren',
+  labels: 'Begriffe beim Präsentieren',
+  errors: 'Verbesserungen beim Präsentieren',
 };
 
 
@@ -1052,6 +1062,22 @@ export function SlidesView(p: SlidesViewProps) {
                 {slide.layout === 'task' && <RichArea label="Hilfe unter dem Auftrag (z. B. auf Deutsch)" rows={2} value={slide.help} onChange={(help) => set({ help }, 'help')} />}
                 {info.text && <RichArea label={info.text} value={slide.text} onChange={(text) => set({ text }, 'text')} />}
                 {info.items && <RichArea label={info.items} rows={5} value={slide.items} onChange={(items) => set({ items }, 'items')} />}
+                {info.items && <ItemsNote slide={slide} />}
+                {slide.layout === 'chart' && <TextField label="Quelle" value={slide.source} onChange={(source) => set({ source }, 'source')} />}
+                {slide.layout === 'chart' && chartKindOf(chartRows(slide.items)) !== 'klima' && (
+                  <>
+                    <SegField<Slide['chart']>
+                      label="Art"
+                      value={slide.chart}
+                      options={[
+                        { v: 'saeulen', l: 'Säulen' },
+                        { v: 'linie', l: 'Linie' },
+                      ]}
+                      onPick={(chart) => set({ chart })}
+                    />
+                    <TextField label="Einheit der Werte (z. B. Mio. Einwohner)" value={slide.unit} onChange={(unit) => set({ unit }, 'unit')} />
+                  </>
+                )}
                 {revealLabel && (
                   <SegField<boolean>
                     label={revealLabel}
@@ -1063,7 +1089,7 @@ export function SlidesView(p: SlidesViewProps) {
                     onPick={(reveal) => set({ reveal })}
                   />
                 )}
-                {revealLabel && slide.reveal && (
+                {revealLabel && slide.reveal && slide.layout !== 'errors' && (
                   <SegField<boolean>
                     label="Bis dahin"
                     value={slide.cards}
@@ -1085,7 +1111,7 @@ export function SlidesView(p: SlidesViewProps) {
                     onPick={(vote) => set({ vote })}
                   />
                 )}
-                {(slide.layout === 'image' || slide.layout === 'full' || slide.layout === 'task') && (
+                {(slide.layout === 'image' || slide.layout === 'full' || slide.layout === 'task' || slide.layout === 'labels') && (
                   <>
                     <ImageField
                       label="Bild"
@@ -1098,6 +1124,7 @@ export function SlidesView(p: SlidesViewProps) {
                     <TextField label="Quelle" value={slide.source} onChange={(source) => set({ source }, 'source')} />
                     <TextField label="Suchwörter (englisch)" value={slide.search} onChange={(search) => set({ search }, 'search')} />
                     <TextField label="Bildbeschreibung für KI" value={slide.describe} onChange={(describe) => set({ describe }, 'describe')} />
+                    {slide.layout === 'labels' && <PinPad slide={slide} onItems={(items) => set({ items })} />}
                   </>
                 )}
                 <p className="panel-note">
@@ -1109,7 +1136,7 @@ export function SlidesView(p: SlidesViewProps) {
                 {ITEM_LIMIT[slide.layout] && (
                   <>
                     <SegField<boolean>
-                      label={slide.layout === 'list' && slide.reveal ? 'Fragen und Antworten' : 'Einträge'}
+                      label={slide.layout === 'list' && slide.reveal ? 'Fragen und Antworten' : slide.layout === 'errors' ? 'Verbesserungen' : 'Einträge'}
                       value={slide.build}
                       options={[
                         { v: false, l: 'alle gleich' },
@@ -1424,6 +1451,27 @@ function ElementPanel({ el, slide, textRef, onChange, onBack, onDuplicate, onRem
         </button>
       </div>
     </>
+  );
+}
+
+/** What the entries field holds that the slide does not show: entries over the limit, mistakes not found in the text. */
+function ItemsNote({ slide }: { slide: Slide }) {
+  const limit = ITEM_LIMIT[slide.layout] ?? 0;
+  const over = limit ? Math.max(0, slideItems(slide.items).length - limit) : 0;
+  const missing =
+    slide.layout === 'errors' && slide.text.trim()
+      ? errorParts(
+          slide.text,
+          shownItems(slide).map(([wrong, right]) => ({ wrong, right })),
+        ).missing
+      : [];
+  if (!over && !missing.length) return null;
+  return (
+    <p className="panel-note">
+      {over > 0 && `Die Folie zeigt höchstens ${limit} Einträge, ${over === 1 ? 'der letzte fehlt' : `die letzten ${over} fehlen`}. `}
+      {missing.length > 0 &&
+        `Nicht im Text gefunden: ${missing.map((w) => `„${w}“`).join(', ')}. Schreib das falsche Wort genau wie im Text.`}
+    </p>
   );
 }
 
