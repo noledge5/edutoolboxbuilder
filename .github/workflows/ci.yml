@@ -18,8 +18,9 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:labor
-      # the Baukasten in a real browser (sample library, Mac and iPad): sideways scrolling, too full pages, dialogs, errors
-      - run: npx playwright install --with-deps chromium
+      # the Baukasten in a real browser (sample library, Mac and iPad; Chromium, and WebKit as in Safari): sideways scrolling,
+      # too full pages, dialogs, errors, presenting with pencil, Tafelbild and Referentenansicht
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run rundgang:baukasten rundgang-bilder
       - if: failure()
         uses: actions/upload-artifact@v7

@@ -5,22 +5,38 @@
 // (the error box must offer the repair request; nothing is sent anywhere), a new Klassenarbeit from the module, and in
 // the year plan a module dragged to another place and longer, then taken back with ⌘Z, and in the module a lesson
 // dragged to the top and one moved down with the keyboard, both taken back. Every screen is checked for sideways
-// scrolling, things sticking out to the right, pages that are too full and errors in the console.
-// `npm run rundgang:baukasten [ordner]` starts its own demo server (port 5191); BK_URL points at a running one instead.
-// Screenshots go to the folder (default: the system's temp folder). Exit code 1 on findings.
+// scrolling, things sticking out to the right, pages that are too full and errors in the console. On every device it
+// then presents a lesson (scripts/baukasten-rundgang-praesentieren.mjs): turning slides, pencil, mouse and finger,
+// Rückgängig, a blank board, the Tafelbild kept and opened again after reloading, the Referentenansicht.
+// Chromium runs all of it. WebKit (the engine of Safari) runs the screens of every device, the Figurenrunde and
+// Präsentieren; the Mac's long tour stays in Chromium (Playwright's WebKit keeps no files in the browser's storage, so
+// audio and pictures fail there, and it would add a good minute). BK_ENGINE=chromium or BK_ENGINE=webkit runs one of
+// them (default: chromium,webkit); WebKit needs `npx playwright install webkit` once.
+// `npm run rundgang:baukasten [ordner]` starts its own demo server on port 5191, or on BK_PORT (so runs side by side do
+// not collide); BK_URL points at a running one instead. Screenshots go to the folder (default: the system's temp
+// folder), WebKit's start with "webkit-". Exit code 1 on findings; known ones (each with a TODO in the code) are listed
+// but do not fail the run.
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { praesentieren } from "./baukasten-rundgang-praesentieren.mjs";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
+const { chromium, webkit } = require("playwright");
 const ORDNER = process.argv[2] || join(tmpdir(), "baukasten-rundgang");
+const PORT = Number(process.env.BK_PORT || 5191);
+const BROWSER = { chromium, webkit };
+const ENGINES = (process.env.BK_ENGINE || "chromium,webkit").split(",").map((e) => e.trim()).filter(Boolean);
+for (const e of ENGINES) if (!BROWSER[e]) throw new Error(`BK_ENGINE: „${e}“ gibt es nicht (chromium, webkit)`);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error(`BK_PORT: „${process.env.BK_PORT}“ ist kein Port`);
 const GERAETE = [
   ["mac", 1280, 800],
   ["ipad-quer", 1180, 820],
   ["ipad", 820, 1180],
 ];
+/** Every device in every engine, engine by engine. */
+const LAEUFE = ENGINES.flatMap((engine) => GERAETE.map((g) => [engine, ...g]));
 const MODUL = "demo-geo9-m1";
 /** A short tone as a WAV file (8 kHz, 16 bit, mono) for the Materialpool. */
 function ton(seconds = 2, rate = 8000) {
@@ -68,38 +84,52 @@ function pruefen() {
   return [...new Set(out)];
 }
 
+/** Errors of a page go into fehler: uncaught ones and errors in the console. */
+function beobachten(page, fehler) {
+  page.on("pageerror", (e) => fehler.push("Fehler: " + e.message));
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const t = m.text();
+    // the demo's server address is dead on purpose (no sync, no handouts)
+    if (/127\.0\.0\.1:9|ERR_CONNECTION_REFUSED|Failed to load resource/.test(t)) return;
+    fehler.push("Konsole: " + t.slice(0, 200));
+  });
+}
+
 async function main() {
   let server = null;
   let url = process.env.BK_URL;
   if (!url) {
     const { createServer } = await import("vite");
-    server = await createServer({ mode: "demo", server: { port: 5191, strictPort: true }, logLevel: "warn" });
+    server = await createServer({ mode: "demo", server: { port: PORT, strictPort: true }, logLevel: "warn" });
     await server.listen();
-    url = "http://localhost:5191/";
+    url = `http://localhost:${PORT}/`;
   }
   mkdirSync(ORDNER, { recursive: true });
-  const browser = await chromium.launch();
-  const funde = [];
+  const alleFunde = [];
+  /** Real bugs the walkthrough knows and leaves for later (each with a TODO in the code): listed, no failure. */
+  const bekannt = [];
+  let browser = null;
   try {
-    for (const [geraet, w, h] of GERAETE) {
+    for (const [engine, geraet, w, h] of LAEUFE) {
+      if (browser?.browserType().name() !== engine) {
+        await browser?.close();
+        browser = await BROWSER[engine].launch();
+      }
+      // WebKit's pictures and findings start with "webkit-"; Chromium's are named as before.
+      const vorsatz = engine === "chromium" ? "" : `${engine}-`;
+      const funde = [];
       const ctx = await browser.newContext({ viewport: { width: w, height: h } });
       const page = await ctx.newPage();
       const fehler = [];
-      page.on("pageerror", (e) => fehler.push("Fehler: " + e.message));
-      page.on("console", (m) => {
-        if (m.type() !== "error") return;
-        const t = m.text();
-        // the demo's server address is dead on purpose (no sync, no handouts)
-        if (/127\.0\.0\.1:9|ERR_CONNECTION_REFUSED|Failed to load resource/.test(t)) return;
-        fehler.push("Konsole: " + t.slice(0, 200));
-      });
+      beobachten(page, fehler);
       let n = 0;
       const schau = async (name) => {
         await page.waitForTimeout(400);
         const f = [...(await page.evaluate(pruefen)), ...fehler.splice(0)];
-        await page.screenshot({ path: join(ORDNER, `${geraet}-${String(++n).padStart(2, "0")}-${name}.png`) });
+        await page.screenshot({ path: join(ORDNER, `${vorsatz}${geraet}-${String(++n).padStart(2, "0")}-${name}.png`) });
         for (const x of f) funde.push(`${geraet} ${name}: ${x}`);
-        console.log(`${f.length ? "✗" : "✓"} ${geraet} ${name}${f.length ? " – " + f.join("; ") : ""}`);
+        console.log(`${f.length ? "✗" : "✓"} ${vorsatz}${geraet} ${name}${f.length ? " – " + f.join("; ") : ""}`);
       };
       const zu = async (hash, warte) => {
         await page.goto(url + hash);
@@ -119,7 +149,8 @@ async function main() {
       await schau("stunde");
 
 
-      if (geraet === "mac") {
+      // The Mac's long tour only in Chromium (see the top of this file).
+      if (geraet === "mac" && engine === "chromium") {
         const dialog = page.locator('[role="dialog"]');
         const offen = async (name) => {
           await dialog.first().waitFor({ state: "visible", timeout: 10000 });
@@ -395,8 +426,10 @@ async function main() {
           },
           [STUNDE, lang, satz],
         );
+        // A fresh load reads the new lesson from storage. Going there by the address only (and reloading) was a race:
+        // the running app does not know the lesson yet and may first turn the address into the overview.
+        await page.goto("about:blank");
         await page.goto(url + "#/stunde/rundgang-loesung");
-        await page.reload();
         await page.waitForSelector(".page-frame [data-page-body]", { timeout: 20000 });
         await page.waitForTimeout(1500);
         await page.getByRole("button", { name: "Drucken / PDF" }).click();
@@ -553,7 +586,8 @@ async function main() {
         await schau("figurenrunde");
         await page.locator(".fig-card", { hasText: "Lena Weber" }).click();
         await page.waitForSelector(".fig-sheet", { timeout: 5000 });
-        if (geraet === "mac") {
+        // The portrait is a picture in the browser's storage: Chromium only (see the top of this file).
+        if (geraet === "mac" && engine === "chromium") {
           const bildKi = [];
           const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
           const jpg = readFileSync(new URL("../src/lernquest/werkstatt/vorlage.jpg", import.meta.url)).toString("base64");
@@ -577,14 +611,17 @@ async function main() {
         funde.push(`${geraet} figurenrunde: ${e.message.split("\n")[0]}`);
       }
       await ctx.close();
+      await praesentieren({ browser, engine, vorsatz, geraet, w, h, url, ordner: ORDNER, vorlage: STUNDE, funde, bekannt, pruefen, beobachten });
+      alleFunde.push(...funde.map((f) => vorsatz + f));
     }
   } finally {
-    await browser.close();
+    await browser?.close();
     await server?.close();
   }
   console.log(`\nBilder: ${ORDNER}`);
-  if (funde.length) {
-    console.log(`\n${funde.length} Funde:\n` + funde.map((f) => "- " + f).join("\n"));
+  if (bekannt.length) console.log(`\n${bekannt.length} bekannte Funde (je ein TODO im Rundgang, kein Abbruch):\n` + bekannt.map((f) => "- " + f).join("\n"));
+  if (alleFunde.length) {
+    console.log(`\n${alleFunde.length} Funde:\n` + alleFunde.map((f) => "- " + f).join("\n"));
     process.exit(1);
   }
   console.log("Keine Funde.");
