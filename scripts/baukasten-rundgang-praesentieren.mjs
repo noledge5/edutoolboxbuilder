@@ -42,10 +42,14 @@ async function geste(page, cdp, art, punkte, druck = 0.5) {
     return;
   }
   if (cdp) {
-    const finger = (type, pt) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pt ? [{ x: pt[0], y: pt[1], id: 1 }] : [] });
-    await finger("touchStart", punkte[0]);
-    for (let k = 1; k < punkte.length; k++) await finger("touchMove", punkte[k]);
-    await finger("touchEnd", null);
+    // A move every 16 ms, and the finger rests 150 ms before it lifts (times given with the events, nobody waits):
+    // lifted while moving, Chromium lets the page glide on and swallows the next tap to stop it (seen on Linux).
+    const t0 = Date.now() / 1000;
+    const finger = (type, pt, t) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pt ? [{ x: pt[0], y: pt[1], id: 1 }] : [], timestamp: t0 + t });
+    await finger("touchStart", punkte[0], 0);
+    for (let k = 1; k < punkte.length; k++) await finger("touchMove", punkte[k], k * 0.016);
+    await finger("touchMove", punkte.at(-1), punkte.length * 0.016 + 0.15);
+    await finger("touchEnd", null, punkte.length * 0.016 + 0.16);
     return;
   }
   await page.evaluate(
