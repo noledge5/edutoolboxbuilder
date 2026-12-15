@@ -12,6 +12,7 @@ import '@fontsource/noto-sans/latin-400.css';
 import '../styles/tokens.css';
 import '../sheet/sheet.css';
 import '../sheet/fachdesigns.css';
+import '../sheet/moreblocks.css';
 import './student.css';
 import { StudentApp } from './StudentApp';
 

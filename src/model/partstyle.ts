@@ -47,6 +47,9 @@ export function canStyle(s: Slide, part: string): boolean {
   if (part === 'gaps' || part === 'solution') return false;
   if (s.layout === 'sort' && part.startsWith('item:')) return false;
   if (s.layout === 'task' && part.startsWith('answer:')) return false;
+  // Corrections sit on their words, pins on their spot in the picture.
+  if (s.layout === 'errors' && part.startsWith('answer:')) return false;
+  if (s.layout === 'labels' && part.startsWith('item:')) return false;
   return true;
 }
 
@@ -144,7 +147,8 @@ export function removePart(s: Slide, part: string): Partial<Slide> | null {
   if (m[1] === 'answer') {
     // The tick of a quiz is not an answer to take away (the right one would go silently); nothing to take: no change.
     const [head, second] = slideItems(lines[at])[0];
-    if (s.layout === 'quiz' || !second) return null;
+    // A label's answer is its word (the line itself), a correction belongs to its mistake: nothing to take alone.
+    if (s.layout === 'quiz' || s.layout === 'labels' || s.layout === 'errors' || !second) return null;
     lines[at] = head;
     return { items: lines.join('\n') };
   }

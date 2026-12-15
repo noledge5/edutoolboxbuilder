@@ -144,7 +144,7 @@ export function PrintDialog({ mode, hasTeacherPages, hasLevels, canShuffle, empt
               {someLevels ? 'Aufgaben der anderen Niveaus fallen weg (Aufgaben ohne Niveau bleiben); Nummern, Punkte und Notenschlüssel passen sich an, im Fußband steht das Niveau.' : ''}{' '}
               {m.group === 'B'
                 ? canShuffle
-                  ? 'Gruppe B hat die Antworten beim Ankreuzen, Zuordnen und Richtig/Falsch und die Einträge (Sätze ordnen, Umformen, Vokabeltest, Bild-Vokabeln, Bingo) in anderer Reihenfolge; die Lösungsfassung passt dazu.'
+                  ? 'Gruppe B hat die Antworten beim Ankreuzen, Zuordnen und Richtig/Falsch und die Einträge (Sätze ordnen, Umformen, Vokabeltest, Bild-Vokabeln, Bingo, Reihenfolge, Sortieren, Wörter am Zeitstrahl) in anderer Reihenfolge; Kreuzworträtsel und Wortgitter sind anders angeordnet. Die Lösungsfassung passt dazu.'
                   : 'Auf diesem Blatt gibt es nichts zu mischen: Gruppe B sieht aus wie Gruppe A.'
                 : m.group === 'A'
                   ? 'Gruppe A ist das Blatt, wie es ist, mit „Gruppe A“ im Kopfband.'

@@ -38,6 +38,11 @@ export const SHEET_TEXT = {
     line: 'Z.',
     nameLine: 'Name',
     tip: (n: number, page: number | null) => `Tipp zu Aufgabe ${n}${page ? ` · Seite ${page}` : ''}`,
+    across: 'Waagerecht',
+    down: 'Senkrecht',
+    both: 'beide',
+    mistake: 'Fehler',
+    correction: 'Verbesserung',
   },
   en: {
     name: 'Name:',
@@ -67,6 +72,11 @@ export const SHEET_TEXT = {
     line: 'l.',
     nameLine: 'Name',
     tip: (n: number, page: number | null) => `Tip for task ${n}${page ? ` · page ${page}` : ''}`,
+    across: 'Across',
+    down: 'Down',
+    both: 'both',
+    mistake: 'Mistake',
+    correction: 'Correction',
   },
 } satisfies Record<Lang, Record<string, unknown>>;
 

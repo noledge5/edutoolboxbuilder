@@ -35,6 +35,11 @@ const de = {
   privacy: 'Deine Antworten werden verschlüsselt gesendet; nur deine Lehrkraft kann sie lesen. Nach 14 Tagen werden sie vom Server gelöscht.',
   tf: { T: 'richtig', F: 'falsch', NG: 'steht nicht im Text' } as Record<string, string>,
   solution: 'Lösung',
+  both: 'beide',
+  across: 'Waagerecht',
+  down: 'Senkrecht',
+  letters: (n: number) => `${n} Buchstaben`,
+  stepNumber: 'Nummer',
 };
 
 const en: typeof de = {
@@ -71,6 +76,11 @@ const en: typeof de = {
   privacy: 'Your answers are sent encrypted; only your teacher can read them. They are deleted from the server after 14 days.',
   tf: { T: 'true', F: 'false', NG: 'not in the text' },
   solution: 'Solution',
+  both: 'both',
+  across: 'Across',
+  down: 'Down',
+  letters: (n: number) => `${n} letters`,
+  stepNumber: 'Number',
 };
 
 export const STUDENT_TEXT: Record<Lang, typeof de> = { de, en };

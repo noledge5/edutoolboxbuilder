@@ -21,6 +21,7 @@ const BLOCK_USE: Record<BlockType, string> = {
   wordbank: 'Begriffe als Hilfe für Lücken oder Beschriftungen.',
   image: 'Platz für ein Bild mit Bildunterschrift; in `search` englische Suchwörter für die Bildsuche der Lehrkraft (Openverse, Wikimedia Commons), die Quelle trägt der Baukasten ein. Beschriftungen in `labels`, ein Begriff je Zeile, nur die Wörter (die Lehrkraft setzt sie aufs Bild); `labelStyle` `"nummern"` (Nummern mit Legende), `"luecken"` (zum Ausfüllen, z. B. „Beschrifte M2“) oder `"text"` (Wörter im Bild).',
   flow: 'Fließschema: Stationen nebeneinander, mit Pfeilen verbunden (bis etwa 5 Schritte).',
+  chart: 'Klimadiagramm (10 °C = 20 mm), Säulen oder Linie; „zeichnen“: leere Achsen, Werte als Tabelle.',
   qr: 'QR-Code zu einem Link (Video, Simulation, Karte).',
   code: 'Programmcode mit Zeilennummern (Informatik), z. B. Python zum Lesen und Nachvollziehen; Schlüsselwörter und Werte werden hervorgehoben.',
   open: 'Offene Frage mit Schreiblinien.',
@@ -29,6 +30,13 @@ const BLOCK_USE: Record<BlockType, string> = {
   table: 'Tabelle zum Ausfüllen: Spaltenköpfe und die erste Spalte sind vorgegeben.',
   match: 'Zuordnen: linke und rechte Spalte werden mit Linien verbunden.',
   draw: 'Feld zum Zeichnen, Beschriften oder Rechnen.',
+  order: 'Schritte ordnen; in richtiger Folge eingeben.',
+  sort: 'Begriffe in Gruppen sortieren: Spalten, Ankreuzen oder zwei Kreise (Venn, genau 2 Gruppen).',
+  timeline: 'Lücken für Ereignisse (mit Wortspeicher) oder Zeiten.',
+  profile: 'Tier, Land, Person: Merkmale mit Angaben, Lücken oder Linien, mit Bild.',
+  errors: 'Die Klasse findet und verbessert Fach- oder Sprachfehler.',
+  crossword: 'Legt sich selbst aus (5 bis 10 Wörter mit gemeinsamen Buchstaben).',
+  wordsearch: 'Suchsel mit 6 bis 10 Fachbegriffen zum Wiederholen.',
   selfcheck: 'Selbsteinschätzung „Ich kann …“ mit Smileys, am Ende einer Stunde.',
   plan: 'Nur Lehrkraft-Seite: Stundenverlauf als Tabelle.',
   goal: 'Nur Lehrkraft-Seite: Ziel der Stunde und Bildungsplanbezug.',
@@ -88,7 +96,7 @@ export function blockEntry(t: BlockType): string {
   const T = BLOCK_TYPES[t];
   const fields = T.fields.filter((f) => f.kind !== 'preset' && !COMMON.has(f.key)).map(fieldText);
   const mat = T.fields.some((f) => f.key === 'mat') ? ' Material: `mat`.' : '';
-  return `- **\`${t}\`** ${T.label}${T.task ? ' (Aufgabe)' : ''}, Breite ${T.span}. ${BLOCK_USE[t]} Felder: ${fields.join(', ') || '–'}.${mat}`;
+  return `- **\`${t}\`** ${T.label}${T.task ? ' (Aufgabe)' : ''}${T.span === 12 ? '' : `, Breite ${T.span}`}. ${BLOCK_USE[t]} Felder: ${fields.join(', ') || '–'}.${mat}`;
 }
 
 /**
@@ -116,7 +124,7 @@ const holidays = () =>
   `; erster Schultag ${dayText(BW_2026_27.start, true)}, letzter ${dayText(BW_2026_27.end, true)}.`;
 
 /** The date of this Anleitung. A chat request names it, so Claude says when its copy in the project is older. */
-export const INSTRUCTIONS_DATE = '06.12.2026';
+export const INSTRUCTIONS_DATE = '14.12.2026';
 export const VERSION_NOTE = `Diese Anfrage gehört zur Anleitung „Arbeitsblatt-Baukasten“ vom ${INSTRUCTIONS_DATE}. Nennt deine Anleitung einen älteren Stand oder keinen, sag es mir in einem Satz, bevor du baust (die neue lädt man im Baukasten unter „Mit KI bauen“).`;
 
 /** The full instructions as Markdown. */

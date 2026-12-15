@@ -195,3 +195,134 @@ describe('evaluation of practice', () => {
     expect(r.students[0].firstTry[0]?.right).toBe(0);
   });
 });
+
+describe('the newer tasks on a device (Reihenfolge, Sortieren, Zeitstrahl, Steckbrief, Kreuzworträtsel)', () => {
+  const order = createBlock('order', { items: 'Quelle\nOberlauf\nMittellauf\nUnterlauf\nMündung', first: '' });
+  const example = createBlock('order', { items: 'Quelle\nOberlauf\nMittellauf\nUnterlauf\nMündung', first: '1' });
+  const venn = createBlock('sort', { groups: 'Säugetiere\nVögel', items: 'Fell | 1\nFedern | Vögel\nWirbelsäule | beide\nStein', mode: 'venn' });
+  const tick = createBlock('sort', { groups: 'Säugetiere\nVögel', items: 'Fell | 1\nWirbelsäule | beide', mode: 'ankreuzen' });
+  const columns = createBlock('sort', { groups: 'A\nB\nC', items: 'x | 3\ny | 1', mode: 'tabelle' });
+  const events = createBlock('timeline', { items: '1492 | Kolumbus erreicht Amerika\n1789 | Französische Revolution', mode: 'ereignisse' });
+  const times = createBlock('timeline', { items: '1492 | Kolumbus erreicht Amerika\n1990 | [[Deutsche]] Einheit', mode: 'zeiten' });
+  const shown = createBlock('timeline', { items: '1492 | Kolumbus', mode: 'zeigen' });
+  const profile = createBlock('profile', { rows: 'Tiergruppe | Säugetier\nNahrung | [[Mäuse / Kaninchen]]\nGröße | etwa [[70]] cm\nBesonderheit | ' });
+  const cross = createBlock('crossword', { words: 'Fuchs | Rotes Raubtier\nDachs | Gräbt Baue\nStraße | Weg in der Stadt\nFuchs | doppelt' });
+
+  it('asks the number of each printed step, the example not', () => {
+    const slots = taskSlots(order);
+    expect(slots.map((s) => s.label).sort()).toEqual(['Mittellauf', 'Mündung', 'Oberlauf', 'Quelle', 'Unterlauf']);
+    expect(slots.every((s) => s.kind === 'choice' && s.options?.length === 5)).toBe(true);
+    // Answering each step with its place is right.
+    const right = Object.fromEntries(slots.map((s) => [s.key, String(['Quelle', 'Oberlauf', 'Mittellauf', 'Unterlauf', 'Mündung'].indexOf(s.label) + 1)]));
+    expect(gradeTask(order, right)).toMatchObject({ right: 5, total: 5 });
+    const ex = taskSlots(example);
+    expect(ex).toHaveLength(4);
+    expect(ex.some((s) => s.label === 'Quelle')).toBe(false);
+    expect(ex[0].options?.map((o) => o.v)).toEqual(['2', '3', '4', '5']);
+  });
+
+  it('keeps the printed order and the slots in a test copy, without the right order', () => {
+    for (const b of [order, example]) {
+      const test = stripSolutions(b);
+      expect(taskSlots(test).map((s) => [s.key, s.label])).toEqual(taskSlots(b).map((s) => [s.key, s.label]));
+      expect(taskSlots(test).every((s) => s.expected === '')).toBe(true);
+      expect(String(test.props.items)).not.toBe(String(b.props.items));
+    }
+    // The example is still printed with its number.
+    expect(String(stripSolutions(example).props.given)).not.toBe('');
+  });
+
+  it('sorts into two circles with one choice, else ticks the groups', () => {
+    const v = taskSlots(venn);
+    expect(v.map((s) => [s.kind, s.expected])).toEqual([
+      ['choice', '0'],
+      ['choice', '1'],
+      ['choice', 'b'],
+      ['choice', ''],
+    ]);
+    expect(v[0].options?.map((o) => o.l)).toEqual(['Säugetiere', 'beide', 'Vögel']);
+    expect(gradeTask(venn, { k0: '0', k1: '0', k2: 'b', k3: '1' })).toMatchObject({ right: 2, total: 3 });
+    expect(taskSlots(tick).map((s) => [s.kind, s.expected])).toEqual([
+      ['multi', '0'],
+      ['multi', '0|1'],
+    ]);
+    expect(isRight(taskSlots(tick)[1], '1|0')).toBe(true);
+    expect(isRight(taskSlots(tick)[1], '0')).toBe(false);
+    // A table where every term has one group: one choice; with a term in every group: several.
+    expect(taskSlots(columns).map((s) => [s.kind, s.expected])).toEqual([
+      ['choice', '2'],
+      ['choice', '0'],
+    ]);
+    const both = createBlock('sort', { groups: 'A\nB', items: 'x | beide\ny | 1', mode: 'tabelle' });
+    expect(taskSlots(both).map((s) => [s.kind, s.expected])).toEqual([
+      ['multi', '0|1'],
+      ['multi', '0'],
+    ]);
+    for (const b of [columns, both, tick]) expect(taskSlots(stripSolutions(b)).map((s) => s.kind)).toEqual(taskSlots(b).map((s) => s.kind));
+    // A test copy has the terms and the same slots, no groups.
+    const test = stripSolutions(venn);
+    expect(taskSlots(test).map((s) => [s.key, s.kind, s.label])).toEqual(v.map((s) => [s.key, s.kind, s.label]));
+    expect(taskSlots(test).every((s) => !s.expected)).toBe(true);
+  });
+
+  it('makes the gaps of a Zeitstrahl after its mode', () => {
+    expect(taskSlots(events).map((s) => [s.key, s.expected, s.label])).toEqual([
+      ['l0', 'Kolumbus erreicht Amerika', '1492'],
+      ['l1', 'Französische Revolution', '1789'],
+    ]);
+    expect(taskSlots(times).map((s) => [s.expected, s.label])).toEqual([
+      ['1492', 'Kolumbus erreicht Amerika'],
+      ['1990', 'Deutsche Einheit'],
+      ['Deutsche', '1990'],
+    ]);
+    expect(taskSlots(shown)).toEqual([]);
+    expect(isRight(taskSlots(events)[0], 'kolumbus erreicht amerika')).toBe(true);
+    for (const b of [events, times]) {
+      const test = stripSolutions(b);
+      expect(taskSlots(test).map((s) => s.key)).toEqual(taskSlots(b).map((s) => s.key));
+      expect(JSON.stringify(test.props)).not.toContain('Kolumbus erreicht Amerika]]');
+      expect(taskSlots(test).every((s) => !s.expected)).toBe(true);
+    }
+    expect(String(stripSolutions(times).props.items)).not.toContain('1492');
+  });
+
+  it('asks the gaps of a Steckbrief and lets empty lines be written freely', () => {
+    expect(taskSlots(profile).map((s) => [s.key, s.kind, s.expected, s.label])).toEqual([
+      ['p0', 'text', 'Mäuse / Kaninchen', 'Nahrung'],
+      ['p1', 'text', '70', 'Größe'],
+      ['r3', 'free', '', 'Besonderheit'],
+    ]);
+    expect(isRight(taskSlots(profile)[0], 'Kaninchen')).toBe(true);
+    expect(taskSlots(stripSolutions(profile)).map((s) => [s.key, s.expected])).toEqual([
+      ['p0', ''],
+      ['p1', ''],
+      ['r3', ''],
+    ]);
+  });
+
+  it('asks each word of a Kreuzworträtsel by its clue; a test copy has clues and lengths, no words', () => {
+    const slots = taskSlots(cross);
+    expect(slots).toHaveLength(3);
+    expect(slots.map((s) => s.key).sort()).toEqual(['c0', 'c1', 'c2']);
+    const street = slots.find((s) => s.key === 'c2')!;
+    expect(street.label).toMatch(/^\d+ (waagerecht|senkrecht): Weg in der Stadt$/);
+    expect(isRight(street, 'Straße')).toBe(true);
+    expect(isRight(street, 'strasse')).toBe(true);
+    expect(isRight(street, 'Strase')).toBe(false);
+    const test = stripSolutions(cross);
+    expect(String(test.props.words)).toBe('');
+    expect(JSON.stringify(test.props)).not.toMatch(/Fuchs|Dachs|Straße/);
+    expect(taskSlots(test).map((s) => [s.key, s.label, s.expected])).toEqual(slots.map((s) => [s.key, s.label, '']));
+  });
+
+  it('gives the typed slots a word bank, and keeps the Fehlertext and a hidden Wortgitter out of a test copy', () => {
+    const banks = wordBanks([events, cross]);
+    expect(banks[events.id].slots).toEqual(['l0', 'l1']);
+    expect(banks[events.id].words).toEqual(expect.arrayContaining(['Französische Revolution', 'Kolumbus erreicht Amerika']));
+    expect(banks[cross.id].words).toEqual(['Dachs', 'Fuchs', 'Straße']);
+    const errors = createBlock('errors', { text: 'Der Rhein mündet in die Ostsee.', fixes: 'Ostsee | Nordsee' });
+    expect(stripSolutions(errors).props.fixes).toBe('');
+    expect(stripSolutions(createBlock('wordsearch', { words: 'Fuchs\nDachs', list: 'ohne' })).props.words).toBe('');
+    expect(stripSolutions(createBlock('wordsearch', { words: 'Fuchs\nDachs', list: 'zeigen' })).props.words).toBe('Fuchs\nDachs');
+  });
+});

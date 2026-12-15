@@ -4,13 +4,14 @@ import { useState, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { Icon } from '../icons';
 import { jumble, statements } from '../model/language';
+import { crosswordClues, printedSteps, sortCards, timelineEntries, timelineView } from '../model/moreTasks';
 import { lines, num, richParts, rows, segments, str } from '../model/text';
 import type { Block } from '../model/types';
 import { Marked } from '../sheet/parts';
 import { typo } from '../sheet/lang';
 import { TaskRail } from '../sheet/TaskRail';
 import { useImageUrl } from '../storage/images';
-import { taskSlots, type Answers, type Slot, type WordBank } from '../share/grade';
+import { SORT_BOTH, taskSlots, type Answers, type Slot, type WordBank } from '../share/grade';
 import type { StudentText } from './text';
 
 export interface TaskProps {
@@ -107,7 +108,7 @@ function WordPick({ c, k, wide }: { c: Ctx; k: string; wide: boolean }) {
   );
 }
 
-function Choices({ c, k, multi = false }: { c: Ctx; k: string; multi?: boolean }) {
+function Choices({ c, k, multi = false, labels }: { c: Ctx; k: string; multi?: boolean; labels?: Record<string, string> }) {
   const slot = c.slots.get(k)!;
   const chosen = (c.answers[k] ?? '').split('|').filter(Boolean);
   const pick = (v: string) => {
@@ -125,7 +126,7 @@ function Choices({ c, k, multi = false }: { c: Ctx; k: string; multi?: boolean }
         return (
           <button key={o.v} type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={on} className={'st-choice' + (on ? ' is-on' : '') + mark} onClick={() => pick(o.v)} disabled={c.locked}>
             <span className={'st-box' + (multi ? '' : ' is-round')}>{on && <Icon icon={Check} size={14} />}</span>
-            <span><Marked text={typo(o.l, c.lang)} /></span>
+            <span><Marked text={typo(labels?.[o.v] ?? o.l, c.lang)} /></span>
           </button>
         );
       })}
@@ -179,6 +180,24 @@ function OrderParts({ c, k }: { c: Ctx; k: string }) {
       </div>
       <Expected c={c} k={k} />
     </div>
+  );
+}
+
+/** A number to choose (Reihenfolge): the options of the slot in a list. */
+function NumberPick({ c, k }: { c: Ctx; k: string }) {
+  const slot = c.slots.get(k)!;
+  return (
+    <>
+      <select className={'st-select st-num' + state(c, k)} value={c.answers[k] ?? ''} disabled={c.locked} aria-label={`${c.t.stepNumber}: ${slot.label}`} onChange={(e) => c.onAnswer(k, e.target.value)}>
+        <option value="">–</option>
+        {slot.options!.map((o) => (
+          <option key={o.v} value={o.v}>
+            {o.l}
+          </option>
+        ))}
+      </select>
+      <Expected c={c} k={k} />
+    </>
   );
 }
 
@@ -412,6 +431,108 @@ function Body({ block, c }: { block: Block; c: Ctx }): ReactNode {
               ))}
             </tbody>
           </table>
+        </div>
+      );
+    }
+    case 'order':
+      return (
+        <div className="st-rows">
+          {printedSteps(p, block.id + str(p.mix)).map((s, k) => (
+            <div key={k} className="st-row st-step">
+              {s.given ? <span className="st-num is-given">{s.pos}</span> : <NumberPick c={c} k={`o${k}`} />}
+              <div className="st-row-text">
+                <Marked text={typo(s.text, c.lang)} />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    case 'sort': {
+      const several = c.slots.get('k0')?.kind === 'multi';
+      return (
+        <div className="st-rows">
+          {sortCards(lines(p.groups).slice(0, 4), p.items).map((card, i) => (
+            <div key={i} className="st-row">
+              <div className="st-row-text">
+                <Marked text={typo(card.text, c.lang)} />
+              </div>
+              <Choices c={c} k={`k${i}`} multi={several} labels={{ [SORT_BOTH]: c.t.both }} />
+            </div>
+          ))}
+        </div>
+      );
+    }
+    case 'timeline': {
+      let n = 0;
+      return (
+        <div className="st-rows st-timeline">
+          {timelineView(timelineEntries(p.items), str(p.mode), '').entries.map((e, k) => {
+            const start = n;
+            const inTime = segments(e.time).filter((s) => s.blank).length;
+            n += inTime + segments(e.event).filter((s) => s.blank).length;
+            return (
+              <div key={k} className="st-row st-tl-row">
+                <span className="st-tl-time">
+                  <GapLine c={c} text={e.time} start={start} prefix="l" />
+                </span>
+                <span className="st-row-text">
+                  <GapLine c={c} text={e.event} start={start + inTime} prefix="l" />
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+    case 'profile': {
+      let n = 0;
+      return (
+        <div className="st-table-wrap">
+          {str(p.title).trim() && <div className="st-profile-title">{str(p.title)}</div>}
+          <table className="st-table">
+            <tbody>
+              {rows(p.rows).map(([label = '', ...rest], k) => {
+                const value = rest.join(' | ').trim();
+                const start = n;
+                n += segments(value).filter((s) => s.blank).length;
+                return (
+                  <tr key={k}>
+                    <th>
+                      <Marked text={typo(label, c.lang)} />
+                    </th>
+                    <td>{!value ? <TextInput c={c} k={`r${k}`} wide /> : <GapLine c={c} text={value} start={start} prefix="p" />}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+    case 'crossword': {
+      const clues = crosswordClues(p);
+      const list = (down: boolean) => {
+        const these = clues.filter((x) => x.down === down);
+        return (
+          these.length > 0 && (
+            <div className="st-cw">
+              <b className="st-cw-head">{down ? c.t.down : c.t.across}</b>
+              {these.map((x) => (
+                <div key={x.index} className="st-row">
+                  <div className="st-row-text">
+                    <b className="st-cw-num">{x.num}</b> <Marked text={typo(x.clue || '…', c.lang)} /> <span className="st-cw-len">({c.t.letters(x.len)})</span>
+                  </div>
+                  <TextInput c={c} k={`c${x.index}`} />
+                </div>
+              ))}
+            </div>
+          )
+        );
+      };
+      return (
+        <div className="st-rows">
+          {list(false)}
+          {list(true)}
         </div>
       );
     }
