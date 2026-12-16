@@ -1,54 +1,40 @@
-# Handoff – 14.12.2026 (Papier und Dunkelmodus live; Plan „Blatt im Unterricht“; zwei Zwischenstände pausiert)
+# Handoff – 16.12.2026 (S0 und S1 Etappe 1 live, Stunde löschen, Anleitung als Textfeld)
 
 ## Ziel
-Ab dem Halbjahr (Februar 2027) planen drei Lehrkräfte Englisch 5 gemeinsam im Baukasten (Plan:
-`docs/plan-gemeinsam-2027.md`). Neu (Wunsch 14.12.): „GoodNotes im Baukasten“, also das Blatt im Unterricht mit Stift,
-Tastatur, Textfeldern und Bildern, im Einklang mit den Folien. Plan mit Prüfung und Gegenkritik: `docs/plan-unterricht.md`.
+Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
+Baukasten“: das Blatt im Unterricht mit Stift, Tastatur, Textfeldern, PDFs. Plan mit Antworten der Lehrkraft (14.12.)
+und Reihenfolge S0–S10: `docs/plan-unterricht.md`.
 
 ## Stand
-- Live (main): Figurenrunde Englisch 5 (#194); Oberfläche „Papier“ mit eigenen Fachfarben und Dunkelmodus (#195,
-  System in `design.md`); im Dunkelmodus gedimmte Blätter und Folien, Einstellungen → Darstellung → „Blätter im
-  Dunkelmodus“ (#196).
-- Pausiert, nur lokal committet, nicht gepusht (Worktrees unter `.claude/worktrees/`):
-  - `claude/neue-bausteine` (4d273b0): 8 neue Blatt-Bausteine (Reihenfolge, Sortieren, Zeitstrahl, Steckbrief,
-    Fehlertext, Kreuzworträtsel, Wortgitter, Diagramm) und 4 Folienarten (Zeitstrahl, Diagramm, Bild beschriften,
-    Fehler finden); Typecheck und neue Tests grün. Offen: „Aus dem Arbeitsblatt einfügen“ für die neuen Folien,
-    `npm run anleitung`, alle Prüfungen, Bildschirmfotos der Folien, Roadmap.
-  - `claude/lernquest-lehrkraft-neu` (bed5cfd): Lernquest-Klassen in der Seitenleiste, Kopf je Klasse, sechs Bereiche,
-    Variante A (Reiter) und B (eine Seite mit Inhaltsverzeichnis, nur mit `?labor`), CSS auf Token; 1148 Tests grün.
-    Offen: Kritik und Feinschliff, Doku, Build, Rundgang, Ausliefern, Wahl der Lehrkraft.
-  - `claude/mappe-labor`: leer (gestoppt, bevor etwas gebaut war); kann weg.
-- Tests auf main: 1134 grün, Typecheck, Build, Rundgang ohne Funde (12.12.).
+- Live (alles auf main gemergt): Antworten im Plan (#198), neue Bausteine: 8 Blatt-Arten, 4 Folienarten (#200),
+  Stunde löschen im Modul-Menü „Mehr“ mit Aufrücken und Rückgängig (#201), Anleitung für die KI als bearbeitbares
+  Textfeld in „Mit KI bauen“ (#202), iPad-Labor S1 Etappe 1 unter …/labor/unterricht/ (#203), Rundgang fürs
+  Präsentieren in Chromium und WebKit, CI mit WebKit, `BK_ENGINE`, `BK_PORT` (#199). S0 ist damit fertig.
+- Tests auf main (8a7416e): 1267 grün, 22 übersprungen; CI und Deploy grün.
+- Pausiert: `claude/lernquest-lehrkraft-neu` (bed5cfd, nur lokal, P2): Lernquest-Seite der Lehrkraft, Varianten A/B.
+- `claude/mappe-labor` (leer) kann weg, sobald die Lehrkraft zustimmt.
 
-## Nächste Schritte
-Reihenfolge und Kriterien in `docs/plan-unterricht.md` (S0 bis S10, P1 bis P6). Die Antworten der Lehrkraft vom 14.12.
-stehen dort. Jetzt S0: neue Bausteine fertig und live, Rundgang-Schritte fürs heutige Präsentieren, Playwright-WebKit;
-parallel S1, das iPad-Labor (Blatt beschriften hat Priorität 1, externe PDFs kommen als S6 direkt danach). B3
-(Abgleich je Raum) ist der kritische Pfad für den Probelauf Ende Januar; davor die Tafelbilder aus der Stunde lösen (S2).
+## Nächste Schritte (je einer pro Session)
+1. Bericht der Lehrkraft aus dem iPad-Labor abwarten (Prüfliste, Wahl Anordnung/Leiste, Gerätedaten). Danach S1
+   Etappe 2: Tippen in Lücken (direkt und Eingabeleiste), Scribble, Hardware-Tastatur, Prüflisten-Punkte 5–8.
+2. Bekannte Funde aus dem Präsentieren-Rundgang beheben (Lehrkraft gefragt, Antwort offen): Knopf
+   „Referentenansicht“ am iPad sichtbar (`app.css:976` verliert gegen `.ui-btn` in `src/ui/controls.css`);
+   `onTouchEnd` ruft preventDefault ohne `e.cancelable`. Danach die TODO-Funde im Rundgang zu echten Prüfungen machen.
+3. S2 Mitschrift privat (Tafelbilder aus der Stunde lösen) vor S3/B3; P2 Lernquest-Seite nebenher.
 
 ## Wichtig zu wissen
-- Begriffe: **Stunde** (nicht „Stundenpaket“, das ist die Datei), **Modul** (nicht „Einheit“), Jahresplan ist eine
-  **Abmachung, kein Kalender**. Siehe `CONTEXT.md`; neue Begriffe dort nachtragen.
-- Schüler sehen nie Niveau oder Schwierigkeit (Blatt, Fußzeile, Folien, digitale Fassung).
-- Modulnummern ändern sich beim Ziehen; `lesson.doc.code` kann veralten, angezeigt wird es über `docForLesson`.
-- Folien-Agent: Ablauf und Aufträge in `src/ai/slidesAgent.ts`, Bilder in `src/ai/slidePictures.ts`, Zeichnen in
-  `src/slides/shots.ts` + `SlideShooter.tsx` (SVG-foreignObject; Safari/WebKit nie geprüft, gibt es kein Bild, prüft
-  Claude nur mit Messungen). Kosten etwa 0,20–0,40 $ je Durchgang. Der Rundgang-Schritt „folien-agent“ spielt Claude,
-  Openverse und Commons per `page.route` nach.
-- Planungsgespräch: bei Folien im Baukasten schon da (Rückfragen-Karten); bei Stunden fällt die Regel „im Baukasten
-  keine Rückfragen“ erst mit C3. Widerspruch für C1: `src/ai/lesson.ts` sagt „Keine Folien“, `ClaudeDialog.tsx`
-  sagt, Claude baue die Folien mit.
-- Gemeinsam planen ist nur außerhalb der Live-App sichtbar (`GEMEINSAM_SICHTBAR`), bis B3 läuft. Der Server legt
-  Räume beim ersten Zugriff selbst an (höchstens 50), B2 braucht keine Migration.
-- Der KI-Schlüssel der Lehrkraft soll im gemeinsamen Curriculum mitreisen (ihr Wunsch); empfohlen: eigener Schlüssel
-  nur dafür, mit Ausgabengrenze.
+- Offene Punkte aus dem Labor (#203): Rückgängig verdeckt eine Lösung nicht wieder; verdeckte Seite nimmt volle
+  Höhe (Frage an die Lehrkraft); PDF ohne Ladeplatzhalter; keine Tastenkürzel am Mac; Speicherbudget fehlt.
+  Grenze Finger/Handballen 80 px: Wert aus „Fingerkontakt“ im Bericht nachstellen.
+- Gelöschte Stunde: geht als Materialpool-Stunde („war S2“) in den Papierkorb, damit sie beim Wiederherstellen keine
+  Nummer belegt; `remove(…, { trashed, afterUndo })` in `src/App.tsx`.
+- Dialoge der Seitenleiste laufen über `createPortal`: Die iPad-Schublade nutzt `translate` und hielt fixe Dialoge fest.
+- Rundgang: `BK_URL` muss ein Demo-Dev-Server sein (`npm run demo`). WebKit auf dem Mac nur bei wachem Bildschirm
+  (`caffeinate -dui`). Im Worktree liefert der Dev-Server keine Schriften (403, harmlos). Kein Prettier im Repo:
+  nicht formatieren lassen, sonst riesige Diffs.
+- Labor prüfen: `node scripts/labor-unterricht-pruefen.mjs` (Chromium + WebKit, nicht im CI).
 - PRs und Merges darf Claude selbst machen (Freigabe 06.12.). Supabase schreiben nur nach „spiel ein“.
   `.hallmark/` und `supabase/.temp/` nie committen. Nach sichtbaren Änderungen `npm run rundgang:baukasten`.
-- Impeccable (pbakaus/impeccable, Apache 2.0) liegt als Skill unter `~/.claude/skills/impeccable`. Das Prüfprogramm
-  `scripts/impeccable` lädt eine Programmdatei und wurde von der Rechteprüfung blockiert; Kritik deshalb nach den
-  Playbooks (`reference/critique.md`, `craft-floor.md`, `polish.md`) mit Bildschirmfotos aus Playwright.
-- Bildschirmfotos aus einem Worktree: Der Vite-Dev-Server liefert dort die Schriften nicht (403). Stattdessen
-  `npx vite build --mode demo --outDir <scratch>` und `npx vite preview --outDir <scratch> --port 51xx`.
-- Oberfläche und Blätter sind zwei Systeme: `--ui-*` in `src/ui/tokens.css` für die Oberfläche (hell und dunkel über
-  `data-mode`), Organic in `src/styles/tokens.css` und `src/sheet/*.css` für Blätter und Folien (bleiben hell; im
-  Dunkelmodus nur am Bildschirm gedimmt über `data-paper`).
+- Impeccable-Prüfprogramm (`~/.claude/skills/impeccable/scripts`) ist blockiert; Kritik nach den Playbooks von Hand.
+- Begriffe: Stunde, Modul, Jahresplan ist eine Abmachung (`CONTEXT.md`). Schüler sehen nie Niveau.
+- Oberfläche (`--ui-*`, `src/ui/tokens.css`) und Blätter (`src/styles/tokens.css`) sind zwei Systeme.
