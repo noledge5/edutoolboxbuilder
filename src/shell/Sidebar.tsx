@@ -1,6 +1,7 @@
 // The app's navigation (26.11.2026): subjects, the open subject's classes, the open class's modules and year plan,
 // then the tools. Always in the same place on the library screens, so the way back is never more than one click.
 import { useContext, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Blocks, CalendarRange, FolderSync, Lock, Map as MapIcon, Plus, Search, Settings as SettingsIcon, Sparkles, Trash2, UsersRound, X } from 'lucide-react';
 import { Icon } from '../icons';
 import { ClaudeDialog } from '../library/ClaudeDialog';
@@ -173,7 +174,7 @@ export function Sidebar(p: SidebarProps) {
           <Icon icon={MapIcon} size={16} />
           <span className="side-text">Lernquest</span>
         </button>
-        <button type="button" className="side-row" onClick={() => setClaudeOpen(true)}>
+        <button type="button" className="side-row" onClick={() => { p.onNavigate(); setClaudeOpen(true); }}>
           <Icon icon={Sparkles} size={16} />
           <span className="side-text">Mit KI bauen</span>
         </button>
@@ -202,22 +203,26 @@ export function Sidebar(p: SidebarProps) {
             <span className="side-text">Sperren</span>
           </button>
         )}
-        <button type="button" className="side-row" onClick={() => setSettingsOpen(true)}>
+        <button type="button" className="side-row" onClick={() => { p.onNavigate(); setSettingsOpen(true); }}>
           <Icon icon={SettingsIcon} size={16} />
           <span className="side-text">Einstellungen</span>
         </button>
       </div>
 
-      {claudeOpen && (
-        <ClaudeDialog
-          onOpenFile={(f) => {
-            setClaudeOpen(false);
-            p.onOpenFile(f);
-          }}
-          onClose={() => setClaudeOpen(false)}
-        />
-      )}
-      {settingsOpen && <SettingsDialog settings={lib.settings} subjects={subjects} onSave={p.onSettings} onClose={() => setSettingsOpen(false)} />}
+      {/* On a narrow window the sidebar is a drawer that moves (translate), which would hold a fixed dialog inside it;
+          its dialogs go to the page instead, in the middle and at full width. */}
+      {claudeOpen &&
+        createPortal(
+          <ClaudeDialog
+            onOpenFile={(f) => {
+              setClaudeOpen(false);
+              p.onOpenFile(f);
+            }}
+            onClose={() => setClaudeOpen(false)}
+          />,
+          document.body,
+        )}
+      {settingsOpen && createPortal(<SettingsDialog settings={lib.settings} subjects={subjects} onSave={p.onSettings} onClose={() => setSettingsOpen(false)} />, document.body)}
     </nav>
   );
 }
