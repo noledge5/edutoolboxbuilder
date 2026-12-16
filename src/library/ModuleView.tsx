@@ -920,6 +920,13 @@ function LessonList(p: LessonListProps) {
     p.onCommit(takeOut(p.module, p.lessons, l.id), `„${l.title}“ liegt jetzt im Materialpool`);
   };
 
+  /** Moves a lesson into the trash; the ones after it move up, the keyboard stays in the list. */
+  const remove = (l: Lesson) => {
+    const i = p.lessons.indexOf(l);
+    refocus.current = (p.lessons[i + 1] ?? p.lessons[i - 1])?.id ?? null;
+    p.onDeleteLesson(l);
+  };
+
   const onGripKey = (e: ReactKeyboardEvent, l: Lesson) => {
     const from = p.lessons.indexOf(l);
     const to = ({ ArrowUp: from - 1, ArrowDown: from + 1, Home: 0, End: p.lessons.length - 1 } as Record<string, number>)[e.key];
@@ -1110,6 +1117,7 @@ function LessonList(p: LessonListProps) {
                     { label: 'Neue Stunde danach', icon: BetweenHorizontalEnd, onClick: () => p.onAddLesson(at + 1) },
                     { label: 'Duplizieren', icon: Copy, onClick: () => p.onDuplicateLesson(saved) },
                     { label: 'Nachbereitung …', icon: NotebookPen, onClick: () => p.onReview(saved) },
+                    { label: 'Stunde löschen', icon: Trash2, onClick: () => remove(saved) },
                   ]}
                 />
                 <button type="button" className="iconbtn" title="In den Materialpool" aria-label={`Stunde ${l.number} „${l.title}“ in den Materialpool`} onClick={() => putAside(saved)}>
