@@ -1,0 +1,803 @@
+// Checks the lab "Unterricht" (…/labor/unterricht/, docs/plan-unterricht.md, stage 1) in Chromium and WebKit, as the
+// teacher would use it: iPad landscape and portrait with touch, and the Mac. Serves dist/labor itself under the Pages
+// path (/edutoolboxbuilder/labor/), so the CSP, the pdf.js worker, the WebAssembly files and the manifest are checked
+// as built. Draws with a synthetic pencil (pointerType "pen" with pressure), zooms with two fingers, flicks with one,
+// taps a task number, switches every variant, opens a PDF made by Chromium, a broken and a password PDF, copies the
+// report, and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
+//
+//   npm run build:labor && node scripts/labor-unterricht-pruefen.mjs [<ordner>]
+//   NUR=chromium node scripts/labor-unterricht-pruefen.mjs     one browser
+//   PORT=4303 (default)
+//
+// Not part of CI (WebKit is not installed there). Exit code 1 when anything was found.
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { chromium, webkit } = require('playwright');
+
+const WURZEL = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = join(WURZEL, 'dist', 'labor');
+const PORT = Number(process.env.PORT ?? 4303);
+const BASIS = '/edutoolboxbuilder/labor/';
+const URL = `http://127.0.0.1:${PORT}${BASIS}unterricht/`;
+const ORDNER = process.argv[2] ?? join(tmpdir(), 'labor-unterricht');
+const NUR = process.env.NUR?.split(',').filter(Boolean);
+
+if (!existsSync(join(DIST, 'unterricht', 'index.html'))) {
+  console.error('dist/labor/unterricht fehlt: erst npm run build:labor');
+  process.exit(2);
+}
+mkdirSync(ORDNER, { recursive: true });
+
+// — a static server like GitHub Pages —
+const TYPEN = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
+  '.css': 'text/css',
+  '.wasm': 'application/wasm',
+  '.webmanifest': 'application/manifest+json',
+  '.json': 'application/json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.webm': 'video/webm',
+};
+const fehlend = [];
+const server = createServer((req, res) => {
+  const pfad = decodeURIComponent(new globalThis.URL(req.url, 'http://x').pathname);
+  if (!pfad.startsWith(BASIS)) {
+    res.writeHead(404).end();
+    fehlend.push(pfad);
+    return;
+  }
+  let datei = normalize(join(DIST, pfad.slice(BASIS.length)));
+  if (!datei.startsWith(DIST)) return res.writeHead(403).end();
+  if (existsSync(datei) && statSync(datei).isDirectory()) datei = join(datei, 'index.html');
+  if (!existsSync(datei)) {
+    fehlend.push(pfad);
+    return res.writeHead(404).end();
+  }
+  res.writeHead(200, { 'content-type': TYPEN[extname(datei)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+  res.end(readFileSync(datei));
+});
+await new Promise((ok, nein) => server.once('error', nein).listen(PORT, '127.0.0.1', ok));
+
+// — test files —
+/** A PDF whose empty password does not fit: pdf.js asks for a password (RC4, revision 2). */
+function passwortPdf() {
+  const hex = (n, s) => Array.from({ length: n }, (_, i) => ((i * 37 + s) % 256).toString(16).padStart(2, '0')).join('');
+  const objekte = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>',
+    `<< /Filter /Standard /V 1 /R 2 /O <${hex(32, 3)}> /U <${hex(32, 11)}> /P -4 >>`,
+  ];
+  let text = '%PDF-1.4\n';
+  const stellen = [];
+  objekte.forEach((o, i) => {
+    stellen.push(text.length);
+    text += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = text.length;
+  text += `xref\n0 ${objekte.length + 1}\n0000000000 65535 f \n` + stellen.map((s) => `${String(s).padStart(10, '0')} 00000 n \n`).join('');
+  text += `trailer\n<< /Size ${objekte.length + 1} /Root 1 0 R /Encrypt 4 0 R /ID [<${hex(16, 5)}> <${hex(16, 5)}>] >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(text, 'latin1');
+}
+
+async function testPdf(browser) {
+  const ctx = await browser.newContext();
+  const p = await ctx.newPage();
+  const seite = (n, titel) => `<section style="page-break-after:always;font:16px/1.5 Georgia,serif;padding:40px">
+    <h1 style="font:700 34px sans-serif;margin:0 0 16px">${titel}</h1>
+    <p>Seite ${n} eines Test-PDFs für das Labor Unterricht. Dieser Text muss nach dem Zoomen scharf sein.</p>
+    <p style="font-size:9px">Kleingedrucktes: 0123456789 abcdefghijklmnopqrstuvwxyz ÄÖÜ äöü ß – auf das Dreifache gezoomt soll es gestochen scharf sein.</p>
+    <svg width="500" height="200" viewBox="0 0 500 200"><rect x="2" y="2" width="496" height="196" fill="none" stroke="#2a63c8" stroke-width="2"/>
+    <path d="M10 180 L120 40 L240 150 L360 30 L490 120" fill="none" stroke="#d1392e" stroke-width="3"/></svg>
+  </section>`;
+  await p.setContent(`<html><body style="margin:0">${seite(1, 'Testseite eins')}${seite(2, 'Testseite zwei')}${seite(3, 'Testseite drei')}</body></html>`);
+  const pdf = await p.pdf({ format: 'A4', printBackground: true });
+  await ctx.close();
+  return pdf;
+}
+
+// — in the page —
+const HELFER = () => {
+  const ziele = new Map();
+  /** One pointer event, the target kept from the pointerdown (as a capture would). */
+  window.__zeiger = (art, { id = 1, typ = 'pen', x, y, druck = 0.5, groesse = 1 }) => {
+    let ziel = art === 'pointerdown' ? document.elementFromPoint(x, y) : ziele.get(id);
+    ziel ??= document.elementFromPoint(x, y) ?? document.body;
+    if (art === 'pointerdown') ziele.set(id, ziel);
+    if (art === 'pointerup' || art === 'pointercancel') ziele.delete(id);
+    ziel.dispatchEvent(
+      new PointerEvent(art, {
+        pointerId: id,
+        pointerType: typ,
+        isPrimary: true,
+        clientX: x,
+        clientY: y,
+        pressure: art === 'pointerup' ? 0 : druck,
+        width: groesse,
+        height: groesse,
+        button: art === 'pointermove' ? -1 : 0,
+        buttons: art === 'pointerup' ? 0 : 1,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      }),
+    );
+  };
+  const bild = () => new Promise((r) => requestAnimationFrame(() => r()));
+  /** A line through the points, one move per frame. */
+  window.__strich = async (punkte, opt = {}) => {
+    const [a, ...rest] = punkte;
+    window.__zeiger('pointerdown', { ...opt, x: a[0], y: a[1], druck: a[2] ?? opt.druck });
+    for (const p of rest) {
+      await bild();
+      window.__zeiger('pointermove', { ...opt, x: p[0], y: p[1], druck: p[2] ?? opt.druck });
+    }
+    await bild();
+    const z = punkte[punkte.length - 1];
+    window.__zeiger('pointerup', { ...opt, x: z[0], y: z[1] });
+    await bild();
+  };
+  /** Two fingers apart (faktor > 1) or together around (x, y). */
+  window.__kneifen = async (x, y, von, bis, schritte = 12) => {
+    const f = { typ: 'touch', groesse: 20 };
+    window.__zeiger('pointerdown', { ...f, id: 11, x: x - von, y });
+    window.__zeiger('pointerdown', { ...f, id: 12, x: x + von, y });
+    for (let i = 1; i <= schritte; i++) {
+      await bild();
+      const d = von + ((bis - von) * i) / schritte;
+      window.__zeiger('pointermove', { ...f, id: 11, x: x - d, y });
+      window.__zeiger('pointermove', { ...f, id: 12, x: x + d, y });
+    }
+    await bild();
+    window.__zeiger('pointerup', { ...f, id: 11, x: x - bis, y });
+    window.__zeiger('pointerup', { ...f, id: 12, x: x + bis, y });
+  };
+  window.__kamera = () => {
+    const t = document.querySelector('.ul-inhalt')?.style.transform ?? '';
+    const m = /translate\(([-\d.e]+)px, ([-\d.e]+)px\)/.exec(t);
+    return { x: m ? +m[1] : NaN, y: m ? +m[2] : NaN, skaliert: t.includes('scale'), zoom: +(document.querySelector('.ul-flaeche')?.dataset.zoom ?? NaN) };
+  };
+  window.__striche = () => +(document.querySelector('.ul-flaeche')?.dataset.striche ?? NaN);
+  window.__fehler = [];
+  document.addEventListener('securitypolicyviolation', (e) => window.__fehler.push(`CSP: ${e.violatedDirective} ${e.blockedURI}`));
+};
+
+/** The checks of one screen: sideways scroll, controls under 44 pt, cut text, page dimmed in Dunkel. */
+function bildschirm() {
+  const out = [];
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('Seite scrollt seitwärts');
+  for (const el of document.querySelectorAll('.ul-app button, .ul-app input, .ul-app textarea, .ul-labor button')) {
+    if (el.closest('.ws-page, [inert], .ul-labor:not(.is-offen)') || el.disabled || el.type === 'file') continue;
+    const s = getComputedStyle(el);
+    if (s.display === 'none' || s.visibility === 'hidden') continue;
+    // a switch inside its label: the whole label is the target
+    const r = (el.closest('label') ?? el).getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const vorher = getComputedStyle(el, '::before');
+    const extra = vorher.content !== 'none' && vorher.position === 'absolute' ? 12 : 0;
+    if (r.width + extra < 44 || r.height + extra < 44) out.push(`klein: ${el.className || el.tagName} „${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}“ ${Math.round(r.width)}×${Math.round(r.height)}`);
+    if ((r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1) && !el.closest('.ul-inhalt')) {
+      if (!el.closest('.ul-labor-inhalt, .ul-streifen-liste, .ul-uebersicht-gitter, .ul-schiene')) out.push(`außerhalb: ${el.className} ${Math.round(r.left)},${Math.round(r.top)}`);
+    }
+  }
+  for (const el of document.querySelectorAll('.ul-app :is(p, b, span, h2, h3, button)')) {
+    if (el.closest('.ws-page, .ul-mini, .ul-seiten-name, .ul-blaettern-text, .ul-pdf-name')) continue;
+    const s = getComputedStyle(el);
+    if ((s.overflow === 'hidden' || s.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 2) out.push(`abgeschnitten: ${el.className} „${el.textContent.trim().slice(0, 30)}“`);
+  }
+  for (const el of document.querySelectorAll('.ul-seite .ws-page')) if (getComputedStyle(el).filter !== 'none') out.push('Blatt gedimmt: ' + getComputedStyle(el).filter);
+  // the names under the signs in the rail stay inside their button
+  for (const el of document.querySelectorAll('.ul-werkzeug-name')) {
+    const r = el.getBoundingClientRect();
+    const k = el.closest('button').getBoundingClientRect();
+    if (r.width && (r.left < k.left - 0.5 || r.right > k.right + 0.5)) out.push(`Name breiter als sein Knopf: „${el.textContent}“ ${Math.round(r.width)} > ${Math.round(k.width)}`);
+  }
+  return out;
+}
+
+const befunde = [];
+const bilder = [];
+const finde = (wo, text) => befunde.push(`${wo}: ${text}`);
+const pruefe = (wo, ok, text) => ok || finde(wo, text);
+
+const GERAETE = {
+  'ipad-quer': { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, hasTouch: true },
+  'ipad-hoch': { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, hasTouch: true },
+  mac: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, hasTouch: false },
+};
+
+async function neueSeite(browser, name, geraet, mehr = {}) {
+  const ctx = await browser.newContext({ ...GERAETE[geraet], ...mehr });
+  await ctx.addInitScript(HELFER);
+  const p = await ctx.newPage();
+  p.__wo = `${name} ${geraet}${mehr.colorScheme === 'dark' ? ' dunkel' : ''}`;
+  p.on('pageerror', (e) => finde(p.__wo, `Fehler: ${e.message}`));
+  p.on('console', (m) => {
+    const t = m.text();
+    if (m.type() === 'error') finde(p.__wo, `Konsole: ${t}`);
+    // pdf.js tries to mend the broken test file and says so; anything else it warns about is a finding
+    else if (/fake worker|Warning:/i.test(t) && !/Indexing all PDF objects/.test(t)) finde(p.__wo, `Konsole (${m.type()}): ${t}`);
+  });
+  p.on('requestfailed', (r) => finde(p.__wo, `Laden fehlgeschlagen: ${r.url()} ${r.failure()?.errorText ?? ''}`));
+  return { ctx, p };
+}
+
+async function laden(p) {
+  await p.goto(URL);
+  try {
+    await p.waitForSelector('.ul-flaeche .ul-seite', { timeout: 15000 });
+  } catch (e) {
+    await p.screenshot({ path: join(ORDNER, `${p.__wo.replace(/ /g, '-')}-laden-fehler.png`) });
+    throw new Error(`Seite lädt nicht: ${(await p.evaluate(() => document.body.innerHTML.slice(0, 400)).catch(() => '?'))}\n${e.message}`);
+  }
+  await p.evaluate(() => document.fonts.ready);
+  await p.waitForTimeout(400);
+}
+
+async function foto(p, schritt, voll = true) {
+  const datei = join(ORDNER, `${p.__wo.replace(/ /g, '-')}-${schritt}.png`);
+  await p.screenshot({ path: datei, fullPage: !voll ? false : false });
+  bilder.push(datei);
+  for (const b of await p.evaluate(bildschirm)) finde(`${p.__wo} (${schritt})`, b);
+}
+
+const warte = (p, ms) => p.waitForTimeout(ms);
+const flaeche = async (p) => p.evaluate(() => {
+  const r = document.querySelector('.ul-flaeche').getBoundingClientRect();
+  return { x: r.left, y: r.top, b: r.width, h: r.height };
+});
+
+/** Opens the lab's panel, clicks an option, closes it. */
+async function variante(p, regler, option) {
+  await p.click('.ul-labor-chip, .ul-labor-knopf');
+  await p.waitForSelector('.ul-labor.is-offen');
+  await p.click(`[data-regler="${regler}"][data-option="${option}"]`);
+  await p.click('.ul-labor-kopf .ul-rund');
+  await p.waitForTimeout(350);
+}
+
+async function lauf(browser, name, pdfBytes) {
+  const wo0 = name;
+  // — iPad landscape: the whole flow —
+  {
+    const { ctx, p } = await neueSeite(browser, name, 'ipad-quer');
+    await laden(p);
+    await foto(p, '01-start');
+    const k0 = await p.evaluate(() => window.__kamera());
+    pruefe(p.__wo, !k0.skaliert && k0.zoom > 1.3, `Start nicht eingepasst: ${JSON.stringify(k0)}`);
+
+    // the pencil writes; pressure from the pen
+    const f = await flaeche(p);
+    const linie = (x0, y0, n = 24, w = 260) => Array.from({ length: n }, (_, i) => [f.x + x0 + (w * i) / (n - 1), f.y + y0 + Math.sin(i / 3) * 10, 0.2 + 0.6 * Math.sin((i / (n - 1)) * Math.PI)]);
+    await p.evaluate((pt) => window.__strich(pt, { typ: 'pen', id: 2 }), linie(300, 420));
+    await warte(p, 150);
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === 1, 'Stiftstrich nicht gespeichert');
+    // the hand rests on the glass while writing: nothing moves, nothing is drawn
+    const vorHand = await p.evaluate(() => window.__kamera());
+    await p.evaluate(async ({ x, y }) => {
+      window.__zeiger('pointerdown', { typ: 'touch', id: 30, x: x + 700, y: y + 600, groesse: 120 });
+      await window.__strich(
+        Array.from({ length: 12 }, (_, i) => [x + 300 + i * 20, y + 520]),
+        { typ: 'pen', id: 2 },
+      );
+      for (let i = 0; i < 8; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        window.__zeiger('pointermove', { typ: 'touch', id: 30, x: x + 700 - i * 15, y: y + 600 - i * 20, groesse: 120 });
+      }
+      window.__zeiger('pointerup', { typ: 'touch', id: 30, x: x + 600, y: y + 450 });
+    }, f);
+    await warte(p, 200);
+    const nachHand = await p.evaluate(() => window.__kamera());
+    pruefe(p.__wo, Math.abs(nachHand.y - vorHand.y) < 1 && nachHand.zoom === vorHand.zoom, `Handballen hat die Ansicht bewegt: ${JSON.stringify([vorHand, nachHand])}`);
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === 2, 'Handballen hat gezeichnet oder Strich fehlt');
+    await foto(p, '02-stift');
+
+    // marker over the text: multiplied, the text stays black
+    await p.click('[data-werkzeug="marker"]');
+    await p.evaluate((pt) => window.__strich(pt, { typ: 'pen', id: 2 }), linie(120, 232, 16, 420).map(([x, y]) => [x, y - Math.sin(0) * 0, 0.5]));
+    await warte(p, 600);
+    await foto(p, '03-marker');
+    await p.click('[data-werkzeug="marker"]');
+    await p.waitForSelector('.ul-wahl');
+    await warte(p, 250);
+    await foto(p, '04-markerfarben');
+    await p.keyboard.press('Escape');
+    await p.click('[data-werkzeug="stift"]');
+    await p.click('[data-werkzeug="stift"]');
+    await p.waitForSelector('.ul-wahl');
+    await warte(p, 250);
+    await foto(p, '05-stiftfarben');
+    await p.click('.ul-farbe[aria-label="Blau"]');
+    await p.click('[data-werkzeug="stift"]');
+    await p.click('.ul-breite[aria-label="Kräftig"]');
+
+    // eraser, undo, redo
+    const vorRad = await p.evaluate(() => window.__striche());
+    await p.click('[data-werkzeug="radierer"]');
+    await p.evaluate(({ x, y }) => window.__strich([[x + 420, y + 380], [x + 420, y + 400], [x + 420, y + 430], [x + 420, y + 460]], { typ: 'pen', id: 2 }), f);
+    await warte(p, 150);
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === vorRad - 1, 'Radierer hat nicht genau einen Strich entfernt');
+    await p.click('[data-werkzeug="zurueck"]');
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === vorRad, 'Rückgängig nach Radieren falsch');
+    await p.click('[data-werkzeug="vor"]');
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === vorRad - 1, 'Wiederholen falsch');
+    await p.click('[data-werkzeug="zurueck"]');
+
+    // laser: a trail, never saved
+    await p.click('[data-werkzeug="laser"]');
+    const vorLaser = await p.evaluate(() => window.__striche());
+    await p.evaluate(async ({ x, y }) => {
+      const pts = Array.from({ length: 20 }, (_, i) => [x + 200 + i * 18, y + 600 + Math.sin(i / 2) * 40]);
+      window.__zeiger('pointerdown', { typ: 'pen', id: 2, x: pts[0][0], y: pts[0][1] });
+      for (const q of pts) {
+        await new Promise((r) => requestAnimationFrame(r));
+        window.__zeiger('pointermove', { typ: 'pen', id: 2, x: q[0], y: q[1] });
+      }
+    }, f);
+    await foto(p, '06-laser');
+    await p.evaluate(({ x, y }) => window.__zeiger('pointerup', { typ: 'pen', id: 2, x: x + 560, y: y + 600 }), f);
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === vorLaser, 'Laser hat einen Strich gespeichert');
+    await p.click('[data-werkzeug="stift"]');
+    await warte(p, 600);
+
+    // two fingers zoom; afterwards the pages are laid out at the new size (sharp)
+    const vorZoom = await p.evaluate(() => window.__kamera());
+    await p.evaluate(({ x, y }) => window.__kneifen(x + 590, y + 400, 60, 150), f);
+    await warte(p, 700);
+    const nachZoom = await p.evaluate(() => window.__kamera());
+    pruefe(p.__wo, nachZoom.zoom > vorZoom.zoom * 1.8, `Zoomen mit zwei Fingern: ${vorZoom.zoom} → ${nachZoom.zoom}`);
+    pruefe(p.__wo, !nachZoom.skaliert, 'nach dem Zoomen noch per CSS skaliert (unscharf)');
+    const massstab = await p.evaluate(() => /scale\(([\d.]+)\)/.exec(document.querySelector('.ul-seite .ws-page').style.transform)?.[1]);
+    pruefe(p.__wo, Math.abs(+massstab - nachZoom.zoom) < 0.01, `Blatt nicht neu gesetzt: scale ${massstab}, Zoom ${nachZoom.zoom}`);
+    await foto(p, '07-gezoomt');
+    await p.click('[data-werkzeug="einpassen"]');
+    await warte(p, 600);
+    const eingepasst = await p.evaluate(() => window.__kamera());
+    pruefe(p.__wo, Math.abs(eingepasst.zoom - k0.zoom) < 0.01, `Breite einpassen: ${eingepasst.zoom} statt ${k0.zoom}`);
+
+    // one finger flicks: the view glides on after the finger lifts
+    const vorWisch = await p.evaluate(() => window.__kamera());
+    await p.evaluate(async ({ x, y }) => {
+      const f = { typ: 'touch', id: 21, groesse: 20 };
+      window.__zeiger('pointerdown', { ...f, x: x + 600, y: y + 700 });
+      for (let i = 1; i <= 8; i++) {
+        await new Promise((r) => setTimeout(r, 16));
+        window.__zeiger('pointermove', { ...f, x: x + 600, y: y + 700 - i * 45 });
+      }
+      window.__zeiger('pointerup', { ...f, x: x + 600, y: y + 700 - 360 });
+      window.__losgelassen = window.__kamera();
+    }, f);
+    await warte(p, 500);
+    const nachWisch = await p.evaluate(() => [window.__losgelassen, window.__kamera()]);
+    pruefe(p.__wo, nachWisch[0].y < vorWisch.y - 200, `Wischen hat nicht gescrollt: ${vorWisch.y} → ${nachWisch[0].y}`);
+    pruefe(p.__wo, nachWisch[1].y < nachWisch[0].y - 100, `kein Schwung nach dem Loslassen: ${nachWisch[0].y} → ${nachWisch[1].y}`);
+    await warte(p, 1500);
+    await p.click('[data-werkzeug="einpassen"]');
+    await warte(p, 500);
+
+    // "Aufgabe heranholen": tap a task number, tap again
+    await p.click('[data-werkzeug="seiten"]');
+    await p.click('[data-mini="blatt-0"]');
+    await p.click('[data-werkzeug="seiten"]');
+    await warte(p, 700);
+    const nummer = await p.evaluate(() => {
+      const alle = [...document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ws-num')];
+      const i = alle.findIndex((e) => {
+        const r = e.getBoundingClientRect();
+        return r.top > 120 && r.bottom < innerHeight - 40;
+      });
+      if (i < 0) return null;
+      const r = alle[i].getBoundingClientRect();
+      return { i, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    if (!nummer) await foto(p, '08-keine-nummer');
+    pruefe(p.__wo, !!nummer, 'keine Aufgabennummer im Blick');
+    if (nummer) {
+      const vor = await p.evaluate(() => window.__kamera());
+      await p.evaluate(async ({ x, y }) => {
+        window.__zeiger('pointerdown', { typ: 'touch', id: 41, x, y, groesse: 20 });
+        await new Promise((r) => setTimeout(r, 60));
+        window.__zeiger('pointerup', { typ: 'touch', id: 41, x, y });
+      }, nummer);
+      await warte(p, 700);
+      const heran = await p.evaluate(() => window.__kamera());
+      pruefe(p.__wo, heran.zoom > vor.zoom * 1.1, `Aufgabe heranholen: Zoom ${vor.zoom} → ${heran.zoom}`);
+      await foto(p, '08-aufgabe');
+      // the same number again
+      const wieder = await p.evaluate((i) => {
+        const r = document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ws-num')[i].getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }, nummer.i);
+      await p.evaluate(async ({ x, y }) => {
+        window.__zeiger('pointerdown', { typ: 'touch', id: 42, x, y, groesse: 20 });
+        await new Promise((r) => setTimeout(r, 60));
+        window.__zeiger('pointerup', { typ: 'touch', id: 42, x, y });
+      }, wieder);
+      await warte(p, 700);
+      const zurueck = await p.evaluate(() => window.__kamera());
+      pruefe(p.__wo, Math.abs(zurueck.zoom - vor.zoom) < 0.01, `zweites Tippen bringt nicht zurück: ${zurueck.zoom} statt ${vor.zoom}`);
+    }
+
+    // the solution page is covered until it is shown
+    await p.click('[data-werkzeug="seiten"]');
+    await p.click('[data-mini="loesung-0"]');
+    await warte(p, 700);
+    await foto(p, '09-loesung-verdeckt');
+    const verdeckt = await p.evaluate(() => ({
+      blatt: document.querySelectorAll('.ul-seite[data-seite="loesung-0"] .ws-page').length,
+      decke: document.querySelectorAll('.ul-seite[data-seite="loesung-0"] .ul-verdeckt').length,
+      mini: document.querySelectorAll('[data-mini="loesung-0"] .ul-mini-blatt').length,
+      miniZu: document.querySelectorAll('[data-mini="loesung-0"] .ul-mini-zu').length,
+    }));
+    pruefe(p.__wo, verdeckt.blatt === 0 && verdeckt.decke === 1 && verdeckt.mini === 0 && verdeckt.miniZu === 1, `Lösung nicht verdeckt: ${JSON.stringify(verdeckt)}`);
+    await p.click('.ul-seite[data-seite="loesung-0"] .ul-verdeckt-knopf');
+    await warte(p, 500);
+    pruefe(p.__wo, (await p.locator('.ul-seite[data-seite="loesung-0"] .ws-page').count()) === 1, 'Lösung lässt sich nicht aufdecken');
+    await foto(p, '10-loesung-offen');
+    await p.click('[data-werkzeug="seiten"]');
+    await warte(p, 500);
+
+    // undo on a page out of view brings that page into view first (the last step is the marker on Blatt 1)
+    const blatt0 = () => p.evaluate(() => {
+      const r = document.querySelector('.ul-seite[data-seite="blatt-0"]')?.getBoundingClientRect();
+      return r ? Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) : 0;
+    });
+    pruefe(p.__wo, (await blatt0()) < 60, 'Blatt 1 schon vor dem Rückgängig im Blick');
+    const vorZurueck = await p.evaluate(() => window.__striche());
+    await p.keyboard.press('ControlOrMeta+z');
+    await warte(p, 700);
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === vorZurueck - 1, 'Rückgängig mit der Taste nimmt nichts zurück');
+    pruefe(p.__wo, (await blatt0()) > 200, 'Rückgängig zeigt die Seite nicht, auf der es geschieht');
+    await p.keyboard.press('ControlOrMeta+Shift+z');
+    await warte(p, 300);
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === vorZurueck, 'Wiederholen mit der Taste stellt nichts wieder her');
+    await p.click('[data-werkzeug="seiten"]');
+    await p.click('[data-mini="loesung-0"]');
+    await p.click('[data-werkzeug="seiten"]');
+    await warte(p, 800);
+
+    // reload: everything back, at the same place
+    const striche = await p.evaluate(() => window.__striche());
+    const kVorLaden = await p.evaluate(() => window.__kamera());
+    await laden(p);
+    await warte(p, 300);
+    const kNachLaden = await p.evaluate(() => window.__kamera());
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === striche, 'nach dem Neuladen fehlen Striche');
+    pruefe(p.__wo, (await p.locator('.ul-hinweis', { hasText: 'Weiter, wo du warst.' }).count()) === 1, 'kein „Weiter, wo du warst.“');
+    pruefe(p.__wo, Math.abs(kNachLaden.y - kVorLaden.y) < 2 && Math.abs(kNachLaden.zoom - kVorLaden.zoom) < 0.01, `Ansicht nach dem Neuladen nicht dieselbe: ${JSON.stringify([kVorLaden, kNachLaden])}`);
+    pruefe(p.__wo, (await p.locator('.ul-seite[data-seite="loesung-0"] .ws-page').count()) === 1 && (await p.locator('.ul-seite[data-seite="loesung-0"] .ul-verdeckt').count()) === 0, 'aufgedeckte Lösung nach dem Neuladen nicht mehr offen');
+    await foto(p, '11-neu-geladen');
+
+    // zoomed far out the names above the pages go; a shown solution can still be covered, on the page itself
+    await p.evaluate(({ x, y, b }) => window.__kneifen(x + b / 2, y + 400, 260, 60), f);
+    await warte(p, 800);
+    const weit = await p.evaluate(() => ({ zoom: window.__kamera().zoom, namen: document.querySelectorAll('.ul-seiten-name').length, knopf: document.querySelectorAll('.ul-seite[data-seite="loesung-0"] .ul-verdecken.is-auf-seite').length }));
+    pruefe(p.__wo, weit.namen === 0 && weit.knopf === 1, `weit weg kein Verdecken auf der Lösung: ${JSON.stringify(weit)}`);
+    await foto(p, '11b-weit-weg');
+    if (weit.knopf) {
+      await p.click('.ul-seite[data-seite="loesung-0"] .ul-verdecken.is-auf-seite');
+      await warte(p, 300);
+      pruefe(p.__wo, (await p.locator('.ul-seite[data-seite="loesung-0"] .ul-verdeckt').count()) === 1, 'Verdecken auf der Seite verdeckt nicht');
+    }
+    await p.click('[data-werkzeug="einpassen"]');
+    await warte(p, 600);
+
+    // a PDF: opened, written on, zoomed to three times, kept over a reload
+    await p.setInputFiles('input[type=file]', { name: 'Test-PDF.pdf', mimeType: 'application/pdf', buffer: pdfBytes });
+    await p.waitForSelector('.ul-seite.is-pdf .ul-pdf-grund', { timeout: 20000 });
+    await warte(p, 900);
+    pruefe(p.__wo, (await p.locator('.ul-hinweis.is-fehler').count()) === 0, 'Fehler beim PDF: ' + (await p.locator('.ul-hinweis').allTextContents()).join(' '));
+    const vorPdf = await p.evaluate(() => window.__striche());
+    await p.evaluate((pt) => window.__strich(pt, { typ: 'pen', id: 2 }), linie(200, 470, 24, 380));
+    await warte(p, 300);
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === vorPdf + 1, 'auf dem PDF lässt sich nicht schreiben');
+    pruefe(p.__wo, await p.evaluate(() => document.querySelector('.ul-seite.is-pdf') !== null && [...document.querySelectorAll('.ul-seite')].some((e) => e.dataset.seite.startsWith('pdf-'))), 'PDF-Seite nicht im Blick');
+    await foto(p, '12-pdf');
+    await p.evaluate(({ x, y }) => window.__kneifen(x + 590, y + 420, 40, 120), f);
+    await warte(p, 1600);
+    const pdfZoom = await p.evaluate(() => ({ k: window.__kamera(), scharf: [...document.querySelectorAll('.ul-seite.is-pdf .ul-pdf')].map((e) => e.dataset.scharf), detail: document.querySelectorAll('.ul-pdf-detail').length, grund: [...document.querySelectorAll('.ul-pdf-grund')].map((c) => c.width * c.height) }));
+    pruefe(p.__wo, pdfZoom.k.zoom > 3.5, `PDF nicht weit genug gezoomt: ${pdfZoom.k.zoom}`);
+    pruefe(p.__wo, pdfZoom.scharf.length > 0 && (pdfZoom.detail > 0 || pdfZoom.scharf.every((s) => s === 'true')), `PDF nach dem Zoomen nicht scharf: ${JSON.stringify(pdfZoom)}`);
+    pruefe(p.__wo, pdfZoom.grund.length > 0 && pdfZoom.grund.every((n) => n <= 16_777_216), `PDF-Leinwand zu groß für iOS: ${pdfZoom.grund}`);
+    await foto(p, '13-pdf-gezoomt');
+    await p.click('[data-werkzeug="einpassen"]');
+    await warte(p, 800);
+    await laden(p);
+    await p.waitForSelector('.ul-seite.is-pdf .ul-pdf-grund', { timeout: 20000 }).catch(() => finde(p.__wo, 'PDF nach dem Neuladen nicht gezeichnet'));
+    await warte(p, 500);
+    await foto(p, '14-pdf-neu-geladen');
+
+    // broken and password-protected PDFs: a calm message
+    await p.setInputFiles('input[type=file]', { name: 'kaputt.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Das ist kein PDF, nur Text.') });
+    await p.waitForSelector('.ul-hinweis.is-fehler', { timeout: 10000 }).catch(() => finde(p.__wo, 'keine Meldung bei kaputtem PDF'));
+    pruefe(p.__wo, (await p.locator('.ul-hinweis').textContent())?.includes('nicht als PDF lesen'), 'falsche Meldung bei kaputtem PDF');
+    await foto(p, '15-pdf-kaputt');
+    await p.click('.ul-hinweis button');
+    await p.setInputFiles('input[type=file]', { name: 'geheim.pdf', mimeType: 'application/pdf', buffer: passwortPdf() });
+    await p.waitForSelector('.ul-hinweis.is-fehler', { timeout: 10000 }).catch(() => finde(p.__wo, 'keine Meldung bei PDF mit Passwort'));
+    pruefe(p.__wo, (await p.locator('.ul-hinweis').textContent())?.includes('Passwort'), 'falsche Meldung bei PDF mit Passwort: ' + (await p.locator('.ul-hinweis').textContent()));
+    await p.click('.ul-hinweis button');
+
+    // the lab's panel: checklist, 300 test strokes, the report
+    await p.click('.ul-labor-chip');
+    await p.waitForSelector('.ul-labor.is-offen');
+    await warte(p, 300);
+    await foto(p, '16-labor');
+    await p.click('.ul-punkt[data-plan="1"] .ul-segment-knopf:has-text("Ja")');
+    await p.fill('.ul-punkt[data-plan="1"] textarea', 'Fühlt sich gut an.');
+    await p.click('.ul-punkt[data-plan="3"] .ul-segment-knopf:has-text("Teils")');
+    const vorTest = await p.evaluate(() => window.__striche());
+    await p.click('.ul-hilfe:has-text("300 Teststriche")');
+    await warte(p, 500);
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === vorTest + 300, '300 Teststriche fehlen');
+    await foto(p, '17-teststriche');
+    // drawing over 300 strokes: frame time
+    await p.evaluate((pt) => window.__strich(pt, { typ: 'pen', id: 2 }), linie(200, 300, 60, 500));
+    await p.click('.ul-labor-chip');
+    await p.waitForSelector('.ul-labor.is-offen');
+    if (name === 'chromium') await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://127.0.0.1:${PORT}` }).catch(() => {});
+    await p.click('.ul-bericht .ui-btn');
+    await warte(p, 600);
+    let bericht = '';
+    if (await p.locator('.ul-bericht-text').count()) bericht = await p.inputValue('.ul-bericht-text');
+    else if (name === 'chromium') bericht = await p.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+    else bericht = (await p.locator('.ul-bericht .ui-btn').textContent())?.includes('kopiert') ? 'kopiert' : '';
+    pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
+    if (bericht.length > 20) {
+      writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
+      for (const teil of ['Labor Unterricht, Etappe 1: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+        pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
+    }
+    await foto(p, '18-bericht');
+    // taking a PDF away asks first and says what goes with it
+    await p.click('.ul-pdf-liste button[aria-label$="entfernen"]');
+    await warte(p, 200);
+    pruefe(p.__wo, (await p.locator('.ul-frage-zeile', { hasText: 'Was du darauf geschrieben hast' }).count()) === 1, 'PDF entfernen fragt nicht nach');
+    await foto(p, '18b-pdf-fragen');
+    await p.click('.ul-frage button:has-text("Behalten")');
+    // Neu beginnen: two steps; the checklist stays
+    await p.click('.ul-labor-teil button:has-text("Neu beginnen")');
+    await foto(p, '19-neu-fragen');
+    await p.click('button:has-text("Alles löschen")');
+    await warte(p, 600);
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === 0, 'Neu beginnen hat nicht alles gelöscht');
+    pruefe(p.__wo, (await p.locator('.ul-seite.is-pdf').count()) === 0, 'PDF nach Neu beginnen noch da');
+    await laden(p);
+    pruefe(p.__wo, (await p.locator('.ul-hinweis', { hasText: 'Weiter' }).count()) === 0, 'nach Neu beginnen trotzdem „Weiter, wo du warst.“');
+    await p.click('.ul-labor-chip');
+    pruefe(p.__wo, (await p.locator('.ul-punkt[data-plan="1"] .ul-segment-knopf.is-an').textContent()) === 'Ja', 'Prüfliste nach Neu beginnen verloren');
+    pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
+
+    // the manifest: own name, scope and start in the lab folder, icons there
+    const m = await p.evaluate(async () => {
+      const href = document.querySelector('link[rel=manifest]').href;
+      const j = await (await fetch(href)).json();
+      const abs = (u) => new URL(u, href).href;
+      const icons = await Promise.all(j.icons.map(async (i) => (await fetch(abs(i.src))).status));
+      const touch = await fetch(document.querySelector('link[rel=apple-touch-icon]').href).then((r) => r.status);
+      return { name: j.name, start: abs(j.start_url), scope: abs(j.scope), display: j.display, icons, touch, hier: location.href };
+    });
+    pruefe(p.__wo, m.name === 'Unterricht · Labor' && m.display === 'standalone', `Manifest: ${JSON.stringify(m)}`);
+    pruefe(p.__wo, m.start === URL && m.scope === URL, `Manifest zeigt nicht auf den Laborordner: ${m.start} ${m.scope}`);
+    pruefe(p.__wo, m.icons.every((s) => s === 200) && m.touch === 200, `Icons fehlen: ${JSON.stringify(m)}`);
+    await ctx.close();
+  }
+
+  // — every variant, on the iPad both ways and on the Mac, light and dark —
+  for (const geraet of ['ipad-quer', 'ipad-hoch', 'mac']) {
+    for (const modus of ['light', 'dark']) {
+      if (modus === 'dark' && geraet === 'mac') continue;
+      const { ctx, p } = await neueSeite(browser, name, geraet, { colorScheme: modus });
+      await laden(p);
+      // a little ink so the pictures show it
+      const f = await flaeche(p);
+      if (geraet === 'ipad-quer' && modus === 'light') {
+        // with the finger (no pencil seen yet): a second finger soon after takes the line back, a late one keeps it
+        const s0 = await p.evaluate(() => window.__striche());
+        const zweiFinger = (spaet) =>
+          p.evaluate(
+            async ({ x, y, b, spaet }) => {
+              const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+              const t = { typ: 'touch', groesse: 20 };
+              const a = { x: x + b * 0.35, y: y + (spaet ? 420 : 300) };
+              window.__zeiger('pointerdown', { ...t, id: 71, ...a });
+              const schritte = spaet ? 12 : 2;
+              for (let i = 1; i <= schritte; i++) {
+                await warte(spaet ? 25 : 15);
+                window.__zeiger('pointermove', { ...t, id: 71, x: a.x + i * 12, y: a.y + Math.sin(i / 2) * 8 });
+              }
+              if (spaet) await warte(100);
+              const e = { x: a.x + schritte * 12, y: a.y };
+              window.__zeiger('pointerdown', { ...t, id: 72, x: x + b * 0.7, y: a.y + 80 });
+              for (let i = 1; i <= 6; i++) {
+                await warte(16);
+                window.__zeiger('pointermove', { ...t, id: 71, x: e.x - i * 4, y: e.y - i * 3 });
+                window.__zeiger('pointermove', { ...t, id: 72, x: x + b * 0.7 + i * 4, y: a.y + 80 + i * 3 });
+              }
+              window.__zeiger('pointerup', { ...t, id: 71, x: e.x - 24, y: e.y - 18 });
+              window.__zeiger('pointerup', { ...t, id: 72, x: x + b * 0.7 + 24, y: a.y + 98 });
+            },
+            { ...f, spaet },
+          );
+        await zweiFinger(false);
+        await warte(p, 500);
+        pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === s0, 'früher zweiter Finger hat eine Linie hinterlassen');
+        await zweiFinger(true);
+        await warte(p, 500);
+        pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === s0 + 1, 'später zweiter Finger: die Linie bis dahin fehlt');
+        // nothing hangs: the next finger line comes out whole, and nothing wet stays behind
+        await p.evaluate(({ x, y, b }) => window.__strich(Array.from({ length: 12 }, (_, i) => [x + b * 0.35 + i * 12, y + 600]), { typ: 'touch', id: 75, groesse: 20 }), f);
+        await warte(p, 500);
+        pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === s0 + 2, 'nach zwei Fingern schreibt der Finger nicht mehr richtig');
+        const nass = await p.evaluate(() => {
+          const c = document.querySelector('.ul-tinte.is-nass');
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          let n = 0;
+          for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
+          return n;
+        });
+        pruefe(p.__wo, nass === 0, `eine nasse Linie bleibt hängen (${nass} Pixel)`);
+        await foto(p, 'finger');
+        await p.keyboard.press('ControlOrMeta+z');
+        await p.keyboard.press('ControlOrMeta+z');
+        await p.click('[data-werkzeug="einpassen"]');
+        await warte(p, 500);
+        pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === s0, 'Fingerlinien nicht zurückgenommen');
+      }
+      await p.evaluate(({ x, y, b }) => window.__strich(Array.from({ length: 20 }, (_, i) => [x + b * 0.3 + i * 12, y + 360 + Math.sin(i / 2) * 14, 0.6]), { typ: 'pen', id: 2 }), f);
+      await warte(p, 600);
+      for (const [anordnung, leiste] of [['reihe', 'schwebend'], ['reihe', 'seitenleiste'], ['buehne', 'schwebend'], ['buehne', 'seitenleiste']]) {
+        await variante(p, 'anordnung', anordnung);
+        await variante(p, 'leiste', leiste);
+        await warte(p, 300);
+        await foto(p, `v-${anordnung}-${leiste}`);
+        if (modus === 'light' || geraet === 'ipad-quer') {
+          await p.click('[data-werkzeug="seiten"]');
+          await warte(p, 500);
+          await foto(p, `v-${anordnung}-${leiste}-seiten`);
+          await p.click(anordnung === 'buehne' ? '.ul-uebersicht .ul-rund' : '[data-werkzeug="seiten"]');
+          await warte(p, 300);
+        }
+      }
+      if (geraet === 'ipad-hoch' && modus === 'light') {
+        // upright the lab covers half the screen: the floating bar steps aside while it is open
+        await variante(p, 'leiste', 'schwebend');
+        await p.click('.ul-labor-chip');
+        await p.waitForSelector('.ul-labor.is-offen');
+        await warte(p, 400);
+        pruefe(p.__wo, await p.evaluate(() => getComputedStyle(document.querySelector('.ul-schwebe')).visibility === 'hidden'), 'Leiste hochkant unter dem offenen Labor sichtbar');
+        await foto(p, 'labor-offen');
+        await p.click('.ul-labor-kopf .ul-rund');
+        await warte(p, 350);
+        if (name === 'chromium') pruefe(p.__wo, await p.evaluate(() => document.activeElement?.classList.contains('ul-labor-chip')), 'Fokus nach dem Schließen nicht zurück am Labor-Knopf');
+        await variante(p, 'leiste', 'seitenleiste');
+      }
+      // the stage: turn the page by swiping and with the buttons
+      const vor = await p.locator('.ul-blaettern-text span').textContent();
+      await p.evaluate(async ({ x, y, b }) => {
+        const f = { typ: 'touch', id: 51, groesse: 20 };
+        window.__zeiger('pointerdown', { ...f, x: x + b * 0.75, y: y + 500 });
+        for (let i = 1; i <= 8; i++) {
+          await new Promise((r) => setTimeout(r, 16));
+          window.__zeiger('pointermove', { ...f, x: x + b * 0.75 - i * 30, y: y + 500 + i });
+        }
+        window.__zeiger('pointerup', { ...f, x: x + b * 0.75 - 240, y: y + 508 });
+      }, f);
+      await warte(p, 500);
+      const nach = await p.locator('.ul-blaettern-text span').textContent();
+      if (geraet !== 'mac') pruefe(p.__wo, nach !== vor && nach.startsWith('Seite 2 '), `Wischen blättert nicht: ${vor} → ${nach}`);
+      await p.click('[aria-label="Nächste Seite"]');
+      await warte(p, 400);
+      await foto(p, 'buehne-seite-3');
+      if (geraet === 'ipad-quer') {
+        // a shown solution on the stage is covered again from the band below
+        await p.click('[aria-label="Vorige Seite"]');
+        await warte(p, 400);
+        await p.click('.ul-seite[data-seite="loesung-0"] .ul-verdeckt-knopf');
+        await warte(p, 400);
+        pruefe(p.__wo, (await p.locator('.ul-blaettern .ul-verdecken').count()) === 1, 'Bühne: kein Verdecken für die gezeigte Lösung');
+        await foto(p, 'buehne-loesung-offen');
+        await p.click('.ul-blaettern .ul-verdecken');
+        await warte(p, 300);
+        pruefe(p.__wo, (await p.locator('.ul-seite[data-seite="loesung-0"] .ul-verdeckt').count()) === 1, 'Bühne: Verdecken verdeckt nicht');
+      }
+      if (geraet === 'mac') {
+        // the Mac: the mouse writes, the wheel scrolls, ctrl + wheel (pinch on the trackpad) zooms
+        await variante(p, 'anordnung', 'reihe');
+        const vorMaus = await p.evaluate(() => window.__striche());
+        await p.mouse.move(f.x + 500, f.y + 500);
+        await p.mouse.down();
+        for (let i = 1; i <= 15; i++) await p.mouse.move(f.x + 500 + i * 12, f.y + 500 + Math.sin(i / 2) * 15);
+        await p.mouse.up();
+        await warte(p, 200);
+        pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === vorMaus + 1, 'Maus schreibt nicht');
+        const k1 = await p.evaluate(() => window.__kamera());
+        await p.mouse.wheel(0, 400);
+        await warte(p, 400);
+        const k2 = await p.evaluate(() => window.__kamera());
+        // headless Chromium hands the page half the delta at a device pixel ratio of 2; the page scrolls by what it gets
+        pruefe(p.__wo, k2.y < k1.y - 150, `Mausrad scrollt nicht: ${k1.y} → ${k2.y}`);
+        await p.keyboard.down('Control');
+        await p.mouse.wheel(0, -200);
+        await p.keyboard.up('Control');
+        await warte(p, 500);
+        const k3 = await p.evaluate(() => window.__kamera());
+        pruefe(p.__wo, k3.zoom > k2.zoom * 1.5 && !k3.skaliert, `Strg+Rad zoomt nicht: ${k2.zoom} → ${k3.zoom}`);
+        const n = () => p.evaluate(() => window.__striche());
+        await p.keyboard.press('ControlOrMeta+z');
+        pruefe(p.__wo, (await n()) === vorMaus, '⌘Z nimmt nicht zurück');
+        await p.keyboard.press('ControlOrMeta+Shift+z');
+        pruefe(p.__wo, (await n()) === vorMaus + 1, '⇧⌘Z stellt nicht wieder her');
+        await p.keyboard.press('ControlOrMeta+z');
+        await p.keyboard.press('Control+y');
+        pruefe(p.__wo, (await n()) === vorMaus + 1, 'Strg+Y stellt nicht wieder her');
+        await p.keyboard.press('ControlOrMeta+z');
+        pruefe(p.__wo, (await n()) === vorMaus, '⌘Z nimmt nicht zurück');
+        await foto(p, 'maus-gezoomt');
+        // drag and drop a PDF onto the window
+        await p.click('[data-werkzeug="einpassen"]');
+        const ok = await p.evaluate(async (b64) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const dt = new DataTransfer();
+          dt.items.add(new File([bytes], 'Gezogen.pdf', { type: 'application/pdf' }));
+          window.dispatchEvent(new DragEvent('dragenter', { dataTransfer: dt, bubbles: true, cancelable: true }));
+          await new Promise((r) => setTimeout(r, 100));
+          const zeigt = !!document.querySelector('.ul-ablage');
+          window.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+          return zeigt;
+        }, pdfBytes.toString('base64'));
+        if (name === 'chromium') {
+          pruefe(p.__wo, ok, 'keine Ablagefläche beim Ziehen');
+          await p.waitForSelector('.ul-seite.is-pdf .ul-pdf-grund', { timeout: 20000 }).catch(() => finde(p.__wo, 'gezogenes PDF nicht geöffnet'));
+          await warte(p, 600);
+          await foto(p, 'pdf-gezogen');
+        }
+      }
+      pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
+      await ctx.close();
+    }
+  }
+  void wo0;
+}
+
+const browsers = [
+  ['chromium', chromium],
+  ['webkit', webkit],
+].filter(([n]) => !NUR || NUR.includes(n));
+let pdfBytes = null;
+try {
+  const c = await chromium.launch();
+  pdfBytes = await testPdf(c);
+  await c.close();
+  writeFileSync(join(ORDNER, 'test.pdf'), pdfBytes);
+  for (const [name, typ] of browsers) {
+    const b = await typ.launch();
+    try {
+      await lauf(b, name, pdfBytes);
+    } catch (e) {
+      finde(name, `abgebrochen: ${e.stack ?? e}`);
+    }
+    await b.close();
+  }
+} finally {
+  server.close();
+}
+for (const f of fehlend) if (!/favicon/.test(f)) finde('Server', `nicht gefunden: ${f}`);
+console.log(`${bilder.length} Bilder in ${ORDNER}`);
+if (befunde.length) {
+  console.log(`\n${befunde.length} Befunde:`);
+  for (const b of befunde) console.log('- ' + b);
+  process.exit(1);
+}
+console.log('Keine Befunde.');

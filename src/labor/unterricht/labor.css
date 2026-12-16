@@ -1,0 +1,1333 @@
+/* Labor Unterricht (stage 1): the surface to write on and its chrome, in the app's Papier system (src/ui/tokens.css,
+   design.md): hairlines, 3px corners, Vollkorn heads over Hanken Grotesk, only what floats casts a shadow. Light and
+   dark chrome; the pages stay bright in both, as when presenting. Every control is at least 44 pt. */
+
+:root {
+  /* the app defines these in src/styles/app.css, which the lab does not load */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  /* the pages' own light colours, in both modes */
+  --ul-blatt: #fff;
+  --ul-blatt-linie: oklch(89% 0.012 110);
+  --ul-blatt-text: oklch(38% 0.03 142);
+  --ul-blatt-schatten: 0 0 0 0.5px oklch(23% 0.05 152 / 0.18), 0 3px 8px -4px oklch(23% 0.05 152 / 0.25);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--ui-desk);
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* the page never zooms or scrolls as a whole; lists inside scroll on their own */
+  touch-action: none;
+}
+
+.ul-streifen-liste,
+.ul-uebersicht-gitter,
+.ul-labor-inhalt,
+.ul-schiene,
+textarea {
+  touch-action: pan-y;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.ul-app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: var(--ui-desk);
+}
+
+.ul-app button {
+  font-family: var(--ui-font);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ul-app .ui-btn {
+  min-height: 44px;
+}
+
+/* Vollkorn draws old-style figures by default; heads with numbers take lining ones, as in the app */
+.ul-app :is(h2, h3),
+.ul-ablage p {
+  font-variant-numeric: lining-nums;
+}
+
+/* — the surface — */
+
+.ul-buehne {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ul-flaeche {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  isolation: isolate;
+  cursor: crosshair;
+}
+
+.ul-app[data-stift='laser'] .ul-flaeche {
+  cursor: default;
+}
+
+.ul-flaeche .ws-num {
+  cursor: zoom-in;
+}
+
+.ul-inhalt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.ul-seite {
+  position: absolute;
+}
+
+.ul-seite > .ws-page,
+.ul-mini-blatt > .ws-page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  transform-origin: 0 0;
+}
+
+/* Dunkel dims the sheets in the app; here they stay bright, as on the beamer */
+:root[data-mode] .ul-app :is(.ul-seite, .ul-mini) .ws-page {
+  filter: none;
+}
+
+.ul-block {
+  position: relative;
+  min-width: 0;
+}
+
+/* every page has the same small corners on the screen; the sheet is drawn scaled, so its radius is divided back */
+.ul-seite.is-tafel,
+.ul-seite.is-pdf {
+  background: var(--ul-blatt);
+  border-radius: 4px;
+  box-shadow: var(--ul-blatt-schatten);
+}
+
+.ul-seite > .ws-page {
+  border-radius: calc(4px / var(--ul-zc, 1));
+}
+
+.ul-seiten-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding-bottom: 2px;
+  color: var(--ui-muted);
+  font: 400 13px/1.2 var(--ui-font);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.ul-seiten-titel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* the floating bar sits in the middle at the height of the first name: the name keeps left of it */
+.ul-app.is-schwebend .ul-seiten-titel {
+  max-width: max(calc(50% - 232px), 64px);
+}
+
+.ul-seiten-name b {
+  flex: none;
+  color: var(--ui-ink-2);
+  font-weight: 600;
+}
+
+.ul-seiten-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ul-verdecken {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  color: var(--ui-ink-2);
+  font: 500 13px/1 var(--ui-font);
+  cursor: pointer;
+}
+
+/* the touch target reaches 44 pt beyond the visible button */
+.ul-verdecken::before {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.ul-verdecken:hover {
+  background: var(--ui-hover);
+}
+
+/* zoomed far out the names above the pages are hidden: then the button sits on the top edge of the shown solution,
+   half in the gap, so it covers as little of the page as it can */
+.ul-verdecken.is-auf-seite {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  transform: translateY(-50%);
+  z-index: 1;
+  margin: 0;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-rule), var(--ui-shadow-pop);
+}
+
+.ul-verdecken.is-auf-seite:hover {
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+}
+
+.ul-verdecken:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+/* a solution page not yet shown */
+.ul-verdeckt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  /* near the top, so it is in view when the page comes into view (a share of the width, so it scales with the page) */
+  padding-top: 22%;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 14px, oklch(95% 0.009 95) 14px 15px),
+    var(--ul-blatt);
+  box-shadow: var(--ul-blatt-schatten);
+  color: var(--ul-blatt-text);
+}
+
+.ul-verdeckt-text {
+  margin: 0;
+  color: oklch(30% 0.04 150);
+  font: 600 20px/1.3 var(--ui-font-display);
+  font-variant-numeric: lining-nums;
+  letter-spacing: var(--ui-tracking-display);
+}
+
+/* the cover is part of the page, so it keeps the page's light colours in Dunkel too */
+.ul-verdeckt .ul-verdeckt-knopf {
+  min-height: 48px;
+  padding: 0 20px;
+  background: oklch(99.5% 0.003 95);
+  color: oklch(23% 0.05 152);
+  box-shadow: inset 0 0 0 1px oklch(64% 0.03 140);
+  font-size: 15px;
+}
+
+.ul-verdeckt .ul-verdeckt-knopf:hover:not(:disabled) {
+  background: oklch(96.3% 0.009 95);
+  box-shadow: inset 0 0 0 1px oklch(33% 0.045 150);
+}
+
+.ul-verdeckt .ul-verdeckt-knopf:focus-visible {
+  outline-color: oklch(27% 0.045 152);
+}
+
+/* PDF pages */
+.ul-pdf {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--ul-blatt);
+}
+
+.ul-pdf canvas {
+  position: absolute;
+  display: block;
+}
+
+.ul-pdf .ul-pdf-grund {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ul-pdf-fehler {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--ul-blatt-text);
+  font: 500 15px/1.4 var(--ui-font);
+}
+
+/* the ink over the view */
+.ul-tinte {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.ul-tinte.is-marker {
+  mix-blend-mode: multiply;
+}
+
+/* — the bars — */
+
+.ul-schwebe {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.ul-schwebe > * {
+  pointer-events: auto;
+}
+
+/* the open lab panel takes the right edge; where there is room the bar moves into the space left of it */
+@media (min-width: 900px) {
+  .ul-schwebe {
+    transition: padding-right var(--dur-short) var(--ease-out);
+  }
+
+  .ul-app[data-labor='offen'] .ul-schwebe {
+    padding-right: calc(min(408px, 100vw) + 12px);
+  }
+}
+
+/* upright there is no room beside the lab: the bar steps aside while it is open */
+@media (max-width: 899px) {
+  .ul-app[data-labor='offen'] .ul-schwebe {
+    visibility: hidden;
+  }
+}
+
+/* the page buttons move out from under the lab */
+@media (min-width: 700px) {
+  .ul-blaettern {
+    transition: right var(--dur-short) var(--ease-out);
+  }
+
+  .ul-app[data-labor='offen'] .ul-blaettern {
+    right: calc(min(408px, 100vw) + 16px);
+  }
+}
+
+.ul-leiste {
+  display: flex;
+}
+
+.ul-leiste.is-schwebend {
+  align-items: center;
+  padding: 4px;
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-box);
+  box-shadow: var(--ui-shadow-pop);
+}
+
+.ul-gruppe {
+  display: flex;
+  gap: 2px;
+}
+
+.is-schwebend .ul-gruppe + .ul-gruppe {
+  margin-left: 5px;
+  padding-left: 5px;
+  border-left: 1px solid var(--ui-rule);
+}
+
+.ul-werkzeug {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  color: var(--ui-ink);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.ul-werkzeug:hover:not(:disabled) {
+  background: var(--ui-hover);
+}
+
+.ul-werkzeug:active:not(:disabled) .ul-werkzeug-zeichen {
+  transform: scale(0.92);
+}
+
+.ul-werkzeug:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-werkzeug.is-an,
+.ul-werkzeug.is-an:hover:not(:disabled) {
+  background: var(--ui-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+
+/* the pages beside: open, but not a tool in the hand, so quieter than the chosen tool */
+.ul-werkzeug.is-offen,
+.ul-werkzeug.is-offen:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--ui-ink) 9%, transparent);
+}
+
+.ul-werkzeug:disabled {
+  color: var(--ui-rule-2);
+  cursor: default;
+}
+
+.ul-werkzeug-zeichen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+/* the colour the pen writes in, under its sign */
+.ul-farbstrich {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: -3px;
+  height: 4px;
+  border-radius: 1px;
+  box-shadow: 0 0 0 0.5px oklch(23% 0.05 152 / 0.25);
+}
+
+/* black on the dark bar needs an edge */
+:root[data-mode='dark'] .ul-farbstrich {
+  box-shadow: 0 0 0 1px oklch(100% 0 0 / 0.38);
+}
+
+/* Seitenleiste: a rail at the left edge, signs with names */
+.ul-schiene {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(80px + env(safe-area-inset-left));
+  padding: calc(8px + env(safe-area-inset-top)) 0 calc(8px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  box-sizing: border-box;
+  background: var(--ui-paper);
+  border-right: 1px solid var(--ui-rule);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 10;
+}
+
+.ul-leiste.is-seitenleiste {
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+}
+
+.is-seitenleiste .ul-gruppe {
+  flex-direction: column;
+  padding: 6px 0;
+}
+
+.is-seitenleiste .ul-gruppe + .ul-gruppe {
+  border-top: 1px solid var(--ui-rule);
+}
+
+.is-seitenleiste .ul-gruppe.is-ende {
+  margin-top: auto;
+}
+
+.ul-schiene .ul-werkzeug {
+  width: 66px;
+  height: 58px;
+  gap: 3px;
+}
+
+.ul-werkzeug-name {
+  color: var(--ui-ink-2);
+  font: 500 11.5px/1 var(--ui-font);
+  white-space: nowrap;
+}
+
+.ul-werkzeug:disabled .ul-werkzeug-name {
+  color: var(--ui-muted);
+  opacity: 0.6;
+}
+
+.ul-werkzeug.is-an .ul-werkzeug-name {
+  color: var(--ui-ink);
+}
+
+.ul-schiene .ul-labor-knopf {
+  flex: none;
+  margin-top: 6px;
+}
+
+/* colour and width, from the chosen pen */
+.ul-wahl {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-box);
+  box-shadow: var(--ui-shadow-pop);
+  animation: ul-auf var(--dur-micro) var(--ease-out);
+}
+
+.ul-wahl-reihe {
+  display: flex;
+  gap: 2px;
+}
+
+.ul-wahl-reihe + .ul-wahl-reihe {
+  padding-top: 4px;
+  border-top: 1px solid var(--ui-rule);
+}
+
+.ul-farbe,
+.ul-breite {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  cursor: pointer;
+}
+
+.ul-farbe:hover,
+.ul-breite:hover {
+  background: var(--ui-hover);
+}
+
+.ul-farbe:focus-visible,
+.ul-breite:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-farbe span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px oklch(23% 0.05 152 / 0.2);
+}
+
+.ul-farbe.is-an span {
+  box-shadow: 0 0 0 2px var(--ui-surface), 0 0 0 4px var(--ui-ink);
+}
+
+.ul-breite span {
+  width: 26px;
+  border-radius: 4px;
+}
+
+.ul-breite.is-an {
+  background: var(--ui-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+
+/* the strip of pages (Reihe) */
+.ul-streifen {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 156px;
+  background: var(--ui-paper);
+  border-right: 1px solid var(--ui-rule);
+  z-index: 9;
+  animation: ul-rein var(--dur-short) var(--ease-out);
+}
+
+.is-schwebend .ul-streifen {
+  padding-left: env(safe-area-inset-left);
+}
+
+.ul-streifen-liste {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(10px + env(safe-area-inset-top)) 0 10px;
+}
+
+.ul-streifen-gruppe {
+  margin: 14px 12px 2px;
+  overflow: hidden;
+  color: var(--ui-ink-2);
+  font: 600 12px/1.3 var(--ui-font);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ul-streifen-fuss {
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ui-rule);
+}
+
+.ul-streifen-fuss .ul-pdf-knopf {
+  width: 100%;
+  padding: 0 8px;
+}
+
+.ul-mini-knopf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+
+.ul-mini-knopf:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+
+.ul-mini {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--ul-blatt);
+  border-radius: 2px;
+  box-shadow: var(--ul-blatt-schatten);
+  transition: box-shadow var(--dur-micro) var(--ease-out);
+}
+
+.ul-mini-knopf:hover .ul-mini {
+  box-shadow: 0 0 0 1px var(--ui-rule-2), var(--ul-blatt-schatten);
+}
+
+.ul-mini-knopf.is-an .ul-mini {
+  box-shadow: 0 0 0 2px var(--ui-desk), 0 0 0 4px var(--ui-accent);
+}
+
+.ul-mini-blatt {
+  position: absolute;
+  inset: 0;
+}
+
+.ul-mini-blatt .ws-page {
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.ul-mini img,
+.ul-mini canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ul-mini-zu {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(135deg, transparent 0 6px, oklch(94% 0.009 95) 6px 7px), var(--ul-blatt);
+  color: var(--ul-blatt-text);
+}
+
+.ul-mini-name {
+  max-width: 100%;
+  overflow: hidden;
+  font: 500 12px/1.3 var(--ui-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ul-mini-knopf.is-an .ul-mini-name {
+  color: var(--ui-ink);
+  font-weight: 600;
+}
+
+.ul-mini-name b {
+  color: var(--ui-ink-2);
+  font-weight: 600;
+}
+
+/* the overview (Bühne) */
+.ul-uebersicht {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-paper);
+  animation: ul-auf var(--dur-short) var(--ease-out);
+}
+
+.ul-uebersicht-kopf {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 14px 24px;
+  border-bottom: 1px solid var(--ui-rule);
+}
+
+.is-schwebend .ul-uebersicht-kopf {
+  padding-top: calc(80px + env(safe-area-inset-top));
+}
+
+.ul-uebersicht-kopf h2 {
+  flex: 1;
+  margin: 0;
+  font: 600 22px/1.15 var(--ui-font-display);
+  letter-spacing: var(--ui-tracking-display);
+}
+
+.ul-uebersicht-gitter {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+  align-content: start;
+  justify-items: center;
+  gap: 18px 12px;
+  padding: 24px 24px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ul-uebersicht-gitter .ul-mini-knopf {
+  width: auto;
+  padding: 8px;
+}
+
+/* turning pages (Bühne) */
+/* at the bottom right, beside the page rather than on it, and in reach of the right thumb */
+.ul-blaettern {
+  position: absolute;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-box);
+  box-shadow: var(--ui-shadow-pop);
+}
+
+.ul-blaettern-trenner {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  margin: 0 2px;
+  background: var(--ui-rule);
+}
+
+.ul-verdecken.is-im-band {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px 0 10px;
+  font-size: 14px;
+}
+
+.ul-blaettern-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 128px;
+  max-width: 240px;
+  margin: 0;
+  padding: 0 6px;
+  text-align: center;
+}
+
+.ul-blaettern-text b {
+  max-width: 100%;
+  overflow: hidden;
+  font: 600 14px/1.2 var(--ui-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ul-blaettern-text span {
+  color: var(--ui-muted);
+  font: 500 12px/1.2 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.ul-rund {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  color: var(--ui-ink);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.ul-rund:hover:not(:disabled) {
+  background: var(--ui-hover);
+}
+
+.ul-rund:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-rund:disabled {
+  color: var(--ui-rule-2);
+  cursor: default;
+}
+
+/* the lab's button: quiet, bottom left, away from the writing hand */
+.ul-labor-chip {
+  position: absolute;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink-2);
+  box-shadow: inset 0 0 0 1px var(--ui-rule);
+  font: 500 13px/1 var(--ui-font);
+  cursor: pointer;
+}
+
+.ul-labor-chip:hover {
+  box-shadow: inset 0 0 0 1px var(--ui-rule-2);
+  color: var(--ui-ink);
+}
+
+.ul-labor-chip:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+.ul-labor-chip[aria-expanded='true'] {
+  background: var(--ui-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+  color: var(--ui-ink);
+}
+
+/* notices */
+.ul-hinweis {
+  position: absolute;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(560px, calc(100% - 32px));
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 18px;
+  background: var(--ui-ink);
+  color: var(--ui-paper);
+  border-radius: var(--ui-radius-box);
+  box-shadow: var(--ui-shadow-pop);
+  transform: translateX(-50%);
+  animation: ul-hinweis var(--dur-short) var(--ease-out);
+}
+
+.is-buehne .ul-hinweis {
+  bottom: calc(84px + env(safe-area-inset-bottom));
+}
+
+/* beside the open lab, in the middle of what stays in view */
+@media (min-width: 900px) {
+  .ul-app[data-labor='offen'] .ul-hinweis {
+    left: calc((100% - min(408px, 100vw)) / 2);
+    max-width: min(560px, calc(100% - min(408px, 100vw) - 32px));
+  }
+}
+
+.ul-hinweis p {
+  margin: 0;
+  font: 500 14px/1.4 var(--ui-font);
+  text-wrap: pretty;
+}
+
+.ul-hinweis.is-fehler {
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  box-shadow: inset 4px 0 0 var(--ui-danger), inset 0 0 0 1px var(--ui-danger), var(--ui-shadow-pop);
+  padding-left: 22px;
+  padding-right: 8px;
+}
+
+.ul-ablage {
+  position: absolute;
+  inset: 12px;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--ui-rule-2);
+  border-radius: var(--ui-radius-box);
+  background: color-mix(in oklab, var(--ui-paper) 86%, transparent);
+  pointer-events: none;
+}
+
+.ul-ablage p {
+  margin: 0;
+  font: 600 24px/1.2 var(--ui-font-display);
+  letter-spacing: var(--ui-tracking-display);
+}
+
+/* — the lab's panel — */
+
+.ul-labor {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(408px, 100vw);
+  box-sizing: border-box;
+  padding-right: env(safe-area-inset-right);
+  background: var(--ui-paper);
+  box-shadow: var(--ui-shadow-pop);
+  transform: translateX(calc(100% + 24px));
+  visibility: hidden;
+  transition: transform var(--dur-short) var(--ease-out), visibility 0s linear var(--dur-short);
+}
+
+.ul-labor.is-offen {
+  transform: none;
+  visibility: visible;
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.ul-labor-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(10px + env(safe-area-inset-top)) 10px 10px 22px;
+  border-bottom: 1px solid var(--ui-rule);
+}
+
+.ul-labor-kopf h2 {
+  margin: 0;
+  font: 600 22px/1.15 var(--ui-font-display);
+  letter-spacing: var(--ui-tracking-display);
+}
+
+.ul-labor-inhalt {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 22px calc(28px + env(safe-area-inset-bottom));
+}
+
+.ul-labor-teil {
+  padding: 20px 0 22px;
+  border-bottom: 1px solid var(--ui-rule);
+}
+
+.ul-labor-teil h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 14px;
+  font: 600 18px/1.25 var(--ui-font-display);
+  letter-spacing: var(--ui-tracking-display);
+}
+
+.ul-zaehler {
+  color: var(--ui-muted);
+  font: 500 13px/1 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.ul-regler + .ul-regler {
+  margin-top: 16px;
+}
+
+.ul-regler-name {
+  margin: 0 0 6px;
+  color: var(--ui-ink-2);
+  font: 600 13px/1.3 var(--ui-font);
+}
+
+.ul-regler-text {
+  margin: 8px 0 0;
+  color: var(--ui-muted);
+  font: 400 13px/1.45 var(--ui-font);
+  text-wrap: pretty;
+}
+
+.ul-segment {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-paper-2);
+  box-shadow: inset 0 0 0 1px var(--ui-rule);
+}
+
+.ul-segment-knopf {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ui-ink-2);
+  font: 500 14px/1.2 var(--ui-font);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.ul-segment-knopf:hover:not(.is-an) {
+  background: var(--ui-hover);
+}
+
+.ul-segment-knopf:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-segment-knopf.is-an {
+  background: var(--ui-accent-soft);
+  color: var(--ui-ink);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+
+.ul-schalter {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 20px;
+  cursor: pointer;
+}
+
+.ul-schalter input {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  margin: 8px 0;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-paper-3);
+  box-shadow: inset 0 0 0 1px var(--ui-rule-2);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.ul-schalter input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 1px var(--ui-rule-2);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+.ul-schalter input:checked {
+  background: var(--ui-accent);
+  box-shadow: none;
+}
+
+.ul-schalter input:checked::after {
+  transform: translateX(20px);
+  box-shadow: none;
+}
+
+.ul-schalter input:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+.ul-schalter-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.ul-schalter-text b {
+  font: 600 15px/1.3 var(--ui-font);
+}
+
+.ul-schalter-text span {
+  color: var(--ui-muted);
+  font: 400 13px/1.45 var(--ui-font);
+}
+
+.ul-fliesstext {
+  margin: 18px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--ui-radius-box);
+  background: var(--ui-paper-2);
+  color: var(--ui-ink-2);
+  font: 500 13px/1.45 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* below the goal: told, not only written */
+.ul-fliesstext:not(.is-ok) {
+  background: color-mix(in oklch, var(--ui-warn) 12%, var(--ui-surface));
+  color: var(--ui-ink);
+  box-shadow: inset 3px 0 0 var(--ui-warn);
+}
+
+.ul-pruefliste {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ul-punkt-text {
+  margin: 0 0 10px;
+  font: 400 15px/1.45 var(--ui-font);
+  text-wrap: pretty;
+}
+
+.ul-punkt-nr {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ul-hilfe {
+  margin: 0 0 10px;
+}
+
+.ul-notiz {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  /* 16px: iOS zooms into smaller fields */
+  font-size: 16px;
+  line-height: 1.4;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.ul-bericht {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.ul-bericht .ul-leise {
+  margin: 0;
+}
+
+.ul-bericht-text {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1.4;
+  white-space: pre;
+  resize: vertical;
+}
+
+.ul-leise {
+  margin: 0 0 12px;
+  color: var(--ui-muted);
+  font: 400 13px/1.45 var(--ui-font);
+  text-wrap: pretty;
+}
+
+.ul-pdf-liste {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ul-pdf-liste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+}
+
+.ul-frage-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-basis: 100%;
+  padding-bottom: 8px;
+}
+
+.ul-frage-zeile .ul-leise {
+  margin: 0;
+}
+
+.ul-pdf-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 500 14px/1.35 var(--ui-font);
+}
+
+.ul-pdf-name .ul-leise {
+  margin: 0;
+}
+
+.ul-frage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ul-frage-block p {
+  margin: 0 0 12px;
+  font: 400 14px/1.45 var(--ui-font);
+}
+
+.ul-labor-stand {
+  margin: 18px 0 0;
+  color: var(--ui-muted);
+  font: 400 12px/1.4 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.ul-rund.is-klein {
+  color: var(--ui-ink-2);
+}
+
+@keyframes ul-auf {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes ul-rein {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+@keyframes ul-hinweis {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ul-labor,
+  .ul-labor.is-offen,
+  .ul-werkzeug,
+  .ul-werkzeug-zeichen,
+  .ul-segment-knopf,
+  .ul-schalter input,
+  .ul-schalter input::after,
+  .ul-mini {
+    transition: none;
+  }
+
+  .ul-wahl,
+  .ul-streifen,
+  .ul-uebersicht,
+  .ul-hinweis {
+    animation: none;
+  }
+}

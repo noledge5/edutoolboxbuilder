@@ -1,0 +1,166 @@
+// Labor Unterricht: everything is kept on this device as it happens, in its own IndexedDB database
+// ("unterricht-labor"), never in the Baukasten's: the ink after every stroke, where the view stood, the opened PDFs
+// (their bytes) and the checklist. Reloading restores it ("Weiter, wo du warst"); "Neu beginnen" clears it.
+import { clear, createStore, del, get, keys, set } from 'idb-keyval';
+import { antwortenLesen, type Antworten } from './pruefliste';
+import type { OffenesPdf } from './seiten';
+import { MARKER_FARBEN, STIFT_BREITEN, STIFT_FARBEN, tinteLesen, tinteSpeichern, type Tinte, type Werkzeug } from './tinte';
+
+const db = createStore('unterricht-labor', 'stand');
+
+export interface StiftWahl {
+  werkzeug: Werkzeug;
+  stiftFarbe: string;
+  stiftBreite: string;
+  markerFarbe: string;
+}
+
+export const STIFT_STANDARD: StiftWahl = { werkzeug: 'stift', stiftFarbe: STIFT_FARBEN[0].v, stiftBreite: STIFT_BREITEN[0].v, markerFarbe: MARKER_FARBEN[0].v };
+
+/** Where the view stood: a page, how far down it (world units at the top of the view), the zoom. */
+export interface Ansicht {
+  seite: string;
+  y: number;
+  /** Zoom as a multiple of "Breite einpassen". */
+  faktor: number;
+  eingepasst: boolean;
+}
+
+export interface Stand {
+  tinte: Tinte;
+  aufgedeckt: string[];
+  pdfs: OffenesPdf[];
+  ansicht: Ansicht | null;
+  stift: StiftWahl;
+  /** "Mit dem Finger schreiben"; null: not chosen (on until a pencil was seen). */
+  finger: boolean | null;
+  stiftGesehen: boolean;
+}
+
+export const LEERER_STAND: Stand = { tinte: {}, aufgedeckt: [], pdfs: [], ansicht: null, stift: STIFT_STANDARD, finger: null, stiftGesehen: false };
+
+const WERKZEUGE: Werkzeug[] = ['stift', 'marker', 'radierer', 'laser'];
+const istObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+
+/** A stored state read back leniently: what cannot be read takes its default. */
+export function standLesen(raw: unknown): Stand {
+  if (!istObj(raw)) return LEERER_STAND;
+  const s = istObj(raw.stift) ? raw.stift : {};
+  const wahl = (liste: { v: string }[], v: unknown, std: string) => (liste.some((x) => x.v === v) ? String(v) : std);
+  const pdfs = Array.isArray(raw.pdfs)
+    ? raw.pdfs.filter(
+        (p): p is OffenesPdf =>
+          istObj(p) && typeof p.id === 'string' && typeof p.name === 'string' && Array.isArray(p.groessen) && p.groessen.length > 0 && p.groessen.every((g) => Array.isArray(g) && g.length === 2 && g.every((n) => Number.isFinite(n) && n > 0)),
+      )
+    : [];
+  const a = raw.ansicht;
+  const ansicht =
+    istObj(a) && typeof a.seite === 'string' && Number.isFinite(a.y) && Number.isFinite(a.faktor) && (a.faktor as number) > 0
+      ? { seite: a.seite, y: a.y as number, faktor: a.faktor as number, eingepasst: a.eingepasst === true }
+      : null;
+  return {
+    tinte: tinteLesen(raw.tinte),
+    aufgedeckt: Array.isArray(raw.aufgedeckt) ? raw.aufgedeckt.filter((x): x is string => typeof x === 'string') : [],
+    pdfs,
+    ansicht,
+    stift: {
+      werkzeug: WERKZEUGE.includes(s.werkzeug as Werkzeug) ? (s.werkzeug as Werkzeug) : 'stift',
+      stiftFarbe: wahl(STIFT_FARBEN, s.stiftFarbe, STIFT_STANDARD.stiftFarbe),
+      stiftBreite: wahl(STIFT_BREITEN, s.stiftBreite, STIFT_STANDARD.stiftBreite),
+      markerFarbe: wahl(MARKER_FARBEN, s.markerFarbe, STIFT_STANDARD.markerFarbe),
+    },
+    finger: typeof raw.finger === 'boolean' ? raw.finger : null,
+    stiftGesehen: raw.stiftGesehen === true,
+  };
+}
+
+export const standSpeichern = (s: Stand) => ({ ...s, tinte: tinteSpeichern(s.tinte) });
+
+export async function ladeStand(): Promise<Stand | null> {
+  const raw = await get<unknown>('stand', db);
+  return raw == null ? null : standLesen(raw);
+}
+
+export const speichereStand = (s: Stand) => set('stand', standSpeichern(s), db);
+
+export const ladePdf = (id: string) => get<ArrayBuffer>(`pdf:${id}`, db);
+export const speicherePdf = (id: string, bytes: ArrayBuffer) => set(`pdf:${id}`, bytes, db);
+export const loeschePdf = (id: string) => del(`pdf:${id}`, db);
+
+/** The PDFs whose bytes are on this device. */
+export async function gespeichertePdfs(): Promise<Set<string>> {
+  const alle = await keys(db);
+  return new Set(alle.flatMap((k) => (typeof k === 'string' && k.startsWith('pdf:') ? [k.slice(4)] : [])));
+}
+
+/**
+ * A stored state without the PDFs whose bytes are missing (the device had no room when one was opened): their pages,
+ * their ink and a view on them go too, instead of coming back as pages that cannot be shown.
+ */
+export function ohneFehlendePdfs(s: Stand, da: Set<string>): Stand {
+  const weg = s.pdfs.filter((p) => !da.has(p.id)).map((p) => `pdf-${p.id}-`);
+  if (!weg.length) return s;
+  const fehlt = (seite: string) => weg.some((w) => seite.startsWith(w));
+  return {
+    ...s,
+    pdfs: s.pdfs.filter((p) => da.has(p.id)),
+    tinte: Object.fromEntries(Object.entries(s.tinte).filter(([k]) => !fehlt(k))),
+    aufgedeckt: s.aufgedeckt.filter((k) => !fehlt(k)),
+    ansicht: s.ansicht && fehlt(s.ansicht.seite) ? null : s.ansicht,
+  };
+}
+
+export async function ladeAntworten(): Promise<Antworten> {
+  return antwortenLesen(await get<unknown>('antworten', db));
+}
+export const speichereAntworten = (a: Antworten) => set('antworten', a, db);
+
+/**
+ * Where the view stands is also kept in localStorage: written at once, so a reload right after scrolling or zooming
+ * still comes back there (an IndexedDB write started while the page goes away may be dropped).
+ */
+const ANSICHT_SCHLUESSEL = 'unterricht-labor:ansicht';
+
+export function ansichtMerken(a: Ansicht | null) {
+  try {
+    if (a) localStorage.setItem(ANSICHT_SCHLUESSEL, JSON.stringify(a));
+    else localStorage.removeItem(ANSICHT_SCHLUESSEL);
+  } catch {
+    // private mode or full: IndexedDB still has it
+  }
+}
+
+export function ansichtLesen(): Ansicht | null {
+  try {
+    const raw = localStorage.getItem(ANSICHT_SCHLUESSEL);
+    return raw ? standLesen({ ansicht: JSON.parse(raw) }).ansicht : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "Neu beginnen": ink, view, PDFs and settings go; the checklist stays. */
+export async function neuBeginnen() {
+  const antworten = await ladeAntworten();
+  await clear(db);
+  await speichereAntworten(antworten);
+  ansichtMerken(null);
+}
+
+/** What the browser says about keeping the data (for the report); asks once to keep it for good. */
+export async function speicherLage(): Promise<{ dauerhaft: boolean | null; belegt: number | null; gesamt: number | null } | null> {
+  const st = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+  if (!st) return null;
+  const dauerhaft = st.persisted ? await st.persisted().catch(() => null) : null;
+  const e = st.estimate ? await st.estimate().catch(() => null) : null;
+  return { dauerhaft, belegt: e?.usage ?? null, gesamt: e?.quota ?? null };
+}
+
+/** Asks the browser not to clear this data when space runs low (granted without a question in Safari and Chrome, or not). */
+export function bitteDauerhaft() {
+  try {
+    void navigator.storage?.persist?.().catch(() => {});
+  } catch {
+    // not offered
+  }
+}

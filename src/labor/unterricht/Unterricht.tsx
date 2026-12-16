@@ -1,0 +1,677 @@
+// Labor Unterricht, stage 1: write on the worksheet with the pencil, as in GoodNotes, on the iPad and on the beamer.
+// Holds what is written (with undo), which solution pages are shown, the opened PDFs and the pen; keeps all of it on
+// the device after every stroke and comes back to it after a reload.
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, EyeOff, FlaskConical } from 'lucide-react';
+import { Icon } from '../../icons';
+import { berichtText } from './bericht';
+import { Flaeche, type FlaecheSteuer } from './Flaeche';
+import { bildschirmHoehe, LaborTafel, ZoomQuelle } from './LaborTafel';
+import { Leiste } from './Leiste';
+import { Messung, fliesstext } from './messung';
+import { Streifen, Uebersicht } from './Miniaturen';
+import { oeffnePdf, PdfFehler, seitenGroessen } from './pdf';
+import type { Antworten } from './pruefliste';
+import { PdfQuelle } from './SeitenInhalt';
+import { alleSeiten, demoDoc, type OffenesPdf } from './seiten';
+import { ansichtMerken, bitteDauerhaft, loeschePdf, neuBeginnen, speichereAntworten, speicherePdf, speichereStand, speicherLage, STIFT_STANDARD, type Ansicht, type Stand, type StiftWahl } from './speicher';
+import { anzahlStriche, teststriche, type Strich, type Tinte } from './tinte';
+import { useVariante } from './useVariante';
+import { anwenden, LEER, merken, rueckgaengig, wegnehmen, wiederholen, type Verlauf } from './verlauf';
+
+interface TintenStand {
+  tinte: Tinte;
+  verlauf: Verlauf;
+}
+
+type TintenSchritt =
+  | { typ: 'dazu'; seite: string; striche: Strich[] }
+  | { typ: 'weg'; seite: string; ids: string[] }
+  | { typ: 'zurueck' }
+  | { typ: 'vor' }
+  | { typ: 'seitenWeg'; praefix: string }
+  | { typ: 'leer' };
+
+function tintenSchritt(s: TintenStand, x: TintenSchritt): TintenStand {
+  switch (x.typ) {
+    case 'dazu': {
+      const a = { art: 'dazu' as const, seite: x.seite, striche: x.striche };
+      return { tinte: anwenden(s.tinte, a), verlauf: merken(s.verlauf, a) };
+    }
+    case 'weg': {
+      const a = wegnehmen(s.tinte, x.seite, new Set(x.ids));
+      return a ? { tinte: anwenden(s.tinte, a), verlauf: merken(s.verlauf, a) } : s;
+    }
+    case 'zurueck': {
+      const r = rueckgaengig(s.verlauf, s.tinte);
+      return r ? { tinte: r.t, verlauf: r.v } : s;
+    }
+    case 'vor': {
+      const r = wiederholen(s.verlauf, s.tinte);
+      return r ? { tinte: r.t, verlauf: r.v } : s;
+    }
+    case 'seitenWeg': {
+      // a PDF taken away: its ink goes, and its steps leave the history (they would bring ink back onto pages that are
+      // gone); the steps on the other pages stay, each page's ink stands on its own
+      const tinte = Object.fromEntries(Object.entries(s.tinte).filter(([k]) => !k.startsWith(x.praefix)));
+      const bleibt = (a: { seite: string }) => !a.seite.startsWith(x.praefix);
+      return { tinte, verlauf: { zurueck: s.verlauf.zurueck.filter(bleibt), vor: s.verlauf.vor.filter(bleibt) } };
+    }
+    case 'leer':
+      return { tinte: {}, verlauf: LEER };
+  }
+}
+
+interface Hinweis {
+  text: string;
+  fehler?: boolean;
+  /** Stays until closed (or replaced). */
+  bleibt?: boolean;
+}
+
+/** Room at the screen's edges (home indicator, rounded corners), measured from CSS. */
+function useRaender() {
+  const [r, setR] = useState({ oben: 0, unten: 0, links: 0, rechts: 0 });
+  useEffect(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.appendChild(probe);
+    const messen = () => {
+      const s = getComputedStyle(probe);
+      const n = (v: string) => parseFloat(v) || 0;
+      setR((alt) => {
+        const neu = { oben: n(s.paddingTop), unten: n(s.paddingBottom), links: n(s.paddingLeft), rechts: n(s.paddingRight) };
+        return JSON.stringify(neu) === JSON.stringify(alt) ? alt : neu;
+      });
+    };
+    messen();
+    window.addEventListener('resize', messen);
+    return () => {
+      window.removeEventListener('resize', messen);
+      probe.remove();
+    };
+  }, []);
+  return r;
+}
+
+const homeBildschirm = () => matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+const neueId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+export function Unterricht({ start, weiter, antworten: antwortenStart }: { start: Stand; weiter: boolean; antworten: Antworten }) {
+  const anordnung = useVariante('anordnung') === 'buehne' ? 'buehne' : 'reihe';
+  const leiste = useVariante('leiste') === 'seitenleiste' ? 'seitenleiste' : 'schwebend';
+  const doc = useMemo(demoDoc, []);
+  const [pdfs, setPdfs] = useState<OffenesPdf[]>(start.pdfs);
+  const seiten = useMemo(() => alleSeiten(doc, pdfs), [doc, pdfs]);
+  const [{ tinte, verlauf }, tun] = useReducer(tintenSchritt, { tinte: start.tinte, verlauf: LEER });
+  const [aufgedeckt, setAufgedeckt] = useState(() => new Set(start.aufgedeckt));
+  const [stift, setStiftWahl] = useState<StiftWahl>(start.stift);
+  const [fingerWahl, setFingerWahl] = useState<boolean | null>(start.finger);
+  const [stiftGesehen, setStiftGesehen] = useState(start.stiftGesehen);
+  const finger = fingerWahl ?? !stiftGesehen;
+  const [aktuell, setAktuell] = useState(() => (start.ansicht && seiten.some((s) => s.id === start.ansicht!.seite) ? start.ansicht.seite : seiten[0].id));
+  const [startAnsicht, setStartAnsicht] = useState<Ansicht | null>(start.ansicht);
+  const ansicht = useRef<Ansicht | null>(start.ansicht);
+  const [runde, setRunde] = useState(0);
+  const [seitenOffen, setSeitenOffen] = useState(false);
+  const [labor, setLabor] = useState(false);
+  const [antworten, setAntworten] = useState<Antworten>(antwortenStart);
+  // "Weiter, wo du warst." only when there is something to come back to: ink, a PDF, a shown solution, another place
+  const [hinweis, setHinweis] = useState<Hinweis | null>(() => {
+    const a = start.ansicht;
+    const woanders = !!a && (a.seite !== seiten[0].id || a.y > 40 || !a.eingepasst);
+    return weiter && (anzahlStriche(start.tinte) > 0 || start.pdfs.length > 0 || start.aufgedeckt.length > 0 || woanders) ? { text: 'Weiter, wo du warst.' } : null;
+  });
+  const [ziehen, setZiehen] = useState(false);
+  const steuer = useRef<FlaecheSteuer | null>(null);
+  const messung = useMemo(() => new Messung(), []);
+  const quelle = useMemo(() => new PdfQuelle(), []);
+  const zoom = useMemo(() => new ZoomQuelle(), []);
+  const datei = useRef<HTMLInputElement>(null);
+  const raender = useRaender();
+
+  // — saving —
+
+  const stand = useRef<Stand>(start);
+  stand.current = { tinte, aufgedeckt: [...aufgedeckt], pdfs, ansicht: ansicht.current, stift, finger: fingerWahl, stiftGesehen };
+  const timer = useRef<number | null>(null);
+  const fehlerGezeigt = useRef(false);
+  const sichern = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    speichereStand({ ...stand.current, ansicht: ansicht.current }).then(
+      () => {
+        // a later failure is told again
+        fehlerGezeigt.current = false;
+      },
+      () => {
+        if (fehlerGezeigt.current) return;
+        fehlerGezeigt.current = true;
+        setHinweis({ text: 'Speichern hat nicht geklappt. Ist der Speicher voll? Was du jetzt schreibst, kann nach dem Neuladen fehlen.', fehler: true, bleibt: true });
+      },
+    );
+  }, []);
+  const spaeter = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = window.setTimeout(sichern, 250);
+  }, [sichern]);
+
+  const antwortTimer = useRef<number | null>(null);
+  const antwortenOffen = useRef<Antworten | null>(null);
+  const antwortenSichern = useCallback(() => {
+    if (antwortTimer.current) clearTimeout(antwortTimer.current);
+    antwortTimer.current = null;
+    const a = antwortenOffen.current;
+    antwortenOffen.current = null;
+    if (a) void speichereAntworten(a).catch(() => {});
+  }, []);
+  const antwortenAendern = (a: Antworten) => {
+    setAntworten(a);
+    antwortenOffen.current = a;
+    if (antwortTimer.current) clearTimeout(antwortTimer.current);
+    antwortTimer.current = window.setTimeout(antwortenSichern, 300);
+  };
+
+  const erstes = useRef(true);
+  useEffect(() => {
+    if (erstes.current) {
+      erstes.current = false;
+      return;
+    }
+    spaeter();
+  }, [tinte, aufgedeckt, pdfs, stift, fingerWahl, stiftGesehen, spaeter]);
+
+  useEffect(() => {
+    const weg = () => {
+      if (document.visibilityState !== 'hidden') return;
+      if (timer.current) sichern();
+      antwortenSichern();
+    };
+    const raus = () => {
+      if (timer.current) sichern();
+      antwortenSichern();
+    };
+    document.addEventListener('visibilitychange', weg);
+    window.addEventListener('pagehide', raus);
+    return () => {
+      document.removeEventListener('visibilitychange', weg);
+      window.removeEventListener('pagehide', raus);
+    };
+  }, [sichern, antwortenSichern]);
+
+  // — notices —
+
+  useEffect(() => {
+    if (!hinweis || hinweis.bleibt) return;
+    // long enough to read: longer texts stay longer
+    const t = window.setTimeout(() => setHinweis(null), Math.max(hinweis.fehler ? 6000 : 2600, hinweis.text.length * 65));
+    return () => clearTimeout(t);
+  }, [hinweis]);
+
+  // — ink —
+
+  const onStrich = useCallback((seite: string, s: Strich) => tun({ typ: 'dazu', seite, striche: [s] }), []);
+  const onRadiert = useCallback((seite: string, ids: string[]) => tun({ typ: 'weg', seite, ids }), []);
+  const gesehen = useRef(start.stiftGesehen);
+  const fingerWahlJetzt = useRef(fingerWahl);
+  fingerWahlJetzt.current = fingerWahl;
+  const onStiftGesehen = useCallback(() => {
+    if (gesehen.current) return;
+    gesehen.current = true;
+    setStiftGesehen(true);
+    bitteDauerhaft();
+    if (fingerWahlJetzt.current === null) setHinweis({ text: 'Stift erkannt: Mit dem Finger wird jetzt geblättert, nicht geschrieben.' });
+  }, []);
+  const onAufdecken = useCallback((id: string, an: boolean) => {
+    setAufgedeckt((alt) => {
+      const neu = new Set(alt);
+      if (an) neu.add(id);
+      else neu.delete(id);
+      return neu;
+    });
+  }, []);
+  const onAnsicht = useCallback(
+    (a: Ansicht) => {
+      const alt = ansicht.current;
+      ansicht.current = a;
+      ansichtMerken(a);
+      if (!alt || alt.seite !== a.seite || Math.abs(alt.y - a.y) >= 1 || Math.abs(alt.faktor - a.faktor) > 1e-3 || alt.eingepasst !== a.eingepasst) spaeter();
+    },
+    [spaeter],
+  );
+  const onZoom = useCallback((z: number) => zoom.setze(z), [zoom]);
+
+  const teststricheEinfuegen = () => {
+    // on the page in view; a covered solution page would hide them, so its sheet page takes them
+    const s = seiten.find((x) => x.id === aktuell) ?? seiten[0];
+    const ziel = s.art === 'loesung' && !aufgedeckt.has(s.id) ? s.id.replace('loesung-', 'blatt-') : s.id;
+    const seite = seiten.find((x) => x.id === ziel) ?? s;
+    tun({ typ: 'dazu', seite: seite.id, striche: teststriche(300, seite.b, seite.h, 7 + anzahlStriche(tinte)) });
+    setLabor(false);
+    setHinweis({ text: `300 Teststriche auf ${seite.kurz}. Rückgängig nimmt sie wieder weg.` });
+    if (anordnung === 'buehne') setAktuell(seite.id);
+    else requestAnimationFrame(() => steuer.current?.zeigeSeite(seite.id));
+  };
+
+  // — PDFs —
+
+  const ziel = useRef<string | null>(null);
+  const pdfOeffnen = async (f: File) => {
+    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') {
+      setHinweis({ text: `„${f.name}“ ist keine PDF-Datei.`, fehler: true });
+      return;
+    }
+    setHinweis({ text: 'PDF wird geöffnet …', bleibt: true });
+    try {
+      const bytes = await f.arrayBuffer();
+      const d = await oeffnePdf(bytes);
+      let groessen: [number, number][];
+      try {
+        groessen = await seitenGroessen(d);
+      } catch (e) {
+        void d.loadingTask.destroy();
+        throw e;
+      }
+      const id = neueId();
+      quelle.merke(id, bytes, d);
+      let gesichert = true;
+      try {
+        await speicherePdf(id, bytes);
+        quelle.gespeichert(id);
+      } catch {
+        gesichert = false;
+      }
+      ziel.current = `pdf-${id}-1`;
+      setPdfs((alt) => [...alt, { id, name: f.name, groessen }]);
+      setSeitenOffen(false);
+      setLabor(false);
+      setHinweis(gesichert ? null : { text: 'Das PDF ist offen, wird aber nicht gespeichert: Auf diesem Gerät ist kein Platz mehr. Nach dem Neuladen fehlt es.', fehler: true, bleibt: true });
+    } catch (e) {
+      setHinweis({ text: e instanceof PdfFehler ? e.message : 'Das PDF ließ sich nicht öffnen.', fehler: true, bleibt: true });
+    }
+  };
+
+  // after a PDF is added: go to its first page once it is laid out
+  useEffect(() => {
+    const id = ziel.current;
+    if (!id || !seiten.some((s) => s.id === id)) return;
+    ziel.current = null;
+    if (anordnung === 'buehne') setAktuell(id);
+    else requestAnimationFrame(() => steuer.current?.zeigeSeite(id));
+  }, [seiten, anordnung]);
+
+  const pdfWeg = (id: string) => {
+    quelle.entferne(id);
+    void loeschePdf(id).catch(() => {});
+    tun({ typ: 'seitenWeg', praefix: `pdf-${id}-` });
+    setPdfs((alt) => alt.filter((p) => p.id !== id));
+    if (aktuell.startsWith(`pdf-${id}-`)) setAktuell(seiten[0].id);
+  };
+
+  const waehlen = () => {
+    const el = datei.current;
+    if (!el) return;
+    el.value = '';
+    el.click();
+  };
+
+  // drag and drop on the Mac
+  useEffect(() => {
+    let tiefe = 0;
+    const istDatei = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    const rein = (e: DragEvent) => {
+      if (!istDatei(e)) return;
+      e.preventDefault();
+      tiefe++;
+      setZiehen(true);
+    };
+    const drueber = (e: DragEvent) => {
+      if (!istDatei(e)) return;
+      e.preventDefault();
+      e.dataTransfer!.dropEffect = 'copy';
+    };
+    const raus = (e: DragEvent) => {
+      if (!istDatei(e)) return;
+      tiefe = Math.max(0, tiefe - 1);
+      if (!tiefe) setZiehen(false);
+    };
+    const ab = (e: DragEvent) => {
+      if (!istDatei(e)) return;
+      e.preventDefault();
+      tiefe = 0;
+      setZiehen(false);
+      const f = [...(e.dataTransfer?.files ?? [])][0];
+      if (f) void pdfOeffnenRef.current(f);
+    };
+    window.addEventListener('dragenter', rein);
+    window.addEventListener('dragover', drueber);
+    window.addEventListener('dragleave', raus);
+    window.addEventListener('drop', ab);
+    return () => {
+      window.removeEventListener('dragenter', rein);
+      window.removeEventListener('dragover', drueber);
+      window.removeEventListener('dragleave', raus);
+      window.removeEventListener('drop', ab);
+    };
+  }, []);
+  const pdfOeffnenRef = useRef(pdfOeffnen);
+  pdfOeffnenRef.current = pdfOeffnen;
+
+  // — pages —
+
+  const index = Math.max(0, seiten.findIndex((s) => s.id === aktuell));
+  const blaettern = useCallback(
+    (r: 1 | -1) => {
+      setAktuell((alt) => {
+        const i = seiten.findIndex((s) => s.id === alt);
+        const n = Math.min(seiten.length - 1, Math.max(0, i + r));
+        return seiten[n]?.id ?? alt;
+      });
+    },
+    [seiten],
+  );
+  const seiteWaehlen = (id: string) => {
+    if (anordnung === 'buehne') {
+      setAktuell(id);
+      setSeitenOffen(false);
+    } else steuer.current?.zeigeSeite(id);
+  };
+
+  // the overview of the stage closes when switching to the row, and the other way round
+  useEffect(() => setSeitenOffen(false), [anordnung]);
+
+  // — undo and redo: the page where it happens comes into view first, so its effect can be seen —
+
+  const zurSeite = (seite: string) => {
+    if (!seiten.some((s) => s.id === seite)) return;
+    if (anordnung === 'buehne') {
+      if (seite !== aktuell) setAktuell(seite);
+    } else if (!steuer.current?.siehtSeite(seite)) steuer.current?.zeigeSeite(seite);
+  };
+  const zurueck = () => {
+    const a = verlauf.zurueck.at(-1);
+    if (!a) return;
+    zurSeite(a.seite);
+    tun({ typ: 'zurueck' });
+  };
+  const vor = () => {
+    const a = verlauf.vor.at(-1);
+    if (!a) return;
+    zurSeite(a.seite);
+    tun({ typ: 'vor' });
+  };
+  const verlaufTasten = useRef({ zurueck, vor });
+  verlaufTasten.current = { zurueck, vor };
+
+  // — keys —
+
+  useEffect(() => {
+    const taste = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      // Esc closes the lab from anywhere in it, also from the note fields
+      if (e.key === 'Escape' && labor) {
+        setLabor(false);
+        return;
+      }
+      if (t.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) verlaufTasten.current.vor();
+        else verlaufTasten.current.zurueck();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        verlaufTasten.current.vor();
+        return;
+      }
+      // in the lab and in a row of choices the keys belong to them; Space and Enter press a focused button
+      if (t.closest('.ul-labor, [role="radiogroup"]')) return;
+      if (t.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+      if (e.key === 'Escape') {
+        if (seitenOffen && anordnung === 'buehne') setSeitenOffen(false);
+        else steuer.current?.zurueck();
+      } else if (mod || e.altKey) return;
+      else if (anordnung === 'buehne' && (e.key === 'ArrowRight' || e.key === 'PageDown')) {
+        e.preventDefault();
+        blaettern(1);
+      } else if (anordnung === 'buehne' && (e.key === 'ArrowLeft' || e.key === 'PageUp')) {
+        e.preventDefault();
+        blaettern(-1);
+      } else if (anordnung === 'reihe' && (e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey))) {
+        e.preventDefault();
+        steuer.current?.scrollen(window.innerHeight * 0.85);
+      } else if (anordnung === 'reihe' && (e.key === 'PageUp' || (e.key === ' ' && e.shiftKey))) {
+        e.preventDefault();
+        steuer.current?.scrollen(-window.innerHeight * 0.85);
+      } else if (anordnung === 'reihe' && e.key === 'ArrowDown') {
+        e.preventDefault();
+        steuer.current?.scrollen(80);
+      } else if (anordnung === 'reihe' && e.key === 'ArrowUp') {
+        e.preventDefault();
+        steuer.current?.scrollen(-80);
+      }
+    };
+    window.addEventListener('keydown', taste);
+    return () => window.removeEventListener('keydown', taste);
+  }, [anordnung, blaettern, labor, seitenOffen]);
+
+  // — the report —
+
+  const bericht = async () =>
+    berichtText({
+      datum: new Date(),
+      stand: { sha: __APP_VERSION__.sha, date: __APP_VERSION__.date },
+      wahl: { anordnung, leiste },
+      finger,
+      antworten,
+      geraet: {
+        ua: navigator.userAgent,
+        bildschirm: { b: screen.width, h: screen.height },
+        dpr: window.devicePixelRatio || 1,
+        fenster: { b: window.innerWidth, h: window.innerHeight },
+        quer: matchMedia('(orientation: landscape)').matches,
+        homeBildschirm: homeBildschirm(),
+        speicher: await speicherLage(),
+      },
+      stift: messung.daten(),
+      fliesstext: fliesstext(zoom.wert(), bildschirmHoehe()),
+      striche: anzahlStriche(tinte),
+      pdfSeiten: pdfs.reduce((n, p) => n + p.groessen.length, 0),
+    });
+
+  const neu = async () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    // the checklist stays: what was just ticked is written first
+    antwortenSichern();
+    try {
+      await neuBeginnen();
+    } catch {
+      setHinweis({ text: 'Löschen hat nicht geklappt. Bitte die Seite neu laden und noch einmal versuchen.', fehler: true, bleibt: true });
+      return;
+    }
+    quelle.alleEntfernen();
+    tun({ typ: 'leer' });
+    setPdfs([]);
+    setAufgedeckt(new Set());
+    setStiftWahl(STIFT_STANDARD);
+    setFingerWahl(null);
+    setStiftGesehen(false);
+    gesehen.current = false;
+    ansicht.current = null;
+    setStartAnsicht(null);
+    setAktuell(alleSeiten(doc, [])[0].id);
+    setRunde((r) => r + 1);
+    setLabor(false);
+    setSeitenOffen(false);
+    setHinweis({ text: 'Alles ist gelöscht. Das Blatt ist wieder leer.' });
+  };
+
+  // — layout —
+
+  const schwebend = leiste === 'schwebend';
+  const streifen = anordnung === 'reihe' && seitenOffen;
+  const rand = useMemo(
+    () => ({
+      // with the rail the row still needs room for the name above the page (40 px)
+      oben: (schwebend ? 84 : anordnung === 'reihe' ? 56 : 24) + raender.oben,
+      unten: (anordnung === 'buehne' ? 92 : 32) + raender.unten,
+      seite: 20,
+    }),
+    [schwebend, anordnung, raender.oben, raender.unten],
+  );
+  const s = seiten[index];
+
+  const stiftAendern = useCallback((x: Partial<StiftWahl>) => setStiftWahl((alt) => ({ ...alt, ...x })), []);
+
+  return (
+    <div className={`ul-app is-${leiste} is-${anordnung}`} data-stift={stift.werkzeug} data-labor={labor ? 'offen' : undefined}>
+      {!schwebend && (
+        <div className="ul-schiene">
+          <Leiste
+            art="seitenleiste"
+            anordnung={anordnung}
+            stift={stift}
+            onStift={stiftAendern}
+            kannZurueck={verlauf.zurueck.length > 0}
+            kannVor={verlauf.vor.length > 0}
+            onZurueck={zurueck}
+            onVor={vor}
+            onEinpassen={() => steuer.current?.einpassen()}
+            seitenOffen={seitenOffen}
+            onSeiten={() => setSeitenOffen((o) => !o)}
+          />
+          <button type="button" className="ul-werkzeug ul-labor-knopf" aria-label="Labor" title="Labor" aria-expanded={labor} onClick={() => setLabor((o) => !o)}>
+            <span className="ul-werkzeug-zeichen">
+              <Icon icon={FlaskConical} size={22} />
+            </span>
+            <span className="ul-werkzeug-name">Labor</span>
+          </button>
+        </div>
+      )}
+      {streifen && <Streifen seiten={seiten} doc={doc} tinte={tinte} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} />}
+      <main className="ul-buehne">
+        <Flaeche
+          key={runde}
+          doc={doc}
+          seiten={seiten}
+          anordnung={anordnung}
+          aktuell={aktuell}
+          onAktuell={setAktuell}
+          onBlaettern={blaettern}
+          tinte={tinte}
+          aufgedeckt={aufgedeckt}
+          onAufdecken={onAufdecken}
+          stift={stift}
+          finger={finger}
+          onStrich={onStrich}
+          onRadiert={onRadiert}
+          onStiftGesehen={onStiftGesehen}
+          messung={messung}
+          quelle={quelle}
+          rand={rand}
+          start={startAnsicht}
+          onAnsicht={onAnsicht}
+          onZoom={onZoom}
+          steuer={steuer}
+        />
+        {schwebend && (
+          <>
+            <div className="ul-schwebe">
+              <Leiste
+                art="schwebend"
+                anordnung={anordnung}
+                stift={stift}
+                onStift={stiftAendern}
+                kannZurueck={verlauf.zurueck.length > 0}
+                kannVor={verlauf.vor.length > 0}
+                onZurueck={zurueck}
+                onVor={vor}
+                onEinpassen={() => steuer.current?.einpassen()}
+                seitenOffen={seitenOffen}
+                onSeiten={() => setSeitenOffen((o) => !o)}
+              />
+            </div>
+            <button type="button" className="ul-labor-chip" aria-label="Labor" title="Labor" aria-expanded={labor} onClick={() => setLabor((o) => !o)}>
+              <Icon icon={FlaskConical} size={18} />
+              <span>Labor</span>
+            </button>
+          </>
+        )}
+        {anordnung === 'buehne' && s && (
+          <nav className="ul-blaettern" aria-label="Blättern">
+            <button type="button" className="ul-rund" aria-label="Vorige Seite" title="Vorige Seite" disabled={index === 0} onClick={() => blaettern(-1)}>
+              <Icon icon={ChevronLeft} size={24} />
+            </button>
+            <p className="ul-blaettern-text">
+              <b>{s.kurz}</b>
+              <span>
+                Seite {index + 1} von {seiten.length}
+              </span>
+            </p>
+            <button type="button" className="ul-rund" aria-label="Nächste Seite" title="Nächste Seite" disabled={index === seiten.length - 1} onClick={() => blaettern(1)}>
+              <Icon icon={ChevronRight} size={24} />
+            </button>
+            {s.art === 'loesung' && aufgedeckt.has(s.id) && (
+              <>
+                <span className="ul-blaettern-trenner" aria-hidden="true" />
+                <button type="button" className="ul-verdecken is-im-band" onClick={() => onAufdecken(s.id, false)}>
+                  <Icon icon={EyeOff} size={16} />
+                  Verdecken
+                </button>
+              </>
+            )}
+          </nav>
+        )}
+        {anordnung === 'buehne' && seitenOffen && (
+          <Uebersicht seiten={seiten} doc={doc} tinte={tinte} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} onZu={() => setSeitenOffen(false)} />
+        )}
+        {hinweis && (
+          <div className={'ul-hinweis' + (hinweis.fehler ? ' is-fehler' : '')} role={hinweis.fehler ? 'alert' : 'status'}>
+            <p>{hinweis.text}</p>
+            {hinweis.bleibt && !hinweis.text.endsWith('…') && (
+              <button type="button" className="ui-btn btn-ghost is-small" onClick={() => setHinweis(null)}>
+                Schließen
+              </button>
+            )}
+          </div>
+        )}
+        {ziehen && (
+          <div className="ul-ablage" aria-hidden="true">
+            <p>PDF hier ablegen</p>
+          </div>
+        )}
+      </main>
+      <LaborTafel
+        offen={labor}
+        onZu={() => setLabor(false)}
+        zoom={zoom}
+        finger={finger}
+        onFinger={setFingerWahl}
+        antworten={antworten}
+        onAntworten={antwortenAendern}
+        onTeststriche={teststricheEinfuegen}
+        onPdf={waehlen}
+        pdfs={pdfs}
+        onPdfWeg={pdfWeg}
+        bericht={bericht}
+        onNeu={() => void neu()}
+        stand={`${__APP_VERSION__.sha || 'lokal'}`}
+      />
+      <input
+        ref={datei}
+        type="file"
+        accept="application/pdf,.pdf"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void pdfOeffnen(f);
+        }}
+      />
+    </div>
+  );
+}
+
