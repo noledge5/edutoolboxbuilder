@@ -1,6 +1,6 @@
 // Working with Claude: download the instructions, then open (or paste) the Stundenpaket Claude made.
-import { useRef, useState } from 'react';
-import { ClipboardPaste, Download, FolderOpen } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Check, ClipboardCopy, ClipboardPaste, Download, FolderOpen, RotateCcw } from 'lucide-react';
 import { Icon } from '../icons';
 import { claudeInstructions, INSTRUCTIONS_FILE_NAME } from '../claude/instructions';
 import { downloadBlob } from '../storage/backup';
@@ -24,25 +24,66 @@ export function jsonFromPaste(text: string): string {
 export function ClaudeDialog({ onOpenFile, onClose }: ClaudeDialogProps) {
   const input = useRef<HTMLInputElement>(null);
   const [pasted, setPasted] = useState('');
+  // The Anleitung as text to read, change and copy for an agent outside the Baukasten; a change holds until the
+  // dialog closes, so the next time it is the current Anleitung again.
+  const original = useMemo(() => claudeInstructions(), []);
+  const [text, setText] = useState(original);
+  const [copied, setCopied] = useState<'' | 'kopiert' | 'markiert'>('');
+  const area = useRef<HTMLTextAreaElement>(null);
 
   useDialog(() => onClose());
 
-  const download = () => downloadBlob(new Blob([claudeInstructions()], { type: 'text/markdown;charset=utf-8' }), INSTRUCTIONS_FILE_NAME);
+  const download = () => downloadBlob(new Blob([text], { type: 'text/markdown;charset=utf-8' }), INSTRUCTIONS_FILE_NAME);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied('kopiert');
+    } catch {
+      // Without access to the clipboard: the whole text marked, ready for ⌘C.
+      area.current?.focus();
+      area.current?.select();
+      setCopied('markiert');
+    }
+    window.setTimeout(() => setCopied(''), 3000);
+  };
 
   return (
     <div className="dialog-backdrop" onClick={onClose}>
-      <div className="dialog sync-dialog" role="dialog" aria-modal="true" aria-label="Mit KI bauen" onClick={(e) => e.stopPropagation()}>
+      <div className="dialog sync-dialog claude-dialog" role="dialog" aria-modal="true" aria-label="Mit KI bauen" onClick={(e) => e.stopPropagation()}>
         <div className="dialog-title">Mit KI bauen</div>
 
         <div className="sync-step">
           <div className="sync-step-num">1</div>
           <div className="sync-step-text">
-            <b>Anleitung laden.</b> Sie beschreibt der KI das Dateiformat, alle Bausteine, wie eine Stunde aufgebaut sein soll, und vollständige Beispiele.
+            <b>Anleitung für die KI.</b> Sie beschreibt der KI das Dateiformat, alle Bausteine, wie eine Stunde aufgebaut sein soll, und vollständige Beispiele. Du
+            kannst sie hier lesen und ändern, dann kopieren (für einen Agenten oder Chat) oder als Datei laden.
           </div>
-          <button type="button" className="btn btn-secondary ui-btn" onClick={download}>
-            <Icon icon={Download} />
-            Anleitung für die KI laden
-          </button>
+          <div className="claude-text">
+            <textarea ref={area} className="input" aria-label="Anleitung für die KI" rows={10} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
+            <div className="claude-text-actions">
+              <button type="button" className="btn btn-secondary ui-btn" onClick={copy}>
+                <Icon icon={copied === 'kopiert' ? Check : ClipboardCopy} />
+                {copied === 'kopiert' ? 'Kopiert' : 'Kopieren'}
+              </button>
+              <button type="button" className="btn btn-secondary ui-btn" onClick={download}>
+                <Icon icon={Download} />
+                Als Datei laden
+              </button>
+              {text !== original && (
+                <button type="button" className="btn btn-ghost ui-btn" onClick={() => setText(original)}>
+                  <Icon icon={RotateCcw} />
+                  Zurücksetzen
+                </button>
+              )}
+              <span className="claude-text-note" role="status">
+                {copied === 'markiert'
+                  ? 'Der Text ist markiert: mit ⌘C kopieren.'
+                  : text !== original
+                    ? 'Geändert. Gilt für Kopie und Datei, bis du den Dialog schließt.'
+                    : `${text.length.toLocaleString('de-DE')} Zeichen`}
+              </span>
+            </div>
+          </div>
         </div>
 
         <div className="sync-step">
