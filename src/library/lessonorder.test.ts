@@ -51,6 +51,35 @@ describe('order of lessons', () => {
     expect(moveLessonTo(m1, from, m1, from, 'a1', 3).map((l) => l.id)).toEqual(['a2', 'a3', 'a4', 'a1']);
   });
 
+  it('deletes a lesson of the order: the rest closes up, the trash and „Rückgängig“ give it back at its place', () => {
+    const ls = four(m1);
+    const [out, ...moved] = takeOut(m1, ls, 'a2', 7);
+    expect(moved.map((l) => [l.id, l.number, l.doc.code])).toEqual([
+      ['a3', 2, 'K9 · M1 · S2'],
+      ['a4', 3, 'K9 · M1 · S3'],
+    ]);
+    // Into the trash as a lesson of the Materialpool with its last number …
+    const before = { ...lib, modules: [m1], lessons: ls };
+    const after = { ...before, lessons: [ls[0], ...moved] };
+    const trash = toTrash({ ...before, lessons: ls.map((l) => (l.id === out.id ? out : l)) }, [], ['a2'], 8);
+    expect(trash[0].lessons[0]).toMatchObject({ id: 'a2', number: 2, takenOut: 7 });
+    // … so bringing it back never takes the number of the lesson that moved up: it comes back into the Materialpool.
+    const r = restoreFromTrash(after, trash, trash[0].id, 9);
+    if ('error' in r) throw new Error(r.error);
+    const back = { ...after, lessons: [...after.lessons, ...r.lessons] };
+    expect(lessonsOf(back, 'a').map((l) => [l.id, l.number])).toEqual([
+      ['a1', 1],
+      ['a3', 2],
+      ['a4', 3],
+    ]);
+    expect(takenOutOf(back, 'a').map((l) => l.id)).toEqual(['a2']);
+    // „Rückgängig“ puts it back where it was.
+    const again = putBack(m1, m1, lessonsOf(back, 'a'), r.lessons[0], undefined, 10);
+    const ids = new Map(again.map((l) => [l.id, l.number]));
+    expect(Object.fromEntries(ids)).toEqual({ a2: 2, a3: 3, a4: 4 });
+    expect(again[0].takenOut).toBeUndefined();
+  });
+
   it('puts a new lesson in between', () => {
     const ls = four(m1);
     const fresh = { ...lesson(m1, 5, 'Neu'), id: 'neu' };

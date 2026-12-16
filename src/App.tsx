@@ -55,7 +55,7 @@ import type { Block, Doc } from './model/types';
 import { createPackageFile, createPlanFile, downloadBlob, packageFileName, readAnyFile, safeFileName, type OpenedFile } from './storage/backup';
 import { YearPlanView } from './library/YearPlanView';
 import { BW_2026_27 } from './library/yearplan';
-import { insertLesson } from './library/lessonorder';
+import { insertLesson, putBack, takeOut } from './library/lessonorder';
 import { lessonContext } from './ai/context';
 import { recallQuestions } from './slides/fromDoc';
 import { AiGradeContext } from './ai/ImageAiPane';
@@ -468,12 +468,14 @@ export function App() {
 
   /**
    * Moves modules and lessons to the trash, and remembers them as deleted so a sync with the other device does not
-   * bring them back. The notice can take it back.
+   * bring them back. The notice can take it back. `trashed`: the lessons as they go into the trash, if not as stored;
+   * `afterUndo`: what „Rückgängig“ does after bringing them back.
    */
-  const remove = (moduleIds: string[], lessonIds: string[], text: string) => {
+  const remove = (moduleIds: string[], lessonIds: string[], text: string, opts: { trashed?: Lesson[]; afterUndo?: () => void } = {}) => {
     const l = libRef.current!;
     const now = Date.now();
-    const entries = toTrash(l, moduleIds, lessonIds, now);
+    const asTrashed = opts.trashed ? { ...l, lessons: l.lessons.map((x) => opts.trashed!.find((t) => t.id === x.id) ?? x) } : l;
+    const entries = toTrash(asTrashed, moduleIds, lessonIds, now);
     putTrash([...entries, ...trashRef.current]);
     const deleted = { ...l.deleted };
     for (const id of [...moduleIds, ...lessonIds]) deleted[id] = now;
@@ -486,6 +488,7 @@ export function App() {
       text: `${text} liegt im Papierkorb.`,
       run: () => {
         for (const e of entries) restore(e.id, true);
+        opts.afterUndo?.();
         setUndo(null);
       },
     });
@@ -1143,7 +1146,24 @@ export function App() {
         shared={!!sharedOf(gemeinsam, m.subject, m.grade)}
         myName={lib.settings.name}
         onReview={(l) => setReviewing({ lessonId: l.id })}
-        onDeleteLesson={(l) => remove([], [l.id], l.takenOut ? `„${l.title}“` : `Stunde ${l.number} „${l.title}“`)}
+        onDeleteLesson={(l) => {
+          if (l.takenOut) return remove([], [l.id], `„${l.title}“`);
+          // A lesson in the order: the ones after it move up. It goes into the trash as a lesson of the Materialpool
+          // („war S3“), so bringing it back from the trash never takes another lesson's number; „Rückgängig“ puts it
+          // back where it was.
+          const [out, ...moved] = takeOut(m, lessons, l.id);
+          if (!out) return;
+          remove([], [l.id], `Stunde ${l.number} „${l.title}“`, {
+            trashed: [out],
+            afterUndo: () => {
+              const cur = libRef.current!;
+              const mod = cur.modules.find((x) => x.id === out.moduleId);
+              const back = cur.lessons.find((x) => x.id === out.id);
+              if (mod && back?.takenOut) for (const x of putBack(mod, mod, lessonsOf(cur, mod.id), back)) putLesson(x).catch(failed);
+            },
+          });
+          for (const x of moved) putLesson(x).catch(failed);
+        }}
         onImportPdf={(file) => {
           const l = newLesson(lib, m);
           putLesson(l).catch(failed);
