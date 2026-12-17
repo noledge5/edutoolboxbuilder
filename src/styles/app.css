@@ -973,7 +973,8 @@ span.check-ref { cursor: default; }
 .sl-speaker-notes-head span { display: flex; gap: 2px; }
 .sl-speaker-notes { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; border-radius: var(--ui-radius-card); background: color-mix(in srgb, var(--ui-beamer-white) 7%, transparent); line-height: 1.45; white-space: pre-wrap; }
 .sl-speaker-notes .is-empty { opacity: 0.55; font-size: 16px; }
-@media (hover: none) { .sl-speaker-btn { display: none; } }
+/* .ui-btn (controls.css, loaded later) sets display, so the rule needs both classes to win. */
+@media (hover: none) { .ui-btn.sl-speaker-btn { display: none; } }
 
 /* — The pen while presenting: its bar, and keeping the Tafelbild — */
 .sl-present.is-pen { cursor: crosshair; }

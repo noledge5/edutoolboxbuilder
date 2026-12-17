@@ -483,7 +483,15 @@ export function Presenter({ slides, ctx, start, speaker = null, boards = [], boa
   }, [pair]);
   const pairRef = useRef(pair);
   pairRef.current = pair;
-  useEffect(() => () => pairRef.current?.win.close(), []);
+  // Closes the second window when presenting ends. A moment later, so React's StrictMode (development), which runs the
+  // cleanup once right after the start and mounts again, leaves the window open.
+  const closing = useRef(0);
+  useEffect(() => {
+    clearTimeout(closing.current);
+    return () => {
+      closing.current = window.setTimeout(() => pairRef.current?.win.close());
+    };
+  }, []);
 
   // The controls and the pointer disappear while nothing moves (not while the pen is out).
   useEffect(() => {
@@ -742,7 +750,9 @@ function Audience({ win, item, ctx, step, opened, votes, ink, back, k, tools, id
         if (!t || stylus || inVideo(e.target) || Date.now() - busy.current < 500) return;
         const dx = e.changedTouches[0].clientX - t.x;
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - t.y)) {
-          e.preventDefault();
+          // Stops the click that would turn once more. A touchend that is not cancelable (Chromium, after it took the
+          // move as a scroll) brings no click, and preventDefault would only warn in the console.
+          if (e.cancelable) e.preventDefault();
           if (dx < 0) onNext();
           else onPrev();
         }
