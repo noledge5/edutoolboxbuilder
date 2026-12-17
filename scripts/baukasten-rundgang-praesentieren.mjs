@@ -89,7 +89,7 @@ async function bisDa(fn, ms = 5000) {
 /**
  * Präsentieren on one device in one engine. Findings go into funde („<gerät> präsentieren: …“), real bugs that are
  * known and left for later into bekannt (each with a TODO here; once one that shows every time is gone, that is a
- * finding too, so the TODO gets cleared up).
+ * finding too, so the TODO gets cleared up). None at the moment (the three from 14.12.2026 were fixed 17.12.2026).
  */
 export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, url, ordner, vorlage, funde, bekannt, pruefen, beobachten }) {
   const ipad = geraet !== "mac";
@@ -98,16 +98,6 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
   const fehler = [];
   beobachten(page, fehler);
   const fund = (x) => funde.push(`${geraet} präsentieren: ${x}`);
-  // TODO bekannter Fund (14.12.2026): Presenter.tsx calls preventDefault() in onTouchEnd after a swipe, but Chromium
-  // sometimes sends that touchend as not cancelable and then says so in the console (not every run; Safari on the iPad
-  // says nothing). Fix: only when e.cancelable. Then remove this, so the console finding stands.
-  const wischNotiz = () => {
-    const meldung = (x) => x.includes("Ignored attempt to cancel a touchend event");
-    const text = `${vorsatz}${geraet} präsentieren: Wischen meldet in Chromium „Ignored attempt to cancel a touchend event with cancelable=false“ in der Konsole`;
-    if (!fehler.some(meldung)) return;
-    if (!bekannt.includes(text)) bekannt.push(text);
-    fehler.splice(0, fehler.length, ...fehler.filter((x) => !meldung(x)));
-  };
   let n = 0;
   /** Two frames: React has drawn what the last input changed (at most 1 s, should a window not draw). */
   const ruhig = (p = page) =>
@@ -124,7 +114,6 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
     // Transitions and fades end first (not the ones that run on and on).
     await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const f = await p.evaluate(pruefen);
-    wischNotiz();
     f.push(...fehler.splice(0));
     await p.screenshot({ path: join(ordner, `${vorsatz}${geraet}-praesentieren-${String(++n).padStart(2, "0")}-${name}.png`) });
     for (const x of f) funde.push(`${geraet} präsentieren ${name}: ${x}`);
@@ -250,7 +239,6 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
         if (!(await zeigt("2 / 3"))) fund("Wischen nach links blättert nicht weiter");
         await geste(page, cdp, "touch", linie(await punkt(0.3, 0.5), await punkt(0.7, 0.52)));
         if (!(await zeigt("1 / 3"))) fund("Wischen nach rechts blättert nicht zurück");
-        wischNotiz(); // a known note in the console (see the TODO at the top)
       }
       // The pencil writes at once (without the pen switched on) and opens the pen bar; from then on the finger turns
       // slides instead of writing (until „Finger schreibt“ is switched on).
@@ -351,36 +339,16 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
     await page.waitForSelector(".sl-app .sl-present-btn", { timeout: 10000 }).catch(() => fund("nach „Zeigen“ endet die Präsentation nicht ohne Rückfrage"));
 
     if (ipad) {
-      // TODO bekannter Fund (14.12.2026): app.css hides the Referentenansicht on touch screens
-      // (@media (hover: none) { .sl-speaker-btn { display: none } }), but .ui-btn in src/ui/controls.css, loaded later,
-      // sets display again, so the iPad shows the button. Fix in the app, then make this a normal finding.
-      // Only where the browser plays a touch screen without hover, as the iPad is, and back at the slides (otherwise
-      // an earlier step went wrong and has been reported).
+      // The Referentenansicht needs a second window on a second screen, so a touch screen without hover (as the iPad
+      // is) does not offer it. Only where the browser plays such a screen, and back at the slides (otherwise an earlier
+      // step went wrong and has been reported).
       const ohneHover = await page.evaluate(() => matchMedia("(hover: none)").matches);
       const beiDenFolien = await page.locator(".sl-app .sl-present-btn").isVisible();
       if (!ohneHover) console.log(`  ${vorsatz}${geraet} präsentieren: hier gilt (hover: none) nicht, der Knopf „Referentenansicht“ bleibt ungeprüft`);
-      else if (await page.locator(".sl-speaker-btn").isVisible()) bekannt.push(`${vorsatz}${geraet} präsentieren: der Knopf „Referentenansicht“ ist am iPad zu sehen (soll nach app.css verborgen sein)`);
-      else if (beiDenFolien) fund("der Knopf „Referentenansicht“ ist am iPad verborgen: bekannten Fund und TODO im Rundgang auflösen");
+      else if (beiDenFolien && (await page.locator(".sl-speaker-btn").isVisible())) fund("der Knopf „Referentenansicht“ ist am iPad zu sehen");
     } else {
       // Referentenansicht with one screen: the new window shows the slides for the projector, this one the speaker
       // view (current slide, notes, what comes next). Both turn together, from either window.
-      // TODO bekannter Fund (14.12.2026): in development React's StrictMode runs the cleanup of Presenter.tsx
-      // (useEffect(() => () => pairRef.current?.win.close(), [])) once right after the start, so the second window
-      // closes at once and presenting goes on in one window. The built app does not do that: there the window stays
-      // open (checked 15.12.2026 with `vite build --mode demo` and `vite preview`, in Chromium and WebKit). Until it is
-      // fixed, the walkthrough holds back closes of the window until the Referentenansicht is up (and notes the early
-      // one), so it is checked as it runs in the live app; a window closed later is closed.
-      await page.evaluate(() => {
-        const open = window.open;
-        window.open = (...args) => {
-          const win = open.apply(window, args);
-          if (win) {
-            const close = win.close.bind(win);
-            win.close = () => (window.__rundgangZuLassen ? close() : (window.__rundgangFruehZu = (window.__rundgangFruehZu ?? 0) + 1));
-          }
-          return win;
-        };
-      });
       const [beamer] = await Promise.all([page.waitForEvent("popup", { timeout: 10000 }), page.locator(".sl-speaker-btn").click()]);
       beobachten(beamer, fehler);
       const sprecher = page.getByRole("dialog", { name: "Referentenansicht" });
@@ -395,11 +363,9 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
         if (!dort) fund(`das Beamer-Fenster zeigt nicht Folie ${k + 1}`);
       };
       await beide(0);
-      // From here on a close is a close: if the window shuts while turning slides, the next check sees it.
-      const frueh = await page.evaluate(() => ((window.__rundgangZuLassen = true), window.__rundgangFruehZu ?? 0));
-      if (frueh === 1) bekannt.push(`${vorsatz}${geraet} präsentieren: im Dev-Server (StrictMode) schließt die Referentenansicht ihr zweites Fenster gleich nach dem Öffnen`);
-      else if (frueh > 1) fund(`das Beamer-Fenster soll gleich nach dem Öffnen ${frueh}-mal schließen`);
-      else if (await sprecher.isVisible()) fund("die Referentenansicht schließt ihr Fenster im Dev-Server nicht mehr früh: bekannten Fund und TODO im Rundgang auflösen");
+      // The window stays open (in the dev server React's StrictMode runs the cleanup of Presenter.tsx once at the start).
+      await page.waitForTimeout(300);
+      if (beamer.isClosed() || !(await sprecher.isVisible())) fund("das Beamer-Fenster schließt gleich nach dem Öffnen");
       if (!(await sprecher.getByText("Als Nächstes: Folie 2").isVisible())) fund("die Referentenansicht zeigt nicht, was als Nächstes kommt");
       if (!(await beamer.locator(".sl-popup-hint").isVisible())) fund("das Beamer-Fenster zeigt den Hinweis zum Hinüberziehen nicht");
       await schau("referentenansicht");
@@ -426,12 +392,10 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
       await page.waitForSelector(".sl-app .sl-present-btn", { timeout: 10000 }).catch(() => fund("„Beenden“ in der Referentenansicht führt nicht zurück zu den Folien"));
     }
     await ruhig();
-    wischNotiz();
     for (const x of fehler.splice(0)) fund(x);
   } catch (e) {
     fund(e.message.split("\n")[0]);
     // Errors in the console are often the reason.
-    wischNotiz();
     for (const x of fehler.splice(0)) fund(x);
     await page.screenshot({ path: join(ordner, `${vorsatz}${geraet}-praesentieren-fehler.png`) }).catch(() => {});
   }
