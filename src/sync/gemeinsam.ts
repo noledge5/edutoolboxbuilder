@@ -46,6 +46,7 @@ export function loadGemeinsam(): Promise<void> {
 }
 
 export const gemeinsamList = () => list;
+export const onGemeinsamChange = (f: () => void) => (listeners.add(f), () => void listeners.delete(f));
 
 /** The gemeinsames Curriculum of a subject and grade on this device, if any. */
 export const sharedOf = (all: Gemeinsam[], subject: string, grade: number) => all.find((g) => g.subject === subject && g.grade === grade);

@@ -6,6 +6,8 @@ import { newLesson, newModule, seedLibrary } from '../library/model';
 import type { Library, Mitschrift } from '../library/types';
 import { putImageAs } from '../storage/db';
 import { AutoSync, type SyncHost } from './engine';
+import { lockKey, sharedKeyOf, shareKey, usableShared, sharedKeys, forgetShared } from '../ai/shared';
+import { thisDevice } from '../library/mitschrift';
 import { decryptJson, deriveKeys, newCode, serverName } from './keys';
 import type { MergeResult } from './merge';
 
@@ -114,5 +116,50 @@ describe('Abgleich je Raum (Engine)', () => {
     expect(again.code).toBe(code);
     const own = new AutoSync(t.host);
     expect(await own.load()).toBe(false);
+  });
+
+  it('a shared KI-Schlüssel travels in the room, encrypted, and a lock reaches the colleagues', async () => {
+    const scope = { subject: 'Englisch', grade: 6 };
+    const code = await newCode('gemeinsam');
+    const l = seedLibrary();
+    const m = { ...newModule(l, 'Englisch', 6), id: 'e6', updatedAt: 100 };
+    const t = device({ ...l, modules: [m] });
+    const teacher = new AutoSync(t.host, scope);
+    // Sent only from the device that shared it.
+    await shareKey('Englisch', 6, 'sk-ant-geheim-123', 8, 'Frau Kuhl', 'anderes-geraet', 1000);
+    await teacher.start(code);
+    expect(rooms.get((await deriveKeys(code, 'gemeinsam')).room)!.entries.size).toBe(1);
+    await forgetShared('Englisch', 6);
+    await shareKey('Englisch', 6, 'sk-ant-geheim-123', 8, 'Frau Kuhl', thisDevice(), 1000);
+    await teacher.run();
+    const k = await deriveKeys(code, 'gemeinsam');
+    const room = rooms.get(k.room)!;
+    const all = await Promise.all([...room.entries.values()].map((e) => decryptJson<{ k: string; v: { key?: string; limit?: number } }>(k, e.daten)));
+    const entry = all.find((e) => e.k === 'k')!;
+    expect(entry.v).toMatchObject({ key: 'sk-ant-geheim-123', limit: 8 });
+    for (const e of room.entries.values()) expect(e.daten).not.toContain('sk-ant');
+
+    // The colleague (here: the same test store, so it is the teacher's entry; the device decides who uses it).
+    await forgetShared('Englisch', 6);
+    const c = device(seedLibrary());
+    const colleague = new AutoSync(c.host, scope);
+    await colleague.start(code);
+    expect(sharedKeyOf('Englisch', 6)?.shared.key).toBe('sk-ant-geheim-123');
+    expect(usableShared(sharedKeys(), () => true, 'ipad-der-kollegin')?.shared.limit).toBe(8);
+    expect(usableShared(sharedKeys(), () => true, thisDevice())).toBeNull();
+    expect(usableShared(sharedKeys(), () => false, 'ipad-der-kollegin')).toBeNull();
+
+    // Locked (by whoever has it): the next sync takes the key away on the other side.
+    await lockKey('Englisch', 6, 2000);
+    await colleague.run();
+    const locked = [...room.entries.values()];
+    const k2 = (await Promise.all(locked.map((e) => decryptJson<{ k: string; v: { key: string } }>(k, e.daten)))).find((e) => e.k === 'k')!;
+    expect(k2.v.key).toBe('');
+    // Sharing again after the lock comes after it, also when the lock's clock ran ahead.
+    await shareKey('Englisch', 6, 'sk-ant-neu-456', 8, 'Frau Kuhl', thisDevice(), 1500);
+    expect(sharedKeyOf('Englisch', 6)!.shared.updatedAt).toBeGreaterThan(2000);
+    await teacher.run();
+    const again = (await Promise.all([...room.entries.values()].map((e) => decryptJson<{ k: string; v: { key: string } }>(k, e.daten)))).find((e) => e.k === 'k')!;
+    expect(again.v.key).toBe('sk-ant-neu-456');
   });
 });

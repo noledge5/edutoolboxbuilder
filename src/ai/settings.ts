@@ -2,6 +2,7 @@
 // big and small jobs, and what was spent this month, with a limit to ask before going over it.
 import { del, get, set } from 'idb-keyval';
 import { kv } from '../storage/db';
+import { dollars } from './prices';
 
 export type Provider = 'anthropic' | 'openrouter';
 
@@ -29,6 +30,9 @@ export interface AiSettings {
   month: string;
   spent: number;
   log: Spent[];
+  /** Set when these are the KI-Schlüssel a colleague shared in a gemeinsames Curriculum (`shared.ts`): its limit is a
+   *  hard one, and what it costs is counted with it. */
+  shared?: { subject: string; grade: number; by: string };
 }
 
 export const AI_MODELS: Record<Provider, Record<AiJob, string>> = {
@@ -102,3 +106,17 @@ export function withSpent(s: AiSettings, what: string, model: string, usd: numbe
 
 /** Whether the next request would go over the limit (then the Baukasten asks first). */
 export const overLimit = (s: AiSettings) => s.limit > 0 && s.spent >= s.limit;
+
+let toldAt = 0;
+
+/** The answer at the limit: with a shared key it is reached (said, no going on); with the own one the teacher decides. */
+export function goOverLimit(s: AiSettings, ask: (text: string) => boolean = (t) => window.confirm(t), tell: (text: string) => void = (t) => window.alert(t), what = 'Claude'): boolean {
+  if (s.shared) {
+    // Said once, not once per slide or picture of a batch.
+    if (Date.now() - toldAt < 15000) return false;
+    toldAt = Date.now();
+    tell(`Die Monatsgrenze für den geteilten KI-Schlüssel${s.shared.by ? ` von ${s.shared.by}` : ''} ist erreicht (${dollars(s.limit)} je Lehrkraft). Ab dem nächsten Monat geht es weiter, oder trag unter „KI im Baukasten“ einen eigenen Schlüssel ein.`);
+    return false;
+  }
+  return ask(`Diesen Monat hast du auf diesem Gerät schon ${dollars(s.spent)} für ${what} ausgegeben (Limit ${dollars(s.limit)}). Trotzdem fortfahren?`);
+}

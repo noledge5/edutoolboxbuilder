@@ -11,6 +11,8 @@ import { imagesArrived } from '../storage/images';
 import { decryptBlob, decryptJson, deriveKeys, encryptBlob, encryptJson, serverName, type SyncKeys } from './keys';
 import { agreed, mergeRemote, toSend, type Base, type MergeResult } from './merge';
 import { forgetLeft, mergeRoom, roomLibrary, roomSend, type RoomScope } from './raum';
+import { loadShared, readSharedKey, receiveShared, ROOM_KEY_ENTRY } from '../ai/shared';
+import { thisDevice } from '../library/mitschrift';
 import { loadLehrkraft, SYNC_KEY as LERNQUEST, takeLehrkraft, readLehrkraft } from '../lernquest/lehrkraft';
 import { extraBilder } from '../lernquest/extra';
 import { materialFiles } from '../library/material';
@@ -122,6 +124,11 @@ export class AutoSync {
     return this.state?.code ?? '';
   }
 
+  /** Whether the room has the shared KI-Schlüssel entry of this time (or a newer one): a lock has arrived. */
+  hasSent(entry: string, updatedAt: number) {
+    return (this.state?.base[entry] ?? 0) >= updatedAt;
+  }
+
   async load() {
     this.state = await loadSyncState(this.stateKey);
     this.keys = this.state ? await deriveKeys(this.state.code, this.room ? 'gemeinsam' : 'eigen') : null;
@@ -213,8 +220,16 @@ export class AutoSync {
       this.progress(`Holt Änderungen … ${remote.size}`);
     }
     // The Lernquest teacher keys travel beside the library (they are kept on the device, not in it); never in a room.
-    if (this.room) remote.delete(LERNQUEST);
-    else if (remote.has(LERNQUEST)) {
+    if (this.room) {
+      remote.delete(LERNQUEST);
+      // The KI-Schlüssel shared in the curriculum (B4) is kept on the device, beside the library.
+      if (remote.has(ROOM_KEY_ENTRY)) {
+        const there = remote.get(ROOM_KEY_ENTRY);
+        remote.delete(ROOM_KEY_ENTRY);
+        await receiveShared(this.room.subject, this.room.grade, there);
+        state.base[ROOM_KEY_ENTRY] = Math.max(state.base[ROOM_KEY_ENTRY] ?? 0, readSharedKey(there)?.updatedAt ?? 0);
+      }
+    } else if (remote.has(LERNQUEST)) {
       const there = remote.get(LERNQUEST);
       remote.delete(LERNQUEST);
       await takeLehrkraft(there);
@@ -239,6 +254,12 @@ export class AutoSync {
     const send = this.room ? roomSend(lib, state.base, this.room) : toSend(lib, state.base);
     const lq = this.room ? null : await loadLehrkraft();
     if (lq && lq.updatedAt > (state.base[LERNQUEST] ?? 0)) send.push({ key: LERNQUEST, updatedAt: lq.updatedAt, value: lq });
+    if (this.room) {
+      const { subject, grade } = this.room;
+      const key = (await loadShared()).find((x) => x.subject === subject && x.grade === grade)?.shared;
+      // Only from the device that shared it: a held copy never goes into another room (a new code shuts people out).
+      if (key && key.from === thisDevice() && key.updatedAt > (state.base[ROOM_KEY_ENTRY] ?? 0)) send.push({ key: ROOM_KEY_ENTRY, updatedAt: key.updatedAt, value: key });
+    }
     if (send.length) {
       const items = await Promise.all(send.map(async (e) => ({ k: await serverName(k, e.key), d: await encryptJson(k, { k: e.key, v: e.value }), e })));
       let done = 0;

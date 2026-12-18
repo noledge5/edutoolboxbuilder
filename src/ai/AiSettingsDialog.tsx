@@ -8,7 +8,7 @@ import { checkKey } from './client';
 import { dollars } from './prices';
 import { imageModels } from './images';
 import { AI_MODELS, ANTHROPIC_CHOICES, IMAGE_CHOICES, IMAGE_MODEL, monthOf, type AiJob, type AiSettings, type Provider } from './settings';
-import { setAiSettings, useAiSettings } from './useAi';
+import { setAiSettings, useAiSettings, useOwnAiSettings } from './useAi';
 import { useDialog } from '../ui/useDialog';
 
 const KEY_PAGES: Record<Provider, string> = {
@@ -24,7 +24,8 @@ async function openRouterModels(): Promise<{ v: string; l: string }[]> {
 }
 
 export function AiSettingsDialog({ onClose }: { onClose(): void }) {
-  const saved = useAiSettings();
+  const saved = useOwnAiSettings();
+  const inUse = useAiSettings();
   const [provider, setProvider] = useState<Provider>('anthropic');
   const [key, setKey] = useState('');
   const [models, setModels] = useState<Record<AiJob, string>>(AI_MODELS.anthropic);
@@ -132,6 +133,11 @@ export function AiSettingsDialog({ onClose }: { onClose(): void }) {
         <p className="dialog-body">
           Gebaut wird über den Chat (Auftrag kopieren, Antwort einfügen). Ein eigener Schlüssel ist nur für zwei Dinge da: „Stunde prüfen“ direkt im Baukasten und „Mit KI erzeugen“ an Bildern. Ohne Schlüssel geht „Stunde prüfen“ auch über den Chat.
         </p>
+        {inUse?.shared && (
+          <p className="dialog-body ai-shared-note" role="status">
+            Dieses Gerät nutzt den KI-Schlüssel, den {inUse.shared.by || 'eine Kollegin'} in {inUse.shared.subject} {inUse.shared.grade} geteilt hat: diesen Monat {dollars(inUse.spent)} von {dollars(inUse.limit)}. Ein eigener Schlüssel hier geht vor.
+          </p>
+        )}
         <SegField<Provider>
           label="Anbieter"
           value={provider}
