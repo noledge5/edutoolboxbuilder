@@ -96,6 +96,15 @@ Beginnt spätestens Mitte Januar, auch wenn A noch nicht fertig ist.
    Eine Migration braucht es dafür nicht; Einladungscode und QR gibt es seit B1 Teil 1.*
 3. **Abgleich je Raum:** Module, Stunden, Wortfelder, Materialpool, Bilder, Audio, Fachanleitung, Lernquest-Fragenpool;
    privat bleiben Meine Fassung, Nachbereitung, Klassenprofile, Aufträge, Lernquest-Klassen.
+   *Erledigt 18.12.2026 (S3): je gemeinsamem Curriculum ein eigener Abgleich (`src/sync/raum.ts`, `AutoSync` mit
+   Raum), neben dem Abgleich der eigenen Geräte. In den Raum gehen nur Module (mit Wortfeldern und Materialpool), ihre
+   Stunden **ohne Tafelbilder** (mit Lernquest-Fragenpool), Figuren und Lernquest-Pakete dieses Fachs und dieser Stufe,
+   ihre Dateien und ihre Löschungen. Privat bleiben Nachbereitung, Meine Fassung, Mitschriften, Tafelbilder, Aufträge,
+   Einstellungen (Klassenprofile, Grundsätze) und die Lernquest-Klassen. Aus dem Raum kommt nur dieses Curriculum: nichts
+   mit der Id eines anderen Fachs, keine Löschung außerhalb, die eigenen Tafelbilder bleiben an der Stunde. Stand und
+   „Jetzt abgleichen“ im Dialog „Gemeinsam planen“. Fachanleitung folgt mit C2. Der Schalter bleibt bis zum Probelauf
+   (`localStorage.gemeinsam = '1'`). Wer beitritt, sollte das Curriculum noch nicht selbst angelegt haben: eigene Module
+   mit anderen Ids kämen doppelt (die unberührte Beispielstunde fällt beim ersten Abgleich weg).*
 4. **KI-Schlüssel im Curriculum**, verschlüsselt, mit Monatsgrenze je Lehrkraft und „Schlüssel sperren“.
 5. **Lernquest für die Kolleg:innen:** eigene Klassen (geht schon, je Gerät ein Lehrkraft-Schlüssel), Stationen aus den
    gemeinsamen Stunden senden; kurze Einführung für die beiden.

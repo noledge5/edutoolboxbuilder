@@ -1,10 +1,12 @@
 // „Gemeinsam planen“ for a curriculum (subject + grade, ADR 0002): make a code for the colleagues or join with
-// theirs, the teacher's name as the others see it, and leaving again. The sync of the room follows in plan step B3.
+// theirs, the teacher's name as the others see it, how far the sync of the room got (plan step B3), and leaving again.
 import { useState } from 'react';
-import { Camera, Copy, LogOut, Users } from 'lucide-react';
+import { Camera, Check, CloudOff, Copy, LoaderCircle, LogOut, RefreshCw, TriangleAlert, Users } from 'lucide-react';
 import { Icon } from '../icons';
 import { qrCode } from '../sheet/parts';
 import { useDialog } from '../ui/useDialog';
+import { statusText } from './AutoSyncPanel';
+import type { SyncStatus } from './engine';
 import type { Gemeinsam } from './gemeinsam';
 import { newCode, readCode, sharedLink } from './keys';
 import { QrScanner } from './QrScanner';
@@ -15,6 +17,9 @@ interface Props {
   /** The name in the settings ('' = not set yet). */
   name: string;
   shared?: Gemeinsam;
+  /** The sync of the room (absent until it has started). */
+  status?: SyncStatus;
+  onRunNow?(): void;
   /** A code from a link (`#/gemeinsam/<code>`). */
   joinCode?: string;
   /** The pairing code of the teacher's own devices, never taken as a shared code. */
@@ -68,6 +73,7 @@ export function GemeinsamDialog(p: Props) {
               Nachbereitung, Meine Fassung, Klassenprofile und Aufträge bleiben bei dir.
             </p>
             <SharedCode code={p.shared.code} subject={p.subject} grade={p.grade} />
+            {p.status && p.status.kind !== 'aus' && <RoomStatus status={p.status} onRunNow={p.onRunNow} />}
           </>
         ) : (
           <p className="dialog-body">
@@ -152,6 +158,27 @@ export function GemeinsamDialog(p: Props) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** How far the sync of the room got, with „Jetzt abgleichen“. */
+function RoomStatus({ status, onRunNow }: { status: SyncStatus; onRunNow?(): void }) {
+  const icon = status.kind === 'laeuft' ? LoaderCircle : status.kind === 'offline' ? CloudOff : status.kind === 'fehler' ? TriangleAlert : Check;
+  return (
+    <div className="gm-sync">
+      <p className={`auto-sync-status is-${status.kind}`} role="status">
+        <span className={status.kind === 'laeuft' ? 'is-spinning' : undefined}>
+          <Icon icon={icon} />
+        </span>
+        {statusText(status)}
+      </p>
+      {onRunNow && (
+        <button type="button" className="btn btn-secondary ui-btn" onClick={onRunNow} disabled={status.kind === 'laeuft'}>
+          <Icon icon={RefreshCw} />
+          Jetzt abgleichen
+        </button>
+      )}
     </div>
   );
 }

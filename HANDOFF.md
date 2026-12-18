@@ -1,33 +1,36 @@
-# Handoff – 18.12.2026 (Präsentieren-Funde und S2 Mitschrift live)
+# Handoff – 18.12.2026 (S3 Gemeinsam planen B3: Abgleich je Raum)
 
 ## Ziel
 Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
 Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
 
 ## Stand
-- Live: drei Funde aus dem Präsentieren-Rundgang behoben, jetzt echte Prüfungen (#204, gemergt 17.12.).
-- Live: S2 Mitschrift privat (#205, gemergt 18.12.).
-  Modell `src/library/mitschrift.ts`, Speicher `mitschrift:`, Abgleich `u:`, Sicherung, Bilderlisten, Waisen;
-  Präsentieren sichert laufend (400 ms, sofort bei visibilitychange/pagehide), „Mitschrift behalten?“, „Weiter, wo du
-  warst?“, Liste „Mitschriften“; alte `lesson.boards` nur noch zeigen, drucken, löschen.
-- Tests auf main: vitest 1277 grün, Typecheck, Build, CI grün; Rundgang (Chromium + WebKit) ohne Fund.
+- Live: S2 Mitschrift privat (#205), Präsentieren-Funde (#204).
+- Neu: S3/B3 Abgleich je Raum. Je gemeinsamem Curriculum ein eigener `AutoSync` mit Raum
+  (`src/sync/raum.ts`, `engine.ts`, Effekt in `App.tsx`), Stand und „Jetzt abgleichen“ im Dialog „Gemeinsam planen“.
+  In den Raum: Module (Wortfelder, Materialpool), ihre Stunden ohne Tafelbilder, Figuren, Lernquest-Pakete, Dateien,
+  Löschungen dieses Curriculums. Privat: Nachbereitung, Meine Fassung, Mitschriften, Tafelbilder, Aufträge,
+  Einstellungen, Lernquest-Klassen. Löschungen werden jetzt je Id abgeglichen (`d:<id>` in der Basis, `agreed` in
+  `merge.ts`), auch im Abgleich der eigenen Geräte.
+- Tests: vitest 1290 grün (neu `raum.test.ts`, `raum.engine.test.ts` mit nachgestelltem Server), Typecheck, Build;
+  Rundgang Chromium + WebKit ohne Fund (prüft jetzt den Stand im Dialog).
 
 ## Nächste Schritte (je einer pro Session)
-1. Bericht der Lehrkraft aus dem iPad-Labor abwarten (…/labor/unterricht/), danach S1 Etappe 2 (Tippen, Scribble,
-   Hardware-Tastatur, Prüfpunkte 5–8).
-2. S3 Gemeinsam planen B3 (Abgleich je Raum): Privat-Liste bekommt `u:` (Mitschrift) dazu; Test „Stunde mit Tafelbild
-   geht ohne Tafelbild in den Raum“ (alte `lesson.boards` beim Senden in den Raum weglassen!).
-
-3. Nebenbei: Rundgang-Schritte für die Review-Korrekturen von S2 (Laden einer anderen Mitschrift beginnt eine neue,
-   `endSession(true)` in `SlidesView.tsx`; leer „behalten“ löscht; „Weiter“ nur auf demselben Gerät, `thisDevice()`).
+1. Bericht der Lehrkraft aus dem iPad-Labor abwarten, danach S1 Etappe 2 (Tippen, Scribble, Hardware-Tastatur,
+   Prüfpunkte 5–8).
+2. B3 echt ausprobieren: zwei Browser (oder Mac + iPad) mit `localStorage.gemeinsam = '1'`, einer macht den Code, der
+   andere tritt bei; Stunde ändern, löschen, Tafelbild bleibt privat. Danach den Schalter für den Probelauf einschalten
+   (Frage an die Lehrkraft) und B4 (KI-Schlüssel im Curriculum) oder S4 (Präsentieren entflechten).
+3. Nebenbei: Rundgang-Schritte für die Review-Korrekturen von S2 (`endSession(true)`, leer „behalten“ löscht,
+   „Weiter“ nur auf demselben Gerät).
 
 ## Wichtig zu wissen
-- S2-Kriterium „Abgleich gegen einen Test-Server“ ist nur mit einem nachgestellten Server (Map) in
-  `src/library/mitschrift.test.ts` geprüft, nicht gegen eine echte Supabase.
-- Mitschrift-Format `v: 1`; `readMitschrift` lässt neuere Versionen weg, `replaceWhole` würde sie dann löschen.
-- Eine Mitschrift zeigt die Folien aus ihrem Schnappschuss (`snapshot.slides`), nicht die heutigen.
-- Rundgang: WebKit auf dem Mac nur bei wachem Bildschirm (`caffeinate -dui`), ohne andere Last; Figurenrunde und
-  Materialpool wackeln gelegentlich.
+- Beitreten mit schon selbst angelegtem Curriculum ergibt doppelte Module (andere Ids). Wer beitritt, fängt leer an;
+  die unberührte Beispielstunde fällt beim ersten Abgleich weg (nicht, wenn ihre Stunden bearbeitet wurden).
+- Eine Stunde, die aus dem Curriculum verschoben wird, ist ab da privat (`forgetLeft`); der Raum behält die alte.
+- Offen aus dem Review: Ein altes Tafelbild löschen ändert `updatedAt` und „geändert von“ der gemeinsamen Stunde.
+- Der Demo- und Rundgang-Server ist `127.0.0.1:9` (offline): Der Rundgang legt keine echten Räume an.
 - PRs und Merges darf Claude selbst machen (Freigabe 06.12.). Supabase schreiben nur nach „spiel ein“.
-  `.hallmark/` und `supabase/.temp/` nie committen. Kein Prettier. Begriffe in `CONTEXT.md` (neu: Mitschrift, Tafel).
+  `.hallmark/` und `supabase/.temp/` nie committen. Kein Prettier. Begriffe in `CONTEXT.md` („Raum“ nicht in der UI).
+- WebKit auf dem Mac nur bei wachem Bildschirm (`caffeinate -dui`).
 - Pausiert: `claude/lernquest-lehrkraft-neu` (P2). `claude/mappe-labor` (leer) kann weg, sobald die Lehrkraft zustimmt.
