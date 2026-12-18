@@ -284,6 +284,42 @@ export function App() {
   const byMe = <T extends { changedBy?: string; updatedAt: number }>(x: T, before?: T): T => changedByMe(x, before, libRef.current?.settings.name);
   // Gemeinsame Curricula on this device, and the curriculum whose „Gemeinsam planen“ is open (with a code from a link).
   const gemeinsam = useGemeinsam();
+  // One sync per gemeinsames Curriculum (plan step B3): its own room, only that curriculum (`sync/raum.ts`).
+  const roomSyncs = useRef(new Map<string, AutoSync>());
+  /** The last step (load, start, stop) of each curriculum's sync, so the next one waits for it. */
+  const roomReady = useRef(new Map<string, Promise<unknown>>());
+  const [roomStatus, setRoomStatus] = useState<Record<string, SyncStatus>>({});
+  const libLoaded = !!lib;
+  useEffect(() => {
+    if (!libLoaded) return;
+    const syncs = roomSyncs.current;
+    // One chain per curriculum: leaving ends its sync (and deletes its state) before a new one for it loads or starts.
+    const chain = (key: string, step: () => Promise<unknown>) => {
+      const next = (roomReady.current.get(key) ?? Promise.resolve()).then(step).catch(() => {});
+      roomReady.current.set(key, next);
+    };
+    const wanted = new Map(gemeinsam.map((g) => [`${g.subject}|${g.grade}`, g]));
+    for (const [key, sync] of syncs)
+      if (!wanted.has(key)) {
+        syncs.delete(key);
+        setRoomStatus(({ [key]: _, ...rest }) => rest);
+        chain(key, () => sync.stop());
+      }
+    for (const [key, g] of wanted) {
+      let sync = syncs.get(key);
+      if (!sync) {
+        const s: AutoSync = new AutoSync(
+          { getLib: () => libRef.current, apply: (r) => applyRemote.current(r), onStatus: (st) => roomSyncs.current.get(key) === s && setRoomStatus((all) => ({ ...all, [key]: st })) },
+          { subject: g.subject, grade: g.grade },
+        );
+        syncs.set(key, s);
+        chain(key, () => s.load().then(() => (s.code === g.code ? s.run() : s.start(g.code))));
+      } else if (sync.code !== g.code) {
+        const s = sync;
+        chain(key, () => (s.code === g.code ? Promise.resolve() : s.start(g.code)));
+      }
+    }
+  }, [gemeinsam, libLoaded]);
   const [planShare, setPlanShare] = useState<{ subject: string; grade: number; join?: string } | null>(null);
   const joinLink = route.view === 'plan' ? route.join : undefined;
   useEffect(() => {
@@ -563,16 +599,21 @@ export function App() {
     }
     if (r.conflicts.length)
       setNotice(
-        `${r.conflicts.length === 1 ? `„${r.conflicts[0]}“ wurde` : `${r.conflicts.length} Stunden wurden`} auf beiden Geräten geändert. Die neuere Fassung gilt, die andere steht unter „Frühere Fassungen“.`,
+        `${r.conflicts.length === 1 ? `„${r.conflicts[0]}“ wurde` : `${r.conflicts.length} Stunden wurden`} ${r.room ? `hier und im gemeinsamen Curriculum ${r.room}` : 'auf beiden Geräten'} geändert. Die neuere Fassung gilt, die andere steht unter „Frühere Fassungen“.`,
       );
   };
 
   // Sync a few seconds after every change, every three minutes, and when the device is back online or in front.
   useEffect(() => {
-    if (lib) autoSync.current?.poke();
+    if (!lib) return;
+    autoSync.current?.poke();
+    for (const s of roomSyncs.current.values()) s.poke();
   }, [lib]);
   useEffect(() => {
-    const now = () => void autoSync.current?.run();
+    const now = () => {
+      void autoSync.current?.run();
+      for (const s of roomSyncs.current.values()) void s.run();
+    };
     const visible = () => document.visibilityState === 'visible' && now();
     const t = window.setInterval(now, 3 * 60 * 1000);
     window.addEventListener('online', now);
@@ -1329,6 +1370,8 @@ export function App() {
           grade={planShare.grade}
           name={lib.settings.name ?? ''}
           shared={sharedOf(gemeinsam, planShare.subject, planShare.grade)}
+          status={roomStatus[`${planShare.subject}|${planShare.grade}`]}
+          onRunNow={() => void roomSyncs.current.get(`${planShare.subject}|${planShare.grade}`)?.run()}
           joinCode={planShare.join}
           ownCode={autoSync.current?.code ?? ''}
           onName={(name) => putSettings({ ...libRef.current!.settings, name: personName(name) })}

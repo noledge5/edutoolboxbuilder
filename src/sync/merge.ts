@@ -50,7 +50,24 @@ export function entriesOf(lib: Library): Entry[] {
  */
 export function toSend(lib: Library, base: Base): Entry[] {
   const touched = new Set(lib.lessons.filter((l) => l.updatedAt > 0).map((l) => l.moduleId));
-  return entriesOf(lib).filter((e) => (e.updatedAt > 0 && e.updatedAt > (base[e.key] ?? 0)) || (e.updatedAt === 0 && e.key.startsWith('m:') && base[e.key] === undefined && touched.has(e.key.slice(2))));
+  return entriesOf(lib).filter((e) =>
+    e.key === 'd'
+      ? unsentDeletion(lib.deleted, base)
+      : (e.updatedAt > 0 && e.updatedAt > (base[e.key] ?? 0)) || (e.updatedAt === 0 && e.key.startsWith('m:') && base[e.key] === undefined && touched.has(e.key.slice(2))),
+  );
+}
+
+/**
+ * Whether a deletion is not yet known to the server. Kept per id (`d:<id>` in the base), not by the newest time: a
+ * deletion that arrives later through the other sync (own devices or a gemeinsames Curriculum) with an older time, or
+ * after a colleague's clock ran ahead, still goes on.
+ */
+const unsentDeletion = (deleted: Record<string, number>, base: Base) => Object.entries(deleted).some(([id, t]) => t > (base[`d:${id}`] ?? 0));
+
+/** Notes in the base that the server has this entry now (a list of deletions: each of them). */
+export function agreed(base: Base, e: Entry) {
+  base[e.key] = e.updatedAt;
+  if (e.key === 'd' && isObj(e.value)) for (const [id, t] of Object.entries(e.value)) base[`d:${id}`] = Math.max(base[`d:${id}`] ?? 0, Number(t) || 0);
 }
 
 export interface MergeResult {
@@ -86,6 +103,8 @@ export interface MergeResult {
   conflicts: string[];
   /** Entries taken from the other device. */
   taken: number;
+  /** Set when it came from the room of a gemeinsames Curriculum („Englisch 5“), not from the teacher's other device. */
+  room?: string;
 }
 
 
@@ -143,6 +162,7 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
     // The server knows these deletions; if this device knows more, the merged list goes back.
     const knowsMore = Object.entries(lib.deleted).some(([id, t]) => t > (Number(theirDeleted[id]) || 0));
     nextBase.d = knowsMore ? 0 : Math.max(nextBase.d ?? 0, maxOf(deleted));
+    for (const [id, t] of Object.entries(theirDeleted)) if (Number(t) === deleted[id]) nextBase[`d:${id}`] = deleted[id];
   }
 
   const first = Object.keys(base).length === 0;

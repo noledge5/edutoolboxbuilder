@@ -259,6 +259,8 @@ async function main() {
           await page.locator("#gm-name").fill("Rundgang");
           await page.getByRole("button", { name: "Code für die Kolleg:innen" }).click();
           await page.waitForSelector(".gm-dialog .pair-qr", { timeout: 5000 }).catch(() => funde.push(`${geraet} gemeinsam: kein Code mit QR für die Kolleg:innen`));
+          // B3: the room syncs at once (the demo has no server, so it says offline)
+          await page.waitForSelector(".gm-dialog .gm-sync .auto-sync-status:not(.is-laeuft)", { timeout: 8000 }).catch(() => funde.push(`${geraet} gemeinsam: kein Stand des Abgleichs im Dialog`));
           await schau("jahresplan-gemeinsam");
 
           // Meine Fassung (B1): in a lesson of the shared curriculum made, changed, switched to the shared one, deleted

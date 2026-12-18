@@ -15,8 +15,8 @@ export interface Gemeinsam {
 
 const KEY = 'geraet:gemeinsam';
 
-/** While the sync per curriculum (plan step B3) is not there, the entry points show only outside the live app, or
- *  where the teacher turned them on (`localStorage.gemeinsam = '1'`). */
+/** Until the Probelauf with the colleagues (end of January 2027), the entry points show only outside the live app, or
+ *  where the teacher turned them on (`localStorage.gemeinsam = '1'`). The sync per room is there (B3, `raum.ts`). */
 export const GEMEINSAM_SICHTBAR = import.meta.env.MODE !== 'production' || (typeof localStorage !== 'undefined' && localStorage.getItem('gemeinsam') === '1');
 
 export function readGemeinsam(raw: unknown): Gemeinsam[] {

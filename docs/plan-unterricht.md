@@ -111,7 +111,8 @@ unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Beleg
 - **P3 Impeccable über alles:** je Schritt (P1, P2, S1, S5, S6) eine Kritik nach dem Playbook mit zwei getrennten Prüfern
   (Design-Review und Befunde im Browser), dann Feinschliff. Das Prüfprogramm des Skills (lädt eine Programmdatei) wurde
   von der Rechteprüfung blockiert; es läuft nur, wenn die Lehrkraft es ausdrücklich erlaubt.
-- **P4 B3** ist S3.
+- **P4 B3** ist S3. *Erledigt 18.12.2026, siehe B3 in plan-gemeinsam-2027.md; Test „Stunde mit Tafelbild geht ohne
+  Tafelbild in den Raum“ in `src/sync/raum.test.ts`.*
 - **P5 Aus dem alten Handoff:** Rückmeldung zum Folien-Agenten, Audio am echten iPad, Probelauf mit den Kolleg:innen
   bis Ende Januar.
 - **P6 HANDOFF.md** ist mit diesem Plan aktualisiert.

@@ -9,7 +9,8 @@ import { rpc } from '../share/server';
 import { getImage, kv, putImageAs } from '../storage/db';
 import { imagesArrived } from '../storage/images';
 import { decryptBlob, decryptJson, deriveKeys, encryptBlob, encryptJson, serverName, type SyncKeys } from './keys';
-import { mergeRemote, toSend, type Base, type MergeResult } from './merge';
+import { agreed, mergeRemote, toSend, type Base, type MergeResult } from './merge';
+import { forgetLeft, mergeRoom, roomLibrary, roomSend, type RoomScope } from './raum';
 import { loadLehrkraft, SYNC_KEY as LERNQUEST, takeLehrkraft, readLehrkraft } from '../lernquest/lehrkraft';
 import { extraBilder } from '../lernquest/extra';
 import { materialFiles } from '../library/material';
@@ -34,11 +35,13 @@ const STATE = 'geraet:abgleich';
 /** From this size on, a picture the server refuses is skipped instead of failing the sync (pictures stay far below it). */
 const BIG_FILE = 3_000_000;
 
-export async function loadSyncState(): Promise<SyncState | null> {
-  const s = await get<SyncState>(STATE, kv());
+/** Where the state of the room of a gemeinsames Curriculum is kept (on this device only, like the pairing code). */
+const roomState = (s: RoomScope) => `geraet:raum:${s.subject}:${s.grade}`;
+
+export async function loadSyncState(key = STATE): Promise<SyncState | null> {
+  const s = await get<SyncState>(key, kv());
   return s && typeof s.code === 'string' ? Object.assign({ seit: 0, base: {}, images: [], last: 0 }, s) : null;
 }
-const saveState = (s: SyncState | null) => (s ? set(STATE, s, kv()) : del(STATE, kv()));
 
 export type SyncStatus =
   | { kind: 'aus' }
@@ -100,24 +103,40 @@ export class AutoSync {
   private local = new Set<string>();
   private status: SyncStatus = { kind: 'aus' };
 
-  constructor(private host: SyncHost) {}
+  /** Without `room`: the teacher's own devices (the whole library). With it: the room of a gemeinsames Curriculum
+   *  (only that curriculum, see `raum.ts`; its own code kind, keys and state). */
+  constructor(
+    private host: SyncHost,
+    private room?: RoomScope,
+  ) {}
+
+  private get stateKey() {
+    return this.room ? roomState(this.room) : STATE;
+  }
+
+  private saveState(s: SyncState | null) {
+    return s ? set(this.stateKey, s, kv()) : del(this.stateKey, kv());
+  }
 
   get code() {
     return this.state?.code ?? '';
   }
 
   async load() {
-    this.state = await loadSyncState();
-    this.keys = this.state ? await deriveKeys(this.state.code) : null;
+    this.state = await loadSyncState(this.stateKey);
+    this.keys = this.state ? await deriveKeys(this.state.code, this.room ? 'gemeinsam' : 'eigen') : null;
     this.setStatus(this.state ? { kind: 'ok', last: this.state.last } : { kind: 'aus' });
     return !!this.state;
   }
 
   /** Starts syncing with a pairing code (new, or from the other device). */
   async start(code: string) {
+    // A run with the code before must not write its state over the new one.
+    clearTimeout(this.timer);
+    await this.running?.catch(() => {});
     this.state = { code, seit: 0, base: {}, images: [], last: 0 };
-    this.keys = await deriveKeys(code);
-    await saveState(this.state);
+    this.keys = await deriveKeys(code, this.room ? 'gemeinsam' : 'eigen');
+    await this.saveState(this.state);
     return this.run();
   }
 
@@ -127,7 +146,7 @@ export class AutoSync {
     await this.running?.catch(() => {});
     this.state = null;
     this.keys = null;
-    await saveState(null);
+    await this.saveState(null);
     this.setStatus({ kind: 'aus' });
   }
 
@@ -193,8 +212,9 @@ export class AutoSync {
       if (rows.length < 100) break;
       this.progress(`Holt Änderungen … ${remote.size}`);
     }
-    // The Lernquest teacher keys travel beside the library (they are kept on the device, not in it).
-    if (remote.has(LERNQUEST)) {
+    // The Lernquest teacher keys travel beside the library (they are kept on the device, not in it); never in a room.
+    if (this.room) remote.delete(LERNQUEST);
+    else if (remote.has(LERNQUEST)) {
       const there = remote.get(LERNQUEST);
       remote.delete(LERNQUEST);
       await takeLehrkraft(there);
@@ -203,19 +223,21 @@ export class AutoSync {
     if (remote.size) {
       const lib = this.host.getLib();
       if (lib) {
-        const r = mergeRemote(lib, remote, state.base);
+        const r = this.room ? mergeRoom(lib, remote, state.base, this.room) : mergeRemote(lib, remote, state.base);
         await this.host.apply(r);
         state.base = r.base;
       }
     }
     state.seit = seit;
-    await saveState(state);
+    await this.saveState(state);
 
     // 2. What changed here.
     const lib = this.host.getLib();
     if (!lib) return;
-    const send = toSend(lib, state.base);
-    const lq = await loadLehrkraft();
+    // What left the curriculum here (moved to another subject or grade) is no more the room's business.
+    if (this.room) state.base = forgetLeft(lib, state.base, this.room);
+    const send = this.room ? roomSend(lib, state.base, this.room) : toSend(lib, state.base);
+    const lq = this.room ? null : await loadLehrkraft();
     if (lq && lq.updatedAt > (state.base[LERNQUEST] ?? 0)) send.push({ key: LERNQUEST, updatedAt: lq.updatedAt, value: lq });
     if (send.length) {
       const items = await Promise.all(send.map(async (e) => ({ k: await serverName(k, e.key), d: await encryptJson(k, { k: e.key, v: e.value }), e })));
@@ -223,14 +245,14 @@ export class AutoSync {
       for (const b of batches(items)) {
         if (items.length > 20) this.progress(`Sendet Änderungen … ${done} von ${items.length}`);
         await rpc<number>('abgleich_senden', { ...auth, p_eintraege: b.map(({ k: key, d }) => ({ k: key, d })) });
-        for (const { e } of b) state.base[e.key] = e.updatedAt;
+        for (const { e } of b) agreed(state.base, e);
         done += b.length;
-        await saveState(state);
+        await this.saveState(state);
       }
     }
 
     // 3. Pictures: up what the server lacks, down what this device lacks.
-    const used = libraryImages(lib);
+    const used = libraryImages(this.room ? roomLibrary(lib, this.room, state.base) : lib);
     const onServer = new Set(state.images);
     const unsure = used.filter((id) => !onServer.has(id));
     for (let i = 0; i < unsure.length; i += 100) {
@@ -258,7 +280,7 @@ export class AutoSync {
         this.local.add(id);
       }
       state.images = [...onServer];
-      await saveState(state);
+      await this.saveState(state);
     }
     const missing: string[] = [];
     for (const id of used) {
@@ -279,7 +301,7 @@ export class AutoSync {
     if (arrived) imagesArrived();
     state.images = [...onServer];
     state.last = Date.now();
-    await saveState(state);
+    await this.saveState(state);
     this.setStatus({ kind: 'ok', last: state.last });
   }
 }
