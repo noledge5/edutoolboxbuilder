@@ -19,7 +19,7 @@ const daten = (extra: Partial<BerichtDaten> = {}): BerichtDaten => ({
     homeBildschirm: true,
     speicher: { dauerhaft: true, belegt: 3_200_000, gesamt: 2_100_000_000 },
   },
-  stift: { stiftGesehen: true, druck: { min: 0.04, max: 0.97 }, neigung: true, hoehenwinkel: { min: 24.2, max: 88 }, gebuendelt: 2.14, vorhersage: true, bildzeit: { p50: 8.33, p95: 16.7 }, kontakt: { p50: 41.6, max: 58 } },
+  stift: { stiftGesehen: true, druck: { min: 0.04, max: 0.97 }, neigung: true, hoehenwinkel: { min: 24.2, max: 88 }, gebuendelt: 2.14, vorhersage: true, bildzeit: { p50: 8.33, p95: 16.7 }, kontakt: { p50: 41.6, max: 58 }, verworfen: { anzahl: 2, p50: 140.4, min: 125 }, zweiFinger: 3 },
   fliesstext: fliesstext(1.456, 820),
   striche: 42,
   pdfSeiten: 12,
@@ -50,6 +50,8 @@ describe('Bericht', () => {
       'Vorhergesagte Punkte: ja',
       'Bildzeit beim Schreiben: 8,3 ms im Median, 16,7 ms bei 95 %',
       'Fingerkontakt: 42 px im Median, höchstens 58 px',
+      'Als Handballen übergangen: 2 (140 px im Median, ab 125 px)',
+      'Zoomen mit zwei Fingern begonnen: 3 Mal',
       'Striche: 42',
       'PDF-Seiten geöffnet: 12',
       'Speicher dauerhaft: ja',
@@ -62,7 +64,7 @@ describe('Bericht', () => {
   it('sagt ehrlich, was nicht gemessen wurde', () => {
     const t = berichtText(
       daten({
-        stift: { stiftGesehen: false, druck: null, neigung: false, hoehenwinkel: null, gebuendelt: null, vorhersage: false, bildzeit: null, kontakt: null },
+        stift: { stiftGesehen: false, druck: null, neigung: false, hoehenwinkel: null, gebuendelt: null, vorhersage: false, bildzeit: null, kontakt: null, verworfen: null, zweiFinger: 0 },
         geraet: { ...daten().geraet, speicher: null, dpr: 1.5 },
         stand: { sha: '', date: '' },
       }),

@@ -84,6 +84,14 @@ unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Beleg
 | **S9 Bilder und Fotos** | Bilder einfügen (Datei, Einfügen, Ziehen, Materialpool, Bildsuche), verschieben, skalieren; Foto als eigene Seite (Schulbuch, Ersatz für die Dokumentenkamera); Lasso; Seite duplizieren. Formen und Pfeile zusammen mit dem Folien-Editor (D2 Teil 3). | danach | Rundgang und Abnahme am iPad. |
 | **S10 Vorlagen und Weitergabe** | Nach Rückmeldung: Vorlagen für Tafeln (zwei Spalten, Venn, Zeitstrahl, Koordinatensystem, stumme Karte), Mitschrift an die Klasse geben (Weg aus Phase 7). | nach Rückmeldung | – |
 
+**Bericht der Lehrkraft, Labor Etappe 1 (18.12.2026):** Wahl: Anordnung Reihe, Leiste schwebend, Finger schreibt nicht.
+Ja: Verzögerung wie GoodNotes, Handballen, Home-Bildschirm, Beamer, 300 Striche, PDF, Apple TV. Nein: Zoomen mit zwei
+Fingern (ging gar nicht), Aufgabe heranholen (nichts passiert), Kamera (Prüfpunkt missverstanden). Messwerte: iPad
+820 × 1180, Fingerkontakt 63 px im Median, bis 167 px (die Handballen-Grenze von 80 px verwarf Daumen und viele Finger),
+Bildzeit 17 ms. **Wünsche für die Leiste (18.12.):** Bilder einfügen und Fotos machen, Formen, Abdeckband zum Verdecken von
+Elementen, Textfelder zum Tippen, Glättung des Stifts einstellbar, ganze Farbpalette für die Stifte, Stift halten macht
+Linien gerade, Kreise rund und Rechtecke rechteckig.
+
 **Prüfliste für S1** (zum Antippen im Labor, etwa 20 Minuten):
 
 1. Fühlt sich die Verzögerung beim Schreiben an wie in GoodNotes?

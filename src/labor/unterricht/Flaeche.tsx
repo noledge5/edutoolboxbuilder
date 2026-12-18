@@ -456,8 +456,9 @@ export function Flaeche(p: Props) {
       druck: typ === 'pen',
       punkte: [...punkt(pt.x, pt.y, druckVon(e))],
       vorher: [],
-      // a mouse click or a finger tap on a task number brings the task near; it only writes once it moves
-      wartet: typ !== 'pen' && !!nummer,
+      // a click or a tap (also with the pencil, report 18.12.) on a task number brings the task near; it only writes
+      // once it moves
+      wartet: !!nummer,
     };
     if (cNass.current) cNass.current.style.mixBlendMode = art === 'marker' ? 'multiply' : 'normal';
     zeichenSchleife.current = { letzte: performance.now() };
@@ -598,6 +599,7 @@ export function Flaeche(p: Props) {
         seit: alt?.seit ?? performance.now(),
       };
       heran.current = null;
+      props.current.messung.zweiFinger();
     } else if (ids.length === 1) {
       const a = z.get(ids[0])!;
       const alt = geste.current;
@@ -696,6 +698,15 @@ export function Flaeche(p: Props) {
       zeiger.current.set(e.pointerId, { typ, x: q.x, y: q.y, x0: e.clientX, y0: e.clientY, t0: performance.now(), nummer });
       const u = schiri.current.runter({ id: e.pointerId, typ, zeit: performance.now(), groesse: typ === 'touch' ? Math.max(e.width || 0, e.height || 0) : 0 });
       if (typ === 'touch') props.current.messung.beruehrung(Math.max(e.width || 0, e.height || 0));
+      if (u.gross) props.current.messung.verworfen(Math.max(e.width || 0, e.height || 0));
+      if (u.mitGeste !== undefined) {
+        // the thumb that came down first joins the pinch
+        try {
+          el.setPointerCapture(u.mitGeste);
+        } catch {
+          // its moves arrive here anyway
+        }
+      }
       if (u.fingerZurueck !== undefined) fingerStrichZurueck(u.fingerZurueck);
       if (u.fingerEnde !== undefined) {
         // a late second finger: the first finger's line stays as far as it got (no tap on a task number any more)

@@ -79,6 +79,8 @@ export function berichtText(d: BerichtDaten): string {
     `Vorhergesagte Punkte: ${s.vorhersage ? 'ja' : 'nein'}`,
     `Bildzeit beim Schreiben: ${s.bildzeit ? `${zahl(s.bildzeit.p50)} ms im Median, ${zahl(s.bildzeit.p95)} ms bei 95 %` : 'nicht gemessen'}`,
     `Fingerkontakt: ${s.kontakt ? `${Math.round(s.kontakt.p50)} px im Median, höchstens ${Math.round(s.kontakt.max)} px` : 'nicht gemessen'}`,
+    `Als Handballen übergangen: ${s.verworfen ? `${s.verworfen.anzahl} (${Math.round(s.verworfen.p50)} px im Median, ab ${Math.round(s.verworfen.min)} px)` : 'keine'}`,
+    `Zoomen mit zwei Fingern begonnen: ${s.zweiFinger} Mal`,
     `Striche: ${d.striche}`,
     `PDF-Seiten geöffnet: ${d.pdfSeiten}`,
   );
