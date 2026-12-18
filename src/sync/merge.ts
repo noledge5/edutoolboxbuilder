@@ -1,12 +1,13 @@
 // What the automatic sync sends and how it takes in what came from the other device. Every module, lesson and
-// handout is one entry ("m:<id>", "l:<id>", "h:<id>"), plus the settings ("s") and the deletions ("d"). `base` remembers
+// handout is one entry ("m:<id>", "l:<id>", "h:<id>"; private ones: "n:" Nachbereitung, "f:" Meine Fassung, "u:" Mitschrift), plus the settings ("s") and the deletions ("d"). `base` remembers
 // per entry the `updatedAt` both sides last agreed on: newer here means "send", newer there means "take", both newer
 // is a conflict. The newest wins; for a lesson the other side is kept as an earlier version.
 import { readExtra, readHandout, readLesson, readModule, readSettings } from '../library/read';
-import type { ExtraPaket, Figur, Lesson, Library, MeineFassung, Module, Nachbereitung, Settings } from '../library/types';
+import type { ExtraPaket, Figur, Lesson, Library, MeineFassung, Mitschrift, Module, Nachbereitung, Settings } from '../library/types';
 import { readFigur } from '../library/figuren';
 import { readReview } from '../library/nachbereitung';
 import { readMine } from '../library/meinefassung';
+import { readMitschrift } from '../library/mitschrift';
 import type { Handout } from '../share/assignment';
 import { isObj } from '../model/text';
 import { unionMaterial } from '../library/material';
@@ -37,6 +38,7 @@ export function entriesOf(lib: Library): Entry[] {
     ...(lib.reviews ?? []).map((r) => ({ key: `n:${r.id}`, updatedAt: r.updatedAt, value: r })),
     ...(lib.mine ?? []).map((f) => ({ key: `f:${f.id}`, updatedAt: f.updatedAt, value: f })),
     ...(lib.figuren ?? []).map((f) => ({ key: `c:${f.id}`, updatedAt: f.updatedAt, value: f })),
+    ...(lib.mitschriften ?? []).map((m) => ({ key: `u:${m.id}`, updatedAt: m.updatedAt, value: m })),
     { key: 's', updatedAt: lib.settings.updatedAt, value: lib.settings },
     { key: 'd', updatedAt: maxOf(lib.deleted), value: lib.deleted },
   ];
@@ -75,6 +77,9 @@ export interface MergeResult {
   /** Figuren of Figurenrunden changed there (to store) and deleted there. */
   figuren: Figur[];
   removedFiguren: string[];
+  /** Mitschriften changed there (to store) and deleted there. */
+  mitschriften: Mitschrift[];
+  removedMitschriften: string[];
   /** The side of a conflict that lost, to keep as an earlier version of its lesson. */
   keep: { lesson: Lesson; reason: string }[];
   /** Titles of lessons changed on both devices. */
@@ -114,6 +119,8 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
   const changedF = new Map<string, MeineFassung>();
   const figuren = new Map((lib.figuren ?? []).map((f) => [f.id, f]));
   const changedC = new Map<string, Figur>();
+  const mitschriften = new Map((lib.mitschriften ?? []).map((m) => [m.id, m]));
+  const changedU = new Map<string, Mitschrift>();
   const mineConflicts: string[] = [];
   const keep: MergeResult['keep'] = [];
   const conflicts: string[] = [];
@@ -203,6 +210,19 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
       if (f.updatedAt > (figuren.get(f.id)?.updatedAt ?? -1)) {
         changedC.set(f.id, f);
         figuren.set(f.id, f);
+        taken++;
+      }
+      continue;
+    }
+    if (kind === 'u') {
+      // A Mitschrift, between the teacher's own devices: the newer one wins (one session is written on one device).
+      const m = readMitschrift(value);
+      if (!m) continue;
+      nextBase[key] = Math.max(base[key] ?? 0, m.updatedAt);
+      if ((deleted[m.id] ?? -1) >= m.updatedAt) continue;
+      if (m.updatedAt > (mitschriften.get(m.id)?.updatedAt ?? -1)) {
+        changedU.set(m.id, m);
+        mitschriften.set(m.id, m);
         taken++;
       }
       continue;
@@ -300,8 +320,16 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
       if ((lib.figuren ?? []).some((x) => x.id === f.id)) removedFiguren.push(f.id);
     }
 
+  const removedMitschriften: string[] = [];
+  for (const m of [...mitschriften.values()])
+    if ((deleted[m.id] ?? -1) >= m.updatedAt) {
+      mitschriften.delete(m.id);
+      changedU.delete(m.id);
+      if ((lib.mitschriften ?? []).some((x) => x.id === m.id)) removedMitschriften.push(m.id);
+    }
+
   return {
-    library: { ...lib, settings, modules: [...modules.values()], lessons: [...lessons.values()], handouts: [...handouts.values()], extras: [...extras.values()], reviews: [...reviews.values()], mine: [...mine.values()], figuren: [...figuren.values()], deleted },
+    library: { ...lib, settings, modules: [...modules.values()], lessons: [...lessons.values()], handouts: [...handouts.values()], extras: [...extras.values()], reviews: [...reviews.values()], mine: [...mine.values()], figuren: [...figuren.values()], mitschriften: [...mitschriften.values()], deleted },
     base: nextBase,
     modules: [...changedM.values()],
     lessons: [...changedL.values()],
@@ -315,6 +343,8 @@ export function mergeRemote(lib: Library, remote: Map<string, unknown>, base: Ba
     mineConflicts,
     figuren: [...changedC.values()],
     removedFiguren,
+    mitschriften: [...changedU.values()],
+    removedMitschriften,
     settings: settingsChanged,
     deleted: deletedChanged,
     removedModules,

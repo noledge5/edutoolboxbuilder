@@ -89,8 +89,13 @@ import { enterFullscreen, Presenter } from './Presenter';
 import { PptxDialog, PptxImportDialog } from './PptxDialog';
 import { openSpeakerWindows, type SpeakerWindows } from './speaker';
 import type { PptxRead } from './pptxImport';
-import { BoardsDialog } from './BoardsDialog';
-import { mapStrokes, MAX_BOARDS, strokeBounds, type Board, type Stroke } from '../model/ink';
+import { BoardsDialog, WeiterDialog } from './BoardsDialog';
+import { mapStrokes, strokeBounds, type Board, type Stroke } from '../model/ink';
+import { boardOf, hasContent, runningOf, slidesChanged, startMitschrift, thisDevice, withInk } from '../library/mitschrift';
+import type { Mitschrift } from '../library/types';
+
+/** A stroke is saved this long after it was drawn at the latest (several in that time go together). */
+const SAVE_MS = 400;
 import { PenBar, usePenSettings } from './Pen';
 import { SlidesPrint, type SlidesPrintKind } from './SlidesPrint';
 import { SlideStage } from './SlideStage';
@@ -117,9 +122,17 @@ interface SlidesViewProps {
   onDesign(design: SlideDesign): void;
   /** Earlier versions of the lesson. */
   onVersions?(): void;
-  /** Saved Tafelbilder of the lesson (newest first) and keeping them. */
-  boards: Board[];
-  onBoards(boards: Board[]): void;
+  /** The lesson's id (its Mitschriften hang at it). */
+  lessonId: string;
+  /** Meine Fassung is shown (a new Mitschrift notes it). */
+  mineShown?: boolean;
+  /** The lesson's Mitschriften (newest first); saving one (also while presenting goes on) and deleting one. */
+  mitschriften: Mitschrift[];
+  onMitschrift(m: Mitschrift): void;
+  onRemoveMitschrift(id: string): void;
+  /** Older Tafelbilder, kept at the lesson before the Mitschrift: only shown, printed or deleted now. */
+  oldBoards: Board[];
+  onOldBoards(boards: Board[]): void;
   onBack(): void;
   onOpenSheet(): void;
   /** A slide found by the search: shown, its words marked. */
@@ -222,7 +235,15 @@ export function SlidesView(p: SlidesViewProps) {
   const [future, setFuture] = useState<Slide[][]>([]);
   const lastEdit = useRef('');
   // Started from a "Präsentieren" elsewhere (module, worksheet): present from the first slide.
-  const [presenting, setPresenting] = useState<number | null>(p.present && p.slides.length ? 0 : null);
+  const [presenting, setPresenting] = useState<number | null>(p.present && p.slides.length && !runningOf(p.mitschriften, p.lessonId, thisDevice()) ? 0 : null);
+  /** Presenting is to start, but a Mitschrift of the lesson was not ended: „Weiter, wo du warst?“ */
+  const [weiter, setWeiter] = useState<{ i: number; speaker: boolean } | null>(p.present && p.slides.length && runningOf(p.mitschriften, p.lessonId, thisDevice()) ? { i: 0, speaker: false } : null);
+  /** What presenting shows when it is not the lesson's slides now: the slides a Mitschrift was written on. */
+  const [shown, setShown] = useState<{ slides: Slide[]; design: SlideDesign; startAt: string; name: string } | null>(null);
+  /** While presenting: the Mitschrift written (null until something is written) and how it was before (shown again).
+   *  null when not presenting, so nothing comes in after the end. */
+  const session = useRef<{ m: Mitschrift | null; original: Mitschrift | null } | null>(p.present ? { m: null, original: null } : null);
+  const saveTimer = useRef(0);
   useEffect(() => {
     if (p.present) p.onPresentStarted?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,8 +257,8 @@ export function SlidesView(p: SlidesViewProps) {
   /** The second window of the Referentenansicht. */
   const [speaker, setSpeaker] = useState<SpeakerWindows | null>(null);
   const [printing, setPrinting] = useState<SlidesPrintKind | null>(null);
-  /** A Tafelbild to print, or to start presenting with. */
-  const [printBoard, setPrintBoard] = useState<Board | null>(null);
+  /** A Mitschrift or Tafelbild to print (with the slides it was written on), or one to start presenting with. */
+  const [printBoard, setPrintBoard] = useState<{ board: Board; slides: Slide[]; design: SlideDesign } | null>(null);
   const [startBoard, setStartBoard] = useState<Board | null>(null);
   const [showBoards, setShowBoards] = useState(false);
   /** The suggestion as a list to tick, or single slides from the worksheet to put in. */
@@ -423,8 +444,98 @@ export function SlidesView(p: SlidesViewProps) {
     if (sketch && slide?.id !== sketch.slideId) endSketch();
   }, [slide?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Keeps a Tafelbild made while presenting (the newest first, at most MAX_BOARDS). */
-  const saveBoard = (b: Board) => p.onBoards([b, ...p.boards].slice(0, MAX_BOARDS));
+  // — The Mitschrift: saved while presenting goes on (S2 in docs/plan-unterricht.md) —
+  /** Saves what was written so far (a moment after a stroke, at once when the page is left). */
+  const flush = () => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = 0;
+    if (session.current?.m) p.onMitschrift(session.current.m);
+  };
+  const onInk = (board: Board, at: string) => {
+    const s = session.current;
+    if (!s) return;
+    const base = s.m ?? startMitschrift(p.lessonId, shown?.slides ?? slides, shown?.design ?? p.ctx.design, !!p.mineShown, thisDevice());
+    s.m = withInk(base, board, at);
+    if (!saveTimer.current) saveTimer.current = window.setTimeout(flush, SAVE_MS);
+  };
+  // The iPad may drop the page when the app goes to the background: what was written is saved then.
+  useEffect(() => {
+    if (presenting === null) return;
+    const hide = () => document.visibilityState === 'hidden' && flush();
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', flush);
+      if (saveTimer.current) flush();
+    };
+  }, [presenting === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Ending asked: keep it under this name, or throw away what was written now (null). */
+  const keep = (name: string | null) => {
+    if (!session.current) return;
+    const { m, original } = session.current;
+    clearTimeout(saveTimer.current);
+    saveTimer.current = 0;
+    const now = Date.now();
+    if (name !== null) {
+      // Kept with nothing in it (all wiped away): nothing to keep, it would only lie hidden in the list.
+      if (m && !hasContent(m)) p.onRemoveMitschrift(m.id);
+      else if (m) p.onMitschrift({ ...m, name, endedAt: m.endedAt || now, updatedAt: now });
+    } else if (original) p.onMitschrift({ ...original, endedAt: original.endedAt || now, updatedAt: now });
+    else if (m) p.onRemoveMitschrift(m.id);
+    session.current = null;
+  };
+  /** Presenting ended without the question (nothing new written, or all of it wiped away), or another Mitschrift was
+   *  loaded while presenting (`next`: a new one begins). What is there stays as it is. */
+  const endSession = (next = false) => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = 0;
+    if (!session.current) return;
+    const { m, original } = session.current;
+    session.current = next ? { m: null, original: null } : null;
+    if (next) setShown((x) => x && { ...x, name: '' });
+    if (!m) return;
+    const now = Date.now();
+    if (m === original) {
+      if (!m.endedAt) p.onMitschrift({ ...m, endedAt: now, updatedAt: now });
+    } else if (hasContent(m)) p.onMitschrift({ ...m, endedAt: m.endedAt || now, updatedAt: now });
+    else if (original) p.onMitschrift({ ...original, endedAt: original.endedAt || now, updatedAt: now });
+    else p.onRemoveMitschrift(m.id);
+  };
+  /** Opens the Referentenansicht's second window (in the click, as the browser wants), then starts. */
+  const withSpeaker = async (then: (w: SpeakerWindows) => void) => {
+    const r = await openSpeakerWindows();
+    if ('error' in r) window.alert(r.error);
+    else if ('again' in r) window.alert(r.again);
+    else then(r);
+  };
+  /** Presents the lesson's slides; `board`: with an older Tafelbild on them. */
+  const present = (i: number, w: SpeakerWindows | null = null, board: Board | null = null) => {
+    session.current = { m: null, original: null };
+    setShown(null);
+    setStartBoard(board);
+    if (w) setSpeaker(w);
+    else enterFullscreen();
+    setPresenting(i);
+  };
+  /** Presents a Mitschrift on the slides it was written on (`goOn`: where it was left, else from the start); what is
+   *  written goes into it. */
+  const presentMitschrift = (m: Mitschrift, goOn: boolean, w: SpeakerWindows | null = null) => {
+    session.current = { m, original: m };
+    setShown({ slides: m.snapshot.slides, design: m.snapshot.slideDesign, startAt: goOn ? m.at : '', name: m.name });
+    setStartBoard(boardOf(m));
+    if (w) setSpeaker(w);
+    else enterFullscreen();
+    setPresenting(0);
+  };
+  /** „Präsentieren“ and „Referentenansicht“: first „Weiter, wo du warst?“ when a Mitschrift was not ended. */
+  const startPresenting = (i: number, speaker: boolean) => {
+    if (runningOf(p.mitschriften, p.lessonId, thisDevice())) setWeiter({ i, speaker });
+    else if (speaker) void withSpeaker((w) => present(i, w));
+    else present(i);
+  };
+  const running = weiter ? runningOf(p.mitschriften, p.lessonId, thisDevice()) : null;
+  const boardCount = p.mitschriften.filter(hasContent).length + p.oldBoards.length;
   const removeEl = () => {
     if (!slide || !el) return;
     setElements(slide.elements.filter((e) => e.id !== el.id));
@@ -534,7 +645,7 @@ export function SlidesView(p: SlidesViewProps) {
 
   // Keyboard: undo/redo, arrows move between slides (not while typing).
   useEffect(() => {
-    if (presenting !== null || printing || printBoard || showBoards || suggesting || aiOpen) return;
+    if (presenting !== null || printing || printBoard || showBoards || weiter || suggesting || aiOpen) return;
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.closest('input, textarea, select') || e.target.isContentEditable);
       // Sketching: ⌘Z takes back the last stroke, Esc finishes.
@@ -684,24 +795,31 @@ export function SlidesView(p: SlidesViewProps) {
   if (presenting !== null)
     return (
       <Presenter
-        slides={slides}
-        ctx={p.ctx}
+        slides={shown?.slides ?? slides}
+        ctx={shown && shown.design !== p.ctx.design ? { ...p.ctx, design: shown.design } : p.ctx}
         start={presenting}
+        startAt={shown?.startAt}
         speaker={speaker}
-        boards={p.boards}
+        boards={[...p.mitschriften.filter((m) => hasContent(m) && m.id !== (session.current?.original ?? session.current?.m)?.id).map(boardOf), ...p.oldBoards]}
         board={startBoard}
-        onSaveBoard={saveBoard}
+        onInk={onInk}
+        onLoad={() => endSession(true)}
+        onKeep={keep}
+        name={shown?.name}
+        continuing={!!session.current?.original}
         onClose={(k, ms) => {
+          endSession();
           setPresenting(null);
           setSpeaker(null);
           setStartBoard(null);
+          setShown(null);
           pick(k);
           p.onPresented?.(ms);
         }}
       />
     );
   if (printing) return <SlidesPrint kind={printing} slides={slides} ctx={p.ctx} title={p.lessonTitle} onClose={() => setPrinting(null)} />;
-  if (printBoard) return <SlidesPrint kind="board" board={printBoard} slides={slides} ctx={p.ctx} title={p.lessonTitle} onClose={() => setPrintBoard(null)} />;
+  if (printBoard) return <SlidesPrint kind="board" board={printBoard.board} slides={printBoard.slides} ctx={printBoard.design === p.ctx.design ? p.ctx : { ...p.ctx, design: printBoard.design }} title={p.lessonTitle} onClose={() => setPrintBoard(null)} />;
 
   const info = slide ? SLIDE_LAYOUTS[slide.layout] : null;
   const revealLabel = slide && (REVEAL_LABEL[slide.layout] ?? (GAP_TITLE.includes(slide.layout) && hasGap(slide.title) ? 'Lücken beim Präsentieren' : ''));
@@ -756,7 +874,7 @@ export function SlidesView(p: SlidesViewProps) {
             { label: 'Folie löschen', icon: Trash2, onClick: () => slides.length && remove() },
             { label: 'Alle Folien löschen …', icon: Trash2, onClick: removeAll },
             { label: 'Aus dem Arbeitsblatt einfügen …', icon: FileText, onClick: suggest },
-            { label: `Tafelbilder${p.boards.length ? ` · ${p.boards.length}` : ''} …`, icon: PenLine, onClick: () => setShowBoards(true) },
+            { label: `Mitschriften${boardCount ? ` · ${boardCount}` : ''} …`, icon: PenLine, onClick: () => setShowBoards(true) },
             { label: 'PowerPoint öffnen …', icon: FileUp, onClick: () => pptxInput.current?.click() },
             { label: 'Als PowerPoint sichern …', icon: Download, onClick: () => slides.length && setExporting(true) },
             ...(p.onVersions ? [{ label: 'Frühere Fassungen …', icon: History, onClick: p.onVersions }] : []),
@@ -776,10 +894,7 @@ export function SlidesView(p: SlidesViewProps) {
           className="btn btn-primary ui-btn sl-present-btn"
           disabled={!slides.length}
           title={slides.length ? 'Präsentieren ab dieser Folie' : 'Erst eine Folie anlegen, dann präsentieren'}
-          onClick={() => {
-            enterFullscreen();
-            setPresenting(i);
-          }}
+          onClick={() => startPresenting(i, false)}
         >
           <Icon icon={Play} />
           <span className="btn-label">Präsentieren</span>
@@ -789,15 +904,7 @@ export function SlidesView(p: SlidesViewProps) {
           className="btn btn-secondary ui-btn sl-speaker-btn"
           disabled={!slides.length}
           title="Beamer als zweiter Bildschirm: die Klasse sieht die Folien, du siehst die nächste Folie, Notizen, Uhr und Werkzeuge"
-          onClick={async () => {
-            const r = await openSpeakerWindows();
-            if ('error' in r) window.alert(r.error);
-            else if ('again' in r) window.alert(r.again);
-            else {
-              setSpeaker(r);
-              setPresenting(i);
-            }
-          }}
+          onClick={() => startPresenting(i, true)}
         >
           <Icon icon={Projector} />
           <span className="btn-label">Referentenansicht</span>
@@ -883,10 +990,7 @@ export function SlidesView(p: SlidesViewProps) {
               <button
                 type="button"
                 className="btn btn-secondary ui-btn sl-insert-preview"
-                onClick={() => {
-                  enterFullscreen();
-                  setPresenting(i);
-                }}
+                onClick={() => present(i)}
                 title="Ab dieser Folie präsentieren, mit Animationen"
               >
                 <Icon icon={Eye} />
@@ -1214,22 +1318,49 @@ export function SlidesView(p: SlidesViewProps) {
       )}
       {showBoards && (
         <BoardsDialog
-          boards={p.boards}
+          mitschriften={p.mitschriften}
+          oldBoards={p.oldBoards}
           slides={slides}
           ctx={p.ctx}
-          onShow={(b) => {
+          onShow={(m) => {
             setShowBoards(false);
-            setStartBoard(b);
-            enterFullscreen();
-            setPresenting(0);
+            presentMitschrift(m, false);
           }}
-          onPrint={(b) => {
+          onPrint={(m) => {
             setShowBoards(false);
-            setPrintBoard(b);
+            setPrintBoard({ board: boardOf(m), slides: m.snapshot.slides, design: m.snapshot.slideDesign });
           }}
-          onRename={(b, name) => p.onBoards(p.boards.map((x) => (x.id === b.id ? { ...x, name } : x)))}
-          onDelete={(b) => p.onBoards(p.boards.filter((x) => x.id !== b.id))}
+          onRename={(m, name) => p.onMitschrift({ ...m, name, updatedAt: Date.now() })}
+          onDelete={(m) => p.onRemoveMitschrift(m.id)}
+          onShowOld={(b) => {
+            setShowBoards(false);
+            present(0, null, b);
+          }}
+          onPrintOld={(b) => {
+            setShowBoards(false);
+            setPrintBoard({ board: b, slides, design: p.ctx.design });
+          }}
+          onDeleteOld={(b) => p.onOldBoards(p.oldBoards.filter((x) => x.id !== b.id))}
           onClose={() => setShowBoards(false)}
+        />
+      )}
+      {weiter && running && (
+        <WeiterDialog
+          m={running}
+          changed={slidesChanged(running, slides, p.ctx.design)}
+          onGoOn={() => {
+            setWeiter(null);
+            if (weiter.speaker) void withSpeaker((w) => presentMitschrift(running, true, w));
+            else presentMitschrift(running, true);
+          }}
+          onNew={() => {
+            const now = Date.now();
+            p.onMitschrift({ ...running, endedAt: now, updatedAt: now });
+            setWeiter(null);
+            if (weiter.speaker) void withSpeaker((w) => present(weiter.i, w));
+            else present(weiter.i);
+          }}
+          onClose={() => setWeiter(null)}
         />
       )}
       <input

@@ -277,7 +277,7 @@ interface PenBarProps {
   onClose(): void;
   /** Where it sits: over the slides (presenting alone, the editor) or in the speaker view. */
   place?: 'top' | 'inline';
-  /** In the editor: no blank boards, no saved Tafelbilder, "Fertig" instead of closing. */
+  /** In the editor: no blank boards, no Mitschriften, "Fertig" instead of closing. */
   editor?: ReactNode;
 }
 
@@ -360,12 +360,12 @@ export function PenBar({ s, set, canUndo, onUndo, onClear, onBlank, boards = [],
       )}
       {!editor && boards.length > 0 && onLoad && (
         <div className="sl-pen-menu">
-          <button type="button" className={'sl-pen-btn' + (menu === 'load' ? ' is-on' : '')} onClick={() => setMenu(menu === 'load' ? '' : 'load')} title="Gesichertes Tafelbild zeigen" aria-label="Tafelbild zeigen" aria-expanded={menu === 'load'}>
+          <button type="button" className={'sl-pen-btn' + (menu === 'load' ? ' is-on' : '')} onClick={() => setMenu(menu === 'load' ? '' : 'load')} title="Mitschrift zeigen" aria-label="Mitschrift zeigen" aria-expanded={menu === 'load'}>
             <Icon icon={FolderOpen} size={20} />
           </button>
           {menu === 'load' && (
             <div className="sl-pen-pop is-list">
-              <b>Gesichertes Tafelbild zeigen</b>
+              <b>Mitschrift zeigen</b>
               {boards.map((b) => (
                 <button
                   key={b.id}
@@ -376,7 +376,7 @@ export function PenBar({ s, set, canUndo, onUndo, onClear, onBlank, boards = [],
                     onLoad(b);
                   }}
                 >
-                  {b.name || 'Tafelbild'}
+                  {b.name || 'Mitschrift'}
                 </button>
               ))}
             </div>

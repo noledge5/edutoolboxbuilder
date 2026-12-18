@@ -1,18 +1,20 @@
 // Presenting: one slide filling the screen. Arrow keys, space, a click or a swipe go on; answers of a
 // slide with "erst auf Klick" appear first, under cards that can also be tapped open one by one. N shows the speaker
 // notes, F full screen, Esc ends. Tools: T timer, A Ampel, B black and W white screen, P the pen (the pencil on an
-// iPad always writes). Blank boards can be put in between; what was written can be kept as a Tafelbild.
+// iPad always writes). Blank boards (Tafeln) can be put in between; what was written is saved as a Mitschrift while
+// presenting goes on (src/library/mitschrift.ts), and ending asks whether to keep it.
 // With the Referentenansicht a second window holds either the slides (for the projector) or the speaker view; both
 // show the same state from here.
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Maximize, Minus, NotebookText, PenLine, Plus, X } from 'lucide-react';
 import { Icon } from '../icons';
-import { boardFromInk, boardName, deckOrder, hasInk, inkFromBoard, type BlankBoard, type Board, type DeckItem, type Paper, type Stroke } from '../model/ink';
+import { boardFromInk, deckOrder, hasInk, inkFromBoard, type BlankBoard, type Board, type DeckItem, type Paper, type Stroke } from '../model/ink';
 import { uid } from '../model/ops';
 import { gapCount, nextStep, sortTap, stepCount, workSteps, type Slide } from '../model/slides';
 import { gong, setSoundOn, soundOn, unlockSound } from './gong';
 import { BoardView, InkSvg } from './Ink';
+import { mitschriftName } from '../library/mitschrift';
 import { PenBar, pencilSeen, useInkInput, usePenSettings, type PenSettings } from './Pen';
 import { ToolButtons, ToolOverlays, type ToolActions, type ToolState } from './PresentTools';
 import { preparePopup, type SpeakerWindows } from './speaker';
@@ -25,12 +27,24 @@ interface PresenterProps {
   start: number;
   /** The second window of the Referentenansicht, when it was opened. */
   speaker?: SpeakerWindows | null;
-  /** Saved Tafelbilder of the lesson, to show again. */
+  /** Start on this page (a slide or a Tafel of `board`); else on slide `start`. */
+  startAt?: string;
+  /** Mitschriften and older Tafelbilder of the lesson, to show again. */
   boards?: Board[];
-  /** Start with this Tafelbild on the slides. */
+  /** Start with this Mitschrift or Tafelbild on the slides. */
   board?: Board | null;
-  /** Keeps what was written as a Tafelbild (asked when presenting ends). */
-  onSaveBoard?(board: Board): void;
+  /** What is written, after every change, and the page shown (the Mitschrift is saved while presenting goes on). */
+  onInk?(board: Board, at: string): void;
+  /** Asked when presenting ends after something was written: keep the Mitschrift under this name, or throw away what
+   *  was written (null). */
+  onKeep?(name: string | null): void;
+  /** Another Mitschrift or Tafelbild was loaded from the pen bar: what was written so far stays as it is, a new
+   *  Mitschrift begins. */
+  onLoad?(): void;
+  /** The name the question starts with; `continuing`: the Mitschrift was there before, so throwing away undoes only
+   *  what was written now. */
+  name?: string;
+  continuing?: boolean;
   /** Ends presenting; `at` is the slide shown last, `ms` how long it was presented. */
   onClose(at: number, ms: number): void;
 }
@@ -141,7 +155,7 @@ function tapTarget(t: EventTarget): { card: string } | { vote: number; by: 1 | -
   return null;
 }
 
-export function Presenter({ slides, ctx, start, speaker = null, boards = [], board = null, onSaveBoard, onClose }: PresenterProps) {
+export function Presenter({ slides, ctx, start, startAt, speaker = null, boards = [], board = null, onInk, onLoad, onKeep, name = '', continuing = false, onClose }: PresenterProps) {
   // — The pen: strokes per page, blank boards, undo —
   const [initial] = useState(() => (board ? inkFromBoard(board) : { ink: {}, blanks: [] as BlankBoard[] }));
   const [ink, setInk] = useState<Record<string, Stroke[]>>(initial.ink);
@@ -158,7 +172,7 @@ export function Presenter({ slides, ctx, start, speaker = null, boards = [], boa
   const deck = useMemo(() => deckOrder(slides, blanks), [slides, blanks]);
 
   const [k, setK] = useState(() => {
-    const id = slides[Math.min(start, slides.length - 1)]?.id;
+    const id = startAt && deck.some((d) => d.id === startAt) ? startAt : slides[Math.min(start, slides.length - 1)]?.id;
     return Math.max(0, deck.findIndex((d) => d.id === id));
   });
   // Clicks so far on this slide: entries, answers and elements that come on a click.
@@ -198,23 +212,19 @@ export function Presenter({ slides, ctx, start, speaker = null, boards = [], boa
 
   /** Ends presenting; asks first whether to keep what was written. */
   const close = useCallback(() => {
-    if (onSaveBoard && dirty && hasInk(ink, blanks)) {
-      setSaveName(boardName(Date.now()));
+    if (onKeep && dirty && (hasInk(ink, blanks) || continuing)) {
+      setSaveName(name || mitschriftName(Date.now()));
       setSaving(true);
       setPanelOpen(true);
     } else finish();
-  }, [onSaveBoard, dirty, ink, blanks, finish]);
+  }, [onKeep, dirty, ink, blanks, continuing, name, finish]);
 
   const save = () => {
-    onSaveBoard?.(
-      boardFromInk(
-        ink,
-        blanks,
-        slides.map((s) => s.id),
-        saveName.trim() || boardName(Date.now()),
-        Date.now(),
-      ),
-    );
+    onKeep?.(saveName.trim() || name || mitschriftName(Date.now()));
+    finish();
+  };
+  const throwAway = () => {
+    onKeep?.(null);
     finish();
   };
 
@@ -329,7 +339,8 @@ export function Presenter({ slides, ctx, start, speaker = null, boards = [], boa
     if (!penOn) setPenOn(true);
   };
   const loadBoard = (b: Board) => {
-    if (hasInk(ink, blanks) && !window.confirm(`Das Geschriebene durch „${b.name || 'Tafelbild'}“ ersetzen?`)) return;
+    if (hasInk(ink, blanks) && !window.confirm(`„${b.name || 'Mitschrift'}“ zeigen? Was du bisher geschrieben hast, bleibt als eigene Mitschrift.`)) return;
+    onLoad?.();
     const loaded = inkFromBoard(b);
     const id = item?.kind === 'slide' ? item.id : '';
     setInk(loaded.ink);
@@ -341,6 +352,15 @@ export function Presenter({ slides, ctx, start, speaker = null, boards = [], boa
     setK(Math.max(0, at));
     setStep(0);
   };
+
+  // The Mitschrift is saved after every change and on turning pages (only once something was written here).
+  const onInkRef = useRef(onInk);
+  onInkRef.current = onInk;
+  const slideIds = useRef<string[]>([]);
+  slideIds.current = slides.map((s) => s.id);
+  useEffect(() => {
+    if (dirty) onInkRef.current?.(boardFromInk(ink, blanks, slideIds.current, '', 0), page);
+  }, [dirty, ink, blanks, page]);
 
   // — Tools —
   const act: ToolActions = {
@@ -525,19 +545,19 @@ export function Presenter({ slides, ctx, start, speaker = null, boards = [], boa
   );
 
   const saveDialog = saving && (
-    <div className="sl-save-board" role="dialog" aria-label="Tafelbild sichern" onClick={stop} onPointerDown={stop} onTouchEnd={stop}>
-      <b>Tafelbild sichern?</b>
-      <p>Was du auf die Folien geschrieben hast, bleibt bei der Stunde. Du kannst es beim nächsten Mal wieder einblenden oder als PDF drucken.</p>
-      <input className="input" value={saveName} onChange={(e) => setSaveName(e.target.value)} aria-label="Name des Tafelbilds" autoFocus onKeyDown={(e) => e.key === 'Enter' && save()} />
+    <div className="sl-save-board" role="dialog" aria-label="Mitschrift behalten" onClick={stop} onPointerDown={stop} onTouchEnd={stop}>
+      <b>Mitschrift behalten?</b>
+      <p>Was du auf die Folien und Tafeln geschrieben hast, bleibt als Mitschrift auf deinen Geräten, nicht in der Stunde und nie bei Kolleg:innen. Du kannst sie wieder zeigen oder als PDF drucken.</p>
+      <input className="input" value={saveName} onChange={(e) => setSaveName(e.target.value)} aria-label="Name der Mitschrift" autoFocus onKeyDown={(e) => e.key === 'Enter' && save()} />
       <div className="sl-save-row">
         <button type="button" className="sl-pill" onClick={() => (setSaving(false), setPanelOpen(false))}>
           Zurück
         </button>
-        <button type="button" className="sl-pill" onClick={finish}>
-          Nicht sichern
+        <button type="button" className="sl-pill" onClick={throwAway}>
+          {continuing ? 'Neues verwerfen' : 'Verwerfen'}
         </button>
         <button type="button" className="sl-pill is-main" onClick={save}>
-          Sichern
+          Behalten
         </button>
       </div>
     </div>

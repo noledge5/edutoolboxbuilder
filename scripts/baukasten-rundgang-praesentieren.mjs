@@ -2,8 +2,9 @@
 // before anyone changes it. A lesson with three slides and their notes is presented on the Mac with the mouse and on
 // the iPad (both ways round) with a pencil and a finger: turning slides with keys, buttons, a tap and a swipe; writing
 // (the pencil always, the mouse with the pen switched on, the finger only when „Finger schreibt“ is on); Rückgängig; a
-// blank board written on; ending with „Tafelbild sichern?“; the Tafelbild again after reloading, with the pencil's
-// pressure kept; on the Mac the Referentenansicht in a second window, turning slides from both windows. No errors in
+// blank board written on; the Mitschrift saved while writing (S2), ending with „Mitschrift behalten?“, the lesson left
+// as it was; the Mitschrift again after reloading, with the pencil's pressure kept; presenting broken off by a reload
+// and „Weiter, wo du warst?“; on the Mac the Referentenansicht in a second window, turning slides from both windows. No errors in
 // the console on the way. Runs in Chromium and WebKit.
 // The pencil: Chromium gets real pen input through the DevTools protocol (pointerType "pen" with pressure); Playwright
 // has no pen for WebKit, so there the page gets the same pointer events made in the page (and the click a browser may
@@ -155,10 +156,17 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
     });
     if (await page.evaluate((n) => window.__rundgangEsc === n, vorher)) await page.keyboard.press("Escape");
   };
+  /** The lesson's Mitschriften in the store, the first first. */
   const gesichert = () =>
     page.evaluate(async (id) => {
       const s = await import("/src/storage/library.ts");
-      return (await s.loadLibrary()).lessons.find((x) => x.id === id)?.boards ?? [];
+      return ((await s.loadLibrary()).mitschriften ?? []).filter((m) => m.lessonId === id).sort((a, b) => a.startedAt - b.startedAt);
+    }, STUNDE);
+  /** The lesson as stored: a Mitschrift never changes it. */
+  const stundeStand = () =>
+    page.evaluate(async (id) => {
+      const s = await import("/src/storage/library.ts");
+      return JSON.stringify((await s.loadLibrary()).lessons.find((x) => x.id === id) ?? null);
     }, STUNDE);
 
   try {
@@ -182,6 +190,7 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
     await page.goto(url + `#/folien/${STUNDE}`);
     await page.waitForSelector(".sl-app .sl-present-btn", { timeout: 20000 });
     await schau("editor");
+    const stundeVorher = await stundeStand();
 
     // Start, and turn slides with keys and with the buttons of the bar
     await drueck(page.locator(".sl-present-btn"));
@@ -262,7 +271,7 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
       await drueck(finger);
       if (!(await gedrueckt(finger, "false"))) fund("„Finger schreibt“ lässt sich nicht wieder ausschalten");
     }
-    // „Rückgängig“ in the bar takes the last stroke back; a new one stays for the Tafelbild.
+    // „Rückgängig“ in the bar takes the last stroke back; a new one stays for the Mitschrift.
     await drueck(stiftBar.getByRole("button", { name: "Rückgängig" }));
     if (!(await strichZahl(0))) fund("„Rückgängig“ nimmt den Strich nicht zurück");
     await schreib(0.5);
@@ -281,40 +290,50 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
     if (!(await zeigt("1 / 3")) || !(await strichZahl(1))) fund("zurück auf Folie 1 ist der Strich nicht mehr da");
     await page.keyboard.press("ArrowRight");
     if (!(await zeigt("Tafel"))) fund("nach Folie 1 kommt nicht die leere Tafel");
+    // Saved while presenting goes on, before it ends
+    const laufend = await bisDa(async () => {
+      const [m] = await gesichert();
+      return m && !m.endedAt && m.pages.filter((p) => p.strokes.length).length === 2 ? m : null;
+    });
+    if (!laufend) fund("die Mitschrift wird beim Schreiben nicht laufend gesichert");
 
-    // Ending asks „Tafelbild sichern?“ (on the Mac Esc puts the pen away first, the next Esc ends)
+    // Ending asks „Mitschrift behalten?“ (on the Mac Esc puts the pen away first, the next Esc ends)
     if (ipad) await drueck(page.locator(".sl-controls").getByRole("button", { name: "Präsentation beenden" }));
     else {
       await esc();
       await stiftBar.waitFor({ state: "hidden", timeout: 5000 }).catch(() => fund("Esc legt den Stift nicht weg"));
       await esc();
     }
-    const sichern = page.getByRole("dialog", { name: "Tafelbild sichern" });
+    const sichern = page.getByRole("dialog", { name: "Mitschrift behalten" });
     await sichern.waitFor({ state: "visible", timeout: 5000 });
-    const name = sichern.getByRole("textbox", { name: "Name des Tafelbilds" });
-    if (!/^Tafelbild \d/.test(await name.inputValue())) fund(`der Name des Tafelbilds ist nicht vorbelegt („${await name.inputValue()}“)`);
+    const name = sichern.getByRole("textbox", { name: "Name der Mitschrift" });
+    if (!/^Mitschrift \d/.test(await name.inputValue())) fund(`der Name der Mitschrift ist nicht vorbelegt („${await name.inputValue()}“)`);
     await name.fill(`Rundgang ${geraet}`);
-    await schau("tafelbild-sichern");
-    await drueck(sichern.getByRole("button", { name: "Sichern", exact: true }));
+    await schau("mitschrift-behalten");
+    await drueck(sichern.getByRole("button", { name: "Behalten", exact: true }));
     await page.waitForSelector(".sl-app .sl-present-btn", { timeout: 10000 });
-    const boards = await bisDa(async () => ((await gesichert()).length ? gesichert() : null));
-    if (!boards) throw new Error("das Tafelbild kommt nicht im Speicher an");
+    const boards = await bisDa(async () => {
+      const l = await gesichert();
+      return l.length && l[0].endedAt ? l : null;
+    });
+    if (!boards) throw new Error("die Mitschrift kommt nicht beendet im Speicher an");
+    if ((await stundeStand()) !== stundeVorher) fund("„Behalten“ hat die Stunde geändert (die Mitschrift gehört nicht in die Stunde)");
 
-    // Reloaded and opened again: the Tafelbild is there with its strokes (and the pencil's pressure)
+    // Reloaded and opened again: the Mitschrift is there with its strokes (and the pencil's pressure)
     await page.reload();
     await page.waitForSelector(".sl-app .sl-present-btn", { timeout: 20000 });
     const [board] = await gesichert();
     await drueck(page.locator(".topbar").getByRole("button", { name: "Folien", exact: true }));
-    await drueck(page.getByRole("menuitem", { name: /^Tafelbilder · 1 …$/ }));
-    const liste = page.getByRole("dialog", { name: "Tafelbilder" });
+    await drueck(page.getByRole("menuitem", { name: /^Mitschriften · 1 …$/ }));
+    const liste = page.getByRole("dialog", { name: "Mitschriften" });
     await liste.waitFor({ state: "visible", timeout: 5000 });
     const eintrag = liste.locator(".sl-boards-item");
-    if ((await eintrag.count()) !== 1) fund(`nach dem Neuladen stehen ${await eintrag.count()} statt 1 Tafelbild da`);
-    if ((await eintrag.first().getByRole("textbox").inputValue()) !== `Rundgang ${geraet}`) fund("das Tafelbild hat nach dem Neuladen nicht seinen Namen");
-    if (!(await eintrag.first().textContent()).includes("1 Folie · 1 leere Tafel")) fund(`das Tafelbild nennt nicht „1 Folie · 1 leere Tafel“ (${(await eintrag.first().locator(".sl-boards-info > span").textContent())?.trim()})`);
+    if ((await eintrag.count()) !== 1) fund(`nach dem Neuladen stehen ${await eintrag.count()} statt 1 Mitschrift da`);
+    if ((await eintrag.first().getByRole("textbox").inputValue()) !== `Rundgang ${geraet}`) fund("die Mitschrift hat nach dem Neuladen nicht ihren Namen");
+    if (!(await eintrag.first().textContent()).includes("1 Folie · 1 Tafel")) fund(`die Mitschrift nennt nicht „1 Folie · 1 Tafel“ (${(await eintrag.first().locator(".sl-boards-info > span").first().textContent())?.trim()})`);
     const vorschau = await eintrag.first().locator(".sl-boards-thumb > svg.sl-ink path").count();
-    if (vorschau !== 1) fund(`die Vorschau des Tafelbilds zeigt ${vorschau} statt 1 Strich`);
-    await schau("tafelbilder");
+    if (vorschau !== 1) fund(`die Vorschau der Mitschrift zeigt ${vorschau} statt 1 Strich`);
+    await schau("mitschriften");
     const seite = board?.pages.find((p) => p.slideId === folien[0].id);
     const tafel = board?.pages.find((p) => !p.slideId);
     if (seite?.strokes.length !== 1) fund(`gesichert sind ${seite?.strokes.length ?? 0} statt 1 Strich auf Folie 1`);
@@ -333,10 +352,39 @@ export async function praesentieren({ browser, engine, vorsatz, geraet, w, h, ur
     if (!(await zeigt("1 / 3")) || !(await strichZahl(1))) fund("„Zeigen“ zeigt Folie 1 nicht mit ihrem Strich");
     await page.keyboard.press("ArrowRight");
     if (!(await zeigt("Tafel")) || !(await strichZahl(1)) || !(await page.locator(".sl-present-frame > .sl-board.is-grid").isVisible())) fund("„Zeigen“ bringt die karierte Tafel mit ihrem Strich nicht zurück");
-    await schau("tafelbild-gezeigt");
+    await schau("mitschrift-gezeigt");
     if (ipad) await drueck(page.locator(".sl-controls").getByRole("button", { name: "Präsentation beenden" }));
     else await esc();
     await page.waitForSelector(".sl-app .sl-present-btn", { timeout: 10000 }).catch(() => fund("nach „Zeigen“ endet die Präsentation nicht ohne Rückfrage"));
+
+    // Presenting breaks off (the page is reloaded while presenting): what was written is there, „Weiter, wo du warst?“
+    await drueck(page.locator(".sl-present-btn"));
+    await page.waitForSelector(".sl-present", { timeout: 10000 });
+    if (!ipad) await page.keyboard.press("p");
+    await schreib(0.5);
+    if (!(await strichZahl(1))) fund("beim zweiten Präsentieren schreibt der Stift nicht");
+    const zweite = await bisDa(async () => (await gesichert()).find((m) => !m.endedAt && m.pages.some((p) => p.strokes.length)) ?? null);
+    if (!zweite) fund("die zweite Mitschrift wird nicht laufend gesichert");
+    await page.reload();
+    await page.waitForSelector(".sl-app .sl-present-btn", { timeout: 20000 });
+    await drueck(page.locator(".sl-present-btn"));
+    const frage = page.getByRole("dialog", { name: "Weiter, wo du warst?" });
+    if (!(await frage.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false))) fund("nach dem Neuladen fragt „Präsentieren“ nicht „Weiter, wo du warst?“");
+    else {
+      await schau("weiter-wo-du-warst");
+      await drueck(frage.getByRole("button", { name: "Weitermachen" }));
+      await page.waitForSelector(".sl-present", { timeout: 10000 });
+      if (!(await zeigt("1 / 3")) || !(await strichZahl(1))) fund("„Weitermachen“ bringt Folie 1 mit ihrem Strich nicht zurück");
+      if (ipad) await drueck(page.locator(".sl-controls").getByRole("button", { name: "Präsentation beenden" }));
+      else await esc();
+      await page.waitForSelector(".sl-app .sl-present-btn", { timeout: 10000 }).catch(() => fund("nach „Weitermachen“ endet die Präsentation nicht ohne Rückfrage"));
+      const beide = await bisDa(async () => {
+        const l = await gesichert();
+        return l.length === 2 && l.every((m) => m.endedAt) ? l : null;
+      });
+      if (!beide) fund(`nach dem Beenden sind nicht zwei beendete Mitschriften gesichert (${JSON.stringify((await gesichert()).map((m) => ({ name: m.name, endedAt: m.endedAt })))})`);
+    }
+    if ((await stundeStand()) !== stundeVorher) fund("die Mitschriften haben die Stunde geändert");
 
     if (ipad) {
       // The Referentenansicht needs a second window on a second screen, so a touch screen without hover (as the iPad

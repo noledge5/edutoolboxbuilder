@@ -11,6 +11,7 @@ import { getImage, putImageAs } from './db';
 import { readDeleted, readExtras, readHandouts, readLesson, readModule, readSettings } from '../library/read';
 import { readReviews } from '../library/nachbereitung';
 import { mineFiles, readMines } from '../library/meinefassung';
+import { mitschriftFiles, readMitschriften } from '../library/mitschrift';
 import { extraBilder } from '../lernquest/extra';
 import { materialFiles } from '../library/material';
 import { figurFiles, readFiguren } from '../library/figuren';
@@ -108,8 +109,8 @@ async function imagesOf(docs: Doc[], alsoUsed: string[] = []): Promise<Record<st
   return images;
 }
 
-/** The whole library (all subjects, modules, lessons, Extra-Pakete, Nachbereitungen, Meine Fassungen, Figuren and
- *  images) as one file (the teacher's own backup: her private entries belong in it). */
+/** The whole library (all subjects, modules, lessons, Extra-Pakete, Nachbereitungen, Meine Fassungen, Figuren,
+ *  Mitschriften and images) as one file (the teacher's own backup: her private entries belong in it). */
 export async function createLibraryBackup(library: Library): Promise<LibraryFile> {
   return {
     format: LIBRARY_FORMAT,
@@ -118,7 +119,7 @@ export async function createLibraryBackup(library: Library): Promise<LibraryFile
     library,
     images: await imagesOf(
       library.lessons.map((l) => l.doc),
-      [...library.lessons.flatMap((l) => slideImages(l.slides)), ...extraBilder(library.extras), ...materialFiles(library.modules), ...mineFiles(library.mine ?? []), ...figurFiles(library.figuren)],
+      [...library.lessons.flatMap((l) => slideImages(l.slides)), ...extraBilder(library.extras), ...materialFiles(library.modules), ...mineFiles(library.mine ?? []), ...mitschriftFiles(library.mitschriften ?? []), ...figurFiles(library.figuren)],
     ),
   };
 }
@@ -177,7 +178,7 @@ export async function readAnyFile(text: string): Promise<OpenedFile> {
     return {
       kind: 'library',
       savedAt,
-      library: { settings: readSettings(lib.settings), modules, lessons, handouts: readHandouts(lib.handouts), extras: readExtras(lib.extras), reviews: readReviews(lib.reviews), mine: readMines(lib.mine), figuren: readFiguren(lib.figuren), deleted: readDeleted(lib.deleted) },
+      library: { settings: readSettings(lib.settings), modules, lessons, handouts: readHandouts(lib.handouts), extras: readExtras(lib.extras), reviews: readReviews(lib.reviews), mine: readMines(lib.mine), figuren: readFiguren(lib.figuren), mitschriften: readMitschriften(lib.mitschriften), deleted: readDeleted(lib.deleted) },
     };
   }
   return { kind: 'doc', doc: await readBackup(text) };

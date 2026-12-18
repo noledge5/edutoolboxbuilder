@@ -44,10 +44,11 @@ import { Overview } from './library/Overview';
 import { SyncDialog } from './library/SyncDialog';
 import { go, useRoute } from './library/router';
 import { addPackage, type ImportResult, type ParsedPackage } from './library/package';
-import type { ExtraPaket, Figur, Lesson, LessonVersion, Library, MeineFassung, Module, Nachbereitung, Settings, TrashEntry } from './library/types';
+import type { ExtraPaket, Figur, Lesson, LessonVersion, Library, MeineFassung, Mitschrift, Module, Nachbereitung, Settings, TrashEntry } from './library/types';
 import { FigurenView } from './library/FigurenView';
 import { figurName } from './library/figuren';
 import { asMine, makeMine, mineOf, newsText, orphanMines, sharedNews, withMine } from './library/meinefassung';
+import { mitschriftenOf, orphanMitschriften, withMitschrift } from './library/mitschrift';
 import type { MineBarProps } from './library/MineBar';
 import { dayOf, REVIEW_AFTER_MS, reviewBefore, reviewId, reviewOf, reviewText, withReview } from './library/nachbereitung';
 import { NachbereitungDialog } from './library/NachbereitungDialog';
@@ -194,15 +195,24 @@ export function App() {
             if (!alive) return;
             setTrash(t);
             store.saveTrash(t).catch(() => {});
-            // Meine Fassung of a lesson gone for good goes too (remembered, so a sync does not bring it back).
+            // Meine Fassung and Mitschriften of a lesson gone for good go too (remembered, so a sync does not bring them
+            // back).
             const cur = libRef.current ?? l;
-            const orphans = orphanMines(cur, t.flatMap((e) => e.lessons.map((x) => x.id)));
-            if (orphans.length) {
+            const inTrash = t.flatMap((e) => e.lessons.map((x) => x.id));
+            const orphans = orphanMines(cur, inTrash);
+            const orphanNotes = orphanMitschriften(cur, inTrash);
+            if (orphans.length || orphanNotes.length) {
               const now = Date.now();
-              const next = { ...cur, deleted: { ...cur.deleted, ...Object.fromEntries(orphans.map((id) => [id, now])) }, mine: (cur.mine ?? []).filter((f) => !orphans.includes(f.id)) };
+              const next = {
+                ...cur,
+                deleted: { ...cur.deleted, ...Object.fromEntries([...orphans, ...orphanNotes].map((id) => [id, now])) },
+                mine: (cur.mine ?? []).filter((f) => !orphans.includes(f.id)),
+                mitschriften: (cur.mitschriften ?? []).filter((m) => !orphanNotes.includes(m.id)),
+              };
               libRef.current = next;
               setLib(next);
               for (const id of orphans) store.deleteMine(id).catch(() => {});
+              for (const id of orphanNotes) store.deleteMitschrift(id).catch(() => {});
               store.saveDeleted(next.deleted).catch(() => {});
             }
             // Images of the trash and of earlier versions stay; only what nothing uses goes.
@@ -369,7 +379,24 @@ export function App() {
     store.deleteMine(id).catch(failed);
     store.saveDeleted(deleted).catch(failed);
   }, []);
-  /** Saves sheet, slides, their design or the Tafelbilder: into Meine Fassung when that is what the view showed (`mine`,
+  /** A Mitschrift (private, its own sync entry; saved while presenting goes on); deleting one remembers it. */
+  const putMitschrift = useCallback((m: Mitschrift) => {
+    const put = (l: Library): Library => ({ ...l, mitschriften: withMitschrift(l.mitschriften ?? [], m) });
+    if (libRef.current) libRef.current = put(libRef.current);
+    setLib((l) => l && put(l));
+    store.saveMitschrift(m).catch(failed);
+  }, []);
+  const removeMitschrift = useCallback((id: string) => {
+    const l = libRef.current;
+    if (!l) return;
+    const deleted = { ...l.deleted, [id]: Date.now() };
+    const next = { ...l, deleted, mitschriften: (l.mitschriften ?? []).filter((x) => x.id !== id) };
+    libRef.current = next;
+    setLib(next);
+    store.deleteMitschrift(id).catch(failed);
+    store.saveDeleted(deleted).catch(failed);
+  }, []);
+  /** Saves sheet, slides, their design or the older Tafelbilder: into Meine Fassung when that is what the view showed (`mine`,
    *  fixed when the view opened, so a late save never lands in the other one), else into the shared lesson. */
   const putContent = useCallback(
     (lessonId: string, mine: boolean, patch: Partial<Pick<Lesson, 'doc' | 'slides' | 'slideDesign' | 'boards'>>): Promise<void> => {
@@ -518,6 +545,8 @@ export function App() {
       ...r.removedMine.map((id) => store.deleteMine(id)),
       ...r.figuren.map((f) => store.saveFigur(f)),
       ...r.removedFiguren.map((id) => store.deleteFigur(id)),
+      ...r.mitschriften.map((m) => store.saveMitschrift(m)),
+      ...r.removedMitschriften.map((id) => store.deleteMitschrift(id)),
     ];
     if (r.settings) writes.push(store.saveSettings(r.library.settings));
     if (r.deleted) writes.push(store.saveDeleted(r.library.deleted));
@@ -956,8 +985,13 @@ export function App() {
         place={`${m.subject} · Klasse ${m.grade} · Modul ${m.number} · Stunde ${lesson.number}: ${lesson.title}`}
         onChange={(slides) => putContent(lesson.id, mine, { slides }).catch(failed)}
         onVersions={mine ? undefined : () => setVersionsOf(lesson.id)}
-        boards={lesson.boards}
-        onBoards={(boards) => putContent(lesson.id, mine, { boards }).catch(failed)}
+        lessonId={lesson.id}
+        mineShown={mine}
+        mitschriften={mitschriftenOf(lib, lesson.id)}
+        onMitschrift={putMitschrift}
+        onRemoveMitschrift={removeMitschrift}
+        oldBoards={lesson.boards}
+        onOldBoards={(boards) => putContent(lesson.id, mine, { boards }).catch(failed)}
         onDesign={(slideDesign) => putContent(lesson.id, mine, { slideDesign }).catch(failed)}
         onBack={() => go({ view: 'module', id: m.id })}
         onOpenSheet={() => go({ view: 'lesson', id: lesson.id })}
