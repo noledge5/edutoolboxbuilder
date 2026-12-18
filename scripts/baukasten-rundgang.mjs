@@ -261,7 +261,13 @@ async function main() {
           await page.waitForSelector(".gm-dialog .pair-qr", { timeout: 5000 }).catch(() => funde.push(`${geraet} gemeinsam: kein Code mit QR für die Kolleg:innen`));
           // B3: the room syncs at once (the demo has no server, so it says offline)
           await page.waitForSelector(".gm-dialog .gm-sync .auto-sync-status:not(.is-laeuft)", { timeout: 8000 }).catch(() => funde.push(`${geraet} gemeinsam: kein Stand des Abgleichs im Dialog`));
+          // B4: a KI-Schlüssel for the colleagues; „Schlüssel teilen“ only with a key typed in
+          await page.locator(".gm-dialog .gm-key > summary").click();
+          const teilen = page.getByRole("button", { name: "Schlüssel teilen" });
+          if (!(await teilen.count()) || !(await teilen.isDisabled())) funde.push(`${geraet} gemeinsam: „Schlüssel teilen“ fehlt oder geht ohne Schlüssel`);
           await schau("jahresplan-gemeinsam");
+          await page.locator(".gm-dialog .gm-key").scrollIntoViewIfNeeded();
+          await schau("jahresplan-gemeinsam-schluessel");
 
           // Meine Fassung (B1): in a lesson of the shared curriculum made, changed, switched to the shared one, deleted
           await page.getByRole("button", { name: "Fertig" }).click();

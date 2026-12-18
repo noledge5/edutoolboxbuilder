@@ -48,7 +48,7 @@ import type { ExtraPaket, Figur, Lesson, LessonVersion, Library, MeineFassung, M
 import { FigurenView } from './library/FigurenView';
 import { figurName } from './library/figuren';
 import { asMine, makeMine, mineOf, newsText, orphanMines, sharedNews, withMine } from './library/meinefassung';
-import { mitschriftenOf, orphanMitschriften, withMitschrift } from './library/mitschrift';
+import { mitschriftenOf, orphanMitschriften, thisDevice, withMitschrift } from './library/mitschrift';
 import type { MineBarProps } from './library/MineBar';
 import { dayOf, REVIEW_AFTER_MS, reviewBefore, reviewId, reviewOf, reviewText, withReview } from './library/nachbereitung';
 import { NachbereitungDialog } from './library/NachbereitungDialog';
@@ -62,6 +62,7 @@ import { recallQuestions } from './slides/fromDoc';
 import { AiGradeContext } from './ai/ImageAiPane';
 import { classNotes, ClassNotesContext } from './ai/classNotes';
 import { applyModulePlan } from './ai/moduleplan';
+import { forgetShared, lockKey, ROOM_KEY_ENTRY, sharedKeyOf } from './ai/shared';
 import { vocabCsv, vocabTestRows } from './model/language';
 import { fieldsOf, mergeFields, moduleVocab } from './library/wordfields';
 import { blocksFor, materialOf } from './library/material';
@@ -1386,8 +1387,26 @@ export function App() {
             setNotice(`${subject} ${grade} ist jetzt ein gemeinsames Curriculum auf diesem Gerät.`);
           }}
           onLeave={() => {
-            void setShared(planShare.subject, planShare.grade, '');
+            const { subject, grade } = planShare;
             setPlanShare(null);
+            // A KI-Schlüssel this device shared goes locked to the colleagues first; then it goes from this device.
+            void (async () => {
+              const k = sharedKeyOf(subject, grade);
+              if (k?.shared.key && k.shared.from === thisDevice()) {
+                await lockKey(subject, grade);
+                const sync = roomSyncs.current.get(`${subject}|${grade}`);
+                const locked = sharedKeyOf(subject, grade)!.shared.updatedAt;
+                // A run going on may have sent before the lock: one more after it.
+                await sync?.run();
+                await sync?.run();
+                if (!sync?.hasSent(ROOM_KEY_ENTRY, locked)) {
+                  setNotice(`Dein KI-Schlüssel ist gesperrt, aber die Sperre ist noch nicht bei den Kolleg:innen angekommen (offline?). ${subject} ${grade} bleibt gemeinsam, bis sie angekommen ist: versuch es online noch einmal.`);
+                  return;
+                }
+              }
+              await forgetShared(subject, grade);
+              await setShared(subject, grade, '');
+            })().catch(() => {});
           }}
           onClose={() => setPlanShare(null)}
         />

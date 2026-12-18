@@ -1,9 +1,9 @@
 // Pictures made by an image model at OpenRouter (Claude itself draws no pictures): a description and a style become a
 // picture for an image field. The cost OpenRouter reports is counted like a Claude request.
 import { AiError } from './client';
-import { dollars } from './prices';
-import { imageKeyOf, overLimit, withSpent, type AiSettings } from './settings';
+import { goOverLimit, imageKeyOf, overLimit, withSpent, type AiSettings } from './settings';
 import { getAiSettings, setAiSettings } from './useAi';
+import { sameKey } from './shared';
 
 const OPENROUTER = 'https://openrouter.ai/api/v1';
 
@@ -113,8 +113,7 @@ export async function makeImage(key: string, model: string, prompt: string, aspe
 }
 
 /** The question before pictures over this month's limit: true when the teacher wants to go on. */
-export const askOverLimit = (s: AiSettings) =>
-  window.confirm(`Diesen Monat hast du auf diesem Gerät schon ${dollars(s.spent)} für KI ausgegeben (Limit ${dollars(s.limit)}). Trotzdem fortfahren?`);
+export const askOverLimit = (s: AiSettings) => goOverLimit(s, undefined, undefined, 'KI');
 
 export interface ImageRunOptions {
   /** Answers instead of the question over the month's limit: a batch of pictures asks it once for all of them. */
@@ -131,7 +130,8 @@ export async function runImages(prompt: string, aspect: ImageAspect, count: numb
   if (overLimit(s) && !(opts.overLimitOk ?? askOverLimit)(s)) return null;
   const made = await Promise.allSettled(Array.from({ length: count }, () => makeImage(key, s.imageModel, prompt, aspect, signal, inputs)));
   const ok = made.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-  let now = (await getAiSettings()) ?? s;
+  const got = await getAiSettings();
+  let now = sameKey(got, s) ? got! : s;
   for (const m of ok) now = withSpent(now, 'Bild erzeugen', m.model, m.usd);
   if (ok.length) await setAiSettings(now);
   if (!ok.length) throw (made.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason;

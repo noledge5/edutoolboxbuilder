@@ -106,6 +106,14 @@ Beginnt spätestens Mitte Januar, auch wenn A noch nicht fertig ist.
    (`localStorage.gemeinsam = '1'`). Wer beitritt, sollte das Curriculum noch nicht selbst angelegt haben: eigene Module
    mit anderen Ids kämen doppelt (die unberührte Beispielstunde fällt beim ersten Abgleich weg).*
 4. **KI-Schlüssel im Curriculum**, verschlüsselt, mit Monatsgrenze je Lehrkraft und „Schlüssel sperren“.
+   *Erledigt 18.12.2026: Abschnitt „KI-Schlüssel für die Kolleg:innen“ in „Gemeinsam planen“ (`src/ai/SharedKeyCard.tsx`):
+   Schlüssel eintragen oder den des Geräts nehmen, Grenze in Dollar je Lehrkraft und Monat, „Schlüssel sperren“. Er
+   reist als Eintrag `k` im Raum (nur vom Gerät, das ihn geteilt hat) und liegt nur auf dem Gerät
+   (`geraet:ki-gemeinsam`, `src/ai/shared.ts`), nie in Bibliothek, Sicherung, eigenem Abgleich oder Stundenpaket. Ein
+   Gerät ohne eigenen Schlüssel nutzt ihn (`useAi.ts`); an der Grenze ist dort Schluss (`goOverLimit`). Wer verlässt,
+   sperrt den eigenen geteilten Schlüssel vorher; ohne Verbindung bleibt das Curriculum gemeinsam, bis die Sperre
+   angekommen ist. Die Grenze zählt jedes Gerät für sich und ist ohne Server nicht zu erzwingen: Empfehlung bleibt ein
+   eigener Schlüssel nur dafür, mit Ausgabengrenze beim Anbieter.*
 5. **Lernquest für die Kolleg:innen:** eigene Klassen (geht schon, je Gerät ein Lehrkraft-Schlüssel), Stationen aus den
    gemeinsamen Stunden senden; kurze Einführung für die beiden.
 

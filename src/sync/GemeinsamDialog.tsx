@@ -5,6 +5,7 @@ import { Camera, Check, CloudOff, Copy, LoaderCircle, LogOut, RefreshCw, Triangl
 import { Icon } from '../icons';
 import { qrCode } from '../sheet/parts';
 import { useDialog } from '../ui/useDialog';
+import { SharedKeyCard } from '../ai/SharedKeyCard';
 import { statusText } from './AutoSyncPanel';
 import type { SyncStatus } from './engine';
 import type { Gemeinsam } from './gemeinsam';
@@ -74,6 +75,7 @@ export function GemeinsamDialog(p: Props) {
             </p>
             <SharedCode code={p.shared.code} subject={p.subject} grade={p.grade} />
             {p.status && p.status.kind !== 'aus' && <RoomStatus status={p.status} onRunNow={p.onRunNow} />}
+            <SharedKeyCard subject={p.subject} grade={p.grade} name={p.name} onChanged={() => p.onRunNow?.()} />
           </>
         ) : (
           <p className="dialog-body">
