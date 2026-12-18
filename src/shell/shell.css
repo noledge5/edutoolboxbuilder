@@ -101,6 +101,7 @@
   transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 .side-row > svg { flex: none; color: var(--ui-muted); }
+a.side-row { box-sizing: border-box; text-decoration: none; }
 .side-row:hover { background: var(--ui-hover); color: var(--ui-ink); }
 .side-row:active { background: var(--ui-paper-3); }
 /* Where you are: the one violet place in the sidebar. */

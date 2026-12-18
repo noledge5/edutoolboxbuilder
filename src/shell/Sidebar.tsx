@@ -2,7 +2,7 @@
 // then the tools. Always in the same place on the library screens, so the way back is never more than one click.
 import { useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Blocks, CalendarRange, FolderSync, Lock, Map as MapIcon, Plus, Search, Settings as SettingsIcon, Sparkles, Trash2, UsersRound, X } from 'lucide-react';
+import { Blocks, CalendarRange, FlaskConical, FolderSync, Lock, Map as MapIcon, Plus, Search, Settings as SettingsIcon, Sparkles, Trash2, UsersRound, X } from 'lucide-react';
 import { Icon } from '../icons';
 import { ClaudeDialog } from '../library/ClaudeDialog';
 import { modulesOf, subjectsOf } from '../library/model';
@@ -178,6 +178,11 @@ export function Sidebar(p: SidebarProps) {
           <Icon icon={Sparkles} size={16} />
           <span className="side-text">Mit KI bauen</span>
         </button>
+        {/* The lab „Unterricht“ (S1 in docs/plan-unterricht.md) is its own page next to the app, with its checklist. */}
+        <a className="side-row" href="labor/unterricht/" target="_blank" rel="noopener" title="Das Blatt im Unterricht am iPad ausprobieren: Prüfliste und „Bericht kopieren“">
+          <Icon icon={FlaskConical} size={16} />
+          <span className="side-text">Labor: Unterricht</span>
+        </a>
       </div>
 
       <div className="side-foot">
