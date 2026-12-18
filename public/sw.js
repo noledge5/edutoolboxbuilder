@@ -71,8 +71,10 @@ self.addEventListener('fetch', (e) => {
   // Each page is kept under its own address, so the student view (a/) or Lernquest never replaces the Baukasten.
   const page = url.origin + url.pathname;
   const isRoot = url.pathname === new URL('./', self.location.href).pathname;
+  // A page is asked from the server each time (GitHub Pages lets the browser keep it 10 minutes otherwise, so an update
+  // only showed after a while); files without a hash in their name too.
   e.respondWith(
-    fetch(req)
+    fetch(req.mode === 'navigate' ? req.url : req, req.mode === 'navigate' ? { cache: 'no-cache', credentials: 'same-origin' } : { cache: 'no-cache' })
       .then((res) => {
         if (res.ok && req.mode === 'navigate') {
           const copy = res.clone();
