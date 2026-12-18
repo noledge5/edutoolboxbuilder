@@ -2,10 +2,11 @@
 import { del, delMany, get, getMany, keys, set, setMany } from 'idb-keyval';
 import { addVersion, libraryFromOldDoc, purgeTrash, seedLibrary } from '../library/model';
 import { readDeleted, readExtra, readHandout, readLesson, readModule, readSettings, readTrash, readVersions } from '../library/read';
-import type { ExtraPaket, Figur, Lesson, LessonVersion, Library, MeineFassung, Module, Nachbereitung, Settings, TrashEntry } from '../library/types';
+import type { ExtraPaket, Figur, Lesson, LessonVersion, Library, MeineFassung, Mitschrift, Module, Nachbereitung, Settings, TrashEntry } from '../library/types';
 import { figurFiles, readFigur } from '../library/figuren';
 import { readReview } from '../library/nachbereitung';
 import { mineFiles, readMine } from '../library/meinefassung';
+import { mitschriftFiles, readMitschrift } from '../library/mitschrift';
 import type { Handout } from '../share/assignment';
 import { clipImages, readClips, type Clip } from '../model/clips';
 import { slideImages } from '../model/slides';
@@ -28,6 +29,8 @@ const REVIEW = 'nachbereitung:';
 const MINE = 'meine:';
 /** A Figur of a Figurenrunde. */
 const FIGUR = 'figur:';
+/** A Mitschrift (what was written while presenting, one per session). */
+const MITSCHRIFT = 'mitschrift:';
 const GITHUB = 'geraet:github';
 const RESULTS = 'ergebnisse:';
 
@@ -36,7 +39,7 @@ export { readDeleted, readSettings } from '../library/read';
 
 export async function loadLibrary(): Promise<Library> {
   // Read only the library's own entries: images stay in the store until a page shows them.
-  const wanted = (await keys<string>(kv())).filter((k) => typeof k === 'string' && (k === SETTINGS || k === DELETED || k.startsWith(MOD) || k.startsWith(LES) || k.startsWith(HANDOUT) || k.startsWith(EXTRA) || k.startsWith(REVIEW) || k.startsWith(MINE) || k.startsWith(FIGUR)));
+  const wanted = (await keys<string>(kv())).filter((k) => typeof k === 'string' && (k === SETTINGS || k === DELETED || k.startsWith(MOD) || k.startsWith(LES) || k.startsWith(HANDOUT) || k.startsWith(EXTRA) || k.startsWith(REVIEW) || k.startsWith(MINE) || k.startsWith(FIGUR) || k.startsWith(MITSCHRIFT)));
   const values = await getMany<unknown>(wanted, kv());
   const all = wanted.map((k, i) => [k, values[i]] as const);
   const settings = all.find(([k]) => k === SETTINGS)?.[1];
@@ -68,7 +71,11 @@ export async function loadLibrary(): Promise<Library> {
     .filter(([k]) => k.startsWith(FIGUR))
     .map(([, v]) => readFigur(v))
     .filter((f): f is Figur => f !== null);
-  if (settings) return { settings: readSettings(settings), modules, lessons, handouts, extras, reviews, mine, figuren, deleted: readDeleted(all.find(([k]) => k === DELETED)?.[1]) };
+  const mitschriften = all
+    .filter(([k]) => k.startsWith(MITSCHRIFT))
+    .map(([, v]) => readMitschrift(v))
+    .filter((m): m is Mitschrift => m !== null);
+  if (settings) return { settings: readSettings(settings), modules, lessons, handouts, extras, reviews, mine, figuren, mitschriften, deleted: readDeleted(all.find(([k]) => k === DELETED)?.[1]) };
 
   // First start with the library: take over the single worksheet of the first version, or start with the sample.
   const old = await loadDoc().catch(() => null);
@@ -88,8 +95,9 @@ export async function replaceWhole(lib: Library): Promise<void> {
     ...(lib.reviews ?? []).map((r) => REVIEW + r.id),
     ...(lib.mine ?? []).map((f) => MINE + f.id),
     ...(lib.figuren ?? []).map((f) => FIGUR + f.id),
+    ...(lib.mitschriften ?? []).map((m) => MITSCHRIFT + m.id),
   ]);
-  const stale = (await keys<string>(kv())).filter((k) => typeof k === 'string' && (k.startsWith(MOD) || k.startsWith(LES) || k.startsWith(HANDOUT) || k.startsWith(EXTRA) || k.startsWith(REVIEW) || k.startsWith(MINE) || k.startsWith(FIGUR)) && !keep.has(k));
+  const stale = (await keys<string>(kv())).filter((k) => typeof k === 'string' && (k.startsWith(MOD) || k.startsWith(LES) || k.startsWith(HANDOUT) || k.startsWith(EXTRA) || k.startsWith(REVIEW) || k.startsWith(MINE) || k.startsWith(FIGUR) || k.startsWith(MITSCHRIFT)) && !keep.has(k));
   await setMany(
     [
       [SETTINGS, lib.settings] as [string, unknown],
@@ -101,6 +109,7 @@ export async function replaceWhole(lib: Library): Promise<void> {
       ...(lib.reviews ?? []).map((r) => [REVIEW + r.id, r] as [string, unknown]),
       ...(lib.mine ?? []).map((f) => [MINE + f.id, f] as [string, unknown]),
       ...(lib.figuren ?? []).map((f) => [FIGUR + f.id, f] as [string, unknown]),
+      ...(lib.mitschriften ?? []).map((m) => [MITSCHRIFT + m.id, m] as [string, unknown]),
     ],
     kv(),
   );
@@ -120,6 +129,8 @@ export const saveMine = (f: MeineFassung) => set(MINE + f.id, f, kv());
 export const deleteMine = (id: string) => del(MINE + id, kv());
 export const saveFigur = (f: Figur) => set(FIGUR + f.id, f, kv());
 export const deleteFigur = (id: string) => del(FIGUR + id, kv());
+export const saveMitschrift = (m: Mitschrift) => set(MITSCHRIFT + m.id, m, kv());
+export const deleteMitschrift = (id: string) => del(MITSCHRIFT + id, kv());
 
 // — Digital handouts: the GitHub token of this device, and the results read so far (both on this device only) —
 
@@ -201,6 +212,6 @@ export async function cleanUpImages(lib: Library): Promise<void> {
   const all = [...lib.lessons, ...trash.flatMap((e) => e.lessons), ...versions];
   await deleteUnusedImages(
     all.map((l) => l.doc),
-    [...all.flatMap((l) => slideImages(l.slides)), ...mineFiles(lib.mine ?? []), ...clipImages(clips), ...extraBilder(lib.extras), ...figurFiles(lib.figuren), ...materialFiles([...lib.modules, ...trash.map((e) => e.module)])],
+    [...all.flatMap((l) => slideImages(l.slides)), ...mineFiles(lib.mine ?? []), ...mitschriftFiles(lib.mitschriften ?? []), ...clipImages(clips), ...extraBilder(lib.extras), ...figurFiles(lib.figuren), ...materialFiles([...lib.modules, ...trash.map((e) => e.module)])],
   );
 }

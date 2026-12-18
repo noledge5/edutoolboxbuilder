@@ -14,6 +14,7 @@ import { loadLehrkraft, SYNC_KEY as LERNQUEST, takeLehrkraft, readLehrkraft } fr
 import { extraBilder } from '../lernquest/extra';
 import { materialFiles } from '../library/material';
 import { mineFiles } from '../library/meinefassung';
+import { mitschriftFiles } from '../library/mitschrift';
 import { figurFiles } from '../library/figuren';
 import { isRefused, markRefused } from './refused';
 
@@ -66,6 +67,7 @@ export function libraryImages(lib: Library): string[] {
   for (const id of extraBilder(lib.extras)) ids.add(id);
   for (const id of materialFiles(lib.modules)) ids.add(id);
   for (const id of mineFiles(lib.mine ?? [])) ids.add(id);
+  for (const id of mitschriftFiles(lib.mitschriften ?? [])) ids.add(id);
   for (const id of figurFiles(lib.figuren)) ids.add(id);
   return [...ids];
 }

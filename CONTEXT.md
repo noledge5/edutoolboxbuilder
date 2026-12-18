@@ -54,6 +54,15 @@ _Avoid_: Prompt, Systemprompt
 Was die Lehrkraft nach einer gehaltenen Stunde festhält: geschafft, teilweise oder nicht geschafft, dazu eine kurze
 Notiz, was lief und was offen blieb.
 
+**Mitschrift**:
+Alles, was im Unterricht beim Präsentieren entsteht: Striche auf Folien und Tafeln, später Textfelder, Bilder und
+Eintragungen im Blatt. Eine je Sitzung, laufend gesichert, privat auf den eigenen Geräten.
+_Avoid_: Tafelbild (so hießen die alten, an der Stunde gesicherten; sie werden nur noch gelesen)
+
+**Tafel**:
+Eine leere Seite (weiß, kariert, liniert), die beim Präsentieren zwischen die Folien kommt.
+_Avoid_: leere Tafel, Board
+
 **Wortfeld**:
 Eine benannte Gruppe von Wörtern eines Moduls (z. B. „family“), je Wort englisch = deutsch, wahlweise mit Beispielsatz.
 _Avoid_: Vokabelliste (die entsteht aus Wortfeldern), Wortschatz-Paket
@@ -91,6 +100,8 @@ _Avoid_: Klasse (für die Stufe)
 - Ein **Modul** hat genau einen **Materialpool**; eine herausgenommene **Stunde** landet dort, nicht im Papierkorb.
 - Wer eine **Stunde** verschiebt, wird auf didaktische Brüche hingewiesen (Rolle, Abruf, Klassenarbeit), aber nicht
   gehindert.
+- Eine **Mitschrift** gehört zu einer **Stunde** und einer Lehrkraft; nie in die **Stunde**, ein **Stundenpaket** oder
+  den gemeinsamen Raum (Lehrkraft, 14.12.2026). Sie zeigt die Folien, wie sie beim Schreiben waren.
 - Eine **Nachbereitung** gehört zu einer **Stunde** und einer Lehrkraft; nur deren nächste Stunde und deren KI kennen
   sie, auch im gemeinsamen Curriculum (privat).
 

@@ -1,7 +1,7 @@
 // The library: subjects and grades hold modules (topics); a module holds lessons (Stunden)
 // and a competence grid (Kompetenzraster). Each lesson is one worksheet document.
 import type { Handout } from '../share/assignment';
-import type { Board } from '../model/ink';
+import type { Board, InkColor, Paper, Stroke } from '../model/ink';
 import type { ModuleLook } from '../model/look';
 import type { Slide, SlideDesign } from '../model/slides';
 import type { Block, Doc, Lang } from '../model/types';
@@ -304,6 +304,91 @@ export interface MeineFassung {
   updatedAt: number;
 }
 
+/** Where something written on a page hangs (S2, Leitentscheidung 4 in docs/plan-unterricht.md): a block of the sheet
+ *  (its id) and the offset from its top left corner in page pixels, because Safari and Chrome break text a little
+ *  differently. Slides need none (their layout does not move). */
+export interface Anchor {
+  block: string;
+  dx: number;
+  dy: number;
+}
+
+/** A stroke of a Mitschrift: as on the slides, with an anchor where the page can move. */
+export interface MitschriftStroke extends Stroke {
+  anchor?: Anchor;
+}
+
+/** A floating text box on a page (S7 brings the typing; the format holds it from the start). */
+export interface TextBox {
+  id: string;
+  /** Top left corner and width in page pixels. */
+  x: number;
+  y: number;
+  w: number;
+  text: string;
+  size: 'normal' | 'gross' | 'sehr-gross';
+  color: InkColor;
+  anchor?: Anchor;
+}
+
+/** A picture put on a page (S9 brings putting them in; the format holds them from the start). */
+export interface PageImage {
+  id: string;
+  /** The stored file, like a picture of a sheet. */
+  file: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  anchor?: Anchor;
+}
+
+/** A page of a Mitschrift: a slide written on, or a Tafel (a blank page put in between). Later also sheet, PDF and
+ *  photo pages. */
+export type MitschriftPageKind = 'folie' | 'tafel';
+
+export interface MitschriftPage {
+  id: string;
+  kind: MitschriftPageKind;
+  /** The slide written on (kind 'folie'). */
+  slideId: string;
+  /** A Tafel: the page it comes after ('' = before the first slide). */
+  after: string;
+  paper: Paper;
+  /** Its own size in page pixels (a slide and a Tafel: 1920 × 1080). */
+  w: number;
+  h: number;
+  strokes: MitschriftStroke[];
+  texts: TextBox[];
+  images: PageImage[];
+}
+
+/**
+ * A Mitschrift (CONTEXT.md): what came into being in one lesson while presenting, written on the slides and on Tafeln.
+ * One entry per session, saved while it goes on. Private (ADR 0002): its own entry in the library and in the sync of
+ * the teacher's own devices, never in the lesson, the shared room, a Stundenpaket or a plan file.
+ */
+export interface Mitschrift {
+  /** `ms-<random>`. */
+  id: string;
+  lessonId: string;
+  /** Free, e.g. „7a“ (no class tracking). */
+  name: string;
+  /** Version of the format; a reader leaves out what is newer than it knows. */
+  v: number;
+  startedAt: number;
+  /** When the teacher ended it; 0 while it goes on (or presenting broke off: „Weiter, wo du warst“). */
+  endedAt: number;
+  /** The page shown last, to go on there. */
+  at: string;
+  /** The device it was written on (`thisDevice`); „Weiter, wo du warst?“ asks only there. */
+  device: string;
+  /** The slides as they were shown, so the strokes stay where they were written when the lesson changes later. */
+  snapshot: { slides: Slide[]; slideDesign: SlideDesign; mine: boolean };
+  pages: MitschriftPage[];
+  updatedAt: number;
+}
+
 export interface Library {
   settings: Settings;
   modules: Module[];
@@ -318,6 +403,8 @@ export interface Library {
   mine?: MeineFassung[];
   /** The Figuren of the curricula's Figurenrunden; older libraries have none. */
   figuren?: Figur[];
+  /** Mitschriften of presented lessons (private like the Nachbereitung); older libraries have none. */
+  mitschriften?: Mitschrift[];
   /** Deleted modules and lessons (id → time of deletion), so a sync does not bring them back. */
   deleted: Record<string, number>;
 }
