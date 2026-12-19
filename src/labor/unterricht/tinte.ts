@@ -4,7 +4,7 @@
 import { getStroke } from 'perfect-freehand';
 import type { Rechteck } from './geometrie';
 
-export type Werkzeug = 'stift' | 'marker' | 'radierer' | 'laser';
+export type Werkzeug = 'stift' | 'marker' | 'radierer' | 'laser' | 'text';
 export type StrichArt = 'stift' | 'marker';
 
 export interface Farbe {

@@ -1,5 +1,5 @@
 // Labor Unterricht: the checklist the teacher taps through on the iPad (docs/plan-unterricht.md, „Prüfliste für S1“).
-// Items 5 to 8 of the plan are about typing and come with stage 2; the list shows 1 to 10, the report keeps the plan's numbers.
+// Stage 2 brought items 5 to 8 (typing); the list follows the plan's numbers.
 
 export type Antwort = 'ja' | 'nein' | 'teils';
 
@@ -8,7 +8,7 @@ export interface Punkt {
   plan: number;
   text: string;
   /** What helps to try it, if anything. */
-  hilfe?: 'teststriche' | 'pdf';
+  hilfe?: 'teststriche' | 'pdf' | 'text';
 }
 
 export const PRUEFLISTE: Punkt[] = [
@@ -16,6 +16,10 @@ export const PRUEFLISTE: Punkt[] = [
   { plan: 2, text: 'Mit aufgelegter Hand schreiben: Wird nichts geblättert oder gezoomt?' },
   { plan: 3, text: 'Zoomen mit zwei Fingern: flüssig, und der Text danach scharf?' },
   { plan: 4, text: 'Aufgabe heranholen (mit Finger oder Stift auf die Aufgabennummer tippen, noch mal tippen geht zurück): von hinten im Raum lesbar?' },
+  { plan: 5, text: 'Text wählen, eine Lücke oder Zelle antippen und mit der Bildschirmtastatur tippen: Bleibt sie sichtbar? Unter „Tippen“ beide Arten ausprobieren.', hilfe: 'text' },
+  { plan: 6, text: 'Text wählen und mit dem Pencil in eine Lücke schreiben: Wird daraus getippter Text (Scribble)?', hilfe: 'text' },
+  { plan: 7, text: 'Stift wählen und über eine Lücke schreiben: Bleibt es Tinte, ohne dass Text entsteht?' },
+  { plan: 8, text: 'Mit einer Hardware-Tastatur tippen: Springen Tab und Enter zum nächsten Feld, und löst sonst nichts etwas aus (⌘Z nimmt nur Getipptes zurück)?', hilfe: 'text' },
   { plan: 9, text: 'Home-Bildschirm-App: Bleibt alles sichtbar und bedienbar?' },
   { plan: 10, text: 'Das Labor verlassen (zur Kamera-App wechseln, ein Foto machen) und zurückkommen: Sind die Striche noch da?' },
   { plan: 11, text: 'Am Beamer gespiegelt: Ist nichts Privates zu sehen?' },

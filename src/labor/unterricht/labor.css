@@ -1331,3 +1331,179 @@ textarea {
     animation: none;
   }
 }
+
+/* — typing on the sheet (stage 2): fields lie over the gaps, cells and lines and never change the page's layout — */
+
+.ul-seite {
+  /* typed text: the blue of the pen (tinte.ts), in the sheet's own type */
+  --ul-getippt: #2a63c8;
+}
+
+.ul-seite :is(.ws-blank, .ws-blank-lg, .ws-table-cell, .ws-name-row .ws-line) {
+  position: relative;
+}
+
+.ul-eingabe,
+.ul-getippt {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ul-getippt);
+  letter-spacing: normal;
+}
+
+.ul-getippt {
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.ul-eingabe {
+  min-width: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  /* where one can type: a faint tint while the text tool is on */
+  background: oklch(62% 0.14 255 / 0.08);
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  caret-color: var(--ul-getippt);
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: none;
+  transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+
+.ul-eingabe:focus {
+  background: oklch(62% 0.14 255 / 0.12);
+  box-shadow: 0 0 0 2px oklch(55% 0.16 255 / 0.55);
+}
+
+/* gaps and name lines: the text sits on the line */
+:is(.ul-eingabe, .ul-getippt):is(.is-luecke, .is-name) {
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1.5em;
+  line-height: 1.5em;
+}
+
+.ul-getippt:is(.is-luecke, .is-name) {
+  right: auto;
+  min-width: 100%;
+  padding: 0 2px;
+}
+
+:is(.ul-eingabe, .ul-getippt).is-name {
+  font-size: 13px;
+}
+
+/* cells: the whole cell */
+:is(.ul-eingabe, .ul-getippt).is-zelle {
+  inset: 2px;
+  height: auto;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+}
+
+/* answer lines: one line of text per line on the sheet (28 px), written just above it */
+:is(.ul-eingabe, .ul-getippt).is-linien {
+  left: 0;
+  right: 0;
+  top: 5px;
+  width: 100%;
+  padding: 0 4px;
+  line-height: 28px;
+  white-space: pre-wrap;
+  overflow: hidden;
+  resize: none;
+}
+
+.ul-app[data-stift='text'] .ul-flaeche {
+  cursor: default;
+}
+
+/* — the input bar above the keyboard (variant "Eingabeleiste") — */
+
+.ul-eingabeleiste {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
+  background: var(--ui-paper);
+  border-top: 1px solid var(--ui-rule);
+  box-shadow: var(--ui-shadow-pop);
+  animation: ul-eingabeleiste var(--dur-short) var(--ease-out);
+}
+
+.ul-eingabeleiste.is-ohne-tastatur {
+  height: calc(68px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.ul-eingabeleiste-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.ul-eingabeleiste-name {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--ui-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ul-eingabeleiste-wert {
+  overflow: hidden;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #2a63c8;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ul-eingabeleiste-wert.is-leer {
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--ui-muted);
+}
+
+.ul-eingabeleiste-fertig {
+  margin-left: 6px;
+}
+
+@keyframes ul-eingabeleiste {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ul-eingabeleiste {
+    animation: none;
+  }
+}
+
+/* while the keyboard is up, only the page, the tools and the bar: the rest would crowd the little room left */
+.ul-app[data-tastatur='offen'] :is(.ul-labor-chip, .ul-blaettern) {
+  display: none;
+}
+
+.ul-app[data-tastatur='offen'] .ul-hinweis {
+  bottom: 80px;
+}

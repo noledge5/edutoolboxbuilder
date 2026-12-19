@@ -31,6 +31,14 @@ export const REGLER: Regler[] = [
       { id: 'seitenleiste', name: 'Seitenleiste', text: 'Eine schmale Spalte am linken Rand, mit Namen unter den Zeichen; weg von der Schreibhand.' },
     ],
   },
+  {
+    id: 'tippen',
+    name: 'Tippen',
+    optionen: [
+      { id: 'im-blatt', name: 'Im Blatt', text: 'Getippt wird direkt in der Lücke. Das Blatt rückt so, dass sie über der Tastatur bleibt.' },
+      { id: 'leiste', name: 'Eingabeleiste', text: 'Über der Tastatur eine Leiste mit dem Feld, dem Text in groß und Vorige, Nächste, Fertig.' },
+    ],
+  },
 ];
 
 export type Wahl = Record<string, string>;

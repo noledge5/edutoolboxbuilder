@@ -8,6 +8,16 @@ export function perzentil(werte: number[], p: number): number | null {
   return s[Math.min(s.length - 1, Math.max(0, Math.ceil(p * s.length) - 1))];
 }
 
+/** What typing showed (stage 2). */
+export interface Tippdaten {
+  /** The tallest on-screen keyboard seen (CSS px), null when none came. */
+  tastatur: number | null;
+  /** Keys typed into a field while no on-screen keyboard was up: a hardware keyboard (or the Mac). */
+  hardware: number;
+  /** Text that came into a field right after the pencil touched it: Scribble. */
+  scribble: number;
+}
+
 export interface Stiftdaten {
   stiftGesehen: boolean;
   druck: { min: number; max: number } | null;
@@ -42,6 +52,9 @@ export class Messung {
   private kontakte: number[] = [];
   private weg: number[] = [];
   private zoomt = 0;
+  private tastaturMax = 0;
+  private hw = 0;
+  private scr = 0;
   readonly vorhersage: boolean;
 
   constructor(vorhersage = typeof PointerEvent !== 'undefined' && 'getPredictedEvents' in PointerEvent.prototype) {
@@ -86,6 +99,25 @@ export class Messung {
   /** Two fingers began to zoom. */
   zweiFinger() {
     this.zoomt++;
+  }
+
+  /** The on-screen keyboard is this tall now. */
+  tastatur(hoehe: number) {
+    if (hoehe > this.tastaturMax) this.tastaturMax = Math.round(hoehe);
+  }
+
+  /** A key typed into a field without an on-screen keyboard. */
+  hardware() {
+    this.hw++;
+  }
+
+  /** Text written into a field with the pencil. */
+  scribble() {
+    this.scr++;
+  }
+
+  tippdaten(): Tippdaten {
+    return { tastatur: this.tastaturMax || null, hardware: this.hw, scribble: this.scr };
   }
 
   /** The time since the last frame while drawing. */

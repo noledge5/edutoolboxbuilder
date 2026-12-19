@@ -1,6 +1,6 @@
 # Plan: Blatt im Unterricht („GoodNotes im Baukasten“) und die offenen Punkte (14.12.2026)
 
-**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Die Tipp-Punkte 5 bis 8 kommen mit Etappe 2.
+**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt.
 
 **Wie der Plan entstand:** Vorschlag v1 ([plan-unterricht-vorschlag-v1.md](plan-unterricht-vorschlag-v1.md)) →
 unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Belegen) → Gegenkritik (unten) → dieser Plan.
@@ -92,16 +92,31 @@ Bildzeit 17 ms. **Wünsche für die Leiste (18.12.):** Bilder einfügen und Foto
 Elementen, Textfelder zum Tippen, Glättung des Stifts einstellbar, ganze Farbpalette für die Stifte, Stift halten macht
 Linien gerade, Kreise rund und Rechtecke rechteckig.
 
+**Labor Etappe 2 (19.12.2026): Tippen.** Neues Werkzeug „Text“ in der Leiste. Damit tragen Lücken, leere
+Tabellenzellen, Antwortlinien und die Namensfelder des Blatts ein echtes Eingabefeld: Bildschirmtastatur,
+Hardware-Tastatur und Scribble gehen. Mit den anderen Werkzeugen steht der Text nur da, und der Stift schreibt Tinte
+darüber (Leitentscheidung 8). Die Felder liegen über dem Blatt und ändern seinen Umbruch nie. Getipptes hängt an Aufgabe
+und Stelle (Baustein nach seiner Stelle auf der Seite, `src/labor/unterricht/eingaben.ts`) und wird wie die Tinte auf
+dem Gerät gesichert. Tab und Enter springen zum nächsten Feld, Umschalt+Tab zurück, Esc lässt los, ⌘Z gehört im Feld
+dem Feld. Ein Finger, der auf einem Feld aufsetzt und sich bewegt, scrollt; ein Tipp gibt dem Feld den Fokus. Ein
+neuer Regler „Tippen“: **Im Blatt** (das Blatt rückt, damit das Feld über der Tastatur bleibt) oder **Eingabeleiste**
+(eine Leiste über der Tastatur mit dem Namen des Felds, dem Text in groß, Vorige, Nächste und Fertig). Kommt die
+Tastatur, schrumpft die App auf den sichtbaren Teil (`visualViewport`). Der Bericht zählt die Höhe der
+Bildschirmtastatur, Tasten von einer Hardware-Tastatur und Scribble-Eingaben (Text kurz nach einem Stift-Tipp auf ein
+Feld). Offen: Die Leiste hat jetzt 9 Knöpfe statt höchstens 8 (Leitentscheidung 6); mit den Wünschen vom 18.12.
+(Formen, Bilder, Abdeckband) braucht sie ohnehin eine neue Gliederung. Die Bildschirmtastatur und Scribble lassen sich
+nur am echten iPad prüfen (Playwright-WebKit hat keine).
+
 **Prüfliste für S1** (zum Antippen im Labor, etwa 20 Minuten):
 
 1. Fühlt sich die Verzögerung beim Schreiben an wie in GoodNotes?
 2. Mit aufgelegter Hand schreiben: Wird nichts geblättert oder gezoomt?
 3. Zoomen mit zwei Fingern: flüssig, und der Text danach scharf?
 4. Aufgabe heranholen: von hinten im Raum lesbar?
-5. Lücke antippen und mit der Bildschirmtastatur tippen: Bleibt die Lücke sichtbar?
+5. Lücke antippen und mit der Bildschirmtastatur tippen: Bleibt die Lücke sichtbar? (Beide Arten unter „Tippen“.)
 6. Mit dem Pencil im Textmodus in die Lücke schreiben: Wird daraus Text?
 7. Im Stiftmodus über einer Lücke schreiben: Bleibt es Tinte?
-8. Mit der Hardware-Tastatur tippen: Löst sie keine Kürzel aus?
+8. Mit der Hardware-Tastatur tippen: Springen Tab und Enter weiter, und löst sie sonst keine Kürzel aus?
 9. Vollbild in Safari und Home-Bildschirm-App: Bleibt alles sichtbar?
 10. Zur Kamera wechseln und zurück: Sind die Striche noch da?
 11. Am Beamer gespiegelt: Ist nichts Privates zu sehen?

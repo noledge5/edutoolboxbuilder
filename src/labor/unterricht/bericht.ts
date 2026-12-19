@@ -1,6 +1,6 @@
 // Labor Unterricht: the report the teacher copies into the chat: when, which lab build, his choice, every answer of
 // the checklist with its note, and what the device measured. Plain German text, numbers with a decimal comma.
-import type { Stiftdaten } from './messung';
+import type { Stiftdaten, Tippdaten } from './messung';
 import { fliesstextText } from './messung';
 import { PRUEFLISTE, type Antworten } from './pruefliste';
 import { wahlText, type Wahl } from './varianten';
@@ -28,6 +28,9 @@ export interface BerichtDaten {
   fliesstext: { px: number; anteil: number };
   striche: number;
   pdfSeiten: number;
+  tippen: Tippdaten;
+  /** Fields with typed text. */
+  eingaben: number;
 }
 
 const zwei = (n: number) => String(n).padStart(2, '0');
@@ -51,7 +54,7 @@ export function berichtText(d: BerichtDaten): string {
   const s = d.stift;
   const standTag = d.stand.date ? new Date(d.stand.date) : null;
   const zeilen = [
-    'Labor Unterricht, Etappe 1: Bericht',
+    'Labor Unterricht, Etappe 2: Bericht',
     `Datum: ${tag(d.datum)}, ${uhr(d.datum)}`,
     `Laborstand: ${d.stand.sha || 'unbekannt'}${standTag && !Number.isNaN(standTag.getTime()) ? ` vom ${tag(standTag)}` : ''}`,
     `Gewählt: ${wahlText(d.wahl)}`,
@@ -81,6 +84,10 @@ export function berichtText(d: BerichtDaten): string {
     `Fingerkontakt: ${s.kontakt ? `${Math.round(s.kontakt.p50)} px im Median, höchstens ${Math.round(s.kontakt.max)} px` : 'nicht gemessen'}`,
     `Als Handballen übergangen: ${s.verworfen ? `${s.verworfen.anzahl} (${Math.round(s.verworfen.p50)} px im Median, ab ${Math.round(s.verworfen.min)} px)` : 'keine'}`,
     `Zoomen mit zwei Fingern begonnen: ${s.zweiFinger} Mal`,
+    `Bildschirmtastatur: ${d.tippen.tastatur ? `bis ${d.tippen.tastatur} px hoch` : 'nicht gesehen'}`,
+    `Tasten ohne Bildschirmtastatur (Hardware-Tastatur): ${d.tippen.hardware}`,
+    `Mit dem Pencil in Felder geschrieben (Scribble): ${d.tippen.scribble} Mal`,
+    `Felder mit getipptem Text: ${d.eingaben}`,
     `Striche: ${d.striche}`,
     `PDF-Seiten geöffnet: ${d.pdfSeiten}`,
   );
