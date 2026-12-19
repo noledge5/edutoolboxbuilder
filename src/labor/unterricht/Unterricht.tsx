@@ -64,7 +64,8 @@ function tintenSchritt(s: TintenStand, x: TintenSchritt): TintenStand {
     case 'leer':
       return { tinte: {}, verlauf: LEER };
     case 'band': {
-      // a tape tapped open or shut: a look at what is under it, not an edit, so it is no step to undo
+      // a tape tapped open or shut: a look at what is under it, not an edit, so it is no step to undo (a tape brought
+      // back with Wiederholen comes back shut, as it was laid: the safe side in front of a class)
       const liste = s.tinte[x.seite];
       if (!liste?.some((b) => b.id === x.id && b.art === 'band')) return s;
       return { ...s, tinte: { ...s.tinte, [x.seite]: liste.map((b) => (b.id === x.id ? { ...b, offen: !b.offen } : b)) } };

@@ -119,7 +119,8 @@ bekommt eine gerade Linie, einen runden Kreis oder eine Ellipse, oder ein Rechte
 Schrift, Haken, Dreiecke bleiben, wie sie sind; das Ende einer Linie folgt dem Stift noch). Der Marker hat 6 Farben.
 Neues Werkzeug **Abdeckband**: ein gerader, deckender Streifen mit Muster (schmal oder breit, 4 Farben). Ein Tipp mit
 dem Finger (mit jedem Werkzeug) oder mit dem Band-Werkzeug deckt auf, der nächste wieder zu; das ist kein Schritt für
-Rückgängig. Der Radierer nimmt Bänder wie Striche. Der Bericht nennt Glättung, Formen und Bänder. Offen für Etappe 4:
+Rückgängig. Stift und Marker schreiben auf dem Band wie auf Papier (der Marker liegt immer darunter). Der Radierer
+nimmt geschlossene Bänder wie Striche, ein aufgedecktes nicht. Der Bericht nennt Glättung, Formen und Bänder. Offen für Etappe 4:
 Bilder und Fotos (S9), schwebende Textfelder (S7), Formen mit Pfeilen.
 
 **Prüfliste für S1** (zum Antippen im Labor, etwa 20 Minuten):

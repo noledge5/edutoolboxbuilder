@@ -137,8 +137,9 @@ export interface SeiteZumZeichnen {
 
 /**
  * Draws the finished strokes of the pages of one kind (marker, or pen with the tapes among it) onto a canvas that
- * covers the view. Tapes lie with the pen in drawing order: they cover the page, the marker and the ink before them,
- * and what is written on them afterwards stays on top.
+ * covers the view. Tapes lie with the pen in drawing order: they cover the page and the pen's ink before them, and pen
+ * ink written on them afterwards stays on top. The marker has its own canvas under the pen's, so a tape always covers
+ * the marker, also one drawn later.
  * `ansicht` is the view in CSS pixels, `dpr` the canvas pixels per CSS pixel.
  */
 export function zeichneTrocken(ctx: CanvasRenderingContext2D, seiten: SeiteZumZeichnen[], art: 'stift' | 'marker', k: Kamera, ansicht: Rechteck, dpr: number) {

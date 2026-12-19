@@ -1084,7 +1084,11 @@ async function etappe3(browser, name) {
           window.__zeiger('pointerdown', { typ: 'touch', id: 40, x, y, groesse: 40 });
           window.__zeiger('pointerup', { typ: 'touch', id: 40, x, y });
         }, { x: (bx0 + bx1) / 2, y: by + 3 });
-      } else await p.mouse.click((bx0 + bx1) / 2, by + 3);
+      } else {
+        // the mouse has no finger: on the Mac the tape tool opens and shuts tapes
+        await werkzeugAusMenue(p, 'band');
+        await p.mouse.click((bx0 + bx1) / 2, by + 3);
+      }
       await warte(p, 300);
     };
     await antippen();
@@ -1093,6 +1097,18 @@ async function etappe3(browser, name) {
     await antippen();
     pruefe(p.__wo, !(await letzter())?.offen && (await deckung()) > 240, 'zweites Antippen deckt das Band nicht wieder zu');
     pruefe(p.__wo, striche(await stand()).length === vorBand + 1, 'Antippen hat einen Strich hinterlassen');
+    // the pen writes on a tape (a dot too) instead of flipping it
+    await p.click('[data-werkzeug="stift"]');
+    await zug([[(bx0 + bx1) / 2 + 40, by], [(bx0 + bx1) / 2 + 40, by]]);
+    const punktAufBand = await stand();
+    pruefe(p.__wo, striche(punktAufBand).length === vorBand + 2 && !striche(punktAufBand).find((x) => x.art === 'band').offen, 'Punkt mit dem Stift auf dem Band hat das Band umgeschaltet statt zu schreiben');
+    await p.keyboard.press('ControlOrMeta+z');
+    // an open tape stays when the eraser goes over it
+    await antippen();
+    await p.click('[data-werkzeug="radierer"]');
+    await zug(Array.from({ length: 6 }, (_, i) => [(bx0 + bx1) / 2 - 30 + i * 12, by + 2]));
+    pruefe(p.__wo, striche(await stand()).some((x) => x.art === 'band' && x.offen), 'Radierer hat das aufgedeckte Band genommen');
+    await antippen();
 
     // the pen: held still at the end, a circle becomes round, a line straight, a box rectangular
     await p.click('[data-werkzeug="stift"]');

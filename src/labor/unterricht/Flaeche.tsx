@@ -117,6 +117,8 @@ interface Zeiger {
   feld: HTMLElement | null;
   /** The pencil in a field: the browser has it (Scribble), the referee only knows that it is down. */
   nativ?: boolean;
+  /** Cancelled, or ended by something else (a late second finger, the page going away): no tap, so no tape flips. */
+  abgebrochen?: boolean;
 }
 
 interface LaufenderStrich {
@@ -468,7 +470,9 @@ export function Flaeche(p: Props) {
     }
     const art = stift.werkzeug === 'marker' ? 'marker' : stift.werkzeug === 'band' ? 'band' : 'stift';
     const pt = aufSeite(lg!, q);
-    const band = bandAn(props.current.tinte[lg!.id] ?? [], pt.x, pt.y, 4 / k.current.z);
+    // a press of the tape tool on a tape: a tap opens or shuts it. Pen and marker write on tapes as on paper (dots too);
+    // a finger's tap flips tapes with every tool (gesteEnde)
+    const band = art === 'band' ? bandAn(props.current.tinte[lg!.id] ?? [], pt.x, pt.y, 4 / k.current.z) : null;
     strich.current = {
       zeiger: e.pointerId,
       lage: lg!,
@@ -484,8 +488,8 @@ export function Flaeche(p: Props) {
       glatt: art === 'band' ? 0 : (GLAETTUNGEN.find((g) => g.v === stift.glaettung)?.wert ?? GLATT_STANDARD),
       punkte: [...punkt(pt.x, pt.y, art === 'band' ? 1 : druckVon(e))],
       vorher: [],
-      // a click or a tap (also with the pencil, report 18.12.) on a task number brings the task near, one on a tape opens
-      // or shuts it; it only writes once it moves. A tape is laid only by moving.
+      // a click or a tap (also with the pencil, report 18.12.) on a task number brings the task near, one of the tape tool
+      // on a tape opens or shuts it; it only writes once it moves. A tape is laid only by moving.
       wartet: !!nummer || !!band || art === 'band',
       band: band?.id ?? null,
       ruhig: q,
@@ -504,7 +508,8 @@ export function Flaeche(p: Props) {
     const von = r.letzter ?? pt;
     let neu = false;
     for (const s of props.current.tinte[r.lage.id] ?? []) {
-      if (r.weg.has(s.id)) continue;
+      // an open tape is only an outline: erasing what lies under it leaves it
+      if (r.weg.has(s.id) || (s.art === 'band' && s.offen)) continue;
       if (trifftWeg(s, von.x, von.y, pt.x, pt.y, rad)) {
         r.weg.add(s.id);
         neu = true;
@@ -608,6 +613,8 @@ export function Flaeche(p: Props) {
       const z = zeiger.current.get(id);
       if (abbrechen) return;
       if (s.band) {
+        // only a real tap: short, not cancelled
+        if (!z || z.abgebrochen || performance.now() - z.t0 >= TIPP_MS) return;
         props.current.onBand(s.lage.id, s.band);
         props.current.messung.bandAuf();
       } else if (z?.nummer) heranholen(z.nummer);
@@ -745,7 +752,7 @@ export function Flaeche(p: Props) {
     if (g.art === 'schieben') {
       const pz = zeiger.current.get(g.zeiger);
       if (!g.bewegt) {
-        const tipp = !!pz && performance.now() - pz.t0 < TIPP_MS;
+        const tipp = !!pz && !pz.abgebrochen && performance.now() - pz.t0 < TIPP_MS;
         const band = tipp ? bandUnter(pz) : null;
         if (band) {
           props.current.onBand(band.seite, band.id);
@@ -834,7 +841,10 @@ export function Flaeche(p: Props) {
       if (u.fingerEnde !== undefined) {
         // a late second finger: the first finger's line stays as far as it got (no tap on a task number any more)
         const z0 = zeiger.current.get(u.fingerEnde);
-        if (z0) z0.nummer = null;
+        if (z0) {
+          z0.nummer = null;
+          z0.abgebrochen = true;
+        }
         strichEnde(u.fingerEnde, false);
       }
       if (u.beenden) {
@@ -922,6 +932,7 @@ export function Flaeche(p: Props) {
       if (z) {
         z.nummer = null;
         z.feld = null;
+        z.abgebrochen = true;
       }
       const g = geste.current;
       if (g?.art === 'schieben' && g.zeiger === e.pointerId) g.nummer = null;
@@ -936,6 +947,7 @@ export function Flaeche(p: Props) {
       if (!zeiger.current.size) return;
       for (const [id, z] of zeiger.current) {
         z.nummer = null;
+        z.abgebrochen = true;
         const rolle = schiri.current.rolle(id);
         if (rolle === 'stift' || rolle === 'finger') strichEnde(id, false);
       }
