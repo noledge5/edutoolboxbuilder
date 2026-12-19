@@ -1,4 +1,4 @@
-# Handoff – 19.12.2026 (Labor Etappe 2 live: Tippen)
+# Handoff – 19.12.2026 (Labor Etappe 3 live: Leiste mit Menüs)
 
 ## Ziel
 Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
@@ -11,15 +11,19 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   Namensfelder bekommen Eingabefelder (`Felder.tsx`, `eingaben.ts`), Tab/Enter weiter, Regler „Tippen“ (Im Blatt /
   Eingabeleiste, `Eingabeleiste.tsx`), App schrumpft mit der Tastatur (`useTastatur` in `Unterricht.tsx`), Prüfpunkte
   5–8, Bericht „Etappe 2“. Details unter „Labor Etappe 2“ in `docs/plan-unterricht.md`.
-- Tests: vitest 1303 grün, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
+- Live seit 19.12.: **Labor Etappe 3, Leiste** (#211). Die Lehrkraft hat Etappe 2 (Prüfpunkte 5–8) bestätigt und
+  entschieden: was nicht in die Leiste passt, kommt in Menüs. 8 Knöpfe; Text, Laser und Abdeckband teilen sich einen
+  Platz (Regler „Werkzeuge“: Zuletzt benutzt / Mehr-Knopf). Stift: Palette mit 14 Farben und eigener Farbe, Glättung
+  je Strich, „Formen gerade ziehen“ durch Halten (`formen.ts`). Abdeckband (Strich-Art `band`, Antippen deckt auf).
+  Prüfpunkte 15–19, Bericht „Etappe 3“. Details unter „Labor Etappe 3“ in `docs/plan-unterricht.md`.
+- Tests: vitest 1315 grün (Etappe 3), davor 1303, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
   Eingabeleiste, Hand beim Scribble, Neuladen). Review durch zweiten Agenten: 5 Funde, alle behoben.
 
 ## Nächste Schritte (je einer pro Session)
-1. Bericht der Lehrkraft zu Etappe 2 abwarten (Prüfpunkte 5–8 am iPad, beide Tipp-Arten, Wahl). Bildschirmtastatur
-   und Scribble sind nur am iPad prüfbar; danach nachbessern oder S7-Entscheidung (Eingabeweg) festhalten.
-2. Wünsche für die Leiste (18.12.): Glättung, ganze Farbpalette, Formen geradeziehen, schwebende Textfelder (S7),
-   Bilder/Foto (S9), Abdeckband. Die Leiste hat jetzt 9 statt höchstens 8 Knöpfe: neue Gliederung als Varianten im
-   Labor vorschlagen, Reihenfolge mit der Lehrkraft klären.
+1. Bericht der Lehrkraft zu Etappe 3 abwarten (Prüfpunkte 15–19 am iPad, Wahl unter „Werkzeuge“, Glättung in der
+   Notiz). Danach nachbessern.
+2. Etappe 4: Bilder und Fotos (S9: einfügen, verschieben, skalieren; Foto als Seite) und schwebende Textfelder (S7,
+   drei Größen), beides über das Menü in der Leiste. Varianten im Labor, die Lehrkraft wählt.
 3. B3/B4 mit zwei Geräten echt ausprobieren, dann Schalter für den Probelauf (Frage an die Lehrkraft); danach B5.
 
 ## Wichtig zu wissen
@@ -33,5 +37,6 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
 - Demo- und Rundgang-Server ist offline (`127.0.0.1:9`). WebKit nur bei wachem Bildschirm (`caffeinate -dui`).
 - PRs und Merges darf Claude selbst machen (Freigabe 06.12.). Supabase schreiben nur nach „spiel ein“.
   `.hallmark/` und `supabase/.temp/` nie committen. Kein Prettier.
-- Worktrees `.claude/worktrees/labor-link`, `labor-zoom`, `labor-tippen` (Symlink `node_modules`) sind gemergt und
-  können weg.
+- Worktree `.claude/worktrees/labor-leiste` (Symlink `node_modules`) ist gemergt und kann weg; ebenso
+  `labor-link`, `labor-zoom`, `labor-tippen`, falls noch da.
+- Labor-Prüfung: `TEIL=3 node scripts/labor-unterricht-pruefen.mjs` prüft nur die Leiste (etwa 2 Minuten).
