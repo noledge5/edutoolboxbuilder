@@ -23,6 +23,8 @@ const daten = (extra: Partial<BerichtDaten> = {}): BerichtDaten => ({
   fliesstext: fliesstext(1.456, 820),
   striche: 42,
   pdfSeiten: 12,
+  tippen: { tastatur: 398, hardware: 14, scribble: 3 },
+  eingaben: 5,
   ...extra,
 });
 
@@ -31,12 +33,14 @@ describe('Bericht', () => {
     const t = berichtText(daten());
     expect(t).toContain('Datum: 14.12.2026, 17:05');
     expect(t).toContain('Laborstand: a6e2169 vom 14.12.2026');
-    expect(t).toContain('Gewählt: Anordnung Bühne, Leiste Seitenleiste');
+    expect(t).toContain('Labor Unterricht, Etappe 2: Bericht');
+    expect(t).toContain('Gewählt: Anordnung Bühne, Leiste Seitenleiste, Tippen Im Blatt');
     expect(t).toContain('Mit dem Finger schreiben: aus');
     expect(t).toContain('1. Fühlt sich die Verzögerung beim Schreiben an wie in GoodNotes? (Plan 1): ja');
-    expect(t).toContain('5. Home-Bildschirm-App: Bleibt alles sichtbar und bedienbar? (Plan 9): teils');
+    expect(t).toContain('9. Home-Bildschirm-App: Bleibt alles sichtbar und bedienbar? (Plan 9): teils');
+    expect(t).toContain('6. Text wählen und mit dem Pencil in eine Lücke schreiben: Wird daraus getippter Text (Scribble)? (Plan 6): offen');
     expect(t).toContain('   Notiz: Statusleiste verdeckt nichts.\n   Aber der Knopf ist klein.');
-    expect(t).toContain('10. Über Apple TV am Beamer: Ist der Fließtext von hinten lesbar, quer und hochkant? (Plan 14): offen');
+    expect(t).toContain('14. Über Apple TV am Beamer: Ist der Fließtext von hinten lesbar, quer und hochkant? (Plan 14): offen');
     for (const zeile of [
       'Browser: Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X)',
       'Bildschirm: 1180 × 820, Pixeldichte 2',
@@ -52,6 +56,10 @@ describe('Bericht', () => {
       'Fingerkontakt: 42 px im Median, höchstens 58 px',
       'Als Handballen übergangen: 2 (140 px im Median, ab 125 px)',
       'Zoomen mit zwei Fingern begonnen: 3 Mal',
+      'Bildschirmtastatur: bis 398 px hoch',
+      'Tasten ohne Bildschirmtastatur (Hardware-Tastatur): 14',
+      'Mit dem Pencil in Felder geschrieben (Scribble): 3 Mal',
+      'Felder mit getipptem Text: 5',
       'Striche: 42',
       'PDF-Seiten geöffnet: 12',
       'Speicher dauerhaft: ja',
@@ -67,8 +75,10 @@ describe('Bericht', () => {
         stift: { stiftGesehen: false, druck: null, neigung: false, hoehenwinkel: null, gebuendelt: null, vorhersage: false, bildzeit: null, kontakt: null, verworfen: null, zweiFinger: 0 },
         geraet: { ...daten().geraet, speicher: null, dpr: 1.5 },
         stand: { sha: '', date: '' },
+        tippen: { tastatur: null, hardware: 0, scribble: 0 },
       }),
     );
+    expect(t).toContain('Bildschirmtastatur: nicht gesehen');
     expect(t).toContain('Laborstand: unbekannt\n');
     expect(t).toContain('Pixeldichte 1,50');
     expect(t).toContain('Druck: nicht gemessen');
@@ -129,15 +139,15 @@ describe('Messung', () => {
 
 describe('Prüfliste und Wahl', () => {
   it('liest gespeicherte Antworten nachsichtig', () => {
-    const a = antwortenLesen({ 1: { antwort: 'ja' }, 2: { antwort: 'vielleicht', notiz: '  ' }, 9: { notiz: 'gut' }, 5: { antwort: 'ja' } });
-    expect(a).toEqual({ 1: { antwort: 'ja' }, 9: { notiz: 'gut' } });
-    expect(beantwortet(a)).toBe(1);
+    const a = antwortenLesen({ 1: { antwort: 'ja' }, 2: { antwort: 'vielleicht', notiz: '  ' }, 9: { notiz: 'gut' }, 5: { antwort: 'ja' }, 15: { antwort: 'ja' } });
+    expect(a).toEqual({ 1: { antwort: 'ja' }, 5: { antwort: 'ja' }, 9: { notiz: 'gut' } });
+    expect(beantwortet(a)).toBe(2);
     expect(antwortenLesen('x')).toEqual({});
   });
 
   it('ergänzt eine unvollständige Wahl mit dem Standard', () => {
-    expect(bereinigt({ anordnung: 'buehne', leiste: 'quer', fremd: 'x' })).toEqual({ anordnung: 'buehne', leiste: 'schwebend' });
+    expect(bereinigt({ anordnung: 'buehne', leiste: 'quer', fremd: 'x' })).toEqual({ anordnung: 'buehne', leiste: 'schwebend', tippen: 'im-blatt' });
     expect(bereinigt(null)).toEqual(STANDARD);
-    expect(wahlText(STANDARD)).toBe('Anordnung Reihe, Leiste Schwebend');
+    expect(wahlText(STANDARD)).toBe('Anordnung Reihe, Leiste Schwebend, Tippen Im Blatt');
   });
 });

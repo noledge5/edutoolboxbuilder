@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { ChevronLeft, ChevronRight, EyeOff, FlaskConical } from 'lucide-react';
 import { Icon } from '../../icons';
 import { berichtText } from './bericht';
+import { anzahlEingaben, ohneSeiten, setzeEingabe, type Eingaben } from './eingaben';
+import { Eingabeleiste, LEISTE_H } from './Eingabeleiste';
+import { FELDER_EREIGNIS } from './Felder';
 import { Flaeche, type FlaecheSteuer } from './Flaeche';
 import { bildschirmHoehe, LaborTafel, ZoomQuelle } from './LaborTafel';
 import { Leiste } from './Leiste';
@@ -94,6 +97,48 @@ function useRaender() {
   return r;
 }
 
+/**
+ * The on-screen keyboard: how tall it is and the part of the screen still visible above it (null: none up). iOS keeps
+ * the layout as it is and scrolls the whole page to a focused field; the page is put back and the app shrinks to the
+ * visible part instead, so the bar and the fields stay above the keyboard.
+ */
+function useTastatur() {
+  const [t, setT] = useState<{ hoehe: number; oben: number; sicht: number } | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const messen = () => {
+      const hoehe = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+      const neu = hoehe > 40 ? { hoehe, oben: Math.round(vv.offsetTop), sicht: Math.round(vv.height) } : null;
+      setT((alt) => (JSON.stringify(neu) === JSON.stringify(alt) ? alt : neu));
+    };
+    messen();
+    // iOS may miss telling that the keyboard went (closed in the background, some home-screen apps): measured again
+    // when a field lets go and when the app comes back
+    let spaet: number | null = null;
+    const nachher = () => {
+      if (spaet) clearTimeout(spaet);
+      spaet = window.setTimeout(messen, 350);
+    };
+    const zurueck = () => {
+      if (document.visibilityState === 'visible') nachher();
+    };
+    vv.addEventListener('resize', messen);
+    vv.addEventListener('scroll', messen);
+    document.addEventListener('focusout', nachher);
+    document.addEventListener('visibilitychange', zurueck);
+    return () => {
+      vv.removeEventListener('resize', messen);
+      vv.removeEventListener('scroll', messen);
+      document.removeEventListener('focusout', nachher);
+      document.removeEventListener('visibilitychange', zurueck);
+      if (spaet) clearTimeout(spaet);
+    };
+  }, []);
+  return t;
+}
+
 const homeBildschirm = () => matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 const neueId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -101,11 +146,13 @@ const neueId = () => `${Date.now().toString(36)}${Math.random().toString(36).sli
 export function Unterricht({ start, weiter, antworten: antwortenStart }: { start: Stand; weiter: boolean; antworten: Antworten }) {
   const anordnung = useVariante('anordnung') === 'buehne' ? 'buehne' : 'reihe';
   const leiste = useVariante('leiste') === 'seitenleiste' ? 'seitenleiste' : 'schwebend';
+  const tippArt = useVariante('tippen') === 'leiste' ? 'leiste' : 'im-blatt';
   const doc = useMemo(demoDoc, []);
   const [pdfs, setPdfs] = useState<OffenesPdf[]>(start.pdfs);
   const seiten = useMemo(() => alleSeiten(doc, pdfs), [doc, pdfs]);
   const [{ tinte, verlauf }, tun] = useReducer(tintenSchritt, { tinte: start.tinte, verlauf: LEER });
   const [aufgedeckt, setAufgedeckt] = useState(() => new Set(start.aufgedeckt));
+  const [eingaben, setEingaben] = useState<Eingaben>(start.eingaben);
   const [stift, setStiftWahl] = useState<StiftWahl>(start.stift);
   const [fingerWahl, setFingerWahl] = useState<boolean | null>(start.finger);
   const [stiftGesehen, setStiftGesehen] = useState(start.stiftGesehen);
@@ -121,7 +168,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const [hinweis, setHinweis] = useState<Hinweis | null>(() => {
     const a = start.ansicht;
     const woanders = !!a && (a.seite !== seiten[0].id || a.y > 40 || !a.eingepasst);
-    return weiter && (anzahlStriche(start.tinte) > 0 || start.pdfs.length > 0 || start.aufgedeckt.length > 0 || woanders) ? { text: 'Weiter, wo du warst.' } : null;
+    return weiter && (anzahlStriche(start.tinte) > 0 || anzahlEingaben(start.eingaben) > 0 || start.pdfs.length > 0 || start.aufgedeckt.length > 0 || woanders) ? { text: 'Weiter, wo du warst.' } : null;
   });
   const [ziehen, setZiehen] = useState(false);
   const steuer = useRef<FlaecheSteuer | null>(null);
@@ -130,11 +177,18 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const zoom = useMemo(() => new ZoomQuelle(), []);
   const datei = useRef<HTMLInputElement>(null);
   const raender = useRaender();
+  const tastatur = useTastatur();
+  const tastaturRef = useRef(tastatur);
+  tastaturRef.current = tastatur;
+  /** The field being typed in. */
+  const [fokus, setFokus] = useState<HTMLElement | null>(null);
+  /** Counts fields coming and going: a new render reads the input bar's previous and next again. */
+  const [, setFelderStand] = useState(0);
 
   // — saving —
 
   const stand = useRef<Stand>(start);
-  stand.current = { tinte, aufgedeckt: [...aufgedeckt], pdfs, ansicht: ansicht.current, stift, finger: fingerWahl, stiftGesehen };
+  stand.current = { tinte, eingaben, aufgedeckt: [...aufgedeckt], pdfs, ansicht: ansicht.current, stift, finger: fingerWahl, stiftGesehen };
   const timer = useRef<number | null>(null);
   const fehlerGezeigt = useRef(false);
   const sichern = useCallback(() => {
@@ -180,7 +234,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       return;
     }
     spaeter();
-  }, [tinte, aufgedeckt, pdfs, stift, fingerWahl, stiftGesehen, spaeter]);
+  }, [tinte, eingaben, aufgedeckt, pdfs, stift, fingerWahl, stiftGesehen, spaeter]);
 
   useEffect(() => {
     const weg = () => {
@@ -241,6 +295,107 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     [spaeter],
   );
   const onZoom = useCallback((z: number) => zoom.setze(z), [zoom]);
+  const onText = useCallback((seite: string, stelle: string, text: string) => setEingaben((e) => setzeEingabe(e, seite, stelle, text)), []);
+
+  // — typing —
+
+  useEffect(() => {
+    const rein = (e: FocusEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.classList?.contains('ul-eingabe')) setFokus(t);
+    };
+    const raus = (e: FocusEvent) => {
+      const t = e.target as HTMLElement;
+      if (!t.classList?.contains('ul-eingabe') || (e.relatedTarget as HTMLElement | null)?.classList?.contains('ul-eingabe')) return;
+      setFokus((f) => (f === t ? null : f));
+    };
+    // fields came or went: a focused one that went with its page lets go, and the bar looks at its neighbours again
+    const felder = () => {
+      setFokus((f) => (f && !f.isConnected ? null : f));
+      setFelderStand((n) => n + 1);
+    };
+    document.addEventListener('focusin', rein);
+    document.addEventListener('focusout', raus);
+    window.addEventListener(FELDER_EREIGNIS, felder);
+    return () => {
+      document.removeEventListener('focusin', rein);
+      document.removeEventListener('focusout', raus);
+      window.removeEventListener(FELDER_EREIGNIS, felder);
+    };
+  }, []);
+
+  // the browser scrolls a clipped box to bring a focused field into view (the surface, the stage); the camera does that
+  // here, so the box goes back at once, or the page and the ink would lie apart
+  useEffect(() => {
+    const zurueck = (e: Event) => {
+      const t = e.target;
+      if (t instanceof HTMLElement && t.matches('.ul-flaeche, .ul-buehne, .ul-app, #root') && (t.scrollTop || t.scrollLeft)) {
+        t.scrollTop = 0;
+        t.scrollLeft = 0;
+        const f = document.activeElement;
+        if (f instanceof HTMLElement && f.classList.contains('ul-eingabe')) requestAnimationFrame(() => steuer.current?.zeigeFeld(f, leisteUntenRef.current));
+      }
+    };
+    document.addEventListener('scroll', zurueck, true);
+    return () => document.removeEventListener('scroll', zurueck, true);
+  }, []);
+
+  // another tool: the fields go (and with them the focus)
+  useEffect(() => {
+    if (stift.werkzeug !== 'text') setFokus(null);
+  }, [stift.werkzeug]);
+
+  // the field stays in view: when it gets the focus and when the keyboard comes or goes (the app changed its height)
+  const leisteZeigen = tippArt === 'leiste' && !!fokus;
+  const leisteUnten = leisteZeigen ? LEISTE_H + (tastatur ? 0 : raender.unten) : 0;
+  const leisteUntenRef = useRef(leisteUnten);
+  leisteUntenRef.current = leisteUnten;
+  useEffect(() => {
+    if (!fokus) return;
+    const t = window.setTimeout(() => {
+      if (fokus.isConnected) steuer.current?.zeigeFeld(fokus, leisteUnten);
+    }, 60);
+    return () => clearTimeout(t);
+  }, [fokus, tastatur?.hoehe, tastatur?.sicht, leisteUnten]);
+
+  // for the report: the keyboard's height, keys from a hardware keyboard, text written with the pencil (Scribble)
+  useEffect(() => {
+    if (tastatur) messung.tastatur(tastatur.hoehe);
+  }, [tastatur, messung]);
+  useEffect(() => {
+    let stiftAuf: { el: Element; t: number } | null = null;
+    const runter = (e: PointerEvent) => {
+      if (e.pointerType !== 'pen') return;
+      const f = (e.target as Element).closest?.('.ul-eingabe');
+      stiftAuf = f ? { el: f, t: performance.now() } : null;
+    };
+    const eingabe = (e: Event) => {
+      if (stiftAuf && e.target === stiftAuf.el && performance.now() - stiftAuf.t < 5000) {
+        messung.scribble();
+        stiftAuf = null;
+      }
+    };
+    const taste = (e: KeyboardEvent) => {
+      if (!(e.target as Element).classList?.contains('ul-eingabe') || e.metaKey || e.ctrlKey) return;
+      if ((e.key.length === 1 || e.key === 'Backspace') && (tastaturRef.current?.hoehe ?? 0) < 120) messung.hardware();
+    };
+    document.addEventListener('pointerdown', runter, true);
+    document.addEventListener('input', eingabe, true);
+    document.addEventListener('keydown', taste, true);
+    return () => {
+      document.removeEventListener('pointerdown', runter, true);
+      document.removeEventListener('input', eingabe, true);
+      document.removeEventListener('keydown', taste, true);
+    };
+  }, [messung]);
+
+  // the first time the text tool is taken: how it works
+  const textErklaert = useRef(start.stift.werkzeug === 'text');
+  useEffect(() => {
+    if (stift.werkzeug !== 'text' || textErklaert.current) return;
+    textErklaert.current = true;
+    setHinweis({ text: 'Text: Lücke, Zelle oder Linie antippen und tippen. Mit dem Pencil hineinschreiben geht auch.' });
+  }, [stift.werkzeug]);
 
   const teststricheEinfuegen = () => {
     // on the page in view; a covered solution page would hide them, so its sheet page takes them
@@ -305,6 +460,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     quelle.entferne(id);
     void loeschePdf(id).catch(() => {});
     tun({ typ: 'seitenWeg', praefix: `pdf-${id}-` });
+    setEingaben((e) => ohneSeiten(e, `pdf-${id}-`));
     setPdfs((alt) => alt.filter((p) => p.id !== id));
     if (aktuell.startsWith(`pdf-${id}-`)) setAktuell(seiten[0].id);
   };
@@ -464,7 +620,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     berichtText({
       datum: new Date(),
       stand: { sha: __APP_VERSION__.sha, date: __APP_VERSION__.date },
-      wahl: { anordnung, leiste },
+      wahl: { anordnung, leiste, tippen: tippArt },
       finger,
       antworten,
       geraet: {
@@ -480,6 +636,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       fliesstext: fliesstext(zoom.wert(), bildschirmHoehe()),
       striche: anzahlStriche(tinte),
       pdfSeiten: pdfs.reduce((n, p) => n + p.groessen.length, 0),
+      tippen: messung.tippdaten(),
+      eingaben: anzahlEingaben(eingaben),
     });
 
   const neu = async () => {
@@ -495,6 +653,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     }
     quelle.alleEntfernen();
     tun({ typ: 'leer' });
+    setEingaben({});
     setPdfs([]);
     setAufgedeckt(new Set());
     setStiftWahl(STIFT_STANDARD);
@@ -518,17 +677,23 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     () => ({
       // with the rail the row still needs room for the name above the page (40 px)
       oben: (schwebend ? 84 : anordnung === 'reihe' ? 56 : 24) + raender.oben,
-      unten: (anordnung === 'buehne' ? 92 : 32) + raender.unten,
+      unten: (anordnung === 'buehne' ? 92 : 32) + (tastatur ? 0 : raender.unten) + leisteUnten,
       seite: 20,
     }),
-    [schwebend, anordnung, raender.oben, raender.unten],
+    [schwebend, anordnung, raender.oben, raender.unten, tastatur, leisteUnten],
   );
   const s = seiten[index];
 
   const stiftAendern = useCallback((x: Partial<StiftWahl>) => setStiftWahl((alt) => ({ ...alt, ...x })), []);
 
   return (
-    <div className={`ul-app is-${leiste} is-${anordnung}`} data-stift={stift.werkzeug} data-labor={labor ? 'offen' : undefined}>
+    <div
+      className={`ul-app is-${leiste} is-${anordnung}`}
+      data-stift={stift.werkzeug}
+      data-labor={labor ? 'offen' : undefined}
+      data-tastatur={tastatur ? 'offen' : undefined}
+      style={tastatur ? { top: tastatur.oben, bottom: 'auto', height: tastatur.sicht } : undefined}
+    >
       {!schwebend && (
         <div className="ul-schiene">
           <Leiste
@@ -570,6 +735,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           onStrich={onStrich}
           onRadiert={onRadiert}
           onStiftGesehen={onStiftGesehen}
+          eingaben={eingaben}
+          onText={onText}
           messung={messung}
           quelle={quelle}
           rand={rand}
@@ -601,6 +768,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
             </button>
           </>
         )}
+        {leisteZeigen && fokus && <Eingabeleiste feld={fokus} text={eingaben[fokus.dataset.seite ?? '']?.[fokus.dataset.stelle ?? ''] ?? ''} tastatur={!!tastatur} />}
         {anordnung === 'buehne' && s && (
           <nav className="ul-blaettern" aria-label="Blättern">
             <button type="button" className="ul-rund" aria-label="Vorige Seite" title="Vorige Seite" disabled={index === 0} onClick={() => blaettern(-1)}>
@@ -655,6 +823,10 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
         onAntworten={antwortenAendern}
         onTeststriche={teststricheEinfuegen}
         onPdf={waehlen}
+        onTextWerkzeug={() => {
+          setStiftWahl((alt) => ({ ...alt, werkzeug: 'text' }));
+          setLabor(false);
+        }}
         pdfs={pdfs}
         onPdfWeg={pdfWeg}
         bericht={bericht}

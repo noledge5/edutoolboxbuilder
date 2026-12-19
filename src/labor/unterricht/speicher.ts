@@ -1,7 +1,8 @@
 // Labor Unterricht: everything is kept on this device as it happens, in its own IndexedDB database
 // ("unterricht-labor"), never in the Baukasten's: the ink after every stroke, where the view stood, the opened PDFs
-// (their bytes) and the checklist. Reloading restores it ("Weiter, wo du warst"); "Neu beginnen" clears it.
+// (their bytes), what was typed and the checklist. Reloading restores it ("Weiter, wo du warst"); "Neu beginnen" clears it.
 import { clear, createStore, del, get, keys, set } from 'idb-keyval';
+import { eingabenLesen, type Eingaben } from './eingaben';
 import { antwortenLesen, type Antworten } from './pruefliste';
 import type { OffenesPdf } from './seiten';
 import { MARKER_FARBEN, STIFT_BREITEN, STIFT_FARBEN, tinteLesen, tinteSpeichern, type Tinte, type Werkzeug } from './tinte';
@@ -28,6 +29,8 @@ export interface Ansicht {
 
 export interface Stand {
   tinte: Tinte;
+  /** Typed text by page and place (stage 2). */
+  eingaben: Eingaben;
   aufgedeckt: string[];
   pdfs: OffenesPdf[];
   ansicht: Ansicht | null;
@@ -37,9 +40,9 @@ export interface Stand {
   stiftGesehen: boolean;
 }
 
-export const LEERER_STAND: Stand = { tinte: {}, aufgedeckt: [], pdfs: [], ansicht: null, stift: STIFT_STANDARD, finger: null, stiftGesehen: false };
+export const LEERER_STAND: Stand = { tinte: {}, eingaben: {}, aufgedeckt: [], pdfs: [], ansicht: null, stift: STIFT_STANDARD, finger: null, stiftGesehen: false };
 
-const WERKZEUGE: Werkzeug[] = ['stift', 'marker', 'radierer', 'laser'];
+const WERKZEUGE: Werkzeug[] = ['stift', 'marker', 'radierer', 'laser', 'text'];
 const istObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
 /** A stored state read back leniently: what cannot be read takes its default. */
@@ -60,6 +63,7 @@ export function standLesen(raw: unknown): Stand {
       : null;
   return {
     tinte: tinteLesen(raw.tinte),
+    eingaben: eingabenLesen(raw.eingaben),
     aufgedeckt: Array.isArray(raw.aufgedeckt) ? raw.aufgedeckt.filter((x): x is string => typeof x === 'string') : [],
     pdfs,
     ansicht,
@@ -105,6 +109,7 @@ export function ohneFehlendePdfs(s: Stand, da: Set<string>): Stand {
     ...s,
     pdfs: s.pdfs.filter((p) => da.has(p.id)),
     tinte: Object.fromEntries(Object.entries(s.tinte).filter(([k]) => !fehlt(k))),
+    eingaben: Object.fromEntries(Object.entries(s.eingaben).filter(([k]) => !fehlt(k))),
     aufgedeckt: s.aufgedeckt.filter((k) => !fehlt(k)),
     ansicht: s.ansicht && fehlt(s.ansicht.seite) ? null : s.ansicht,
   };

@@ -38,6 +38,8 @@ import {
 import type { Messung } from './messung';
 import { detailAusschnitt, MAX_FLAECHE } from './pdfmass';
 import { Schiedsrichter, type ZeigerTyp } from './schiedsrichter';
+import type { Eingaben } from './eingaben';
+import { Felder } from './Felder';
 import { BlattInhalt, PdfInhalt, Verdeckt, type PdfQuelle } from './SeitenInhalt';
 import type { Seite } from './seiten';
 import type { Ansicht } from './speicher';
@@ -54,6 +56,8 @@ export interface FlaecheSteuer {
   /** Back from "Aufgabe heranholen"; false when no task was brought near. */
   zurueck(): boolean;
   zoom(): { z: number; fit: number };
+  /** Moves the view so that a field is in view, above `unten` pixels at the bottom (keyboard, input bar). */
+  zeigeFeld(el: Element, unten: number): void;
 }
 
 export interface StiftEinstellung {
@@ -78,6 +82,8 @@ interface Props {
   onStrich(seite: string, s: Strich): void;
   onRadiert(seite: string, ids: string[]): void;
   onStiftGesehen(): void;
+  eingaben: Eingaben;
+  onText(seite: string, stelle: string, text: string): void;
   messung: Messung;
   quelle: PdfQuelle;
   rand: Rand;
@@ -105,6 +111,10 @@ interface Zeiger {
   y0: number;
   /** A task number under the pointer when it came down. */
   nummer: Element | null;
+  /** A field to type in under a finger (text tool): a tap focuses it, a move scrolls. */
+  feld: HTMLElement | null;
+  /** The pencil in a field: the browser has it (Scribble), the referee only knows that it is down. */
+  nativ?: boolean;
 }
 
 interface LaufenderStrich {
@@ -157,7 +167,8 @@ export function Flaeche(p: Props) {
   const lagenRef = useRef(lagen);
 
   const schiri = useRef(new Schiedsrichter());
-  schiri.current.finger = p.finger;
+  // with the text tool a finger always scrolls and taps, it never writes
+  schiri.current.finger = p.finger && p.stift.werkzeug !== 'text';
   const zeiger = useRef(new Map<number, Zeiger>());
   const strich = useRef<LaufenderStrich | null>(null);
   const radierer = useRef<{ zeiger: number; lage: Lage; weg: Set<string>; letzter: Punkt | null; pos: Punkt } | null>(null);
@@ -438,6 +449,7 @@ export function Flaeche(p: Props) {
       planen();
       return;
     }
+    if (stift.werkzeug === 'text') return;
     const lg = seiteAn(lagenRef.current, w);
     if (!beschreibbar(lg)) return;
     if (stift.werkzeug === 'radierer') {
@@ -561,6 +573,8 @@ export function Flaeche(p: Props) {
     nassLeeren.current = true;
   };
   const nassLeeren = useRef(false);
+  /** When the pencil last touched a field or left it (Scribble). */
+  const stiftImFeld = useRef(-Infinity);
 
   const fingerStrichZurueck = (id: number) => {
     if (strich.current?.zeiger === id) {
@@ -690,12 +704,33 @@ export function Flaeche(p: Props) {
     const runter = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const ziel = e.target as Element;
-      if (ziel.closest('button, a, input, textarea, select')) return;
-      e.preventDefault();
+      // a field: the pencil (Scribble) and the mouse go to it; a finger scrolls from it, and focuses it with a tap
+      const feld = e.pointerType === 'touch' ? ziel.closest<HTMLElement>('.ul-eingabe') : null;
+      if (e.pointerType === 'pen' && ziel.closest('.ul-eingabe')) {
+        // the pencil writes into the field itself (Scribble); the referee still has to know it is down, so the hand
+        // resting on the glass meanwhile neither scrolls nor taps
+        stiftImFeld.current = performance.now();
+        zeiger.current.set(e.pointerId, { typ: 'pen', x: 0, y: 0, x0: e.clientX, y0: e.clientY, t0: performance.now(), nummer: null, feld: null, nativ: true });
+        const u = schiri.current.runter({ id: e.pointerId, typ: 'pen', zeit: performance.now(), groesse: 0 });
+        if (u.beenden) {
+          // a hand that touched down just before moved the view: back, and the gesture ends
+          const g = geste.current;
+          geste.current = null;
+          halt();
+          if (g && u.gesteZurueck) setze(g.start);
+          if (g) festigen();
+        }
+        stiftStatus.unten = true;
+        props.current.onStiftGesehen();
+        return;
+      }
+      if (!feld && ziel.closest('button, a, input, textarea, select')) return;
+      // not on a field: the browser would not focus it then (no compatibility mouse events)
+      if (!feld) e.preventDefault();
       const typ = pageTyp(e.pointerType);
       const q = lokal(e);
-      const nummer = ziel.closest('.ws-num');
-      zeiger.current.set(e.pointerId, { typ, x: q.x, y: q.y, x0: e.clientX, y0: e.clientY, t0: performance.now(), nummer });
+      const nummer = feld ? null : ziel.closest('.ws-num');
+      zeiger.current.set(e.pointerId, { typ, x: q.x, y: q.y, x0: e.clientX, y0: e.clientY, t0: performance.now(), nummer, feld });
       const u = schiri.current.runter({ id: e.pointerId, typ, zeit: performance.now(), groesse: typ === 'touch' ? Math.max(e.width || 0, e.height || 0) : 0 });
       if (typ === 'touch') props.current.messung.beruehrung(Math.max(e.width || 0, e.height || 0));
       if (u.gross) props.current.messung.verworfen(Math.max(e.width || 0, e.height || 0));
@@ -744,7 +779,7 @@ export function Flaeche(p: Props) {
     };
     const bewegt = (e: PointerEvent) => {
       const z = zeiger.current.get(e.pointerId);
-      if (!z) return;
+      if (!z || z.nativ) return;
       const q = lokal(e);
       z.x = q.x;
       z.y = q.y;
@@ -755,6 +790,24 @@ export function Flaeche(p: Props) {
     const hoch = (e: PointerEvent) => {
       const z = zeiger.current.get(e.pointerId);
       if (!z) return;
+      if (z.nativ) {
+        stiftImFeld.current = performance.now();
+        stiftStatus.unten = false;
+        stiftStatus.hoch = performance.now();
+        schiri.current.hoch(e.pointerId, performance.now());
+        zeiger.current.delete(e.pointerId);
+        return;
+      }
+      // text tool: a finger's tap on a field focuses it (the keyboard comes, as in a tap's own handler); a finger's tap
+      // or a click beside lets go. Never the hand (the referee turned it away), never while the pencil writes in a field.
+      const rolle0 = schiri.current.rolle(e.pointerId);
+      if (props.current.stift.werkzeug === 'text' && e.type === 'pointerup' && performance.now() - z.t0 < TIPP_MS && Math.hypot(e.clientX - z.x0, e.clientY - z.y0) < 10) {
+        const offen = document.activeElement as HTMLElement | null;
+        const finger = z.typ === 'touch' && rolle0 === 'geste';
+        if (z.feld) {
+          if (finger && offen !== z.feld) z.feld.focus({ preventScroll: true });
+        } else if ((finger || z.typ === 'mouse') && performance.now() - stiftImFeld.current > 1500 && offen?.classList.contains('ul-eingabe')) offen.blur();
+      }
       const rolle = schiri.current.rolle(e.pointerId);
       if (rolle === 'stift' || rolle === 'finger') strichEnde(e.pointerId, false);
       if (z.typ === 'pen') {
@@ -778,7 +831,10 @@ export function Flaeche(p: Props) {
     const abbruch = (e: PointerEvent) => {
       // a pencil line that the browser cancels is kept as far as it got; a cancelled touch is no tap
       const z = zeiger.current.get(e.pointerId);
-      if (z) z.nummer = null;
+      if (z) {
+        z.nummer = null;
+        z.feld = null;
+      }
       const g = geste.current;
       if (g?.art === 'schieben' && g.zeiger === e.pointerId) g.nummer = null;
       hoch(e);
@@ -1074,6 +1130,27 @@ export function Flaeche(p: Props) {
         return true;
       },
       zoom: () => ({ z: k.current.z, fit: grenzen().fit }),
+      zeigeFeld(el, unten) {
+        const h = huelle.current;
+        if (!h) return;
+        const r = el.getBoundingClientRect();
+        const v = h.getBoundingClientRect();
+        const a = ansichtRef.current;
+        const { rand } = props.current;
+        const oben = r.top - v.top;
+        const untenKante = r.bottom - v.top;
+        const links = r.left - v.left;
+        const rechts = r.right - v.left;
+        const frei = { oben: rand.oben + 8, unten: a.h - unten - 12, links: rand.seite, rechts: a.b - rand.seite };
+        let dy = 0;
+        if (untenKante > frei.unten) dy = frei.unten - untenKante;
+        if (oben + dy < frei.oben) dy = frei.oben - oben;
+        let dx = 0;
+        if (rechts > frei.rechts) dx = frei.rechts - rechts;
+        if (links + dx < frei.links) dx = frei.links - links;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        fahre(eingefangen({ ...k.current, x: k.current.x + dx, y: k.current.y + dy }), 220);
+      },
     };
   });
 
@@ -1110,6 +1187,7 @@ export function Flaeche(p: Props) {
               )}
               {(s.art === 'blatt' || (s.art === 'loesung' && !zu)) && <BlattInhalt doc={p.doc} index={s.blatt!} loesung={s.art === 'loesung'} massstab={zc} />}
               {zu && <Verdeckt name={s.kurz} onAufdecken={() => p.onAufdecken(s.id, true)} />}
+              {s.art === 'blatt' && <Felder seite={s.id} werte={p.eingaben[s.id]} tippen={p.stift.werkzeug === 'text'} onText={p.onText} />}
               {s.art === 'pdf' && s.pdf && <PdfInhalt quelle={p.quelle} pdfId={s.pdf.id} nr={s.pdf.seite} breite={lg.r.b * zc} hoehe={lg.r.h * zc} dpr={dpr} detail={details[lg.id] ?? null} />}
             </div>
           );

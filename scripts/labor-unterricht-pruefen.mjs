@@ -3,7 +3,8 @@
 // path (/edutoolboxbuilder/labor/), so the CSP, the pdf.js worker, the WebAssembly files and the manifest are checked
 // as built. Draws with a synthetic pencil (pointerType "pen" with pressure), zooms with two fingers, flicks with one,
 // taps a task number, switches every variant, opens a PDF made by Chromium, a broken and a password PDF, copies the
-// report, and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
+// report, types into the sheet's fields (stage 2: Tab, Enter, ⌘Z and Esc in a field, ink over typed text, the input
+// bar), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
 //
 //   npm run build:labor && node scripts/labor-unterricht-pruefen.mjs [<ordner>]
 //   NUR=chromium node scripts/labor-unterricht-pruefen.mjs     one browser
@@ -593,7 +594,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 1: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 2: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Tippen Im Blatt', 'Felder mit getipptem Text:', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -804,6 +805,170 @@ async function lauf(browser, name, pdfBytes) {
       pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
       await ctx.close();
     }
+  }
+  // — typing (stage 2): fields in the text tool, Tab and Enter, ⌘Z and Esc in a field, ink over typed text, the input
+  // bar, a reload —
+  for (const geraet of ['ipad-quer', 'mac']) {
+    const { ctx, p } = await neueSeite(browser, name, geraet);
+    await laden(p);
+    const f = await flaeche(p);
+    const touch = geraet !== 'mac';
+    const ZELLE = '.ul-seite[data-seite="blatt-0"] .ul-eingabe.is-zelle';
+    const aktiv = () => p.evaluate(() => (document.activeElement?.classList.contains('ul-eingabe') ? document.activeElement.getAttribute('aria-label') : null));
+    /** A tap on a field: with the finger on the iPad (the page focuses it), with the mouse on the Mac. */
+    const tippe = async (sel, i = 0) => {
+      // the surface does not let the browser scroll it: into view as a teacher would, with the arrow key
+      for (let n = 0; n < 12; n++) {
+        const lage = await p.evaluate(({ sel, i }) => {
+          const r = document.querySelectorAll(sel)[i].getBoundingClientRect();
+          return r.bottom > innerHeight - 90 ? 1 : r.top < 90 ? -1 : 0;
+        }, { sel, i });
+        if (!lage) break;
+        await p.keyboard.press(lage > 0 ? 'ArrowDown' : 'ArrowUp');
+        await warte(p, 250);
+      }
+      if (!touch) return p.locator(sel).nth(i).click();
+      await p.evaluate(({ sel, i }) => {
+        const r = document.querySelectorAll(sel)[i].getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        window.__zeiger('pointerdown', { typ: 'touch', id: 81, x, y, groesse: 40 });
+        window.__zeiger('pointerup', { typ: 'touch', id: 81, x, y });
+      }, { sel, i });
+    };
+    await p.evaluate(({ x, y, typ }) => window.__strich(Array.from({ length: 10 }, (_, i) => [x + 200 + i * 10, y + 300]), { typ, id: 2 }), { ...f, typ: touch ? 'pen' : 'mouse' });
+    await warte(p, 200);
+    const striche = await p.evaluate(() => window.__striche());
+    const hoeheVor = await p.evaluate(() => document.querySelector('.ul-seite[data-seite="blatt-0"] .ws-table').getBoundingClientRect().height);
+
+    await p.click('[data-werkzeug="text"]');
+    await warte(p, 300);
+    const felder = await p.evaluate(() => [...document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-eingabe')].map((e) => e.className.split(' ')[1]));
+    pruefe(p.__wo, felder.filter((k) => k === 'is-zelle').length === 18 && felder.filter((k) => k === 'is-linien').length === 2 && felder.filter((k) => k === 'is-name').length >= 1, `Felder auf Blatt 1 nicht wie erwartet: ${felder.join(' ')}`);
+    await tippe(ZELLE, 0);
+    await warte(p, 200);
+    pruefe(p.__wo, (await aktiv()) === 'Aufgabe 2, 0 min (Start), Glas A (offen)', `Antippen der Zelle gibt ihr nicht den Fokus: ${await aktiv()}`);
+    await p.keyboard.type('21');
+    await p.keyboard.press('Tab');
+    await p.keyboard.type('20,5');
+    await p.keyboard.press('Enter');
+    pruefe(p.__wo, (await aktiv()) === 'Aufgabe 2, 0 min (Start), Unterschied', `Tab und Enter springen nicht weiter: ${await aktiv()}`);
+    await p.keyboard.press('Shift+Tab');
+    pruefe(p.__wo, (await aktiv()) === 'Aufgabe 2, 0 min (Start), Glas B (Folie)', `Umschalt+Tab springt nicht zurück: ${await aktiv()}`);
+    // ⌘Z in a field belongs to the field: the ink stays
+    await p.keyboard.press('ControlOrMeta+z');
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === striche, '⌘Z im Feld hat Tinte zurückgenommen');
+    await p.keyboard.press('Escape');
+    pruefe(p.__wo, (await aktiv()) === null, 'Esc lässt das Feld nicht los');
+    const werte = await p.evaluate((sel) => [...document.querySelectorAll(sel)].slice(0, 3).map((e) => e.value), ZELLE);
+    pruefe(p.__wo, werte[0] === '21', `getippter Text fehlt: ${JSON.stringify(werte)}`);
+    pruefe(p.__wo, Math.abs((await p.evaluate(() => document.querySelector('.ul-seite[data-seite="blatt-0"] .ws-table').getBoundingClientRect().height)) - hoeheVor) < 0.5, 'Tippen hat das Blatt verschoben');
+    if (touch) {
+      // a finger that moves from a field scrolls and does not focus it (once the hint about the text tool is gone)
+      await p.keyboard.press('Escape');
+      await p.waitForSelector('.ul-hinweis', { state: 'detached', timeout: 12000 }).catch(() => {});
+      const k0 = await p.evaluate(() => window.__kamera());
+      await p.evaluate((sel) => window.__strich((() => {
+        const r = document.querySelectorAll(sel)[1].getBoundingClientRect();
+        return Array.from({ length: 10 }, (_, i) => [r.left + 20, r.top + 10 - i * 20]);
+      })(), { typ: 'touch', id: 82, groesse: 40 }), ZELLE);
+      await warte(p, 600);
+      const k1 = await p.evaluate(() => window.__kamera());
+      pruefe(p.__wo, k1.y < k0.y - 60 && (await aktiv()) === null, `Finger auf einem Feld scrollt nicht: ${k0.y} → ${k1.y}, Fokus ${await aktiv()}`);
+      // and back
+      await p.evaluate(({ x, y }) => window.__strich(Array.from({ length: 10 }, (_, i) => [x + 120, y + 300 + i * 20]), { typ: 'touch', id: 83, groesse: 40 }), f);
+      await warte(p, 600);
+    }
+
+    // with the pen the text only shows, and the pen writes over it
+    await foto(p, 'tippen-im-blatt');
+    await p.click('[data-werkzeug="stift"]');
+    await warte(p, 200);
+    pruefe(p.__wo, (await p.locator('.ul-eingabe').count()) === 0 && (await p.locator('.ul-getippt', { hasText: '21' }).count()) === 1, 'im Stiftmodus Felder offen oder Text fehlt');
+    for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowDown');
+    await warte(p, 500);
+    const zelle = await p.evaluate(() => {
+      const r = document.querySelector('.ul-seite[data-seite="blatt-0"] .ul-getippt.is-zelle').getBoundingClientRect();
+      return { x: r.left, y: r.top + r.height / 2 };
+    });
+    await p.evaluate(({ x, y }) => window.__strich(Array.from({ length: 10 }, (_, i) => [x + i * 8, y]), { typ: 'pen', id: 2 }), zelle);
+    await warte(p, 200);
+    pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === striche + 1, 'Stift über getipptem Text schreibt nicht');
+    // the surface never scrolls itself (the browser does that for a focused field): page and ink stay together
+    pruefe(p.__wo, await p.evaluate(() => [...document.querySelectorAll('.ul-flaeche, .ul-buehne, .ul-app')].every((e) => !e.scrollTop && !e.scrollLeft)), 'Fläche selbst gescrollt: Blatt und Tinte liegen auseinander');
+    await foto(p, 'tippen-stift-darueber');
+
+    // the input bar: the field's name, the text large, previous and next
+    await variante(p, 'tippen', 'leiste');
+    await p.click('[data-werkzeug="text"]');
+    await tippe(ZELLE, 0);
+    await warte(p, 400);
+    const leiste = await p.evaluate(() => document.querySelector('.ul-eingabeleiste')?.innerText ?? null);
+    pruefe(p.__wo, !!leiste && leiste.includes('Glas A (offen)') && leiste.includes('21'), `Eingabeleiste fehlt oder zeigt das Feld nicht: ${leiste}`);
+    await foto(p, 'tippen-leiste');
+    await p.click('[aria-label="Nächstes Feld"]');
+    pruefe(p.__wo, (await aktiv()) === 'Aufgabe 2, 0 min (Start), Glas B (Folie)', `„Nächstes Feld“ springt nicht: ${await aktiv()}`);
+    await p.keyboard.type('!');
+    await p.click('.ul-eingabeleiste-fertig');
+    await warte(p, 300);
+    pruefe(p.__wo, (await aktiv()) === null && (await p.locator('.ul-eingabeleiste').count()) === 0, '„Fertig“ schließt nicht');
+    if (touch) {
+      // the pencil writes in a field (Scribble): the hand resting meanwhile neither scrolls nor lets the field go
+      await tippe(ZELLE, 0);
+      await warte(p, 300);
+      const kH = await p.evaluate(() => window.__kamera());
+      await p.evaluate(async (sel) => {
+        const r = document.querySelectorAll(sel)[0].getBoundingClientRect();
+        const y = r.top + r.height / 2;
+        window.__zeiger('pointerdown', { typ: 'pen', id: 91, x: r.left + 10, y });
+        const h = { typ: 'touch', id: 92, groesse: 60 };
+        window.__zeiger('pointerdown', { ...h, x: r.left + 200, y: y + 120 });
+        for (let i = 1; i <= 8; i++) {
+          await new Promise((res) => requestAnimationFrame(res));
+          window.__zeiger('pointermove', { ...h, x: r.left + 200, y: y + 120 - i * 15 });
+        }
+        window.__zeiger('pointerup', { ...h, x: r.left + 200, y });
+        window.__zeiger('pointerdown', { ...h, id: 93, x: r.left + 320, y: y + 160 });
+        window.__zeiger('pointerup', { ...h, id: 93, x: r.left + 320, y: y + 160 });
+        window.__zeiger('pointerup', { typ: 'pen', id: 91, x: r.left + 40, y });
+      }, ZELLE);
+      await warte(p, 400);
+      const kH2 = await p.evaluate(() => window.__kamera());
+      pruefe(p.__wo, Math.abs(kH2.y - kH.y) < 1 && (await aktiv()) === 'Aufgabe 2, 0 min (Start), Glas A (offen)', `Hand beim Schreiben im Feld hat gescrollt oder den Fokus genommen: ${kH.y} → ${kH2.y}, ${await aktiv()}`);
+      // the page with the focused field scrolls far away: the bar goes with it
+      await p.mouse.move(f.x + f.b / 2, f.y + 300);
+      await p.mouse.wheel(0, 9000);
+      await warte(p, 900);
+      pruefe(p.__wo, (await p.locator('.ul-seite[data-seite="blatt-0"]').count()) === 0, 'Blatt 1 nach dem Scrollen noch da (Prüfung greift nicht)');
+      pruefe(p.__wo, (await p.locator('.ul-eingabeleiste').count()) === 0, 'Eingabeleiste bleibt, obwohl ihr Feld mit seiner Seite weg ist');
+      await p.mouse.wheel(0, -9000);
+      await warte(p, 900);
+    }
+
+    // answer lines, further down: a field that gets the focus comes into view; Enter makes a new line there
+    await p.evaluate(() => document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-eingabe.is-linien')[1].focus({ preventScroll: true }));
+    await warte(p, 700);
+    const sicht = await p.evaluate(() => {
+      const r = document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-eingabe.is-linien')[1].getBoundingClientRect();
+      const v = document.querySelector('.ul-flaeche').getBoundingClientRect();
+      return r.top >= v.top + 60 && r.bottom <= v.bottom - 20;
+    });
+    pruefe(p.__wo, sicht, 'Feld mit Fokus kommt nicht in den Blick');
+    await p.keyboard.type('Die Folie hält');
+    await p.keyboard.press('Enter');
+    await p.keyboard.type('die Wärme zurück.');
+    pruefe(p.__wo, (await p.evaluate(() => document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-eingabe.is-linien')[1].value)) === 'Die Folie hält\ndie Wärme zurück.', 'Antwortlinien nehmen keine zwei Zeilen');
+    await foto(p, 'tippen-linien');
+    await p.click('.ul-eingabeleiste-fertig');
+
+    // a reload: the text is back
+    await warte(p, 400);
+    await laden(p);
+    const nachher = await p.evaluate((sel) => [...document.querySelectorAll(sel)].slice(0, 2).map((e) => e.value), ZELLE);
+    // (⌘Z in the field took back "20,5": the field's own undo)
+    pruefe(p.__wo, nachher[0] === '21' && nachher[1].endsWith('!'), `nach dem Neuladen fehlt Getipptes: ${JSON.stringify(nachher)}`);
+    pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
+    await ctx.close();
   }
   void wo0;
 }

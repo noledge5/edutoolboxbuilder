@@ -26,7 +26,7 @@ export const BlattInhalt = memo(function BlattInhalt({ doc, index, loesung, mass
     <SheetModeContext.Provider value={loesung ? GEZEIGT : VERDECKT}>
       <SheetPage doc={doc} page={page} index={index} number={sheetNumbers(doc)[index]} editing={false} style={{ transform: `scale(${massstab})` }}>
         {page.blocks.map((b, i) => (
-          <div key={b.id} className="ul-block" style={{ gridColumn: `span ${b.span}` }} data-aufgabe={nums[i] ?? undefined}>
+          <div key={b.id} className="ul-block" style={{ gridColumn: `span ${b.span}` }} data-block={i} data-aufgabe={nums[i] ?? undefined}>
             <BlockContent block={b} taskNum={nums[i]} editing={false} />
           </div>
         ))}

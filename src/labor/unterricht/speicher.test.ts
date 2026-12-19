@@ -5,10 +5,11 @@ describe('Stand speichern und lesen', () => {
   it('kommt gleich zurück', () => {
     const s: Stand = {
       tinte: { 'blatt-0': [{ id: 'a', art: 'stift', farbe: 'rot', breite: 2.4, punkte: [1, 2, 0.5], druck: true }] },
+      eingaben: { 'blatt-0': { 'b1:0': '21 °C', 'kopf:0': 'Ada' } },
       aufgedeckt: ['loesung-0'],
       pdfs: [{ id: 'p', name: 'x.pdf', groessen: [[595, 842]] }],
       ansicht: { seite: 'blatt-0', y: 300, faktor: 2, eingepasst: false },
-      stift: { werkzeug: 'marker', stiftFarbe: 'blau', stiftBreite: 'kraeftig', markerFarbe: 'pink' },
+      stift: { werkzeug: 'text', stiftFarbe: 'blau', stiftBreite: 'kraeftig', markerFarbe: 'pink' },
       finger: false,
       stiftGesehen: true,
     };
@@ -19,6 +20,7 @@ describe('Stand speichern und lesen', () => {
     expect(standLesen(null)).toEqual(LEERER_STAND);
     const s = standLesen({ tinte: 'x', aufgedeckt: [1, 'a'], pdfs: [{ id: 'p', name: 'n', groessen: [[0, 1]] }], ansicht: { seite: 'a', y: 'x' }, stift: { werkzeug: 'kreide', stiftFarbe: 'lila' }, finger: 'ja' });
     expect(s.tinte).toEqual({});
+    expect(s.eingaben).toEqual({});
     expect(s.aufgedeckt).toEqual(['a']);
     expect(s.pdfs).toEqual([]);
     expect(s.ansicht).toBeNull();
@@ -32,6 +34,7 @@ describe('PDFs ohne gespeicherte Datei', () => {
   const s: Stand = {
     ...LEERER_STAND,
     tinte: { 'blatt-0': [strich('a')], 'pdf-p1-1': [strich('b')], 'pdf-p2-3': [strich('c')] },
+    eingaben: { 'blatt-0': { k: 'x' }, 'pdf-p2-1': { k: 'y' } },
     pdfs: [
       { id: 'p1', name: 'da.pdf', groessen: [[595, 842]] },
       { id: 'p2', name: 'weg.pdf', groessen: [[595, 842], [595, 842], [595, 842]] },
@@ -43,6 +46,7 @@ describe('PDFs ohne gespeicherte Datei', () => {
     const r = ohneFehlendePdfs(s, new Set(['p1']));
     expect(r.pdfs.map((p) => p.id)).toEqual(['p1']);
     expect(Object.keys(r.tinte)).toEqual(['blatt-0', 'pdf-p1-1']);
+    expect(r.eingaben).toEqual({ 'blatt-0': { k: 'x' } });
     expect(r.ansicht).toBeNull();
   });
 

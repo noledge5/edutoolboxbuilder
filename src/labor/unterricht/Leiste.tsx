@@ -2,7 +2,7 @@
 // "Seitenleiste", a rail at the left edge (away from the writing hand) with names under the signs. At most eight
 // controls are visible, because the beamer shows everything; colour and width open from the chosen pen itself.
 import { useEffect, useRef, useState } from 'react';
-import { Eraser, Highlighter, Laser, LayoutGrid, MoveHorizontal, PanelLeft, PenLine, Redo2, Undo2, type LucideIcon } from 'lucide-react';
+import { Eraser, Highlighter, Laser, LayoutGrid, MoveHorizontal, PanelLeft, PenLine, Redo2, Type, Undo2, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../icons';
 import { MARKER_FARBEN, STIFT_BREITEN, STIFT_FARBEN, farbWert, type Werkzeug } from './tinte';
 import type { StiftEinstellung } from './Flaeche';
@@ -28,6 +28,7 @@ const WERKZEUGE: { v: Werkzeug; l: string; icon: LucideIcon; kurz: string }[] = 
   { v: 'stift', l: 'Stift', kurz: 'Stift', icon: PenLine },
   { v: 'marker', l: 'Marker', kurz: 'Marker', icon: Highlighter },
   { v: 'radierer', l: 'Radierer', kurz: 'Radierer', icon: Eraser },
+  { v: 'text', l: 'Text tippen', kurz: 'Text', icon: Type },
   { v: 'laser', l: 'Laserpointer', kurz: 'Laser', icon: Laser },
 ];
 
