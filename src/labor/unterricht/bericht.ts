@@ -1,6 +1,7 @@
 // Labor Unterricht: the report the teacher copies into the chat: when, which lab build, his choice, every answer of
 // the checklist with its note, and what the device measured. Plain German text, numbers with a decimal comma.
-import type { Stiftdaten, Tippdaten } from './messung';
+import type { Leistendaten, Stiftdaten, Tippdaten } from './messung';
+import { eigeneFarbe, GLAETTUNGEN, STIFT_FARBEN } from './tinte';
 import { fliesstextText } from './messung';
 import { PRUEFLISTE, type Antworten } from './pruefliste';
 import { wahlText, type Wahl } from './varianten';
@@ -31,6 +32,12 @@ export interface BerichtDaten {
   tippen: Tippdaten;
   /** Fields with typed text. */
   eingaben: number;
+  /** What the bar of stage 3 showed. */
+  leiste: Leistendaten;
+  /** The pen as it is set now. */
+  einstellung: { stiftFarbe: string; glaettung: string; formen: boolean };
+  /** Tapes on the pages now. */
+  baender: number;
 }
 
 const zwei = (n: number) => String(n).padStart(2, '0');
@@ -49,12 +56,15 @@ export function bytes(n: number): string {
 
 const janein = (b: boolean) => (b ? 'ja' : 'nein');
 
+/** A pen colour by its name, or "eigene Farbe #…". */
+const farbName = (v: string) => (eigeneFarbe(v) ? `eigene Farbe ${v}` : (STIFT_FARBEN.find((f) => f.v === v) ?? STIFT_FARBEN[0]).l);
+
 export function berichtText(d: BerichtDaten): string {
   const g = d.geraet;
   const s = d.stift;
   const standTag = d.stand.date ? new Date(d.stand.date) : null;
   const zeilen = [
-    'Labor Unterricht, Etappe 2: Bericht',
+    'Labor Unterricht, Etappe 3: Bericht',
     `Datum: ${tag(d.datum)}, ${uhr(d.datum)}`,
     `Laborstand: ${d.stand.sha || 'unbekannt'}${standTag && !Number.isNaN(standTag.getTime()) ? ` vom ${tag(standTag)}` : ''}`,
     `Gewählt: ${wahlText(d.wahl)}`,
@@ -88,6 +98,10 @@ export function berichtText(d: BerichtDaten): string {
     `Tasten ohne Bildschirmtastatur (Hardware-Tastatur): ${d.tippen.hardware}`,
     `Mit dem Pencil in Felder geschrieben (Scribble): ${d.tippen.scribble} Mal`,
     `Felder mit getipptem Text: ${d.eingaben}`,
+    `Stift jetzt: ${farbName(d.einstellung.stiftFarbe)}, Glättung ${(GLAETTUNGEN.find((g) => g.v === d.einstellung.glaettung) ?? GLAETTUNGEN[1]).l}, Formen gerade ziehen ${d.einstellung.formen ? 'an' : 'aus'}`,
+    `Formen gerade gezogen: ${d.leiste.formen.linie} Linien, ${d.leiste.formen.ellipse} Kreise oder Ellipsen, ${d.leiste.formen.rechteck} Rechtecke`,
+    `Abdeckband: ${d.leiste.baender} gelegt, ${d.baender} auf den Seiten, ${d.leiste.bandAuf} Mal auf- oder zugedeckt`,
+    `Menüs der Leiste geöffnet: ${d.leiste.menue} Mal`,
     `Striche: ${d.striche}`,
     `PDF-Seiten geöffnet: ${d.pdfSeiten}`,
   );

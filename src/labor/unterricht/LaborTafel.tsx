@@ -3,6 +3,7 @@
 // from the right and leaves the page visible, so a switch shows its effect at once.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Check, Copy, FileUp, Trash2, Type, X } from 'lucide-react';
+import { Klebeband } from './Leiste';
 import { Icon } from '../../icons';
 import { fliesstext, fliesstextText } from './messung';
 import { ANTWORTEN, PRUEFLISTE, beantwortet, type Antworten } from './pruefliste';
@@ -61,7 +62,8 @@ interface Props {
   onTeststriche(): void;
   onPdf(): void;
   /** Takes the text tool and closes the lab, to try typing. */
-  onTextWerkzeug(): void;
+  /** Takes up a tool from the menu (text, tape) and closes the lab. */
+  onWerkzeug(v: 'text' | 'band'): void;
   pdfs: OffenesPdf[];
   onPdfWeg(id: string): void;
   bericht(): Promise<string>;
@@ -73,7 +75,8 @@ export function LaborTafel(p: Props) {
   const anordnung = useVariante('anordnung');
   const leiste = useVariante('leiste');
   const tippen = useVariante('tippen');
-  const wahl: Wahl = { anordnung, leiste, tippen };
+  const werkzeuge = useVariante('werkzeuge');
+  const wahl: Wahl = { anordnung, leiste, werkzeuge, tippen };
   const [kopiert, setKopiert] = useState<'ja' | 'nein' | null>(null);
   const [text, setText] = useState('');
   const [neuFragen, setNeuFragen] = useState(false);
@@ -183,9 +186,15 @@ export function LaborTafel(p: Props) {
                     </button>
                   )}
                   {punkt.hilfe === 'text' && (
-                    <button type="button" className="ui-btn btn-secondary is-small ul-hilfe" onClick={p.onTextWerkzeug}>
+                    <button type="button" className="ui-btn btn-secondary is-small ul-hilfe" onClick={() => p.onWerkzeug('text')}>
                       <Icon icon={Type} size={16} />
                       Text wählen
+                    </button>
+                  )}
+                  {punkt.hilfe === 'band' && (
+                    <button type="button" className="ui-btn btn-secondary is-small ul-hilfe" onClick={() => p.onWerkzeug('band')}>
+                      <Icon icon={Klebeband} size={16} />
+                      Abdeckband wählen
                     </button>
                   )}
                   {punkt.hilfe === 'pdf' && (

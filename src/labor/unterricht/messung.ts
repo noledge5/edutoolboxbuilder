@@ -18,6 +18,16 @@ export interface Tippdaten {
   scribble: number;
 }
 
+/** What the bar of stage 3 showed: shapes held straight, tapes laid and tapped. */
+export interface Leistendaten {
+  formen: { linie: number; ellipse: number; rechteck: number };
+  baender: number;
+  /** Tapes tapped open or shut. */
+  bandAuf: number;
+  /** Times a menu of the bar was opened (the menu tools, the pens' choices). */
+  menue: number;
+}
+
 export interface Stiftdaten {
   stiftGesehen: boolean;
   druck: { min: number; max: number } | null;
@@ -55,6 +65,10 @@ export class Messung {
   private tastaturMax = 0;
   private hw = 0;
   private scr = 0;
+  private geformt = { linie: 0, ellipse: 0, rechteck: 0 };
+  private baender = 0;
+  private aufZu = 0;
+  private menues = 0;
   readonly vorhersage: boolean;
 
   constructor(vorhersage = typeof PointerEvent !== 'undefined' && 'getPredictedEvents' in PointerEvent.prototype) {
@@ -114,6 +128,30 @@ export class Messung {
   /** Text written into a field with the pencil. */
   scribble() {
     this.scr++;
+  }
+
+  /** A stroke held into a clean shape. */
+  form(art: 'linie' | 'ellipse' | 'rechteck') {
+    this.geformt[art]++;
+  }
+
+  /** A tape laid. */
+  band() {
+    this.baender++;
+  }
+
+  /** A tape tapped open or shut. */
+  bandAuf() {
+    this.aufZu++;
+  }
+
+  /** A menu of the bar opened. */
+  menue() {
+    this.menues++;
+  }
+
+  leistendaten(): Leistendaten {
+    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, menue: this.menues };
   }
 
   tippdaten(): Tippdaten {

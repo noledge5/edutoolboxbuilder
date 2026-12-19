@@ -1,5 +1,6 @@
 // Labor Unterricht: the checklist the teacher taps through on the iPad (docs/plan-unterricht.md, „Prüfliste für S1“).
-// Stage 2 brought items 5 to 8 (typing); the list follows the plan's numbers.
+// Stage 2 brought items 5 to 8 (typing), stage 3 items 15 to 19 (the bar's menus, the pen, tape); the list follows the
+// plan's numbers.
 
 export type Antwort = 'ja' | 'nein' | 'teils';
 
@@ -8,7 +9,7 @@ export interface Punkt {
   plan: number;
   text: string;
   /** What helps to try it, if anything. */
-  hilfe?: 'teststriche' | 'pdf' | 'text';
+  hilfe?: 'teststriche' | 'pdf' | 'text' | 'band';
 }
 
 export const PRUEFLISTE: Punkt[] = [
@@ -26,6 +27,11 @@ export const PRUEFLISTE: Punkt[] = [
   { plan: 12, text: 'Mit 300 Strichen auf der Seite: Läuft es noch flüssig?', hilfe: 'teststriche' },
   { plan: 13, text: 'Ein eigenes PDF öffnen, beschreiben, auf das Dreifache zoomen: scharf und flüssig?', hilfe: 'pdf' },
   { plan: 14, text: 'Über Apple TV am Beamer: Ist der Fließtext von hinten lesbar, quer und hochkant?' },
+  { plan: 15, text: 'Leiste: Findest du Text, Laser und Abdeckband im Menü schnell genug? Unter „Werkzeuge“ beide Arten ausprobieren.' },
+  { plan: 16, text: 'Stift noch einmal antippen: Findest du in der Palette die Farbe, die du brauchst (oder über „Eigene Farbe“)?' },
+  { plan: 17, text: 'Glättung: Wenig, Mittel und Stark ausprobieren. Welche fühlt sich beim Schreiben am besten an? (Bitte in die Notiz)' },
+  { plan: 18, text: 'Eine Linie, einen Kreis und ein Rechteck zeichnen und am Ende den Stift kurz halten: Wird die Form gerade, rund und rechteckig?' },
+  { plan: 19, text: 'Abdeckband über eine Lösung legen und mit dem Finger antippen: Deckt es auf und beim nächsten Tipp wieder zu?', hilfe: 'band' },
 ];
 
 export const ANTWORTEN: { v: Antwort; l: string }[] = [

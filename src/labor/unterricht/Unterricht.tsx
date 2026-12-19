@@ -33,7 +33,8 @@ type TintenSchritt =
   | { typ: 'zurueck' }
   | { typ: 'vor' }
   | { typ: 'seitenWeg'; praefix: string }
-  | { typ: 'leer' };
+  | { typ: 'leer' }
+  | { typ: 'band'; seite: string; id: string };
 
 function tintenSchritt(s: TintenStand, x: TintenSchritt): TintenStand {
   switch (x.typ) {
@@ -62,6 +63,13 @@ function tintenSchritt(s: TintenStand, x: TintenSchritt): TintenStand {
     }
     case 'leer':
       return { tinte: {}, verlauf: LEER };
+    case 'band': {
+      // a tape tapped open or shut: a look at what is under it, not an edit, so it is no step to undo (a tape brought
+      // back with Wiederholen comes back shut, as it was laid: the safe side in front of a class)
+      const liste = s.tinte[x.seite];
+      if (!liste?.some((b) => b.id === x.id && b.art === 'band')) return s;
+      return { ...s, tinte: { ...s.tinte, [x.seite]: liste.map((b) => (b.id === x.id ? { ...b, offen: !b.offen } : b)) } };
+    }
   }
 }
 
@@ -147,6 +155,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const anordnung = useVariante('anordnung') === 'buehne' ? 'buehne' : 'reihe';
   const leiste = useVariante('leiste') === 'seitenleiste' ? 'seitenleiste' : 'schwebend';
   const tippArt = useVariante('tippen') === 'leiste' ? 'leiste' : 'im-blatt';
+  const werkzeugForm = useVariante('werkzeuge') === 'mehr' ? 'mehr' : 'zuletzt';
   const doc = useMemo(demoDoc, []);
   const [pdfs, setPdfs] = useState<OffenesPdf[]>(start.pdfs);
   const seiten = useMemo(() => alleSeiten(doc, pdfs), [doc, pdfs]);
@@ -267,6 +276,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
 
   const onStrich = useCallback((seite: string, s: Strich) => tun({ typ: 'dazu', seite, striche: [s] }), []);
   const onRadiert = useCallback((seite: string, ids: string[]) => tun({ typ: 'weg', seite, ids }), []);
+  const onBand = useCallback((seite: string, id: string) => tun({ typ: 'band', seite, id }), []);
+  const onMenue = useCallback(() => messung.menue(), [messung]);
   const gesehen = useRef(start.stiftGesehen);
   const fingerWahlJetzt = useRef(fingerWahl);
   fingerWahlJetzt.current = fingerWahl;
@@ -620,7 +631,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     berichtText({
       datum: new Date(),
       stand: { sha: __APP_VERSION__.sha, date: __APP_VERSION__.date },
-      wahl: { anordnung, leiste, tippen: tippArt },
+      wahl: { anordnung, leiste, werkzeuge: werkzeugForm, tippen: tippArt },
       finger,
       antworten,
       geraet: {
@@ -638,6 +649,9 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       pdfSeiten: pdfs.reduce((n, p) => n + p.groessen.length, 0),
       tippen: messung.tippdaten(),
       eingaben: anzahlEingaben(eingaben),
+      leiste: messung.leistendaten(),
+      einstellung: { stiftFarbe: stift.stiftFarbe, glaettung: stift.glaettung, formen: stift.formen },
+      baender: Object.values(tinte).reduce((n, l) => n + l.filter((s) => s.art === 'band').length, 0),
     });
 
   const neu = async () => {
@@ -701,6 +715,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
             anordnung={anordnung}
             stift={stift}
             onStift={stiftAendern}
+            onMenue={onMenue}
             kannZurueck={verlauf.zurueck.length > 0}
             kannVor={verlauf.vor.length > 0}
             onZurueck={zurueck}
@@ -734,6 +749,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           finger={finger}
           onStrich={onStrich}
           onRadiert={onRadiert}
+          onBand={onBand}
           onStiftGesehen={onStiftGesehen}
           eingaben={eingaben}
           onText={onText}
@@ -753,6 +769,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
                 anordnung={anordnung}
                 stift={stift}
                 onStift={stiftAendern}
+            onMenue={onMenue}
                 kannZurueck={verlauf.zurueck.length > 0}
                 kannVor={verlauf.vor.length > 0}
                 onZurueck={zurueck}
@@ -823,8 +840,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
         onAntworten={antwortenAendern}
         onTeststriche={teststricheEinfuegen}
         onPdf={waehlen}
-        onTextWerkzeug={() => {
-          setStiftWahl((alt) => ({ ...alt, werkzeug: 'text' }));
+        onWerkzeug={(v) => {
+          setStiftWahl((alt) => ({ ...alt, werkzeug: v, zuletzt: v }));
           setLabor(false);
         }}
         pdfs={pdfs}
