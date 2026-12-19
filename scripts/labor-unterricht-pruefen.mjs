@@ -912,6 +912,38 @@ async function lauf(browser, name, pdfBytes) {
     await p.click('.ul-eingabeleiste-fertig');
     await warte(p, 300);
     pruefe(p.__wo, (await aktiv()) === null && (await p.locator('.ul-eingabeleiste').count()) === 0, '„Fertig“ schließt nicht');
+    if (touch) {
+      // the pencil writes in a field (Scribble): the hand resting meanwhile neither scrolls nor lets the field go
+      await tippe(ZELLE, 0);
+      await warte(p, 300);
+      const kH = await p.evaluate(() => window.__kamera());
+      await p.evaluate(async (sel) => {
+        const r = document.querySelectorAll(sel)[0].getBoundingClientRect();
+        const y = r.top + r.height / 2;
+        window.__zeiger('pointerdown', { typ: 'pen', id: 91, x: r.left + 10, y });
+        const h = { typ: 'touch', id: 92, groesse: 60 };
+        window.__zeiger('pointerdown', { ...h, x: r.left + 200, y: y + 120 });
+        for (let i = 1; i <= 8; i++) {
+          await new Promise((res) => requestAnimationFrame(res));
+          window.__zeiger('pointermove', { ...h, x: r.left + 200, y: y + 120 - i * 15 });
+        }
+        window.__zeiger('pointerup', { ...h, x: r.left + 200, y });
+        window.__zeiger('pointerdown', { ...h, id: 93, x: r.left + 320, y: y + 160 });
+        window.__zeiger('pointerup', { ...h, id: 93, x: r.left + 320, y: y + 160 });
+        window.__zeiger('pointerup', { typ: 'pen', id: 91, x: r.left + 40, y });
+      }, ZELLE);
+      await warte(p, 400);
+      const kH2 = await p.evaluate(() => window.__kamera());
+      pruefe(p.__wo, Math.abs(kH2.y - kH.y) < 1 && (await aktiv()) === 'Aufgabe 2, 0 min (Start), Glas A (offen)', `Hand beim Schreiben im Feld hat gescrollt oder den Fokus genommen: ${kH.y} → ${kH2.y}, ${await aktiv()}`);
+      // the page with the focused field scrolls far away: the bar goes with it
+      await p.mouse.move(f.x + f.b / 2, f.y + 300);
+      await p.mouse.wheel(0, 9000);
+      await warte(p, 900);
+      pruefe(p.__wo, (await p.locator('.ul-seite[data-seite="blatt-0"]').count()) === 0, 'Blatt 1 nach dem Scrollen noch da (Prüfung greift nicht)');
+      pruefe(p.__wo, (await p.locator('.ul-eingabeleiste').count()) === 0, 'Eingabeleiste bleibt, obwohl ihr Feld mit seiner Seite weg ist');
+      await p.mouse.wheel(0, -9000);
+      await warte(p, 900);
+    }
 
     // answer lines, further down: a field that gets the focus comes into view; Enter makes a new line there
     await p.evaluate(() => document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-eingabe.is-linien')[1].focus({ preventScroll: true }));

@@ -4,7 +4,7 @@
 // page itself (portals into its gaps, cells and lines), so they scale and move with it; they lie over the page and
 // never change its layout.
 import { createPortal } from 'react-dom';
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { nachbarFeld, stellenFinden, type Stelle } from './eingaben';
 
 interface Props {
@@ -13,6 +13,9 @@ interface Props {
   tippen: boolean;
   onText(seite: string, stelle: string, text: string): void;
 }
+
+/** Fired on window when a page's fields come or go (a page scrolled into or out of view). */
+export const FELDER_EREIGNIS = 'ul-felder';
 
 /** Height of an answer line on the sheet (src/sheet/sheet.css, .ws-lines). */
 const ZEILE = 28;
@@ -54,6 +57,14 @@ export function Felder({ seite, werte, tippen, onText }: Props) {
     const w = anker.current?.parentElement;
     setStellen(w ? stellenFinden(w) : []);
   }, [seite]);
+
+  // the input bar's previous and next, and a focused field that went with its page (Safari tells no blur then)
+  useEffect(() => {
+    window.dispatchEvent(new Event(FELDER_EREIGNIS));
+    return () => {
+      window.dispatchEvent(new Event(FELDER_EREIGNIS));
+    };
+  }, [stellen, tippen]);
 
   return (
     <>

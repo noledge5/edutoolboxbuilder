@@ -7,6 +7,7 @@ import { Icon } from '../../icons';
 import { berichtText } from './bericht';
 import { anzahlEingaben, ohneSeiten, setzeEingabe, type Eingaben } from './eingaben';
 import { Eingabeleiste, LEISTE_H } from './Eingabeleiste';
+import { FELDER_EREIGNIS } from './Felder';
 import { Flaeche, type FlaecheSteuer } from './Flaeche';
 import { bildschirmHoehe, LaborTafel, ZoomQuelle } from './LaborTafel';
 import { Leiste } from './Leiste';
@@ -113,11 +114,26 @@ function useTastatur() {
       setT((alt) => (JSON.stringify(neu) === JSON.stringify(alt) ? alt : neu));
     };
     messen();
+    // iOS may miss telling that the keyboard went (closed in the background, some home-screen apps): measured again
+    // when a field lets go and when the app comes back
+    let spaet: number | null = null;
+    const nachher = () => {
+      if (spaet) clearTimeout(spaet);
+      spaet = window.setTimeout(messen, 350);
+    };
+    const zurueck = () => {
+      if (document.visibilityState === 'visible') nachher();
+    };
     vv.addEventListener('resize', messen);
     vv.addEventListener('scroll', messen);
+    document.addEventListener('focusout', nachher);
+    document.addEventListener('visibilitychange', zurueck);
     return () => {
       vv.removeEventListener('resize', messen);
       vv.removeEventListener('scroll', messen);
+      document.removeEventListener('focusout', nachher);
+      document.removeEventListener('visibilitychange', zurueck);
+      if (spaet) clearTimeout(spaet);
     };
   }, []);
   return t;
@@ -166,6 +182,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   tastaturRef.current = tastatur;
   /** The field being typed in. */
   const [fokus, setFokus] = useState<HTMLElement | null>(null);
+  /** Counts fields coming and going: a new render reads the input bar's previous and next again. */
+  const [, setFelderStand] = useState(0);
 
   // — saving —
 
@@ -291,11 +309,18 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       if (!t.classList?.contains('ul-eingabe') || (e.relatedTarget as HTMLElement | null)?.classList?.contains('ul-eingabe')) return;
       setFokus((f) => (f === t ? null : f));
     };
+    // fields came or went: a focused one that went with its page lets go, and the bar looks at its neighbours again
+    const felder = () => {
+      setFokus((f) => (f && !f.isConnected ? null : f));
+      setFelderStand((n) => n + 1);
+    };
     document.addEventListener('focusin', rein);
     document.addEventListener('focusout', raus);
+    window.addEventListener(FELDER_EREIGNIS, felder);
     return () => {
       document.removeEventListener('focusin', rein);
       document.removeEventListener('focusout', raus);
+      window.removeEventListener(FELDER_EREIGNIS, felder);
     };
   }, []);
 
@@ -365,7 +390,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   }, [messung]);
 
   // the first time the text tool is taken: how it works
-  const textErklaert = useRef(false);
+  const textErklaert = useRef(start.stift.werkzeug === 'text');
   useEffect(() => {
     if (stift.werkzeug !== 'text' || textErklaert.current) return;
     textErklaert.current = true;

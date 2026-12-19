@@ -113,6 +113,8 @@ interface Zeiger {
   nummer: Element | null;
   /** A field to type in under a finger (text tool): a tap focuses it, a move scrolls. */
   feld: HTMLElement | null;
+  /** The pencil in a field: the browser has it (Scribble), the referee only knows that it is down. */
+  nativ?: boolean;
 }
 
 interface LaufenderStrich {
@@ -571,6 +573,8 @@ export function Flaeche(p: Props) {
     nassLeeren.current = true;
   };
   const nassLeeren = useRef(false);
+  /** When the pencil last touched a field or left it (Scribble). */
+  const stiftImFeld = useRef(-Infinity);
 
   const fingerStrichZurueck = (id: number) => {
     if (strich.current?.zeiger === id) {
@@ -702,6 +706,24 @@ export function Flaeche(p: Props) {
       const ziel = e.target as Element;
       // a field: the pencil (Scribble) and the mouse go to it; a finger scrolls from it, and focuses it with a tap
       const feld = e.pointerType === 'touch' ? ziel.closest<HTMLElement>('.ul-eingabe') : null;
+      if (e.pointerType === 'pen' && ziel.closest('.ul-eingabe')) {
+        // the pencil writes into the field itself (Scribble); the referee still has to know it is down, so the hand
+        // resting on the glass meanwhile neither scrolls nor taps
+        stiftImFeld.current = performance.now();
+        zeiger.current.set(e.pointerId, { typ: 'pen', x: 0, y: 0, x0: e.clientX, y0: e.clientY, t0: performance.now(), nummer: null, feld: null, nativ: true });
+        const u = schiri.current.runter({ id: e.pointerId, typ: 'pen', zeit: performance.now(), groesse: 0 });
+        if (u.beenden) {
+          // a hand that touched down just before moved the view: back, and the gesture ends
+          const g = geste.current;
+          geste.current = null;
+          halt();
+          if (g && u.gesteZurueck) setze(g.start);
+          if (g) festigen();
+        }
+        stiftStatus.unten = true;
+        props.current.onStiftGesehen();
+        return;
+      }
       if (!feld && ziel.closest('button, a, input, textarea, select')) return;
       // not on a field: the browser would not focus it then (no compatibility mouse events)
       if (!feld) e.preventDefault();
@@ -757,7 +779,7 @@ export function Flaeche(p: Props) {
     };
     const bewegt = (e: PointerEvent) => {
       const z = zeiger.current.get(e.pointerId);
-      if (!z) return;
+      if (!z || z.nativ) return;
       const q = lokal(e);
       z.x = q.x;
       z.y = q.y;
@@ -768,12 +790,23 @@ export function Flaeche(p: Props) {
     const hoch = (e: PointerEvent) => {
       const z = zeiger.current.get(e.pointerId);
       if (!z) return;
-      // text tool: a tap on a field focuses it (the keyboard comes, as in a tap's own handler), a tap beside lets go
+      if (z.nativ) {
+        stiftImFeld.current = performance.now();
+        stiftStatus.unten = false;
+        stiftStatus.hoch = performance.now();
+        schiri.current.hoch(e.pointerId, performance.now());
+        zeiger.current.delete(e.pointerId);
+        return;
+      }
+      // text tool: a finger's tap on a field focuses it (the keyboard comes, as in a tap's own handler); a finger's tap
+      // or a click beside lets go. Never the hand (the referee turned it away), never while the pencil writes in a field.
+      const rolle0 = schiri.current.rolle(e.pointerId);
       if (props.current.stift.werkzeug === 'text' && e.type === 'pointerup' && performance.now() - z.t0 < TIPP_MS && Math.hypot(e.clientX - z.x0, e.clientY - z.y0) < 10) {
         const offen = document.activeElement as HTMLElement | null;
+        const finger = z.typ === 'touch' && rolle0 === 'geste';
         if (z.feld) {
-          if (offen !== z.feld) z.feld.focus({ preventScroll: true });
-        } else if (offen?.classList.contains('ul-eingabe')) offen.blur();
+          if (finger && offen !== z.feld) z.feld.focus({ preventScroll: true });
+        } else if ((finger || z.typ === 'mouse') && performance.now() - stiftImFeld.current > 1500 && offen?.classList.contains('ul-eingabe')) offen.blur();
       }
       const rolle = schiri.current.rolle(e.pointerId);
       if (rolle === 'stift' || rolle === 'finger') strichEnde(e.pointerId, false);
