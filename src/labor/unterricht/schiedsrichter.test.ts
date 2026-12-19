@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HANDBALLEN_GROESSE, HANDBALLEN_MS, Schiedsrichter, ZURUECK_MS } from './schiedsrichter';
+import { DAUMEN_GROESSE, HANDBALLEN_GROESSE, HANDBALLEN_MS, Schiedsrichter, ZURUECK_MS } from './schiedsrichter';
 
 describe('Schiedsrichter: Stift, Finger und Handballen', () => {
   it('lässt den Stift schreiben und einen Finger scrollen', () => {
@@ -93,5 +93,29 @@ describe('Schiedsrichter: Stift, Finger und Handballen', () => {
     const s = new Schiedsrichter();
     s.runter({ id: 1, typ: 'pen', zeit: 0 });
     expect(s.runter({ id: 2, typ: 'mouse', zeit: 10 }).rolle).toBe('aus');
+  });
+
+  it('Bericht 18.12.: ein Finger mit 100 px blättert, ein Daumen mit 160 px zoomt mit', () => {
+    const s = new Schiedsrichter();
+    expect(s.runter({ id: 1, typ: 'touch', zeit: 0, groesse: 100 }).rolle).toBe('geste');
+    expect(s.runter({ id: 2, typ: 'touch', zeit: 50, groesse: 160 }).rolle).toBe('geste');
+    expect(s.geste).toEqual([1, 2]);
+    // a palm stays a palm, also as the second touch
+    expect(s.runter({ id: 3, typ: 'touch', zeit: 60, groesse: DAUMEN_GROESSE + 1 })).toEqual({ rolle: 'aus', gross: true });
+  });
+
+  it('erst der Daumen, gleich danach der Finger: beide zoomen', () => {
+    const s = new Schiedsrichter();
+    expect(s.runter({ id: 1, typ: 'touch', zeit: 0, groesse: 150 })).toEqual({ rolle: 'aus', gross: true });
+    expect(s.runter({ id: 2, typ: 'touch', zeit: 80, groesse: 60 })).toEqual({ rolle: 'geste', mitGeste: 1 });
+    expect(s.geste).toEqual([1, 2]);
+  });
+
+  it('ein großer Kontakt allein und ein Finger viel später: der große bleibt die Hand', () => {
+    const s = new Schiedsrichter();
+    s.runter({ id: 1, typ: 'touch', zeit: 0, groesse: 150 });
+    expect(s.runter({ id: 2, typ: 'touch', zeit: 900, groesse: 60 })).toEqual({ rolle: 'geste' });
+    expect(s.geste).toEqual([2]);
+    expect(HANDBALLEN_GROESSE).toBeGreaterThanOrEqual(100);
   });
 });

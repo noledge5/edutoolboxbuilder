@@ -21,6 +21,10 @@ export interface Stiftdaten {
   bildzeit: { p50: number; p95: number } | null;
   /** Contact size of fingers (PointerEvent width/height, the larger, CSS px), to set the palm limit on real devices. */
   kontakt: { p50: number; max: number } | null;
+  /** Touches turned away as a palm because of their size, and how large they were. */
+  verworfen: { anzahl: number; p50: number; min: number } | null;
+  /** How often two fingers began to zoom. */
+  zweiFinger: number;
 }
 
 const MAX_BILDER = 3000;
@@ -36,6 +40,8 @@ export class Messung {
   private punkte = 0;
   private bilder: number[] = [];
   private kontakte: number[] = [];
+  private weg: number[] = [];
+  private zoomt = 0;
   readonly vorhersage: boolean;
 
   constructor(vorhersage = typeof PointerEvent !== 'undefined' && 'getPredictedEvents' in PointerEvent.prototype) {
@@ -71,6 +77,17 @@ export class Messung {
     if (this.kontakte.length > MAX_BILDER) this.kontakte.shift();
   }
 
+  /** A touch turned away as a palm because of its size. */
+  verworfen(groesse: number) {
+    if (groesse > 0) this.weg.push(groesse);
+    if (this.weg.length > MAX_BILDER) this.weg.shift();
+  }
+
+  /** Two fingers began to zoom. */
+  zweiFinger() {
+    this.zoomt++;
+  }
+
   /** The time since the last frame while drawing. */
   bild(ms: number) {
     if (!(ms > 0) || ms > 1000) return;
@@ -90,6 +107,8 @@ export class Messung {
       vorhersage: this.vorhersage,
       bildzeit: p50 !== null && p95 !== null ? { p50, p95 } : null,
       kontakt: this.kontakte.length ? { p50: perzentil(this.kontakte, 0.5)!, max: Math.max(...this.kontakte) } : null,
+      verworfen: this.weg.length ? { anzahl: this.weg.length, p50: perzentil(this.weg, 0.5)!, min: Math.min(...this.weg) } : null,
+      zweiFinger: this.zoomt,
     };
   }
 }

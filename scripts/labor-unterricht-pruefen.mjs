@@ -149,19 +149,26 @@ const HELFER = () => {
     await bild();
   };
   /** Two fingers apart (faktor > 1) or together around (x, y). */
-  window.__kneifen = async (x, y, von, bis, schritte = 12) => {
-    const f = { typ: 'touch', groesse: 20 };
-    window.__zeiger('pointerdown', { ...f, id: 11, x: x - von, y });
-    window.__zeiger('pointerdown', { ...f, id: 12, x: x + von, y });
+  /** Two fingers apart; sizes as measured on the teacher's iPad (18.12.2026): a fingertip 63 px, a flat thumb 160 px. */
+  window.__kneifen = async (x, y, von, bis, schritte = 12, { a = 63, b = 160, daumenZuerst = false } = {}) => {
+    const t = { typ: 'touch' };
+    if (daumenZuerst) {
+      window.__zeiger('pointerdown', { ...t, groesse: b, id: 12, x: x + von, y });
+      await new Promise((r) => setTimeout(r, 40));
+      window.__zeiger('pointerdown', { ...t, groesse: a, id: 11, x: x - von, y });
+    } else {
+      window.__zeiger('pointerdown', { ...t, groesse: a, id: 11, x: x - von, y });
+      window.__zeiger('pointerdown', { ...t, groesse: b, id: 12, x: x + von, y });
+    }
     for (let i = 1; i <= schritte; i++) {
       await bild();
       const d = von + ((bis - von) * i) / schritte;
-      window.__zeiger('pointermove', { ...f, id: 11, x: x - d, y });
-      window.__zeiger('pointermove', { ...f, id: 12, x: x + d, y });
+      window.__zeiger('pointermove', { ...t, groesse: a, id: 11, x: x - d, y });
+      window.__zeiger('pointermove', { ...t, groesse: b, id: 12, x: x + d, y });
     }
     await bild();
-    window.__zeiger('pointerup', { ...f, id: 11, x: x - bis, y });
-    window.__zeiger('pointerup', { ...f, id: 12, x: x + bis, y });
+    window.__zeiger('pointerup', { ...t, id: 11, x: x - bis, y });
+    window.__zeiger('pointerup', { ...t, id: 12, x: x + bis, y });
   };
   window.__kamera = () => {
     const t = document.querySelector('.ul-inhalt')?.style.transform ?? '';
@@ -363,6 +370,16 @@ async function lauf(browser, name, pdfBytes) {
     await foto(p, '07-gezoomt');
     await p.click('[data-werkzeug="einpassen"]');
     await warte(p, 600);
+    // the thumb first, the finger right after (report 18.12.: zooming did not work at all)
+    if (p.__wo.startsWith('ipad')) {
+      const vorD = await p.evaluate(() => window.__kamera());
+      await p.evaluate(({ x, y }) => window.__kneifen(x + 590, y + 400, 60, 150, 12, { daumenZuerst: true }), f);
+      await warte(p, 700);
+      const nachD = await p.evaluate(() => window.__kamera());
+      pruefe(p.__wo, nachD.zoom > vorD.zoom * 1.8, `Zoomen, Daumen zuerst: ${vorD.zoom} → ${nachD.zoom}`);
+      await p.click('[data-werkzeug="einpassen"]');
+      await warte(p, 600);
+    }
     const eingepasst = await p.evaluate(() => window.__kamera());
     pruefe(p.__wo, Math.abs(eingepasst.zoom - k0.zoom) < 0.01, `Breite einpassen: ${eingepasst.zoom} statt ${k0.zoom}`);
 
@@ -406,7 +423,7 @@ async function lauf(browser, name, pdfBytes) {
     if (nummer) {
       const vor = await p.evaluate(() => window.__kamera());
       await p.evaluate(async ({ x, y }) => {
-        window.__zeiger('pointerdown', { typ: 'touch', id: 41, x, y, groesse: 20 });
+        window.__zeiger('pointerdown', { typ: 'touch', id: 41, x, y, groesse: 63 });
         await new Promise((r) => setTimeout(r, 60));
         window.__zeiger('pointerup', { typ: 'touch', id: 41, x, y });
       }, nummer);
@@ -420,13 +437,33 @@ async function lauf(browser, name, pdfBytes) {
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       }, nummer.i);
       await p.evaluate(async ({ x, y }) => {
-        window.__zeiger('pointerdown', { typ: 'touch', id: 42, x, y, groesse: 20 });
+        window.__zeiger('pointerdown', { typ: 'touch', id: 42, x, y, groesse: 63 });
         await new Promise((r) => setTimeout(r, 60));
         window.__zeiger('pointerup', { typ: 'touch', id: 42, x, y });
       }, wieder);
       await warte(p, 700);
       const zurueck = await p.evaluate(() => window.__kamera());
       pruefe(p.__wo, Math.abs(zurueck.zoom - vor.zoom) < 0.01, `zweites Tippen bringt nicht zurück: ${zurueck.zoom} statt ${vor.zoom}`);
+      // the same with the pencil: it brings the task near and leaves no dot
+      const striche0 = await p.evaluate(() => window.__striche());
+      const stiftTipp = async (id) => {
+        const q = await p.evaluate((i) => {
+          const r = document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ws-num')[i].getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        }, nummer.i);
+        await p.evaluate(async ({ x, y, id }) => {
+          window.__zeiger('pointerdown', { typ: 'pen', id, x, y });
+          await new Promise((r) => setTimeout(r, 60));
+          window.__zeiger('pointerup', { typ: 'pen', id, x, y });
+        }, { ...q, id });
+        await warte(p, 700);
+        return p.evaluate(() => window.__kamera());
+      };
+      const stiftHeran = await stiftTipp(43);
+      pruefe(p.__wo, stiftHeran.zoom > vor.zoom * 1.1, `Aufgabe heranholen mit dem Stift: Zoom ${vor.zoom} → ${stiftHeran.zoom}`);
+      const stiftZurueck = await stiftTipp(44);
+      pruefe(p.__wo, Math.abs(stiftZurueck.zoom - vor.zoom) < 0.01, `zweiter Stift-Tipp bringt nicht zurück: ${stiftZurueck.zoom}`);
+      pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === striche0, 'Stift-Tipp auf die Nummer hat einen Punkt gesetzt');
     }
 
     // the solution page is covered until it is shown

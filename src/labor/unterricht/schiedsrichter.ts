@@ -18,10 +18,12 @@ export const HANDBALLEN_MS = 450;
 /** A gesture younger than this when the pencil comes down was the hand: it is taken back (ms). */
 export const ZURUECK_MS = 700;
 /**
- * A contact wider than this (CSS pixels) is a palm, not a finger. WebKit on the iPad gives a fingertip as about 40 px
- * and a thumb or a flat finger well above 50; a palm is far larger. The report shows the sizes measured on the device.
+ * A contact wider than this (CSS pixels) is a palm, not a finger. The teacher's iPad (report of 18.12.2026) gave
+ * fingers as 63 px in the median and up to 167 px; 80 px turned away many fingers and nearly every thumb.
  */
-export const HANDBALLEN_GROESSE = 80;
+export const HANDBALLEN_GROESSE = 120;
+/** The thumb of a pinch lies flat: as the second touch of a gesture (or right before the first finger) it may be this large. */
+export const DAUMEN_GROESSE = 200;
 /** A second finger this soon after the first turns a finger line into a gesture (ms). */
 export const ZWEITER_FINGER_MS = 260;
 
@@ -35,6 +37,10 @@ export interface Runter {
 
 export interface Urteil {
   rolle: Rolle;
+  /** Turned away as a palm because of its size (for the report). */
+  gross?: boolean;
+  /** A large touch just before (a thumb) now takes part in the gesture. */
+  mitGeste?: number;
   /** The pencil came down during a gesture the hand began: put the view back to the gesture's start. */
   gesteZurueck?: boolean;
   /** Touches that were in a gesture and now count as the hand. */
@@ -50,6 +56,8 @@ export class Schiedsrichter {
   finger = false;
   private rollen = new Map<number, { rolle: Rolle; seit: number }>();
   private stiftHoch = -Infinity;
+  /** A touch too large for a finger alone, but small enough for a thumb: it may become part of a pinch. */
+  private daumen: { id: number; zeit: number } | null = null;
   private gesteSeit = -Infinity;
 
   rolle(id: number): Rolle | undefined {
@@ -85,9 +93,25 @@ export class Schiedsrichter {
       this.setze(z, 'stift');
       return urteil;
     }
-    if (this.stiftUnten || z.zeit - this.stiftHoch < HANDBALLEN_MS || (z.groesse ?? 0) > HANDBALLEN_GROESSE) return this.setze(z, 'aus');
+    if (this.stiftUnten || z.zeit - this.stiftHoch < HANDBALLEN_MS) return this.setze(z, 'aus');
     const geste = this.geste;
     const finger = this.mit('finger');
+    const g = z.groesse ?? 0;
+    const zweiter = geste.length === 1 || finger.length === 1;
+    if (g > (zweiter ? DAUMEN_GROESSE : HANDBALLEN_GROESSE)) {
+      this.setze(z, 'aus');
+      if (g <= DAUMEN_GROESSE && !geste.length && !finger.length) this.daumen = { id: z.id, zeit: z.zeit };
+      return { rolle: 'aus', gross: true };
+    }
+    // a thumb came down first (too large for one finger alone) and a finger right after: a pinch with both
+    const d = this.daumen;
+    this.daumen = null;
+    if (d && !geste.length && !finger.length && z.zeit - d.zeit < ZWEITER_FINGER_MS && this.rollen.get(d.id)?.rolle === 'aus') {
+      this.rollen.set(d.id, { rolle: 'geste', seit: d.zeit });
+      this.gesteSeit = d.zeit;
+      this.setze(z, 'geste');
+      return { rolle: 'geste', mitGeste: d.id };
+    }
     if (finger.length) {
       // a second finger: scroll and zoom with both; a young line of the first finger was meant as the start of a gesture
       const f = this.rollen.get(finger[0])!;
@@ -103,6 +127,7 @@ export class Schiedsrichter {
   }
 
   hoch(id: number, zeit: number) {
+    if (this.daumen?.id === id) this.daumen = null;
     const r = this.rollen.get(id);
     this.rollen.delete(id);
     if (r?.rolle === 'stift') this.stiftHoch = zeit;
@@ -110,6 +135,7 @@ export class Schiedsrichter {
 
   /** Everything forgotten (the page lost focus, a dialog opened). */
   vergessen() {
+    this.daumen = null;
     this.rollen.clear();
   }
 
