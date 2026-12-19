@@ -1,4 +1,4 @@
-# Handoff – 18.12.2026 (B3 und B4 live, Labor-Bericht da, Zoom-Korrektur auf Branch)
+# Handoff – 19.12.2026 (Labor-Zoom live, Lehrkraft prüft erneut)
 
 ## Ziel
 Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
@@ -8,19 +8,15 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
 - Live: B3 Abgleich je Raum (#206), Link „Labor: Unterricht“ unter „Werkzeuge“ (#207), B4 KI-Schlüssel im
   gemeinsamen Curriculum plus Service Worker holt Seiten mit `no-cache` (#208). Schalter für „Gemeinsam planen“ in der
   Live-App weiter aus (`localStorage.gemeinsam = '1'`); Einschalten erst nach Zusage der Lehrkraft.
-- Bericht der Lehrkraft aus dem Labor ist da (18.12., steht in `docs/plan-unterricht.md` auf dem Branch unten).
-  Nein: Zoomen mit zwei Fingern, Aufgabe heranholen; Kamera-Punkt war missverstanden.
-- Auf Branch `claude/labor-zoom` (f0e9ed3, gepusht, **nicht gemergt, kein PR**): Handballen-Grenze 80 → 120 px, Daumen
-  bis 200 px zoomt als zweiter Finger oder kurz vor dem Finger mit (`schiedsrichter.ts`); Stift-Tipp auf Aufgabennummer
-  holt heran (`Flaeche.tsx`, `wartet: !!nummer`); Bericht zählt übergangene Berührungen und Zoom-Gesten; Prüfliste
-  klarer; `scripts/labor-unterricht-pruefen.mjs` mit echten Größen (63/160 px) und Stift-Tipp.
-- Tests: vitest auf dem Branch 1293 grün, Typecheck grün. Labor-Prüfung: Chromium ohne Befund, WebKit brach beim
-  Warten auf `.ul-wahl` ab (Zeile 319; noch nicht untersucht, evtl. Wackler).
+- Live seit 19.12.: Labor-Zoom (#209): Handballen-Grenze 120 px, Daumen bis 200 px zoomt mit (`schiedsrichter.ts`),
+  Stift-Tipp auf Aufgabennummer holt heran (`Flaeche.tsx`), Bericht zählt übergangene Berührungen und Zoom-Gesten.
+  Lehrkraft-Bericht vom 18.12. steht in `docs/plan-unterricht.md`.
+- Tests: vitest 1299 grün, Typecheck grün, CI grün; Labor-Prüfung Chromium + WebKit ohne Befund (WebKit-Abbruch
+  bei `.ul-wahl` vom 18.12. war ein Wackler, trat nicht wieder auf).
 
 ## Nächste Schritte (je einer pro Session)
-1. `claude/labor-zoom` fertig machen: WebKit-Abbruch klären (`BK`-frei: `node scripts/labor-unterricht-pruefen.mjs <ordner>`
-   nach `npm run build:labor`, `caffeinate -dui`), PR, mergen; Lehrkraft bitten, Zoomen und Heranholen erneut zu prüfen
-   („zoomen funkt noch nicht sauber“). Danach S1 Etappe 2.
+1. Lehrkraft prüft Zoomen und Heranholen erneut im Labor (Bitte am 19.12. gestellt). Bericht abwarten; passt es,
+   S1 Etappe 2 (Tippen, Scribble, Hardware-Tastatur, Prüfpunkte 5–8), sonst nachbessern.
 2. Wünsche der Lehrkraft für die Leiste (18.12.), im Labor zum Ausprobieren: Glättung einstellbar, ganze Farbpalette,
    Stift halten macht Linie gerade, Kreis rund, Rechteck rechteckig; Textfelder (S7); Bilder einfügen/Foto, Formen (S9);
    Abdeckband zum Verdecken, Antippen nimmt es weg. Reihenfolge mit der Lehrkraft klären.
