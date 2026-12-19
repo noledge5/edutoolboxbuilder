@@ -4,8 +4,9 @@
 import { getStroke } from 'perfect-freehand';
 import type { Rechteck } from './geometrie';
 
-export type Werkzeug = 'stift' | 'marker' | 'radierer' | 'laser' | 'text';
-export type StrichArt = 'stift' | 'marker';
+export type Werkzeug = 'stift' | 'marker' | 'radierer' | 'laser' | 'text' | 'band';
+/** A tape (Abdeckband) is a straight strip that covers what lies under it; a tap uncovers it and covers it again. */
+export type StrichArt = 'stift' | 'marker' | 'band';
 
 export interface Farbe {
   v: string;
@@ -14,11 +15,26 @@ export interface Farbe {
   wert: string;
 }
 
-/** Pen colours: the ink of the sheets and the red and blue of the app's pen (src/styles/tokens.css, --ink-*). */
+/**
+ * Pen colours, the whole palette (wish of 18.12.): first the ink of the sheets and the red and blue of the app's pen
+ * (src/styles/tokens.css, --ink-*), then the rest; every one dark enough to read on white at the beamer. Besides these
+ * a pen can take any colour of its own (`#rrggbb`).
+ */
 export const STIFT_FARBEN: Farbe[] = [
   { v: 'schwarz', l: 'Schwarz', wert: '#201e1d' },
   { v: 'blau', l: 'Blau', wert: '#2a63c8' },
   { v: 'rot', l: 'Rot', wert: '#d1392e' },
+  { v: 'gruen', l: 'Grün', wert: '#23864a' },
+  { v: 'orange', l: 'Orange', wert: '#e06a12' },
+  { v: 'grau', l: 'Grau', wert: '#6d6a67' },
+  { v: 'dunkelblau', l: 'Dunkelblau', wert: '#1f3c88' },
+  { v: 'hellblau', l: 'Hellblau', wert: '#1d94d2' },
+  { v: 'tuerkis', l: 'Türkis', wert: '#0f9690' },
+  { v: 'dunkelgruen', l: 'Dunkelgrün', wert: '#1d5e36' },
+  { v: 'ocker', l: 'Ocker', wert: '#c08a00' },
+  { v: 'braun', l: 'Braun', wert: '#875230' },
+  { v: 'lila', l: 'Lila', wert: '#7442c0' },
+  { v: 'pink', l: 'Pink', wert: '#cf2f86' },
 ];
 
 /** Marker colours: light, so that multiplied over the page black text stays black. */
@@ -26,7 +42,41 @@ export const MARKER_FARBEN: Farbe[] = [
   { v: 'gelb', l: 'Gelb', wert: '#ffe14a' },
   { v: 'gruen', l: 'Grün', wert: '#b5ec9c' },
   { v: 'pink', l: 'Pink', wert: '#ffb6dc' },
+  { v: 'blau', l: 'Blau', wert: '#a9d8ff' },
+  { v: 'orange', l: 'Orange', wert: '#ffc78a' },
+  { v: 'lila', l: 'Lila', wert: '#d9c2ff' },
 ];
+
+/** Tape colours: soft and opaque, so that nothing shows through, and with a pattern on it (zeichnen.ts). */
+export const BAND_FARBEN: Farbe[] = [
+  { v: 'sand', l: 'Sand', wert: '#ead9ad' },
+  { v: 'mint', l: 'Mint', wert: '#bfe4cf' },
+  { v: 'rosa', l: 'Rosa', wert: '#f4c7d0' },
+  { v: 'himmel', l: 'Himmel', wert: '#c3daf5' },
+];
+
+/** Tape widths in page units: a line of body text (23 px) and a little more, or two lines. */
+export const BAND_BREITEN = [
+  { v: 'schmal', l: 'Schmal', wert: 28 },
+  { v: 'breit', l: 'Breit', wert: 52 },
+];
+
+/**
+ * How much the line is smoothed (wish of 18.12.): perfect-freehand's streamline, kept on each stroke so that it looks
+ * the same later. More smoothing makes the line calmer and lets it lag a little behind the pencil.
+ */
+export const GLAETTUNGEN = [
+  { v: 'wenig', l: 'Wenig', wert: 0.12 },
+  { v: 'mittel', l: 'Mittel', wert: 0.32 },
+  { v: 'stark', l: 'Stark', wert: 0.6 },
+];
+/** Strokes stored before smoothing could be chosen were drawn with this. */
+export const GLATT_STANDARD = 0.32;
+
+/** A colour of its own (the pen's colour picker). */
+export const eigeneFarbe = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+
+export const farbenVon = (art: StrichArt) => (art === 'marker' ? MARKER_FARBEN : art === 'band' ? BAND_FARBEN : STIFT_FARBEN);
 
 /** Pen widths in page units (at zoom 1); the pressure makes a line up to half thinner or thicker. */
 export const STIFT_BREITEN = [
@@ -36,7 +86,11 @@ export const STIFT_BREITEN = [
 /** The marker covers a line of body text (15 px Figtree, line height 23 px). */
 export const MARKER_BREITE = 17;
 
-export const farbWert = (art: StrichArt, v: string) => ((art === 'marker' ? MARKER_FARBEN : STIFT_FARBEN).find((f) => f.v === v) ?? (art === 'marker' ? MARKER_FARBEN[0] : STIFT_FARBEN[0])).wert;
+export const farbWert = (art: StrichArt, v: string) => {
+  if (art === 'stift' && eigeneFarbe(v)) return v.toLowerCase();
+  const farben = farbenVon(art);
+  return (farben.find((f) => f.v === v) ?? farben[0]).wert;
+};
 
 export interface Strich {
   id: string;
@@ -48,6 +102,10 @@ export interface Strich {
   punkte: number[];
   /** The pressure comes from a pencil; otherwise the line takes its shape from the speed. */
   druck: boolean;
+  /** Smoothing (streamline, 0 … 1); missing on strokes from before it could be chosen (GLATT_STANDARD). */
+  glatt?: number;
+  /** A tape that was tapped open: only its outline shows. */
+  offen?: boolean;
 }
 
 /** The strokes of every page, by page id, in drawing order. */
@@ -72,7 +130,7 @@ export function tinteSpeichern(t: Tinte): { v: number; seiten: Tinte } {
   const seiten: Tinte = {};
   for (const [id, striche] of Object.entries(t)) {
     if (!striche.length) continue;
-    seiten[id] = striche.map((s) => ({ ...s, breite: runde(s.breite, 2), punkte: s.punkte.map((n) => runde(n, 2)) }));
+    seiten[id] = striche.map((s) => ({ ...s, breite: runde(s.breite, 2), punkte: s.punkte.map((n) => runde(n, 2)), ...(s.glatt === undefined ? {} : { glatt: runde(s.glatt, 2) }) }));
   }
   return { v: STAND_VERSION, seiten };
 }
@@ -84,17 +142,21 @@ export function strichLesen(r: unknown): Strich | null {
   if (!istObj(r) || !Array.isArray(r.punkte)) return null;
   const punkte = r.punkte.map(Number);
   if (punkte.length < 3 || punkte.length % 3 || punkte.some((n) => !Number.isFinite(n))) return null;
-  const art: StrichArt = r.art === 'marker' ? 'marker' : 'stift';
+  const art: StrichArt = r.art === 'marker' ? 'marker' : r.art === 'band' ? 'band' : 'stift';
   const breite = Number(r.breite);
-  const farben = art === 'marker' ? MARKER_FARBEN : STIFT_FARBEN;
-  return {
+  const farben = farbenVon(art);
+  const glatt = Number(r.glatt);
+  const s: Strich = {
     id: typeof r.id === 'string' && r.id ? r.id : strichId(),
     art,
-    farbe: farben.some((f) => f.v === r.farbe) ? String(r.farbe) : farben[0].v,
-    breite: Number.isFinite(breite) && breite > 0 ? Math.min(60, breite) : art === 'marker' ? MARKER_BREITE : STIFT_BREITEN[0].wert,
+    farbe: farben.some((f) => f.v === r.farbe) || (art === 'stift' && eigeneFarbe(r.farbe)) ? String(r.farbe) : farben[0].v,
+    breite: Number.isFinite(breite) && breite > 0 ? Math.min(60, breite) : art === 'marker' ? MARKER_BREITE : art === 'band' ? BAND_BREITEN[0].wert : STIFT_BREITEN[0].wert,
     punkte,
     druck: r.druck === true,
   };
+  if (r.glatt !== undefined && r.glatt !== null && Number.isFinite(glatt)) s.glatt = Math.min(1, Math.max(0, glatt));
+  if (art === 'band' && r.offen === true) s.offen = true;
+  return s;
 }
 
 /** Stored ink read back: unknown versions give nothing (never a wrong drawing), broken strokes are left out. */
@@ -120,10 +182,22 @@ function zurStrecke(x: number, y: number, ax: number, ay: number, bx: number, by
   return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
 }
 
+/** Whether a circle at x, y (radius r) touches the straight strip a–b of half width w (square ends, as a tape). */
+function aufStreifen(x: number, y: number, ax: number, ay: number, bx: number, by: number, w: number, r: number): boolean {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const l = Math.hypot(dx, dy);
+  if (!l) return Math.hypot(x - ax, y - ay) <= w + r;
+  const laengs = ((x - ax) * dx + (y - ay) * dy) / l;
+  const quer = Math.abs((x - ax) * dy - (y - ay) * dx) / l;
+  return laengs >= -r && laengs <= l + r && quer <= w + r;
+}
+
 /** Whether the eraser at x, y (radius r, page units) touches the stroke. */
 export function trifft(s: Strich, x: number, y: number, r: number): boolean {
   const p = s.punkte;
   const reichweite = r + s.breite / 2;
+  if (s.art === 'band' && p.length >= 6) return aufStreifen(x, y, p[0], p[1], p[p.length - 3], p[p.length - 2], s.breite / 2, r);
   if (p.length === 3) return Math.hypot(x - p[0], y - p[1]) <= reichweite;
   for (let k = 0; k + 5 < p.length; k += 3) if (zurStrecke(x, y, p[k], p[k + 1], p[k + 3], p[k + 4]) <= reichweite) return true;
   return false;
@@ -134,6 +208,39 @@ export function trifftWeg(s: Strich, ax: number, ay: number, bx: number, by: num
   const schritte = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / Math.max(1, r)));
   for (let i = 0; i <= schritte; i++) if (trifft(s, ax + ((bx - ax) * i) / schritte, ay + ((by - ay) * i) / schritte, r)) return true;
   return false;
+}
+
+/** Shorter than this (page units) a tape is no tape but a tap. */
+export const BAND_MIN = 12;
+
+/**
+ * The four corners of a tape (a straight strip from its first to its last point), in page units; a tape too short to
+ * have a direction lies flat.
+ */
+export function bandEcken(s: Pick<Strich, 'breite' | 'punkte'>): [number, number][] {
+  const p = s.punkte;
+  const ax = p[0];
+  const ay = p[1];
+  const bx = p.length >= 6 ? p[p.length - 3] : ax + 1;
+  const by = p.length >= 6 ? p[p.length - 2] : ay;
+  const l = Math.hypot(bx - ax, by - ay) || 1;
+  const nx = (-(by - ay) / l) * (s.breite / 2);
+  const ny = ((bx - ax) / l) * (s.breite / 2);
+  return [
+    [ax + nx, ay + ny],
+    [bx + nx, by + ny],
+    [bx - nx, by - ny],
+    [ax - nx, ay - ny],
+  ];
+}
+
+/** The tape on top under a point (page units), or null. */
+export function bandAn(striche: Strich[], x: number, y: number, r = 0): Strich | null {
+  for (let i = striche.length - 1; i >= 0; i--) {
+    const s = striche[i];
+    if (s.art === 'band' && trifft(s, x, y, r)) return s;
+  }
+  return null;
 }
 
 /** The box around a stroke, with its width (pressure can make it up to half wider). */
@@ -150,15 +257,15 @@ export function rahmen(s: Strich): Rechteck {
 }
 
 /** The outline of a stroke (perfect-freehand): a polygon in page units. `fertig` false while it is drawn. */
-export function umriss(s: Pick<Strich, 'art' | 'breite' | 'punkte' | 'druck'>, fertig = true, extra: number[] = []): number[][] {
+export function umriss(s: Pick<Strich, 'art' | 'breite' | 'punkte' | 'druck' | 'glatt'>, fertig = true, extra: number[] = []): number[][] {
   const pts: number[][] = [];
   const alle = extra.length ? s.punkte.concat(extra) : s.punkte;
   for (let k = 0; k + 2 < alle.length; k += 3) pts.push([alle[k], alle[k + 1], alle[k + 2]]);
   const marker = s.art === 'marker';
   return getStroke(pts, {
     size: s.breite,
-    // a little lag smooths the hand; less than the app's slides (0.45), so the line keeps up with the pencil
-    streamline: 0.32,
+    // a little lag smooths the hand (by default less than the app's slides, 0.45, so the line keeps up with the pencil)
+    streamline: s.glatt ?? GLATT_STANDARD,
     smoothing: 0.5,
     thinning: marker ? 0 : s.druck ? 0.5 : 0.35,
     simulatePressure: !marker && !s.druck,

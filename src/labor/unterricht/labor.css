@@ -1507,3 +1507,232 @@ textarea {
 .ul-app[data-tastatur='offen'] .ul-hinweis {
   bottom: 80px;
 }
+
+
+/* Stage 3: the bar's menus. Text, laser and tape share one place; a small corner says it opens more. */
+.ul-werkzeug.hat-mehr::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  border: 4px solid transparent;
+  border-right-color: var(--ui-ink-2);
+  border-bottom-color: var(--ui-ink-2);
+  border-radius: 1px;
+  opacity: 0.7;
+}
+
+.ul-schiene .ul-werkzeug.hat-mehr::after {
+  right: 9px;
+  bottom: 22px;
+}
+
+.ul-wahl {
+  gap: 10px;
+  padding: 10px;
+  max-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.ul-wahl.is-menue {
+  width: 296px;
+}
+
+.ul-wahl-abschnitt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ul-wahl-abschnitt + .ul-wahl-abschnitt,
+.ul-menue-liste + .ul-wahl-abschnitt,
+.ul-wahl-abschnitt + .ul-kippe-zeile,
+.ul-wahl-abschnitt + .ul-schalter-zeile {
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-rule);
+}
+
+.ul-wahl-titel {
+  padding: 0 2px;
+  color: var(--ui-ink-2);
+  font: 500 12.5px/1.2 var(--ui-font);
+}
+
+.ul-farben {
+  display: grid;
+  grid-template-columns: repeat(5, 44px);
+  gap: 2px;
+}
+
+.is-marker .ul-farben,
+.is-menue .ul-farben {
+  grid-template-columns: repeat(6, 44px);
+}
+
+.ul-farben .ul-farbe {
+  width: 44px;
+  height: 44px;
+}
+
+/* a colour of its own: every colour on the swatch until one is chosen; the system's picker lies over it */
+.ul-farbe.is-eigen {
+  position: relative;
+}
+
+.ul-farbe.is-eigen span {
+  background: conic-gradient(from 90deg, #e03131, #f59f00, #f5d000, #2f9e44, #1c7ed6, #7048e8, #d6336c, #e03131);
+}
+
+.ul-farbe.is-eigen input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ul-farbe.is-eigen:has(input:focus-visible) {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-breiten {
+  display: flex;
+  gap: 2px;
+}
+
+.ul-breiten .ul-breite {
+  width: 56px;
+  height: 44px;
+}
+
+.ul-wahl .ul-segment-knopf {
+  padding: 0 6px;
+}
+
+.ul-schalter-zeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  color: var(--ui-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ul-schalter-zeile:hover {
+  background: var(--ui-hover);
+}
+
+.ul-schalter-zeile:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-schalter-zeile > span:first-child,
+.ul-menue-eintrag > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ul-schalter-zeile b,
+.ul-menue-eintrag b {
+  font: 600 14.5px/1.25 var(--ui-font);
+}
+
+.ul-schalter-zeile small,
+.ul-menue-eintrag small {
+  color: var(--ui-ink-2);
+  font: 400 12.5px/1.3 var(--ui-font);
+}
+
+/* the switch, as in the lab's own (.ul-schalter input) */
+.ul-kippe {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-paper-3);
+  box-shadow: inset 0 0 0 1px var(--ui-rule-2);
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.ul-kippe::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 1px var(--ui-rule-2);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+[aria-checked='true'] > .ul-kippe {
+  background: var(--ui-accent);
+  box-shadow: none;
+}
+
+[aria-checked='true'] > .ul-kippe::after {
+  transform: translateX(20px);
+  box-shadow: none;
+}
+
+.ul-menue-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ul-menue-eintrag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  color: var(--ui-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.ul-menue-eintrag:hover:not(.is-an) {
+  background: var(--ui-hover);
+}
+
+.ul-menue-eintrag:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-menue-eintrag.is-an {
+  background: var(--ui-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ul-kippe,
+  .ul-kippe::after {
+    transition: none;
+  }
+}

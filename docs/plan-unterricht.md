@@ -1,6 +1,6 @@
 # Plan: Blatt im Unterricht („GoodNotes im Baukasten“) und die offenen Punkte (14.12.2026)
 
-**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt.
+**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor.
 
 **Wie der Plan entstand:** Vorschlag v1 ([plan-unterricht-vorschlag-v1.md](plan-unterricht-vorschlag-v1.md)) →
 unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Belegen) → Gegenkritik (unten) → dieser Plan.
@@ -54,7 +54,8 @@ unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Beleg
    gespiegelt heißt das am iPad quer mindestens 1/38 der iPad-Bildschirmhöhe (rund 22 px beim 11-Zoll-iPad);
    hochkant wird das Bild am Beamer deutlich kleiner.
 6. **Beamer-sauber.** Am iPad zeigt der Beamer den ganzen Bildschirm, weil Safari kein eigenes Beamer-Bild kann. Also
-   höchstens 8 sichtbare Werkzeuge (gilt genauso für Apple TV), alles Weitere dort, wo es gebraucht wird, und nichts Privates sichtbar (Notizen,
+   höchstens 8 sichtbare Werkzeuge (gilt genauso für Apple TV), alles Weitere dort, wo es gebraucht wird (Entscheidung
+   der Lehrkraft vom 19.12.2026: was nicht mehr passt, kommt in Menüs), und nichts Privates sichtbar (Notizen,
    noch nicht gezeigte Lösungen, Namen). Am Mac bleibt die Referentenansicht mit zweitem Fenster.
 7. **Lösungen ohne Verrutschen.** Die Lösungsfassung ändert heute die Höhen auf der Seite (Kopf mit Stempel statt
    Namensfeld, zusätzliche Schreiblinien, Antworten in Tabellen und Beschriftungen). Darum zuerst eine eigene
@@ -105,7 +106,21 @@ Tastatur, schrumpft die App auf den sichtbaren Teil (`visualViewport`). Der Beri
 Bildschirmtastatur, Tasten von einer Hardware-Tastatur und Scribble-Eingaben (Text kurz nach einem Stift-Tipp auf ein
 Feld). Offen: Die Leiste hat jetzt 9 Knöpfe statt höchstens 8 (Leitentscheidung 6); mit den Wünschen vom 18.12.
 (Formen, Bilder, Abdeckband) braucht sie ohnehin eine neue Gliederung. Die Bildschirmtastatur und Scribble lassen sich
-nur am echten iPad prüfen (Playwright-WebKit hat keine).
+nur am echten iPad prüfen (Playwright-WebKit hat keine). Die Lehrkraft hat die Prüfpunkte 5 bis 8 am 19.12. bestätigt.
+
+**Labor Etappe 3 (19.12.2026): Leiste mit Menüs und die Wünsche vom 18.12.** Die Lehrkraft entschied: Was nicht mehr in
+die Leiste passt, kommt in Menüs. Sichtbar bleiben 8 Knöpfe: Stift, Marker, Radierer, ein Platz für Text, Laser und
+Abdeckband, Rückgängig, Wiederholen, Einpassen, Seiten. Neuer Regler „Werkzeuge“: **Zuletzt benutzt** (der Platz zeigt
+das zuletzt gewählte Werkzeug, ein Tipp nimmt es, noch ein Tipp öffnet das Menü) oder **Mehr-Knopf** (ein Knopf „Mehr“
+öffnet das Menü mit Namen). Der Stift noch einmal angetippt öffnet die ganze Palette (14 Farben und „Eigene Farbe“ über
+den Farbwähler des Systems), die Breite, die **Glättung** (Wenig, Mittel, Stark; sie wird an jedem Strich gespeichert)
+und den Schalter **Formen gerade ziehen**: Wer am Ende eines Strichs den Stift etwa eine halbe Sekunde still hält,
+bekommt eine gerade Linie, einen runden Kreis oder eine Ellipse, oder ein Rechteck (`src/labor/unterricht/formen.ts`;
+Schrift, Haken, Dreiecke bleiben, wie sie sind; das Ende einer Linie folgt dem Stift noch). Der Marker hat 6 Farben.
+Neues Werkzeug **Abdeckband**: ein gerader, deckender Streifen mit Muster (schmal oder breit, 4 Farben). Ein Tipp mit
+dem Finger (mit jedem Werkzeug) oder mit dem Band-Werkzeug deckt auf, der nächste wieder zu; das ist kein Schritt für
+Rückgängig. Der Radierer nimmt Bänder wie Striche. Der Bericht nennt Glättung, Formen und Bänder. Offen für Etappe 4:
+Bilder und Fotos (S9), schwebende Textfelder (S7), Formen mit Pfeilen.
 
 **Prüfliste für S1** (zum Antippen im Labor, etwa 20 Minuten):
 
@@ -123,6 +138,11 @@ nur am echten iPad prüfen (Playwright-WebKit hat keine).
 12. Mit 300 Strichen auf der Seite: Läuft es noch flüssig?
 13. Eigene PDF öffnen, beschreiben, auf das Dreifache zoomen: scharf und flüssig?
 14. Über Apple TV am Beamer: Ist der Fließtext von hinten lesbar, quer und hochkant?
+15. Leiste: Findest du Text, Laser und Abdeckband im Menü schnell genug? (Beide Arten unter „Werkzeuge“.)
+16. Stift-Palette: Findest du die Farbe, die du brauchst (auch über „Eigene Farbe“)?
+17. Glättung: Welche Stufe fühlt sich beim Schreiben am besten an?
+18. Linie, Kreis und Rechteck zeichnen und am Ende den Stift kurz halten: Wird die Form gerade, rund und rechteckig?
+19. Abdeckband über eine Lösung legen und antippen: Deckt es auf und beim nächsten Tipp wieder zu?
 
 ## Die übrigen Punkte
 

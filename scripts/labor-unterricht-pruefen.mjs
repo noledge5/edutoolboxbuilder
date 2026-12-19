@@ -4,10 +4,12 @@
 // as built. Draws with a synthetic pencil (pointerType "pen" with pressure), zooms with two fingers, flicks with one,
 // taps a task number, switches every variant, opens a PDF made by Chromium, a broken and a password PDF, copies the
 // report, types into the sheet's fields (stage 2: Tab, Enter, ⌘Z and Esc in a field, ink over typed text, the input
-// bar), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
+// bar), uses the bar of stage 3 (menus in both forms, the palette, smoothing, shapes held straight, tape tapped open
+// and shut), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
 //
 //   npm run build:labor && node scripts/labor-unterricht-pruefen.mjs [<ordner>]
 //   NUR=chromium node scripts/labor-unterricht-pruefen.mjs     one browser
+//   TEIL=3 node scripts/labor-unterricht-pruefen.mjs           only the bar of stage 3
 //   PORT=4303 (default)
 //
 // Not part of CI (WebKit is not installed there). Exit code 1 when anything was found.
@@ -266,6 +268,20 @@ const flaeche = async (p) => p.evaluate(() => {
   return { x: r.left, y: r.top, b: r.width, h: r.height };
 });
 
+/** Text, laser or tape: from the menu of their shared place in the bar (stage 3), whichever form it has. */
+async function werkzeugAusMenue(p, v) {
+  if ((await p.evaluate(() => document.querySelector('.ul-app').dataset.stift)) === v) return;
+  // the place shows the tool used last: one tap takes it, if it is the one
+  if ((await p.getAttribute('[data-werkzeug="platz"]', 'aria-pressed')) !== 'true') {
+    const name = await p.getAttribute('[data-werkzeug="platz"]', 'aria-label');
+    if (name === { text: 'Text tippen', laser: 'Laserpointer', band: 'Abdeckband' }[v]) return p.click('[data-werkzeug="platz"]');
+    if (name !== 'Mehr Werkzeuge') await p.click('[data-werkzeug="platz"]');
+  }
+  await p.click('[data-werkzeug="platz"]');
+  await p.click(`.ul-menue-eintrag[data-werkzeug="${v}"]`);
+  if (await p.locator('.ul-wahl').count()) await p.keyboard.press('Escape');
+}
+
 /** Opens the lab's panel, clicks an option, closes it. */
 async function variante(p, regler, option) {
   await p.click('.ul-labor-chip, .ul-labor-knopf');
@@ -276,6 +292,7 @@ async function variante(p, regler, option) {
 }
 
 async function lauf(browser, name, pdfBytes) {
+  if (process.env.TEIL === '3') return etappe3(browser, name);
   const wo0 = name;
   // — iPad landscape: the whole flow —
   {
@@ -326,9 +343,11 @@ async function lauf(browser, name, pdfBytes) {
     await p.waitForSelector('.ul-wahl');
     await warte(p, 250);
     await foto(p, '05-stiftfarben');
+    // the choice stays open for more (stage 3): colour and width in one go, then it closes with Esc or a stroke
     await p.click('.ul-farbe[aria-label="Blau"]');
-    await p.click('[data-werkzeug="stift"]');
     await p.click('.ul-breite[aria-label="Kräftig"]');
+    await p.keyboard.press('Escape');
+    pruefe(p.__wo, (await p.locator('.ul-wahl').count()) === 0, 'Stiftwahl schließt mit Esc nicht');
 
     // eraser, undo, redo
     const vorRad = await p.evaluate(() => window.__striche());
@@ -343,7 +362,7 @@ async function lauf(browser, name, pdfBytes) {
     await p.click('[data-werkzeug="zurueck"]');
 
     // laser: a trail, never saved
-    await p.click('[data-werkzeug="laser"]');
+    await werkzeugAusMenue(p, 'laser');
     const vorLaser = await p.evaluate(() => window.__striche());
     await p.evaluate(async ({ x, y }) => {
       const pts = Array.from({ length: 20 }, (_, i) => [x + 200 + i * 18, y + 600 + Math.sin(i / 2) * 40]);
@@ -594,7 +613,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 2: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Tippen Im Blatt', 'Felder mit getipptem Text:', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 3: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Zuletzt benutzt, Tippen Im Blatt', 'Felder mit getipptem Text:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -841,7 +860,7 @@ async function lauf(browser, name, pdfBytes) {
     const striche = await p.evaluate(() => window.__striche());
     const hoeheVor = await p.evaluate(() => document.querySelector('.ul-seite[data-seite="blatt-0"] .ws-table').getBoundingClientRect().height);
 
-    await p.click('[data-werkzeug="text"]');
+    await werkzeugAusMenue(p, 'text');
     await warte(p, 300);
     const felder = await p.evaluate(() => [...document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-eingabe')].map((e) => e.className.split(' ')[1]));
     pruefe(p.__wo, felder.filter((k) => k === 'is-zelle').length === 18 && felder.filter((k) => k === 'is-linien').length === 2 && felder.filter((k) => k === 'is-name').length >= 1, `Felder auf Blatt 1 nicht wie erwartet: ${felder.join(' ')}`);
@@ -900,7 +919,7 @@ async function lauf(browser, name, pdfBytes) {
 
     // the input bar: the field's name, the text large, previous and next
     await variante(p, 'tippen', 'leiste');
-    await p.click('[data-werkzeug="text"]');
+    await werkzeugAusMenue(p, 'text');
     await tippe(ZELLE, 0);
     await warte(p, 400);
     const leiste = await p.evaluate(() => document.querySelector('.ul-eingabeleiste')?.innerText ?? null);
@@ -970,7 +989,205 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
     await ctx.close();
   }
+  await etappe3(browser, name);
   void wo0;
+}
+
+// — the bar of stage 3: at most eight controls, text, laser and tape in a menu (both forms), the pen's palette,
+// smoothing and shapes held straight, tape laid and tapped open and shut, everything kept over a reload —
+async function etappe3(browser, name) {
+  for (const geraet of ['ipad-quer', 'mac']) {
+    const { ctx, p } = await neueSeite(browser, name, geraet);
+    await ctx.addInitScript(() => {
+      window.__stand = () =>
+        new Promise((ok, nein) => {
+          const r = indexedDB.open('unterricht-labor');
+          r.onerror = nein;
+          r.onsuccess = () => {
+            const t = r.result.transaction('stand').objectStore('stand').get('stand');
+            t.onsuccess = () => ok(t.result);
+            t.onerror = nein;
+          };
+        });
+    });
+    await laden(p);
+    const touch = geraet !== 'mac';
+    const f = await flaeche(p);
+    const stand = async () => {
+      await warte(p, 700);
+      return p.evaluate(() => window.__stand());
+    };
+    const striche = (s) => s?.tinte?.seiten?.['blatt-0'] ?? [];
+    const letzter = async () => striche(await stand()).at(-1);
+    const knoepfe = () => p.locator('.ul-leiste .ul-werkzeug').count();
+    const werkzeug = () => p.evaluate(() => document.querySelector('.ul-app').dataset.stift);
+    const punkte = (s) => Array.from({ length: s.punkte.length / 3 }, (_, i) => [s.punkte[i * 3], s.punkte[i * 3 + 1]]);
+    /** A pencil line through the points; held still at the end for `halten` ms before it lifts. */
+    const zug = (pts, halten = 0) =>
+      p.evaluate(
+        async ({ pts, halten }) => {
+          const bild = () => new Promise((r) => requestAnimationFrame(() => r()));
+          window.__zeiger('pointerdown', { typ: 'pen', id: 5, x: pts[0][0], y: pts[0][1], druck: 0.5 });
+          for (const q of pts.slice(1)) {
+            await bild();
+            window.__zeiger('pointermove', { typ: 'pen', id: 5, x: q[0], y: q[1], druck: 0.5 });
+          }
+          if (halten) await new Promise((r) => setTimeout(r, halten));
+          await bild();
+          const z = pts.at(-1);
+          window.__zeiger('pointerup', { typ: 'pen', id: 5, x: z[0], y: z[1] });
+          await bild();
+        },
+        { pts, halten },
+      );
+    const kreis = (cx, cy, r, umlauf = 1.03) => Array.from({ length: 44 }, (_, i) => {
+      const t = -Math.PI / 2 + (i / 43) * Math.PI * 2 * umlauf;
+      return [cx + Math.cos(t) * r + Math.sin(i) * 1.5, cy + Math.sin(t) * r];
+    });
+
+    pruefe(p.__wo, (await knoepfe()) === 8, `Leiste hat ${await knoepfe()} Knöpfe statt 8`);
+    // the place shows the tool used last (text at first); one tap takes it, the next opens the menu
+    pruefe(p.__wo, (await p.getAttribute('[data-werkzeug="platz"]', 'aria-label')) === 'Text tippen', 'Platz zeigt nicht „Text tippen“');
+    await p.click('[data-werkzeug="platz"]');
+    pruefe(p.__wo, (await werkzeug()) === 'text' && (await p.locator('.ul-wahl').count()) === 0, 'erster Tipp auf den Platz wählt nicht Text');
+    await p.click('[data-werkzeug="platz"]');
+    await p.waitForSelector('.ul-wahl.is-menue');
+    await warte(p, 250);
+    await foto(p, 'l3-menue');
+    await p.click('.ul-menue-eintrag[data-werkzeug="band"]');
+    pruefe(p.__wo, (await werkzeug()) === 'band' && (await p.locator('.ul-wahl.is-menue .ul-farben').count()) === 1, 'Band gewählt, aber Farbe des Bands fehlt im Menü');
+    await warte(p, 250);
+    await foto(p, 'l3-menue-band');
+    await p.keyboard.press('Escape');
+    pruefe(p.__wo, (await p.locator('.ul-wahl').count()) === 0, 'Esc schließt das Menü nicht');
+
+    // a tape over the first lines of text: opaque where it lies, a tap opens it, the next shuts it
+    const by = f.y + 250;
+    const bx0 = f.x + f.b * 0.3;
+    const bx1 = f.x + f.b * 0.62;
+    const vorBand = striche(await stand()).length;
+    await zug(Array.from({ length: 10 }, (_, i) => [bx0 + ((bx1 - bx0) * i) / 9, by]));
+    const band = await letzter();
+    pruefe(p.__wo, striche(await stand()).length === vorBand + 1 && band?.art === 'band' && band.punkte.length === 6, `kein Band gelegt: ${JSON.stringify(band)?.slice(0, 120)}`);
+    const deckung = () =>
+      p.evaluate(({ x, y }) => {
+        const c = document.querySelectorAll('.ul-tinte')[1];
+        const r = c.getBoundingClientRect();
+        const d = devicePixelRatio;
+        return c.getContext('2d').getImageData(Math.round((x - r.left) * d), Math.round((y - r.top) * d), 1, 1).data[3];
+      }, { x: (bx0 + bx1) / 2 + 2, y: by });
+    pruefe(p.__wo, (await deckung()) > 240, `Band deckt nicht: Alpha ${await deckung()}`);
+    await foto(p, 'l3-band');
+    const antippen = async () => {
+      if (touch) {
+        await p.evaluate(({ x, y }) => {
+          window.__zeiger('pointerdown', { typ: 'touch', id: 40, x, y, groesse: 40 });
+          window.__zeiger('pointerup', { typ: 'touch', id: 40, x, y });
+        }, { x: (bx0 + bx1) / 2, y: by + 3 });
+      } else await p.mouse.click((bx0 + bx1) / 2, by + 3);
+      await warte(p, 300);
+    };
+    await antippen();
+    pruefe(p.__wo, (await letzter())?.offen === true && (await deckung()) < 120, `Antippen deckt das Band nicht auf (Alpha ${await deckung()})`);
+    await foto(p, 'l3-band-offen');
+    await antippen();
+    pruefe(p.__wo, !(await letzter())?.offen && (await deckung()) > 240, 'zweites Antippen deckt das Band nicht wieder zu');
+    pruefe(p.__wo, striche(await stand()).length === vorBand + 1, 'Antippen hat einen Strich hinterlassen');
+
+    // the pen: held still at the end, a circle becomes round, a line straight, a box rectangular
+    await p.click('[data-werkzeug="stift"]');
+    const cx = f.x + f.b * 0.45;
+    const cy = f.y + 470;
+    await zug(kreis(cx, cy, 55), 800);
+    let s = await letzter();
+    /** Distances of the points from the middle of their box: all the same on a circle. */
+    const radienVon = (st) => {
+      const q = punkte(st);
+      const mx = (Math.min(...q.map((w) => w[0])) + Math.max(...q.map((w) => w[0]))) / 2;
+      const my = (Math.min(...q.map((w) => w[1])) + Math.max(...q.map((w) => w[1]))) / 2;
+      return q.map((w) => Math.hypot(w[0] - mx, w[1] - my));
+    };
+    const radien = radienVon(s);
+    pruefe(p.__wo, s?.art === 'stift' && s.glatt === 0 && Math.max(...radien) - Math.min(...radien) < 1.5, `Kreis nicht rund gezogen: Radien ${Math.min(...radien).toFixed(1)} bis ${Math.max(...radien).toFixed(1)}`);
+    await zug(Array.from({ length: 16 }, (_, i) => [f.x + f.b * 0.2 + i * 14, f.y + 600 + Math.sin(i * 1.3) * 2.5 + i * 1.2]), 800);
+    s = await letzter();
+    const lp = punkte(s);
+    const [la, lz] = [lp[0], lp.at(-1)];
+    const abw = Math.max(...lp.map(([x, y]) => Math.abs((lz[0] - la[0]) * (la[1] - y) - (la[0] - x) * (lz[1] - la[1])) / Math.hypot(lz[0] - la[0], lz[1] - la[1])));
+    pruefe(p.__wo, abw < 0.3, `Linie nicht gerade gezogen: Abweichung ${abw.toFixed(2)}`);
+    const rx = f.x + f.b * 0.62;
+    const ry = f.y + 430;
+    const ecken = [[rx, ry], [rx + 150, ry + 3], [rx + 148, ry + 90], [rx - 2, ry + 88], [rx + 1, ry + 6]];
+    const kasten = [];
+    for (let i = 0; i + 1 < ecken.length; i++) for (let k = 0; k < 8; k++) kasten.push([ecken[i][0] + ((ecken[i + 1][0] - ecken[i][0]) * k) / 8, ecken[i][1] + ((ecken[i + 1][1] - ecken[i][1]) * k) / 8]);
+    kasten.push(ecken.at(-1));
+    await zug(kasten, 800);
+    s = await letzter();
+    const kp = punkte(s);
+    const xs = kp.map((q) => q[0]);
+    const ys = kp.map((q) => q[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const neben = kp.filter(([x, y]) => Math.min(Math.abs(x - x0), Math.abs(x - x1), Math.abs(y - y0), Math.abs(y - y1)) > 0.3).length;
+    pruefe(p.__wo, neben === 0, `Rechteck nicht rechteckig: ${neben} Punkte neben den Seiten`);
+    // without holding, a circle stays as drawn
+    await zug(kreis(cx + 140, cy + 160, 40));
+    s = await letzter();
+    pruefe(p.__wo, s.glatt !== 0, 'Kreis ohne Halten wurde trotzdem gerade gezogen');
+    await foto(p, 'l3-formen');
+
+    // the pen's choice: the whole palette and a colour of its own, smoothing, shapes on and off
+    await p.click('[data-werkzeug="stift"]');
+    await p.waitForSelector('.ul-wahl.is-stift');
+    pruefe(p.__wo, (await p.locator('.ul-wahl .ul-farben .ul-farbe').count()) === 15, `Palette hat ${await p.locator('.ul-wahl .ul-farben .ul-farbe').count()} Farben statt 14 und eigene`);
+    await warte(p, 250);
+    await foto(p, 'l3-stift-wahl');
+    await p.click('.ul-wahl [aria-label="Lila"]');
+    await p.click('.ul-wahl [role="radiogroup"][aria-label="Glättung"] >> text=Stark');
+    await p.click('.ul-wahl .ul-schalter-zeile');
+    pruefe(p.__wo, (await p.getAttribute('.ul-wahl .ul-schalter-zeile', 'aria-checked')) === 'false', 'Schalter „Formen gerade ziehen“ schaltet nicht aus');
+    await p.keyboard.press('Escape');
+    await zug(kreis(cx - 120, cy + 160, 40), 800);
+    s = await letzter();
+    pruefe(p.__wo, s.farbe === 'lila' && s.glatt === 0.6, `neue Farbe oder Glättung nicht am Strich: ${s.farbe}, ${s.glatt}`);
+    const r2 = radienVon(s);
+    pruefe(p.__wo, Math.max(...r2) - Math.min(...r2) > 1.5, 'Formen aus, aber der Kreis wurde gerade gezogen');
+    // a colour of its own through the system's picker
+    await p.click('[data-werkzeug="stift"]');
+    await p.locator('.ul-wahl input[type="color"]').fill('#12ab34');
+    pruefe(p.__wo, (await p.locator('.ul-wahl .ul-farbe.is-eigen.is-an').count()) === 1, 'eigene Farbe nicht gewählt');
+    await p.keyboard.press('Escape');
+    pruefe(p.__wo, (await p.evaluate(() => getComputedStyle(document.querySelector('[data-werkzeug="stift"] .ul-farbstrich')).backgroundColor)) === 'rgb(18, 171, 52)', 'eigene Farbe nicht unter dem Stift');
+
+    // "Mehr": the place says so until a tool from it is in the hand
+    await variante(p, 'werkzeuge', 'mehr');
+    pruefe(p.__wo, (await p.getAttribute('[data-werkzeug="platz"]', 'aria-label')) === 'Mehr Werkzeuge' && (await knoepfe()) === 8, 'Mehr-Knopf fehlt oder Leiste nicht 8 Knöpfe');
+    await p.click('[data-werkzeug="platz"]');
+    await p.waitForSelector('.ul-wahl.is-menue');
+    await p.click('.ul-menue-eintrag[data-werkzeug="laser"]');
+    pruefe(p.__wo, (await werkzeug()) === 'laser' && (await p.getAttribute('[data-werkzeug="platz"]', 'aria-pressed')) === 'true', 'Laser aus dem Mehr-Menü nicht in der Hand');
+    await foto(p, 'l3-mehr-laser');
+    await variante(p, 'leiste', 'seitenleiste');
+    pruefe(p.__wo, (await knoepfe()) === 8, `Seitenleiste hat ${await knoepfe()} Knöpfe statt 8`);
+    await p.click('[data-werkzeug="stift"]');
+    await p.click('[data-werkzeug="stift"]');
+    await p.waitForSelector('.ul-wahl.is-stift');
+    await warte(p, 250);
+    await foto(p, 'l3-seitenleiste-stift');
+    await p.keyboard.press('Escape');
+    await p.click('[data-werkzeug="platz"]');
+    await p.waitForSelector('.ul-wahl.is-menue');
+    await warte(p, 250);
+    await foto(p, 'l3-seitenleiste-menue');
+    await p.keyboard.press('Escape');
+
+    // a reload: the settings and the tape are back
+    const vorLaden = striche(await stand()).length;
+    await laden(p);
+    const nach = await stand();
+    pruefe(p.__wo, striche(nach).length === vorLaden && nach.stift.glaettung === 'stark' && nach.stift.formen === false && nach.stift.stiftFarbe === '#12ab34', `nach dem Neuladen fehlt etwas: ${JSON.stringify(nach.stift)}`);
+    pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
+    await ctx.close();
+  }
 }
 
 const browsers = [

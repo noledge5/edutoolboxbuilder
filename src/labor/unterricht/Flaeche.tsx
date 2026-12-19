@@ -42,8 +42,9 @@ import type { Eingaben } from './eingaben';
 import { Felder } from './Felder';
 import { BlattInhalt, PdfInhalt, Verdeckt, type PdfQuelle } from './SeitenInhalt';
 import type { Seite } from './seiten';
-import type { Ansicht } from './speicher';
-import { MARKER_BREITE, punkt, STIFT_BREITEN, strichId, trifftWeg, type Strich, type Tinte, type Werkzeug } from './tinte';
+import type { Ansicht, StiftWahl } from './speicher';
+import { formErkennen, formPunkte, type Form } from './formen';
+import { BAND_BREITEN, BAND_MIN, bandAn, GLAETTUNGEN, GLATT_STANDARD, MARKER_BREITE, punkt, STIFT_BREITEN, strichId, trifftWeg, type Strich, type Tinte } from './tinte';
 import { stiftStatus } from './wache';
 import { leeren, zeichneLaser, zeichneNass, zeichneRadierer, zeichneTrocken, type LaserPunkt } from './zeichnen';
 
@@ -60,12 +61,7 @@ export interface FlaecheSteuer {
   zeigeFeld(el: Element, unten: number): void;
 }
 
-export interface StiftEinstellung {
-  werkzeug: Werkzeug;
-  stiftFarbe: string;
-  stiftBreite: string;
-  markerFarbe: string;
-}
+export type StiftEinstellung = StiftWahl;
 
 interface Props {
   doc: Doc;
@@ -81,6 +77,8 @@ interface Props {
   finger: boolean;
   onStrich(seite: string, s: Strich): void;
   onRadiert(seite: string, ids: string[]): void;
+  /** A tape tapped: open it, or shut it again. */
+  onBand(seite: string, id: string): void;
   onStiftGesehen(): void;
   eingaben: Eingaben;
   onText(seite: string, stelle: string, text: string): void;
@@ -97,6 +95,10 @@ interface Props {
 const SCHWELLE = 8;
 /** A tap: short and still. */
 const TIPP_MS = 350;
+/** Holding the pencil this long without moving at the end of a stroke makes it a clean shape (ms). */
+const HALTEN_MS = 550;
+/** Movement (screen pixels) that still counts as holding still. */
+const HALTEN_PX = 3;
 /** Radius of the eraser (screen pixels). */
 const RADIERER = 11;
 /** Zoom range: down to a whole page, up to five times "Breite einpassen". */
@@ -120,14 +122,21 @@ interface Zeiger {
 interface LaufenderStrich {
   zeiger: number;
   lage: Lage;
-  art: 'stift' | 'marker';
+  art: 'stift' | 'marker' | 'band';
   farbe: string;
   breite: number;
   druck: boolean;
+  glatt: number;
   punkte: number[];
   vorher: number[];
-  /** A mouse press on a task number: only writes once it moves. */
+  /** A press on a task number or a tape (and every press with the tape tool): only writes once it moves. */
   wartet: boolean;
+  /** The tape under the press: a tap opens or shuts it. */
+  band: string | null;
+  /** Where the pencil was last seen moving (screen), for holding still. */
+  ruhig: Punkt | null;
+  /** The clean shape it became when the pencil was held still. */
+  form: Form | null;
 }
 
 type Geste =
@@ -457,20 +466,30 @@ export function Flaeche(p: Props) {
       radieren(q);
       return;
     }
-    const art = stift.werkzeug === 'marker' ? 'marker' : 'stift';
+    const art = stift.werkzeug === 'marker' ? 'marker' : stift.werkzeug === 'band' ? 'band' : 'stift';
     const pt = aufSeite(lg!, q);
+    const band = bandAn(props.current.tinte[lg!.id] ?? [], pt.x, pt.y, 4 / k.current.z);
     strich.current = {
       zeiger: e.pointerId,
       lage: lg!,
       art,
-      farbe: art === 'marker' ? stift.markerFarbe : stift.stiftFarbe,
-      breite: art === 'marker' ? MARKER_BREITE : (STIFT_BREITEN.find((b) => b.v === stift.stiftBreite) ?? STIFT_BREITEN[0]).wert,
-      druck: typ === 'pen',
-      punkte: [...punkt(pt.x, pt.y, druckVon(e))],
+      farbe: art === 'marker' ? stift.markerFarbe : art === 'band' ? stift.bandFarbe : stift.stiftFarbe,
+      breite:
+        art === 'marker'
+          ? MARKER_BREITE
+          : art === 'band'
+            ? (BAND_BREITEN.find((b) => b.v === stift.bandBreite) ?? BAND_BREITEN[0]).wert
+            : (STIFT_BREITEN.find((b) => b.v === stift.stiftBreite) ?? STIFT_BREITEN[0]).wert,
+      druck: typ === 'pen' && art !== 'band',
+      glatt: art === 'band' ? 0 : (GLAETTUNGEN.find((g) => g.v === stift.glaettung)?.wert ?? GLATT_STANDARD),
+      punkte: [...punkt(pt.x, pt.y, art === 'band' ? 1 : druckVon(e))],
       vorher: [],
-      // a click or a tap (also with the pencil, report 18.12.) on a task number brings the task near; it only writes
-      // once it moves
-      wartet: !!nummer,
+      // a click or a tap (also with the pencil, report 18.12.) on a task number brings the task near, one on a tape opens
+      // or shuts it; it only writes once it moves. A tape is laid only by moving.
+      wartet: !!nummer || !!band || art === 'band',
+      band: band?.id ?? null,
+      ruhig: q,
+      form: null,
     };
     if (cNass.current) cNass.current.style.mixBlendMode = art === 'marker' ? 'multiply' : 'normal';
     zeichenSchleife.current = { letzte: performance.now() };
@@ -524,9 +543,33 @@ export function Flaeche(p: Props) {
       if (z && Math.hypot(e.clientX - z.x0, e.clientY - z.y0) < 4) return;
       s.wartet = false;
     }
+    if (s.art === 'band') {
+      // a tape is a straight strip from where it began to the pencil
+      const pt = aufSeite(s.lage, lokal(e));
+      s.punkte = [...s.punkte.slice(0, 3), ...punkt(pt.x, pt.y, 1)];
+      planen();
+      return;
+    }
+    if (s.form) {
+      // held into a shape: a line's end still follows the pencil, the other shapes stay as they are
+      if (s.form.art === 'linie') {
+        const pt = aufSeite(s.lage, lokal(e));
+        s.form = { ...s.form, x1: pt.x, y1: pt.y };
+        s.punkte = formPunkte(s.form, s.punkte[2]);
+        planen();
+      }
+      return;
+    }
     for (const c of alle) {
       const pt = aufSeite(s.lage, lokal(c));
       s.punkte.push(...punkt(pt.x, pt.y, druckVon(c)));
+    }
+    // holding still at the end makes a clean shape: the wait begins again whenever the pencil moves on
+    const q = lokal(e);
+    if (props.current.stift.formen && (!s.ruhig || Math.hypot(q.x - s.ruhig.x, q.y - s.ruhig.y) > HALTEN_PX)) {
+      s.ruhig = q;
+      if (haltenTimer.current) clearTimeout(haltenTimer.current);
+      haltenTimer.current = window.setTimeout(() => formen(s), HALTEN_MS);
     }
     const vorher: number[] = [];
     const pred = e.getPredictedEvents?.() ?? [];
@@ -557,27 +600,57 @@ export function Flaeche(p: Props) {
     if (!s || s.zeiger !== id) return;
     strich.current = null;
     zeichenSchleife.current = null;
+    if (haltenTimer.current) clearTimeout(haltenTimer.current);
+    haltenTimer.current = null;
     if (s.wartet) {
-      // a click or tap on a task number: bring the task near
+      // a click or tap on a tape opens or shuts it; on a task number it brings the task near
       if (cNass.current) leeren(cNass.current.getContext('2d')!);
       const z = zeiger.current.get(id);
-      if (!abbrechen && z?.nummer) heranholen(z.nummer);
+      if (abbrechen) return;
+      if (s.band) {
+        props.current.onBand(s.lage.id, s.band);
+        props.current.messung.bandAuf();
+      } else if (z?.nummer) heranholen(z.nummer);
       return;
     }
-    if (abbrechen || !s.punkte.length) {
+    const kurzesBand = s.art === 'band' && (s.punkte.length < 6 || Math.hypot(s.punkte[3] - s.punkte[0], s.punkte[4] - s.punkte[1]) < BAND_MIN);
+    if (abbrechen || !s.punkte.length || kurzesBand) {
       if (cNass.current) leeren(cNass.current.getContext('2d')!);
       return;
     }
-    props.current.onStrich(s.lage.id, { id: strichId(), art: s.art, farbe: s.farbe, breite: s.breite, punkte: s.punkte, druck: s.druck });
+    if (s.art === 'band') props.current.messung.band();
+    props.current.onStrich(s.lage.id, { id: strichId(), art: s.art, farbe: s.farbe, breite: s.breite, punkte: s.punkte, druck: s.druck, glatt: s.glatt });
     // the wet stroke stays until the dry canvas has it (useLayoutEffect on the ink), so nothing flickers
     nassLeeren.current = true;
   };
   const nassLeeren = useRef(false);
+  const haltenTimer = useRef<number | null>(null);
   /** When the pencil last touched a field or left it (Scribble). */
   const stiftImFeld = useRef(-Infinity);
 
+  /** The pencil was held still: the stroke becomes the clean shape it means, if it means one. */
+  const formen = (s: LaufenderStrich) => {
+    haltenTimer.current = null;
+    if (strich.current !== s || s.wartet || s.form || s.art === 'band') return;
+    const f = formErkennen(s.punkte);
+    if (!f) return;
+    let druck = 0;
+    for (let k = 2; k < s.punkte.length; k += 3) druck += s.punkte[k];
+    druck = Math.min(0.8, Math.max(0.3, druck / (s.punkte.length / 3)));
+    s.form = f;
+    s.punkte = formPunkte(f, druck);
+    s.druck = true;
+    // sharp corners: the shape is followed exactly
+    s.glatt = 0;
+    s.vorher = [];
+    props.current.messung.form(f.art);
+    planen();
+  };
+
   const fingerStrichZurueck = (id: number) => {
     if (strich.current?.zeiger === id) {
+      if (haltenTimer.current) clearTimeout(haltenTimer.current);
+      haltenTimer.current = null;
       strich.current = null;
       zeichenSchleife.current = null;
       if (cNass.current) leeren(cNass.current.getContext('2d')!);
@@ -594,6 +667,15 @@ export function Flaeche(p: Props) {
   };
 
   // — gestures —
+
+  /** The tape on top under a point on the screen, with its page: a finger's tap opens or shuts it, whatever the tool. */
+  const bandUnter = (q: Punkt): { seite: string; id: string } | null => {
+    const lg = seiteAn(lagenRef.current, zuWelt(k.current, q));
+    if (!beschreibbar(lg)) return null;
+    const pt = aufSeite(lg!, q);
+    const b = bandAn(props.current.tinte[lg!.id] ?? [], pt.x, pt.y, 6 / k.current.z);
+    return b ? { seite: lg!.id, id: b.id } : null;
+  };
 
   const gesteBeginnen = () => {
     const ids = schiri.current.geste;
@@ -663,7 +745,13 @@ export function Flaeche(p: Props) {
     if (g.art === 'schieben') {
       const pz = zeiger.current.get(g.zeiger);
       if (!g.bewegt) {
-        if (g.nummer && pz && performance.now() - pz.t0 < TIPP_MS) heranholen(g.nummer);
+        const tipp = !!pz && performance.now() - pz.t0 < TIPP_MS;
+        const band = tipp ? bandUnter(pz) : null;
+        if (band) {
+          props.current.onBand(band.seite, band.id);
+          props.current.messung.bandAuf();
+          festigen();
+        } else if (g.nummer && tipp) heranholen(g.nummer);
         else festigen();
         return;
       }

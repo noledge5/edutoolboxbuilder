@@ -25,6 +25,9 @@ const daten = (extra: Partial<BerichtDaten> = {}): BerichtDaten => ({
   pdfSeiten: 12,
   tippen: { tastatur: 398, hardware: 14, scribble: 3 },
   eingaben: 5,
+  leiste: { formen: { linie: 4, ellipse: 2, rechteck: 1 }, baender: 3, bandAuf: 6, menue: 9 },
+  einstellung: { stiftFarbe: 'tuerkis', glaettung: 'stark', formen: true },
+  baender: 2,
   ...extra,
 });
 
@@ -33,8 +36,8 @@ describe('Bericht', () => {
     const t = berichtText(daten());
     expect(t).toContain('Datum: 14.12.2026, 17:05');
     expect(t).toContain('Laborstand: a6e2169 vom 14.12.2026');
-    expect(t).toContain('Labor Unterricht, Etappe 2: Bericht');
-    expect(t).toContain('Gewählt: Anordnung Bühne, Leiste Seitenleiste, Tippen Im Blatt');
+    expect(t).toContain('Labor Unterricht, Etappe 3: Bericht');
+    expect(t).toContain('Gewählt: Anordnung Bühne, Leiste Seitenleiste, Werkzeuge Zuletzt benutzt, Tippen Im Blatt');
     expect(t).toContain('Mit dem Finger schreiben: aus');
     expect(t).toContain('1. Fühlt sich die Verzögerung beim Schreiben an wie in GoodNotes? (Plan 1): ja');
     expect(t).toContain('9. Home-Bildschirm-App: Bleibt alles sichtbar und bedienbar? (Plan 9): teils');
@@ -60,6 +63,10 @@ describe('Bericht', () => {
       'Tasten ohne Bildschirmtastatur (Hardware-Tastatur): 14',
       'Mit dem Pencil in Felder geschrieben (Scribble): 3 Mal',
       'Felder mit getipptem Text: 5',
+      'Stift jetzt: Türkis, Glättung Stark, Formen gerade ziehen an',
+      'Formen gerade gezogen: 4 Linien, 2 Kreise oder Ellipsen, 1 Rechtecke',
+      'Abdeckband: 3 gelegt, 2 auf den Seiten, 6 Mal auf- oder zugedeckt',
+      'Menüs der Leiste geöffnet: 9 Mal',
       'Striche: 42',
       'PDF-Seiten geöffnet: 12',
       'Speicher dauerhaft: ja',
@@ -79,6 +86,7 @@ describe('Bericht', () => {
       }),
     );
     expect(t).toContain('Bildschirmtastatur: nicht gesehen');
+    expect(berichtText(daten({ einstellung: { stiftFarbe: '#12ab34', glaettung: 'wenig', formen: false } }))).toContain('Stift jetzt: eigene Farbe #12ab34, Glättung Wenig, Formen gerade ziehen aus');
     expect(t).toContain('Laborstand: unbekannt\n');
     expect(t).toContain('Pixeldichte 1,50');
     expect(t).toContain('Druck: nicht gemessen');
@@ -121,6 +129,18 @@ describe('Messung', () => {
     expect(d.kontakt).toBeNull();
   });
 
+  it('zählt Formen, Bänder und Menüs der Leiste', () => {
+    const m = new Messung(false);
+    m.form('linie');
+    m.form('linie');
+    m.form('rechteck');
+    m.band();
+    m.bandAuf();
+    m.bandAuf();
+    m.menue();
+    expect(m.leistendaten()).toEqual({ formen: { linie: 2, ellipse: 0, rechteck: 1 }, baender: 1, bandAuf: 2, menue: 1 });
+  });
+
   it('sammelt die Größe der Fingerkontakte', () => {
     const m = new Messung(false);
     for (const g of [0, 38, 44, 41, 57]) m.beruehrung(g);
@@ -139,15 +159,15 @@ describe('Messung', () => {
 
 describe('Prüfliste und Wahl', () => {
   it('liest gespeicherte Antworten nachsichtig', () => {
-    const a = antwortenLesen({ 1: { antwort: 'ja' }, 2: { antwort: 'vielleicht', notiz: '  ' }, 9: { notiz: 'gut' }, 5: { antwort: 'ja' }, 15: { antwort: 'ja' } });
-    expect(a).toEqual({ 1: { antwort: 'ja' }, 5: { antwort: 'ja' }, 9: { notiz: 'gut' } });
-    expect(beantwortet(a)).toBe(2);
+    const a = antwortenLesen({ 1: { antwort: 'ja' }, 2: { antwort: 'vielleicht', notiz: '  ' }, 9: { notiz: 'gut' }, 5: { antwort: 'ja' }, 18: { antwort: 'teils' }, 25: { antwort: 'ja' } });
+    expect(a).toEqual({ 1: { antwort: 'ja' }, 5: { antwort: 'ja' }, 9: { notiz: 'gut' }, 18: { antwort: 'teils' } });
+    expect(beantwortet(a)).toBe(3);
     expect(antwortenLesen('x')).toEqual({});
   });
 
   it('ergänzt eine unvollständige Wahl mit dem Standard', () => {
-    expect(bereinigt({ anordnung: 'buehne', leiste: 'quer', fremd: 'x' })).toEqual({ anordnung: 'buehne', leiste: 'schwebend', tippen: 'im-blatt' });
+    expect(bereinigt({ anordnung: 'buehne', leiste: 'quer', werkzeuge: 'mehr', fremd: 'x' })).toEqual({ anordnung: 'buehne', leiste: 'schwebend', werkzeuge: 'mehr', tippen: 'im-blatt' });
     expect(bereinigt(null)).toEqual(STANDARD);
-    expect(wahlText(STANDARD)).toBe('Anordnung Reihe, Leiste Schwebend, Tippen Im Blatt');
+    expect(wahlText(STANDARD)).toBe('Anordnung Reihe, Leiste Schwebend, Werkzeuge Zuletzt benutzt, Tippen Im Blatt');
   });
 });

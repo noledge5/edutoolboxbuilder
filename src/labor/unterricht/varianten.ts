@@ -32,6 +32,14 @@ export const REGLER: Regler[] = [
     ],
   },
   {
+    id: 'werkzeuge',
+    name: 'Werkzeuge',
+    optionen: [
+      { id: 'zuletzt', name: 'Zuletzt benutzt', text: 'Text, Laser und Abdeckband teilen sich einen Platz: Er zeigt das zuletzt gewählte, noch einmal tippen öffnet die anderen.' },
+      { id: 'mehr', name: 'Mehr-Knopf', text: 'Ein Knopf „Mehr“ öffnet Text, Laser und Abdeckband mit Namen; das gewählte steht dann auf dem Knopf.' },
+    ],
+  },
+  {
     id: 'tippen',
     name: 'Tippen',
     optionen: [

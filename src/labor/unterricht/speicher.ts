@@ -5,18 +5,37 @@ import { clear, createStore, del, get, keys, set } from 'idb-keyval';
 import { eingabenLesen, type Eingaben } from './eingaben';
 import { antwortenLesen, type Antworten } from './pruefliste';
 import type { OffenesPdf } from './seiten';
-import { MARKER_FARBEN, STIFT_BREITEN, STIFT_FARBEN, tinteLesen, tinteSpeichern, type Tinte, type Werkzeug } from './tinte';
+import { BAND_BREITEN, BAND_FARBEN, eigeneFarbe, GLAETTUNGEN, MARKER_FARBEN, STIFT_BREITEN, STIFT_FARBEN, tinteLesen, tinteSpeichern, type Tinte, type Werkzeug } from './tinte';
 
 const db = createStore('unterricht-labor', 'stand');
 
 export interface StiftWahl {
   werkzeug: Werkzeug;
+  /** A colour of the palette, or one of its own (`#rrggbb`). */
   stiftFarbe: string;
   stiftBreite: string;
   markerFarbe: string;
+  /** Smoothing of pen and marker (GLAETTUNGEN). */
+  glaettung: string;
+  /** Holding the pencil still at the end of a stroke makes it a clean line, circle or rectangle. */
+  formen: boolean;
+  bandFarbe: string;
+  bandBreite: string;
+  /** The tool last chosen from the menu (text, laser, tape): the bar shows it in its slot ("Werkzeuge: Zuletzt"). */
+  zuletzt: 'text' | 'laser' | 'band';
 }
 
-export const STIFT_STANDARD: StiftWahl = { werkzeug: 'stift', stiftFarbe: STIFT_FARBEN[0].v, stiftBreite: STIFT_BREITEN[0].v, markerFarbe: MARKER_FARBEN[0].v };
+export const STIFT_STANDARD: StiftWahl = {
+  werkzeug: 'stift',
+  stiftFarbe: STIFT_FARBEN[0].v,
+  stiftBreite: STIFT_BREITEN[0].v,
+  markerFarbe: MARKER_FARBEN[0].v,
+  glaettung: 'mittel',
+  formen: true,
+  bandFarbe: BAND_FARBEN[0].v,
+  bandBreite: BAND_BREITEN[0].v,
+  zuletzt: 'text',
+};
 
 /** Where the view stood: a page, how far down it (world units at the top of the view), the zoom. */
 export interface Ansicht {
@@ -42,7 +61,8 @@ export interface Stand {
 
 export const LEERER_STAND: Stand = { tinte: {}, eingaben: {}, aufgedeckt: [], pdfs: [], ansicht: null, stift: STIFT_STANDARD, finger: null, stiftGesehen: false };
 
-const WERKZEUGE: Werkzeug[] = ['stift', 'marker', 'radierer', 'laser', 'text'];
+const WERKZEUGE: Werkzeug[] = ['stift', 'marker', 'radierer', 'laser', 'text', 'band'];
+const IM_MENUE: StiftWahl['zuletzt'][] = ['text', 'laser', 'band'];
 const istObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
 /** A stored state read back leniently: what cannot be read takes its default. */
@@ -69,9 +89,14 @@ export function standLesen(raw: unknown): Stand {
     ansicht,
     stift: {
       werkzeug: WERKZEUGE.includes(s.werkzeug as Werkzeug) ? (s.werkzeug as Werkzeug) : 'stift',
-      stiftFarbe: wahl(STIFT_FARBEN, s.stiftFarbe, STIFT_STANDARD.stiftFarbe),
+      stiftFarbe: eigeneFarbe(s.stiftFarbe) ? s.stiftFarbe.toLowerCase() : wahl(STIFT_FARBEN, s.stiftFarbe, STIFT_STANDARD.stiftFarbe),
       stiftBreite: wahl(STIFT_BREITEN, s.stiftBreite, STIFT_STANDARD.stiftBreite),
       markerFarbe: wahl(MARKER_FARBEN, s.markerFarbe, STIFT_STANDARD.markerFarbe),
+      glaettung: wahl(GLAETTUNGEN, s.glaettung, STIFT_STANDARD.glaettung),
+      formen: typeof s.formen === 'boolean' ? s.formen : STIFT_STANDARD.formen,
+      bandFarbe: wahl(BAND_FARBEN, s.bandFarbe, STIFT_STANDARD.bandFarbe),
+      bandBreite: wahl(BAND_BREITEN, s.bandBreite, STIFT_STANDARD.bandBreite),
+      zuletzt: IM_MENUE.includes(s.zuletzt as StiftWahl['zuletzt']) ? (s.zuletzt as StiftWahl['zuletzt']) : STIFT_STANDARD.zuletzt,
     },
     finger: typeof raw.finger === 'boolean' ? raw.finger : null,
     stiftGesehen: raw.stiftGesehen === true,

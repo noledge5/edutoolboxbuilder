@@ -1,7 +1,7 @@
 // Labor Unterricht: drawing ink on the canvases over the pages. Finished strokes are cached as Path2D in page units
 // and drawn with the camera's transform, so they are sharp at every zoom; the stroke in progress is drawn on its own
 // canvas every frame, with the points the browser predicts appended.
-import { farbWert, rahmen, umriss, type Strich } from './tinte';
+import { bandEcken, farbWert, rahmen, umriss, type Strich } from './tinte';
 import { schneiden, type Kamera, type Rechteck } from './geometrie';
 
 /** SVG path of an outline, smoothed with quadratic curves through the midpoints (as src/model/ink.ts). */
@@ -22,7 +22,7 @@ function punktPfad(x: number, y: number, r: number): Path2D {
 }
 
 /** The filled shape of a stroke in page units. */
-export function formVon(s: Pick<Strich, 'art' | 'breite' | 'punkte' | 'druck'>, fertig = true, extra: number[] = []): Path2D {
+export function formVon(s: Pick<Strich, 'art' | 'breite' | 'punkte' | 'druck' | 'glatt'>, fertig = true, extra: number[] = []): Path2D {
   const d = pfadText(umriss(s, fertig, extra));
   if (d) return new Path2D(d);
   return punktPfad(s.punkte[0] ?? 0, s.punkte[1] ?? 0, s.breite / 2);
@@ -43,6 +43,90 @@ function rahmenVon(s: Strich): Rechteck {
   return r;
 }
 
+/** The outline of a tape: a strip with torn ends (little teeth), in page units. */
+function bandPfad(s: Pick<Strich, 'breite' | 'punkte'>): Path2D {
+  const [p1, p2, p3, p4] = bandEcken(s);
+  const lx = p2[0] - p1[0];
+  const ly = p2[1] - p1[1];
+  const l = Math.hypot(lx, ly) || 1;
+  const ux = lx / l;
+  const uy = ly / l;
+  const zaehne = Math.max(3, Math.round(s.breite / 7));
+  const tiefe = Math.min(2.4, l / 6);
+  const pfad = new Path2D();
+  pfad.moveTo(p1[0], p1[1]);
+  pfad.lineTo(p2[0], p2[1]);
+  // torn end: from p2 to p3, teeth pointing outwards and back
+  const zacken = (von: [number, number], bis: [number, number], aussen: number) => {
+    for (let i = 1; i <= zaehne * 2; i++) {
+      const t = i / (zaehne * 2);
+      const raus = i % 2 ? tiefe * aussen : 0;
+      pfad.lineTo(von[0] + (bis[0] - von[0]) * t + ux * raus, von[1] + (bis[1] - von[1]) * t + uy * raus);
+    }
+  };
+  zacken(p2, p3, 1);
+  pfad.lineTo(p4[0], p4[1]);
+  zacken(p4, p1, -1);
+  pfad.closePath();
+  return pfad;
+}
+
+const bandPfade = new WeakMap<Strich, Path2D>();
+
+/**
+ * A tape, in page units (the transform is set): opaque, with soft diagonal stripes, so it reads as tape and not as a
+ * hole in the page. Tapped open, only a faint tint and a dashed outline stay, so the teacher sees where to tap again.
+ * `z`: screen pixels per page unit, for hairlines.
+ */
+export function zeichneBand(ctx: CanvasRenderingContext2D, s: Pick<Strich, 'farbe' | 'breite' | 'punkte' | 'offen'>, z: number, pfad = bandPfad(s)) {
+  const farbe = farbWert('band', s.farbe);
+  ctx.save();
+  if (s.offen) {
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = farbe;
+    ctx.fill(pfad);
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([5 / z, 4 / z]);
+    ctx.lineWidth = 1.5 / z;
+    ctx.strokeStyle = 'rgba(32, 30, 29, 0.45)';
+    ctx.stroke(pfad);
+    ctx.restore();
+    return;
+  }
+  ctx.fillStyle = farbe;
+  ctx.fill(pfad);
+  ctx.clip(pfad);
+  const [p1, p2, , p4] = bandEcken(s);
+  const l = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+  const ux = (p2[0] - p1[0]) / (l || 1);
+  const uy = (p2[1] - p1[1]) / (l || 1);
+  const vx = p4[0] - p1[0];
+  const vy = p4[1] - p1[1];
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  // stripes across the tape at 45°, every 9 units
+  for (let t = -s.breite; t < l + s.breite; t += 9) {
+    const ax = p1[0] + ux * t;
+    const ay = p1[1] + uy * t;
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(ax + vx + ux * s.breite, ay + vy + uy * s.breite);
+  }
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.lineWidth = 1 / z;
+  ctx.strokeStyle = 'rgba(32, 30, 29, 0.16)';
+  ctx.stroke(pfad);
+  ctx.restore();
+}
+
+function bandVon(s: Strich): Path2D {
+  let p = bandPfade.get(s);
+  if (!p) bandPfade.set(s, (p = bandPfad(s)));
+  return p;
+}
+
 export interface SeiteZumZeichnen {
   /** The page's box in world units. */
   r: Rechteck;
@@ -52,7 +136,9 @@ export interface SeiteZumZeichnen {
 }
 
 /**
- * Draws the finished strokes of the pages of one kind (pen or marker) onto a canvas that covers the view.
+ * Draws the finished strokes of the pages of one kind (marker, or pen with the tapes among it) onto a canvas that
+ * covers the view. Tapes lie with the pen in drawing order: they cover the page, the marker and the ink before them,
+ * and what is written on them afterwards stays on top.
  * `ansicht` is the view in CSS pixels, `dpr` the canvas pixels per CSS pixel.
  */
 export function zeichneTrocken(ctx: CanvasRenderingContext2D, seiten: SeiteZumZeichnen[], art: 'stift' | 'marker', k: Kamera, ansicht: Rechteck, dpr: number) {
@@ -73,7 +159,11 @@ export function zeichneTrocken(ctx: CanvasRenderingContext2D, seiten: SeiteZumZe
     ctx.clip();
     ctx.setTransform(dpr * k.z, 0, 0, dpr * k.z, dpr * sx, dpr * sy);
     for (const st of s.striche) {
-      if (st.art !== art || s.weg?.has(st.id) || !schneiden(rahmenVon(st), sicht)) continue;
+      if ((st.art === 'marker') !== (art === 'marker') || s.weg?.has(st.id) || !schneiden(rahmenVon(st), sicht)) continue;
+      if (st.art === 'band') {
+        zeichneBand(ctx, st, k.z, bandVon(st));
+        continue;
+      }
       ctx.fillStyle = farbWert(st.art, st.farbe);
       ctx.fill(form(st));
     }
@@ -82,7 +172,7 @@ export function zeichneTrocken(ctx: CanvasRenderingContext2D, seiten: SeiteZumZe
 }
 
 /** The stroke being drawn, clipped to its page. */
-export function zeichneNass(ctx: CanvasRenderingContext2D, s: Pick<Strich, 'art' | 'farbe' | 'breite' | 'punkte' | 'druck'>, seite: Rechteck, k: Kamera, dpr: number, vorher: number[] = []) {
+export function zeichneNass(ctx: CanvasRenderingContext2D, s: Pick<Strich, 'art' | 'farbe' | 'breite' | 'punkte' | 'druck' | 'glatt'>, seite: Rechteck, k: Kamera, dpr: number, vorher: number[] = []) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   if (!s.punkte.length) return;
@@ -94,8 +184,11 @@ export function zeichneNass(ctx: CanvasRenderingContext2D, s: Pick<Strich, 'art'
   ctx.rect(sx, sy, seite.b * k.z, seite.h * k.z);
   ctx.clip();
   ctx.setTransform(dpr * k.z, 0, 0, dpr * k.z, dpr * sx, dpr * sy);
-  ctx.fillStyle = farbWert(s.art, s.farbe);
-  ctx.fill(formVon(s, false, vorher));
+  if (s.art === 'band') zeichneBand(ctx, s, k.z);
+  else {
+    ctx.fillStyle = farbWert(s.art, s.farbe);
+    ctx.fill(formVon(s, false, vorher));
+  }
   ctx.restore();
 }
 
@@ -180,7 +273,11 @@ export function zeichneMiniatur(ctx: CanvasRenderingContext2D, striche: Strich[]
     ctx.setTransform(dpr * massstab, 0, 0, dpr * massstab, 0, 0);
     ctx.globalCompositeOperation = art === 'marker' ? 'multiply' : 'source-over';
     for (const s of striche) {
-      if (s.art !== art) continue;
+      if ((s.art === 'marker') !== (art === 'marker')) continue;
+      if (s.art === 'band') {
+        zeichneBand(ctx, s, massstab, bandVon(s));
+        continue;
+      }
       ctx.fillStyle = farbWert(s.art, s.farbe);
       ctx.fill(form(s));
     }

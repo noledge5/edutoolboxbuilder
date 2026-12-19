@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anzahlStriche, MARKER_BREITE, punkt, rahmen, STIFT_BREITEN, strichLesen, teststriche, tinteLesen, tinteSpeichern, trifft, trifftWeg, umriss, type Strich } from './tinte';
+import { anzahlStriche, BAND_BREITEN, bandAn, farbWert, MARKER_BREITE, punkt, rahmen, STIFT_BREITEN, strichLesen, teststriche, tinteLesen, tinteSpeichern, trifft, trifftWeg, umriss, type Strich } from './tinte';
 
 const strich = (punkte: number[], extra: Partial<Strich> = {}): Strich => ({ id: 'a', art: 'stift', farbe: 'blau', breite: 2.4, punkte, druck: true, ...extra });
 
@@ -20,7 +20,7 @@ describe('Striche speichern und lesen', () => {
     const roh = {
       v: 1,
       seiten: {
-        s1: [strich([1, 2, 0.5]), { punkte: [1, 2] }, { punkte: [1, 'x', 0.5] }, null, strich([5, 5, 0.5], { id: 'b', farbe: 'lila', art: 'marker', breite: -3 })],
+        s1: [strich([1, 2, 0.5]), { punkte: [1, 2] }, { punkte: [1, 'x', 0.5] }, null, strich([5, 5, 0.5], { id: 'b', farbe: 'violett', art: 'marker', breite: -3 })],
         s2: 'kaputt',
       },
     };
@@ -45,6 +45,43 @@ describe('Striche speichern und lesen', () => {
 
   it('zählt alle Striche', () => {
     expect(anzahlStriche({ a: [strich([1, 1, 1])], b: [strich([1, 1, 1]), strich([2, 2, 1])] })).toBe(3);
+  });
+});
+
+describe('Farben, Glättung und Abdeckband', () => {
+  it('kennt die ganze Palette und eigene Farben nur beim Stift', () => {
+    expect(farbWert('stift', 'lila')).toBe('#7442c0');
+    expect(farbWert('stift', '#12AB34')).toBe('#12ab34');
+    // a marker or a tape never takes a colour of its own (dark marker would grey the text)
+    expect(farbWert('marker', '#12ab34')).toBe('#ffe14a');
+    expect(farbWert('band', 'mint')).toBe('#bfe4cf');
+    expect(strichLesen({ punkte: [1, 2, 0.5], farbe: '#a1b2c3' })?.farbe).toBe('#a1b2c3');
+    expect(strichLesen({ punkte: [1, 2, 0.5], farbe: '#a1b2c3', art: 'marker' })?.farbe).toBe('gelb');
+    expect(strichLesen({ punkte: [1, 2, 0.5], farbe: 'url(x)' })?.farbe).toBe('schwarz');
+  });
+
+  it('behält Glättung und offenes Band über Speichern und Lesen', () => {
+    const t = { s: [strich([1, 2, 0.5], { glatt: 0.123 }), strich([0, 0, 1, 80, 0, 1], { id: 'b', art: 'band', farbe: 'rosa', breite: 28, druck: false, offen: true })] };
+    const zurueck = tinteLesen(JSON.parse(JSON.stringify(tinteSpeichern(t))));
+    expect(zurueck.s[0].glatt).toBe(0.12);
+    expect(zurueck.s[1]).toMatchObject({ art: 'band', farbe: 'rosa', offen: true });
+    // old strokes have no smoothing of their own; nonsense is clamped
+    expect(strichLesen({ punkte: [1, 2, 0.5] })?.glatt).toBeUndefined();
+    expect(strichLesen({ punkte: [1, 2, 0.5], glatt: 7 })?.glatt).toBe(1);
+    expect(strichLesen({ punkte: [1, 2, 0.5], offen: true })?.offen).toBeUndefined();
+    expect(strichLesen({ punkte: [1, 2, 0.5], art: 'band' })?.breite).toBe(BAND_BREITEN[0].wert);
+  });
+
+  it('findet das oberste Band unter einem Punkt, nur auf dem Streifen', () => {
+    const a = strich([0, 0, 1, 100, 0, 1], { id: 'a', art: 'band', breite: 20 });
+    const b = strich([50, -50, 1, 50, 50, 1], { id: 'b', art: 'band', breite: 20 });
+    const stift = strich([0, 0, 1, 100, 0, 1], { id: 's' });
+    expect(bandAn([a, b, stift], 50, 0)?.id).toBe('b');
+    expect(bandAn([a, b], 10, 8)?.id).toBe('a');
+    expect(bandAn([a, b], 10, 14)).toBeNull();
+    // past its end the tape is not there (a straight strip, not a line with round caps)
+    expect(bandAn([a], 108, 0)).toBeNull();
+    expect(bandAn([stift], 50, 0)).toBeNull();
   });
 });
 
