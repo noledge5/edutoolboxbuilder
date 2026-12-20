@@ -40,6 +40,14 @@ export const REGLER: Regler[] = [
     ],
   },
   {
+    id: 'stabil',
+    name: 'Stabilisierung',
+    optionen: [
+      { id: 'schnur', name: 'Schnur', text: 'Die Linie hängt an einer unsichtbaren Schnur: Sie bewegt sich erst, wenn der Stift weiter weg ist. Kleines Zittern kommt nie an.' },
+      { id: 'nachlauf', name: 'Nachlauf', text: 'Die Linie läuft dem Stift mit kurzer Verzögerung nach und mittelt dabei. Weicher, folgt aber jeder Bewegung.' },
+    ],
+  },
+  {
     id: 'tippen',
     name: 'Tippen',
     optionen: [

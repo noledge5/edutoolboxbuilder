@@ -5,7 +5,7 @@ import { clear, createStore, del, get, keys, set } from 'idb-keyval';
 import { eingabenLesen, type Eingaben } from './eingaben';
 import { antwortenLesen, type Antworten } from './pruefliste';
 import type { OffenesPdf } from './seiten';
-import { BAND_BREITEN, BAND_FARBEN, eigeneFarbe, GLAETTUNGEN, MARKER_FARBEN, STIFT_BREITEN, STIFT_FARBEN, tinteLesen, tinteSpeichern, type Tinte, type Werkzeug } from './tinte';
+import { ALTE_BREITEN, ALTE_GLAETTUNG, BAND_BREITE, BAND_FARBEN, BAND_MUSTER, eigeneFarbe, MARKER_FARBEN, MARKER_SPANNE, STIFT_BREITE, STIFT_FARBEN, tinteLesen, tinteSpeichern, type BandMuster, type Spanne, type Tinte, type Werkzeug } from './tinte';
 
 const db = createStore('unterricht-labor', 'stand');
 
@@ -13,14 +13,25 @@ export interface StiftWahl {
   werkzeug: Werkzeug;
   /** A colour of the palette, or one of its own (`#rrggbb`). */
   stiftFarbe: string;
-  stiftBreite: string;
+  /** Page units (STIFT_BREITE). */
+  stiftBreite: number;
+  /** The pen's smoothing and stabilisation, 0 … 100 (glaetten.ts). */
+  glaettung: number;
+  stabil: number;
   markerFarbe: string;
-  /** Smoothing of pen and marker (GLAETTUNGEN). */
-  glaettung: string;
+  markerBreite: number;
+  markerGlaettung: number;
+  markerStabil: number;
   /** Holding the pencil still at the end of a stroke makes it a clean line, circle or rectangle. */
   formen: boolean;
+  /** A colour of the tape palette, or one of its own. */
   bandFarbe: string;
-  bandBreite: string;
+  bandBreite: number;
+  bandMuster: BandMuster;
+  /** A strip along the pencil, or an area (a rectangle from corner to corner). */
+  bandForm: 'streifen' | 'flaeche';
+  /** A strip snaps to level, upright and 45° when it is close. */
+  bandEinrasten: boolean;
   /** The tool last chosen from the menu (text, laser, tape): the bar shows it in its slot ("Werkzeuge: Zuletzt"). */
   zuletzt: 'text' | 'laser' | 'band';
 }
@@ -28,12 +39,19 @@ export interface StiftWahl {
 export const STIFT_STANDARD: StiftWahl = {
   werkzeug: 'stift',
   stiftFarbe: STIFT_FARBEN[0].v,
-  stiftBreite: STIFT_BREITEN[0].v,
+  stiftBreite: STIFT_BREITE.std,
+  glaettung: 35,
+  stabil: 0,
   markerFarbe: MARKER_FARBEN[0].v,
-  glaettung: 'mittel',
+  markerBreite: MARKER_SPANNE.std,
+  markerGlaettung: 50,
+  markerStabil: 0,
   formen: true,
   bandFarbe: BAND_FARBEN[0].v,
-  bandBreite: BAND_BREITEN[0].v,
+  bandBreite: BAND_BREITE.std,
+  bandMuster: 'streifen',
+  bandForm: 'streifen',
+  bandEinrasten: true,
   zuletzt: 'text',
 };
 
@@ -70,6 +88,12 @@ export function standLesen(raw: unknown): Stand {
   if (!istObj(raw)) return LEERER_STAND;
   const s = istObj(raw.stift) ? raw.stift : {};
   const wahl = (liste: { v: string }[], v: unknown, std: string) => (liste.some((x) => x.v === v) ? String(v) : std);
+  // a number in its range; a name from before the sliders becomes its number
+  const zahl = (v: unknown, sp: Spanne, alt: Record<string, number> = {}) => {
+    const n = typeof v === 'string' && v in alt ? alt[v] : typeof v === 'number' ? v : NaN;
+    return Number.isFinite(n) ? Math.min(sp.max, Math.max(sp.min, n)) : sp.std;
+  };
+  const prozent = (v: unknown, std: number) => zahl(v, { min: 0, max: 100, std }, ALTE_GLAETTUNG);
   const pdfs = Array.isArray(raw.pdfs)
     ? raw.pdfs.filter(
         (p): p is OffenesPdf =>
@@ -90,12 +114,19 @@ export function standLesen(raw: unknown): Stand {
     stift: {
       werkzeug: WERKZEUGE.includes(s.werkzeug as Werkzeug) ? (s.werkzeug as Werkzeug) : 'stift',
       stiftFarbe: eigeneFarbe(s.stiftFarbe) ? s.stiftFarbe.toLowerCase() : wahl(STIFT_FARBEN, s.stiftFarbe, STIFT_STANDARD.stiftFarbe),
-      stiftBreite: wahl(STIFT_BREITEN, s.stiftBreite, STIFT_STANDARD.stiftBreite),
+      stiftBreite: zahl(s.stiftBreite, STIFT_BREITE, ALTE_BREITEN),
+      glaettung: prozent(s.glaettung, STIFT_STANDARD.glaettung),
+      stabil: prozent(s.stabil, STIFT_STANDARD.stabil),
       markerFarbe: wahl(MARKER_FARBEN, s.markerFarbe, STIFT_STANDARD.markerFarbe),
-      glaettung: wahl(GLAETTUNGEN, s.glaettung, STIFT_STANDARD.glaettung),
+      markerBreite: zahl(s.markerBreite, MARKER_SPANNE),
+      markerGlaettung: prozent(s.markerGlaettung, STIFT_STANDARD.markerGlaettung),
+      markerStabil: prozent(s.markerStabil, STIFT_STANDARD.markerStabil),
       formen: typeof s.formen === 'boolean' ? s.formen : STIFT_STANDARD.formen,
-      bandFarbe: wahl(BAND_FARBEN, s.bandFarbe, STIFT_STANDARD.bandFarbe),
-      bandBreite: wahl(BAND_BREITEN, s.bandBreite, STIFT_STANDARD.bandBreite),
+      bandFarbe: eigeneFarbe(s.bandFarbe) ? s.bandFarbe.toLowerCase() : wahl(BAND_FARBEN, s.bandFarbe, STIFT_STANDARD.bandFarbe),
+      bandBreite: zahl(s.bandBreite, BAND_BREITE, ALTE_BREITEN),
+      bandMuster: wahl(BAND_MUSTER, s.bandMuster, STIFT_STANDARD.bandMuster) as BandMuster,
+      bandForm: s.bandForm === 'flaeche' ? 'flaeche' : 'streifen',
+      bandEinrasten: typeof s.bandEinrasten === 'boolean' ? s.bandEinrasten : STIFT_STANDARD.bandEinrasten,
       zuletzt: IM_MENUE.includes(s.zuletzt as StiftWahl['zuletzt']) ? (s.zuletzt as StiftWahl['zuletzt']) : STIFT_STANDARD.zuletzt,
     },
     finger: typeof raw.finger === 'boolean' ? raw.finger : null,

@@ -282,6 +282,19 @@ async function werkzeugAusMenue(p, v) {
   if (await p.locator('.ul-wahl').count()) await p.keyboard.press('Escape');
 }
 
+/** Moves a slider in the open choice to a position (0 … 100), as a finger would: React hears the input. */
+function regler(p, name, pos) {
+  return p.evaluate(
+    ({ name, pos }) => {
+      const el = document.querySelector(`.ul-wahl input[type="range"][aria-label="${name}"]`);
+      if (!el) throw new Error(`Regler ${name} fehlt`);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, String(pos));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    { name, pos },
+  );
+}
+
 /** Opens the lab's panel, clicks an option, closes it. */
 async function variante(p, regler, option) {
   await p.click('.ul-labor-chip, .ul-labor-knopf');
@@ -345,7 +358,7 @@ async function lauf(browser, name, pdfBytes) {
     await foto(p, '05-stiftfarben');
     // the choice stays open for more (stage 3): colour and width in one go, then it closes with Esc or a stroke
     await p.click('.ul-farbe[aria-label="Blau"]');
-    await p.click('.ul-breite[aria-label="Kräftig"]');
+    await regler(p, 'Stärke', 60);
     await p.keyboard.press('Escape');
     pruefe(p.__wo, (await p.locator('.ul-wahl').count()) === 0, 'Stiftwahl schließt mit Esc nicht');
 
@@ -613,7 +626,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 3: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Zuletzt benutzt, Tippen Im Blatt', 'Felder mit getipptem Text:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 3.1: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Zuletzt benutzt, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Felder mit getipptem Text:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -1158,21 +1171,135 @@ async function etappe3(browser, name) {
     await warte(p, 250);
     await foto(p, 'l3-stift-wahl');
     await p.click('.ul-wahl [aria-label="Lila"]');
-    await p.click('.ul-wahl [role="radiogroup"][aria-label="Glättung"] >> text=Stark');
+    await regler(p, 'Glättung', 100);
     await p.click('.ul-wahl .ul-schalter-zeile');
     pruefe(p.__wo, (await p.getAttribute('.ul-wahl .ul-schalter-zeile', 'aria-checked')) === 'false', 'Schalter „Formen gerade ziehen“ schaltet nicht aus');
     await p.keyboard.press('Escape');
     await zug(kreis(cx - 120, cy + 160, 40), 800);
     s = await letzter();
-    pruefe(p.__wo, s.farbe === 'lila' && s.glatt === 0.6, `neue Farbe oder Glättung nicht am Strich: ${s.farbe}, ${s.glatt}`);
-    const r2 = radienVon(s);
-    pruefe(p.__wo, Math.max(...r2) - Math.min(...r2) > 1.5, 'Formen aus, aber der Kreis wurde gerade gezogen');
+    pruefe(p.__wo, s.farbe === 'lila' && s.glatt === 0.38, `neue Farbe oder Glättung nicht am Strich: ${s.farbe}, ${s.glatt}`);
+    // a snapped shape has no smoothing of its own (glatt 0); a smoothed circle may well come out round
+    pruefe(p.__wo, s.glatt !== 0 && punkte(s).length > 20, 'Formen aus, aber der Kreis wurde gerade gezogen');
     // a colour of its own through the system's picker
     await p.click('[data-werkzeug="stift"]');
     await p.locator('.ul-wahl input[type="color"]').fill('#12ab34');
     pruefe(p.__wo, (await p.locator('.ul-wahl .ul-farbe.is-eigen.is-an').count()) === 1, 'eigene Farbe nicht gewählt');
     await p.keyboard.press('Escape');
     pruefe(p.__wo, (await p.evaluate(() => getComputedStyle(document.querySelector('[data-werkzeug="stift"] .ul-farbstrich')).backgroundColor)) === 'rgb(18, 171, 52)', 'eigene Farbe nicht unter dem Stift');
+
+    // stage 3.1: smoothing and stabilisation are felt. A zigzag of ±3 px drawn straight across: without them the
+    // wobble is in the line, with them it is (nearly) gone
+    const zickzack = (y0) => Array.from({ length: 48 }, (_, i) => [f.x + f.b * 0.15 + i * 6, y0 + (i % 2 ? 3 : -3)]);
+    // the wobble in the middle of the line (its ends are pinned to where the pencil came down and lifted)
+    const wackeln = (st) => {
+      const q = punkte(st);
+      const xs = q.map((w) => w[0]);
+      const [a, b] = [Math.min(...xs), Math.max(...xs)];
+      const ys = q.filter((w) => w[0] > a + (b - a) * 0.2 && w[0] < b - (b - a) * 0.2).map((w) => w[1]);
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    const stiftWahl = async () => {
+      if ((await p.locator('.ul-wahl.is-stift').count()) === 0) {
+        if ((await werkzeug()) !== 'stift') await p.click('[data-werkzeug="stift"]');
+        await p.click('[data-werkzeug="stift"]');
+        await p.waitForSelector('.ul-wahl.is-stift');
+      }
+    };
+    await stiftWahl();
+    await regler(p, 'Glättung', 0);
+    await regler(p, 'Stabilisierung', 0);
+    await p.keyboard.press('Escape');
+    await zug(zickzack(f.y + 80));
+    const rohW = wackeln(await letzter());
+    await stiftWahl();
+    await regler(p, 'Glättung', 100);
+    await p.keyboard.press('Escape');
+    await zug(zickzack(f.y + 120));
+    const glattW = wackeln(await letzter());
+    await stiftWahl();
+    await regler(p, 'Glättung', 0);
+    await regler(p, 'Stabilisierung', 70);
+    pruefe(p.__wo, (await p.locator('.ul-wahl .ul-regler output').nth(2).textContent()) === '70 %', `Stabilisierung zeigt ${await p.locator('.ul-wahl .ul-regler output').nth(2).textContent()}`);
+    await p.keyboard.press('Escape');
+    await zug(zickzack(f.y + 160));
+    const stabilS = await letzter();
+    const stabilW = wackeln(stabilS);
+    const ende = punkte(stabilS).at(-1);
+    // ±3 screen pixels are 6 / zoom page units
+    pruefe(p.__wo, rohW > 2.5, `ohne Glättung kein Zickzack im Strich: ${rohW.toFixed(2)}`);
+    pruefe(p.__wo, glattW < rohW * 0.25, `Glättung nicht spürbar: ${glattW.toFixed(2)} gegen ${rohW.toFixed(2)}`);
+    pruefe(p.__wo, stabilW < rohW * 0.25, `Stabilisierung nicht spürbar: ${stabilW.toFixed(2)} gegen ${rohW.toFixed(2)}`);
+    pruefe(p.__wo, Math.abs(ende[0] - punkte(await letzter())[0][0]) > 100, 'stabilisierte Linie fehlt');
+    await foto(p, 'l31-glaettung');
+    // Nachlauf, the other kind of stabilisation, calms it too
+    await variante(p, 'stabil', 'nachlauf');
+    await zug(zickzack(f.y + 200));
+    const nachW = wackeln(await letzter());
+    pruefe(p.__wo, nachW < rohW * 0.5, `Nachlauf nicht spürbar: ${nachW.toFixed(2)} gegen ${rohW.toFixed(2)}`);
+    await variante(p, 'stabil', 'schnur');
+    await stiftWahl();
+    await regler(p, 'Stabilisierung', 0);
+    // the width: a slider in millimetres, the bar under the pen grows with it
+    const dickeVor = await p.evaluate(() => document.querySelector('[data-werkzeug="stift"] .ul-farbstrich').getBoundingClientRect().height);
+    await regler(p, 'Stärke', 100);
+    pruefe(p.__wo, (await p.locator('.ul-wahl .ul-regler output').first().textContent()) === '3,0 mm' || (await p.locator('.ul-wahl .ul-regler output').first().textContent()) === '4,0 mm', `Stärke zeigt ${await p.locator('.ul-wahl .ul-regler output').first().textContent()}`);
+    const dickeNach = await p.evaluate(() => document.querySelector('[data-werkzeug="stift"] .ul-farbstrich').getBoundingClientRect().height);
+    pruefe(p.__wo, dickeNach > dickeVor, `Farbstrich unter dem Stift wächst nicht mit der Stärke: ${dickeVor} → ${dickeNach}`);
+    await warte(p, 250);
+    await foto(p, 'l31-stift-wahl');
+    await regler(p, 'Stärke', 40);
+    await p.keyboard.press('Escape');
+    await zug([[f.x + f.b * 0.85, f.y + 300], [f.x + f.b * 0.92, f.y + 330]]);
+    pruefe(p.__wo, Math.abs((await letzter()).breite - (0.8 + 14.2 * 0.16)) < 0.05, `Stärke nicht am Strich: ${(await letzter()).breite}`);
+    // the marker has its own sliders
+    await p.click('[data-werkzeug="marker"]');
+    await p.click('[data-werkzeug="marker"]');
+    await p.waitForSelector('.ul-wahl.is-marker');
+    pruefe(p.__wo, (await p.locator('.ul-wahl.is-marker .ul-regler').count()) === 3, 'Marker hat nicht Stärke, Glättung und Stabilisierung');
+    await warte(p, 250);
+    await foto(p, 'l31-marker-wahl');
+    await p.keyboard.press('Escape');
+
+    // the tape: an area, a pattern, a colour of its own, snapping, all open and all shut
+    await werkzeugAusMenue(p, 'band');
+    await p.click('[data-werkzeug="platz"]');
+    await p.waitForSelector('.ul-wahl.is-menue');
+    pruefe(p.__wo, (await p.locator('.ul-wahl .ul-muster-knopf').count()) === 4 && (await p.locator('.ul-wahl .ul-farben .ul-farbe').count()) === 11, 'Band: Muster oder Farben fehlen');
+    await p.click('.ul-wahl .ul-muster-knopf[aria-label="Karo"]');
+    await p.click('.ul-wahl [aria-label="Schwarz"]');
+    await warte(p, 250);
+    await foto(p, 'l31-band-menue');
+    await p.keyboard.press('Escape');
+    // a strip drawn 3° off level lies level
+    const sx = f.x + f.b * 0.2;
+    const sy = f.y + 330;
+    await zug(Array.from({ length: 8 }, (_, i) => [sx + i * 30, sy + i * 30 * Math.tan((3 * Math.PI) / 180)]));
+    let b1 = await letzter();
+    pruefe(p.__wo, b1.art === 'band' && b1.muster === 'karo' && b1.farbe === 'schwarz' && Math.abs(b1.punkte[4] - b1.punkte[1]) < 0.02, `Band nicht eingerastet oder ohne Muster: ${JSON.stringify(b1).slice(0, 160)}`);
+    await p.click('[data-werkzeug="platz"]');
+    await p.waitForSelector('.ul-wahl.is-menue');
+    await p.click('.ul-wahl [role="radiogroup"][aria-label="Form des Bands"] >> text=Fläche');
+    await p.click('.ul-wahl [aria-label="Mint"]');
+    await p.click('.ul-wahl .ul-muster-knopf[aria-label="Punkte"]');
+    await warte(p, 250);
+    await foto(p, 'l31-band-flaeche-menue');
+    await p.keyboard.press('Escape');
+    await zug(Array.from({ length: 8 }, (_, i) => [f.x + f.b * 0.55 + i * 20, f.y + 300 + i * 12]));
+    b1 = await letzter();
+    pruefe(p.__wo, b1.art === 'band' && b1.flaeche === true && b1.muster === 'punkte', `keine Fläche gelegt: ${JSON.stringify(b1).slice(0, 160)}`);
+    await p.click('[data-werkzeug="platz"]');
+    await p.waitForSelector('.ul-wahl.is-menue');
+    await p.click('.ul-wahl .ul-knopf-klein:has-text("Alle aufdecken")');
+    await warte(p, 350);
+    pruefe(p.__wo, striche(await stand()).filter((x) => x.art === 'band').every((x) => x.offen), 'Alle aufdecken deckt nicht alle Bänder auf');
+    await foto(p, 'l31-alle-offen');
+    await p.click('.ul-wahl .ul-knopf-klein:has-text("Alle zudecken")');
+    await warte(p, 350);
+    pruefe(p.__wo, striche(await stand()).filter((x) => x.art === 'band').every((x) => !x.offen), 'Alle zudecken deckt nicht alle Bänder zu');
+    await p.click('.ul-wahl .ul-muster-knopf[aria-label="Karo"]');
+    await p.keyboard.press('Escape');
+    await foto(p, 'l31-baender');
+    await p.click('[data-werkzeug="stift"]');
 
     // "Mehr": the place says so until a tool from it is in the hand
     await variante(p, 'werkzeuge', 'mehr');
@@ -1200,7 +1327,7 @@ async function etappe3(browser, name) {
     const vorLaden = striche(await stand()).length;
     await laden(p);
     const nach = await stand();
-    pruefe(p.__wo, striche(nach).length === vorLaden && nach.stift.glaettung === 'stark' && nach.stift.formen === false && nach.stift.stiftFarbe === '#12ab34', `nach dem Neuladen fehlt etwas: ${JSON.stringify(nach.stift)}`);
+    pruefe(p.__wo, striche(nach).length === vorLaden && nach.stift.glaettung === 0 && nach.stift.stabil === 0 && nach.stift.bandMuster === 'karo' && nach.stift.formen === false && nach.stift.stiftFarbe === '#12ab34', `nach dem Neuladen fehlt etwas: ${JSON.stringify(nach.stift)}`);
     pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
     await ctx.close();
   }

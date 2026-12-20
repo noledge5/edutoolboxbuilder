@@ -44,9 +44,11 @@ import { BlattInhalt, PdfInhalt, Verdeckt, type PdfQuelle } from './SeitenInhalt
 import type { Seite } from './seiten';
 import type { Ansicht, StiftWahl } from './speicher';
 import { formErkennen, formPunkte, type Form } from './formen';
-import { BAND_BREITEN, BAND_MIN, bandAn, GLAETTUNGEN, GLATT_STANDARD, MARKER_BREITE, punkt, STIFT_BREITEN, strichId, trifftWeg, type Strich, type Tinte } from './tinte';
+import { BAND_MIN, bandAn, punkt, streamlineVon, strichId, trifftWeg, type BandMuster, type Strich, type Tinte } from './tinte';
+import { Glaetter, glaettungPx, Stabilisierer, type StabilArt } from './glaetten';
+import { useVariante } from './useVariante';
 import { stiftStatus } from './wache';
-import { leeren, zeichneLaser, zeichneNass, zeichneRadierer, zeichneTrocken, type LaserPunkt } from './zeichnen';
+import { leeren, zeichneLaser, zeichneNass, zeichneRadierer, zeichneTrocken, type LaserPunkt, type Schnur } from './zeichnen';
 
 export interface FlaecheSteuer {
   einpassen(): void;
@@ -99,6 +101,19 @@ const TIPP_MS = 350;
 const HALTEN_MS = 550;
 /** Movement (screen pixels) that still counts as holding still. */
 const HALTEN_PX = 3;
+/** Snapping of a tape: level, upright and every 45°, when the strip is this close (radians). */
+const EINRASTEN = (6 * Math.PI) / 180;
+
+/** A tape's end, snapped to level, upright or 45° from its start when it is close; otherwise where it is. */
+function einrasten(ax: number, ay: number, p: Punkt): Punkt {
+  const l = Math.hypot(p.x - ax, p.y - ay);
+  if (l < 1) return p;
+  const w = Math.atan2(p.y - ay, p.x - ax);
+  const ziel = Math.round(w / (Math.PI / 4)) * (Math.PI / 4);
+  if (Math.abs(w - ziel) > EINRASTEN) return p;
+  return { x: ax + Math.cos(ziel) * l, y: ay + Math.sin(ziel) * l };
+}
+
 /** Radius of the eraser (screen pixels). */
 const RADIERER = 11;
 /** Zoom range: down to a whole page, up to five times "Breite einpassen". */
@@ -129,7 +144,18 @@ interface LaufenderStrich {
   breite: number;
   druck: boolean;
   glatt: number;
+  /** What is drawn and kept: the points after stabilisation, evened out (glaetten.ts). */
   punkte: number[];
+  /** The points after stabilisation, before the smoothing. */
+  roh: number[];
+  glaetter: Glaetter;
+  stab: Stabilisierer;
+  /** Where the pencil last was (screen) and how hard it pressed: the line is brought there when it lifts. */
+  zuletzt: { q: Punkt; druck: number };
+  /** The string from the line's tip to the pencil, while stabilisation holds the line back. */
+  schnur: Schnur | null;
+  muster?: BandMuster;
+  flaeche?: boolean;
   vorher: number[];
   /** A press on a task number or a tape (and every press with the tape tool): only writes once it moves. */
   wartet: boolean;
@@ -150,6 +176,9 @@ const pageTyp = (t: string): ZeigerTyp => (t === 'pen' ? 'pen' : t === 'mouse' ?
 export function Flaeche(p: Props) {
   const props = useRef(p);
   props.current = p;
+  // how the stabilisation holds the line back (the teacher chooses under "Stabilisierung")
+  const stabilArt = useRef<StabilArt>('schnur');
+  stabilArt.current = useVariante('stabil') === 'nachlauf' ? 'nachlauf' : 'schnur';
   const huelle = useRef<HTMLDivElement>(null);
   const inhalt = useRef<HTMLDivElement>(null);
   const cMarker = useRef<HTMLCanvasElement>(null);
@@ -240,12 +269,16 @@ export function Flaeche(p: Props) {
       const m = cMarker.current?.getContext('2d');
       const st = cStift.current?.getContext('2d');
       if (m) zeichneTrocken(m, imBlick, 'marker', kk, a, d);
-      if (st) zeichneTrocken(st, imBlick, 'stift', kk, a, d);
+      // a tape coming off or going on wants the next frame too
+      if (st && zeichneTrocken(st, imBlick, 'stift', kk, a, d)) {
+        trockenAlt.current = true;
+        planen();
+      }
     }
     const nass = cNass.current?.getContext('2d');
     const s0 = strich.current;
     if (nass) {
-      if (s0 && !s0.wartet) zeichneNass(nass, s0, s0.lage.r, kk, d, s0.vorher);
+      if (s0 && !s0.wartet) zeichneNass(nass, s0, s0.lage.r, kk, d, s0.vorher, s0.form ? null : s0.schnur);
       else if (radierer.current) zeichneRadierer(nass, radierer.current.pos.x, radierer.current.pos.y, RADIERER, d);
     }
     const ls = cLaser.current?.getContext('2d');
@@ -470,6 +503,13 @@ export function Flaeche(p: Props) {
     }
     const art = stift.werkzeug === 'marker' ? 'marker' : stift.werkzeug === 'band' ? 'band' : 'stift';
     const pt = aufSeite(lg!, q);
+    const druck = art === 'band' ? 1 : druckVon(e);
+    const marker = art === 'marker';
+    // smoothing and stabilisation are felt on the screen, so they are given in screen pixels and taken into page
+    // units at this zoom
+    const glaettung = art === 'band' ? 0 : marker ? stift.markerGlaettung : stift.glaettung;
+    const stabil = art === 'band' ? 0 : marker ? stift.markerStabil : stift.stabil;
+    const erster = [...punkt(pt.x, pt.y, druck)];
     // a press of the tape tool on a tape: a tap opens or shuts it. Pen and marker write on tapes as on paper (dots too);
     // a finger's tap flips tapes with every tool (gesteEnde)
     const band = art === 'band' ? bandAn(props.current.tinte[lg!.id] ?? [], pt.x, pt.y, 4 / k.current.z) : null;
@@ -478,15 +518,16 @@ export function Flaeche(p: Props) {
       lage: lg!,
       art,
       farbe: art === 'marker' ? stift.markerFarbe : art === 'band' ? stift.bandFarbe : stift.stiftFarbe,
-      breite:
-        art === 'marker'
-          ? MARKER_BREITE
-          : art === 'band'
-            ? (BAND_BREITEN.find((b) => b.v === stift.bandBreite) ?? BAND_BREITEN[0]).wert
-            : (STIFT_BREITEN.find((b) => b.v === stift.stiftBreite) ?? STIFT_BREITEN[0]).wert,
+      breite: marker ? stift.markerBreite : art === 'band' ? stift.bandBreite : stift.stiftBreite,
       druck: typ === 'pen' && art !== 'band',
-      glatt: art === 'band' ? 0 : (GLAETTUNGEN.find((g) => g.v === stift.glaettung)?.wert ?? GLATT_STANDARD),
-      punkte: [...punkt(pt.x, pt.y, art === 'band' ? 1 : druckVon(e))],
+      glatt: art === 'band' ? 0 : streamlineVon(glaettung),
+      punkte: erster,
+      roh: erster.slice(),
+      glaetter: new Glaetter(glaettungPx(glaettung) / k.current.z),
+      stab: new Stabilisierer(stabilArt.current, stabil, q.x, q.y, e.timeStamp),
+      zuletzt: { q, druck },
+      schnur: null,
+      ...(art === 'band' ? { muster: stift.bandMuster, ...(stift.bandForm === 'flaeche' ? { flaeche: true } : {}) } : {}),
       vorher: [],
       // a click or a tap (also with the pencil, report 18.12.) on a task number brings the task near, one of the tape tool
       // on a tape opens or shuts it; it only writes once it moves. A tape is laid only by moving.
@@ -549,8 +590,10 @@ export function Flaeche(p: Props) {
       s.wartet = false;
     }
     if (s.art === 'band') {
-      // a tape is a straight strip from where it began to the pencil
-      const pt = aufSeite(s.lage, lokal(e));
+      // a tape is a straight strip from where it began to the pencil (snapping to level, upright and 45° when it is
+      // close), or an area from corner to corner
+      let pt = aufSeite(s.lage, lokal(e));
+      if (!s.flaeche && props.current.stift.bandEinrasten) pt = einrasten(s.punkte[0], s.punkte[1], pt);
       s.punkte = [...s.punkte.slice(0, 3), ...punkt(pt.x, pt.y, 1)];
       planen();
       return;
@@ -566,18 +609,32 @@ export function Flaeche(p: Props) {
       return;
     }
     for (const c of alle) {
-      const pt = aufSeite(s.lage, lokal(c));
-      s.punkte.push(...punkt(pt.x, pt.y, druckVon(c)));
+      const qc = lokal(c);
+      const d = druckVon(c);
+      s.zuletzt = { q: qc, druck: d };
+      const spitze = s.stab.weiter(qc.x, qc.y, c.timeStamp);
+      if (!spitze) continue;
+      const pt = aufSeite(s.lage, spitze);
+      s.roh.push(...punkt(pt.x, pt.y, d));
     }
-    // holding still at the end makes a clean shape: the wait begins again whenever the pencil moves on
+    s.punkte = s.glaetter.punkte(s.roh);
+    if (!s.stab.aus) {
+      const a = aufSeite(s.lage, { x: s.stab.x, y: s.stab.y });
+      const b = aufSeite(s.lage, s.zuletzt.q);
+      s.schnur = { ax: a.x, ay: a.y, bx: b.x, by: b.y };
+    }
+    // holding still at the end makes a clean shape (and a stabilised line catches up): the wait begins again
+    // whenever the pencil moves on
     const q = lokal(e);
-    if (props.current.stift.formen && (!s.ruhig || Math.hypot(q.x - s.ruhig.x, q.y - s.ruhig.y) > HALTEN_PX)) {
+    if ((props.current.stift.formen || !s.stab.aus) && (!s.ruhig || Math.hypot(q.x - s.ruhig.x, q.y - s.ruhig.y) > HALTEN_PX)) {
       s.ruhig = q;
       if (haltenTimer.current) clearTimeout(haltenTimer.current);
       haltenTimer.current = window.setTimeout(() => formen(s), HALTEN_MS);
     }
     const vorher: number[] = [];
-    const pred = e.getPredictedEvents?.() ?? [];
+    // the predicted points run ahead of the pencil; a stabilised line must not jump ahead of itself (a smoothed one
+    // ends at the pencil, so they still fit there)
+    const pred = s.stab.aus ? (e.getPredictedEvents?.() ?? []) : [];
     for (const c of pred.slice(0, 2)) {
       const pt = aufSeite(s.lage, lokal(c));
       vorher.push(pt.x, pt.y, druckVon(c));
@@ -620,12 +677,35 @@ export function Flaeche(p: Props) {
       } else if (z?.nummer) heranholen(z.nummer);
       return;
     }
-    const kurzesBand = s.art === 'band' && (s.punkte.length < 6 || Math.hypot(s.punkte[3] - s.punkte[0], s.punkte[4] - s.punkte[1]) < BAND_MIN);
+    const kurzesBand =
+      s.art === 'band' &&
+      (s.punkte.length < 6 ||
+        (s.flaeche ? Math.abs(s.punkte[3] - s.punkte[0]) < BAND_MIN || Math.abs(s.punkte[4] - s.punkte[1]) < BAND_MIN / 2 : Math.hypot(s.punkte[3] - s.punkte[0], s.punkte[4] - s.punkte[1]) < BAND_MIN));
     if (abbrechen || !s.punkte.length || kurzesBand) {
       if (cNass.current) leeren(cNass.current.getContext('2d')!);
       return;
     }
-    if (s.art === 'band') props.current.messung.band();
+    if (s.art === 'band') {
+      props.current.messung.band();
+      const neu: Strich = { id: strichId(), art: 'band', farbe: s.farbe, breite: s.breite, punkte: s.punkte, druck: false, glatt: 0 };
+      if (s.muster && s.muster !== 'streifen') neu.muster = s.muster;
+      if (s.flaeche) {
+        neu.flaeche = true;
+        // an area is as wide as it is high (for the box around it); its corners are its points
+        neu.breite = Math.max(BAND_MIN, Math.abs(s.punkte[4] - s.punkte[1]));
+      }
+      props.current.onStrich(s.lage.id, neu);
+      nassLeeren.current = true;
+      return;
+    }
+    if (!s.form) {
+      // the line's tip catches up with where the pencil lifted
+      for (const q of s.stab.einholen(s.zuletzt.q.x, s.zuletzt.q.y)) {
+        const pt = aufSeite(s.lage, q);
+        s.roh.push(...punkt(pt.x, pt.y, s.zuletzt.druck));
+      }
+      s.punkte = s.glaetter.punkte(s.roh).map((n) => Math.round(n * 100) / 100);
+    }
     props.current.onStrich(s.lage.id, { id: strichId(), art: s.art, farbe: s.farbe, breite: s.breite, punkte: s.punkte, druck: s.druck, glatt: s.glatt });
     // the wet stroke stays until the dry canvas has it (useLayoutEffect on the ink), so nothing flickers
     nassLeeren.current = true;
@@ -639,6 +719,18 @@ export function Flaeche(p: Props) {
   const formen = (s: LaufenderStrich) => {
     haltenTimer.current = null;
     if (strich.current !== s || s.wartet || s.form || s.art === 'band') return;
+    // held still, the line catches up with the pencil first (stabilisation lets it lag), so the shape is judged on
+    // all of it
+    if (!s.stab.aus) {
+      for (const q of s.stab.einholen(s.zuletzt.q.x, s.zuletzt.q.y)) {
+        const pt = aufSeite(s.lage, q);
+        s.roh.push(...punkt(pt.x, pt.y, s.zuletzt.druck));
+      }
+      s.punkte = s.glaetter.punkte(s.roh);
+      s.schnur = null;
+      planen();
+    }
+    if (!props.current.stift.formen) return;
     const f = formErkennen(s.punkte);
     if (!f) return;
     let druck = 0;
@@ -650,6 +742,7 @@ export function Flaeche(p: Props) {
     // sharp corners: the shape is followed exactly
     s.glatt = 0;
     s.vorher = [];
+    s.schnur = null;
     props.current.messung.form(f.art);
     planen();
   };

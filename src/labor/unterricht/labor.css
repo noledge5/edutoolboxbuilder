@@ -1736,3 +1736,242 @@ textarea {
     transition: none;
   }
 }
+
+
+/* Stage 3.1: sliders with a picture of what they do (wish of 19.12.: "am besten ein Regler"). */
+.ul-wahl.is-stift,
+.ul-wahl.is-marker,
+.ul-wahl.is-menue {
+  width: 300px;
+}
+
+.ul-wahl .ul-farben {
+  grid-template-columns: repeat(5, 1fr);
+  justify-items: center;
+}
+
+.ul-wahl.is-marker .ul-farben,
+.ul-wahl.is-menue .ul-farben {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+/* the picture: a piece of white paper, as the sheet is */
+.ul-vorschau {
+  display: block;
+  flex: none;
+  border-radius: var(--ui-radius-control);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--ui-rule);
+}
+
+.ul-regler-gruppe {
+  gap: 4px;
+}
+
+.ul-regler {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  cursor: pointer;
+}
+
+.ul-regler-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 2px;
+  color: var(--ui-ink-2);
+  font: 500 12.5px/1.2 var(--ui-font);
+}
+
+.ul-regler-kopf output {
+  color: var(--ui-ink);
+  font: 600 13px/1.2 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* a track the finger can hit (44 px high), a filled part up to the knob */
+.ul-regler input[type='range'] {
+  --anteil: 50%;
+  width: 100%;
+  height: 44px;
+  margin: -4px 0 -6px;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: none;
+}
+
+.ul-regler input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--ui-accent) 0 var(--anteil), var(--ui-paper-3) var(--anteil) 100%);
+  box-shadow: inset 0 0 0 1px var(--ui-rule);
+}
+
+.ul-regler input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--ui-accent) 0 var(--anteil), var(--ui-paper-3) var(--anteil) 100%);
+}
+
+.ul-regler input[type='range']::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 1px var(--ui-rule-2), 0 1px 3px oklch(20% 0.02 60 / 0.28);
+  appearance: none;
+  -webkit-appearance: none;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+.ul-regler input[type='range']::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 1px var(--ui-rule-2), 0 1px 3px oklch(20% 0.02 60 / 0.28);
+}
+
+.ul-regler input[type='range']:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.ul-regler input[type='range']:focus-visible {
+  outline: none;
+}
+
+.ul-regler input[type='range']:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--ui-surface), 0 0 0 4px var(--ui-focus);
+}
+
+.ul-regler input[type='range']:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--ui-surface), 0 0 0 4px var(--ui-focus);
+}
+
+.ul-wahl-abschnitt + .ul-regler-gruppe,
+.ul-regler-gruppe + .ul-schalter-zeile,
+.ul-regler-gruppe + .ul-wahl-abschnitt,
+.ul-schalter-zeile + .ul-wahl-abschnitt,
+.ul-vorschau + .ul-wahl-abschnitt {
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-rule);
+}
+
+.ul-vorschau + .ul-wahl-abschnitt {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* with the tape chosen, the three tools sit in one row so the tape's settings have room */
+.ul-menue-liste.is-knapp {
+  flex-direction: row;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ui-rule);
+}
+
+.ul-menue-liste.is-knapp .ul-menue-eintrag {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 6px 4px;
+  text-align: center;
+}
+
+.ul-menue-liste.is-knapp .ul-menue-eintrag b {
+  font: 600 12.5px/1.2 var(--ui-font);
+}
+
+.ul-muster {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.ul-muster-knopf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 56px;
+  padding: 5px 2px 4px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  color: var(--ui-ink-2);
+  font: 500 11.5px/1.1 var(--ui-font);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.ul-muster-knopf:hover:not(.is-an) {
+  background: var(--ui-hover);
+}
+
+.ul-muster-knopf.is-an {
+  background: var(--ui-accent-soft);
+  color: var(--ui-ink);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+
+.ul-muster-knopf:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-musterbild {
+  display: block;
+}
+
+.ul-knopf-reihe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.ul-knopf-klein {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-paper-2);
+  box-shadow: inset 0 0 0 1px var(--ui-rule-2);
+  color: var(--ui-ink);
+  font: 600 13px/1.2 var(--ui-font);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.ul-knopf-klein:hover:not(:disabled) {
+  background: var(--ui-hover);
+}
+
+.ul-knopf-klein:disabled {
+  color: var(--ui-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.ul-knopf-klein:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ul-regler input[type='range']::-webkit-slider-thumb,
+  .ul-muster-knopf,
+  .ul-knopf-klein {
+    transition: none;
+  }
+}
