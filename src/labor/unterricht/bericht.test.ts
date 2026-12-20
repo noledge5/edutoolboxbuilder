@@ -3,6 +3,7 @@ import { berichtText, bytes, zahl, type BerichtDaten } from './bericht';
 import { fliesstext, fliesstextText, Messung, perzentil } from './messung';
 import { antwortenLesen, beantwortet, PRUEFLISTE } from './pruefliste';
 import { bereinigt, STANDARD, wahlText } from './varianten';
+import { STIFT_STANDARD } from './speicher';
 
 const daten = (extra: Partial<BerichtDaten> = {}): BerichtDaten => ({
   datum: new Date(2026, 11, 14, 17, 5),
@@ -25,8 +26,8 @@ const daten = (extra: Partial<BerichtDaten> = {}): BerichtDaten => ({
   pdfSeiten: 12,
   tippen: { tastatur: 398, hardware: 14, scribble: 3 },
   eingaben: 5,
-  leiste: { formen: { linie: 4, ellipse: 2, rechteck: 1 }, baender: 3, bandAuf: 6, menue: 9 },
-  einstellung: { stiftFarbe: 'tuerkis', glaettung: 'stark', formen: true },
+  leiste: { formen: { linie: 4, ellipse: 2, rechteck: 1 }, baender: 3, bandAuf: 6, alleBaender: 1, menue: 9 },
+  einstellung: { ...STIFT_STANDARD, stiftFarbe: 'tuerkis', stiftBreite: 2.4, glaettung: 70, stabil: 25, markerFarbe: 'pink', markerGlaettung: 0, bandFarbe: 'schwarz', bandMuster: 'karo', bandBreite: 52 },
   baender: 2,
   ...extra,
 });
@@ -36,8 +37,8 @@ describe('Bericht', () => {
     const t = berichtText(daten());
     expect(t).toContain('Datum: 14.12.2026, 17:05');
     expect(t).toContain('Laborstand: a6e2169 vom 14.12.2026');
-    expect(t).toContain('Labor Unterricht, Etappe 3: Bericht');
-    expect(t).toContain('Gewählt: Anordnung Bühne, Leiste Seitenleiste, Werkzeuge Zuletzt benutzt, Tippen Im Blatt');
+    expect(t).toContain('Labor Unterricht, Etappe 3.1: Bericht');
+    expect(t).toContain('Gewählt: Anordnung Bühne, Leiste Seitenleiste, Werkzeuge Zuletzt benutzt, Stabilisierung Schnur, Tippen Im Blatt');
     expect(t).toContain('Mit dem Finger schreiben: aus');
     expect(t).toContain('1. Fühlt sich die Verzögerung beim Schreiben an wie in GoodNotes? (Plan 1): ja');
     expect(t).toContain('9. Home-Bildschirm-App: Bleibt alles sichtbar und bedienbar? (Plan 9): teils');
@@ -63,9 +64,11 @@ describe('Bericht', () => {
       'Tasten ohne Bildschirmtastatur (Hardware-Tastatur): 14',
       'Mit dem Pencil in Felder geschrieben (Scribble): 3 Mal',
       'Felder mit getipptem Text: 5',
-      'Stift jetzt: Türkis, Glättung Stark, Formen gerade ziehen an',
+      'Stift jetzt: Türkis, 0,63 mm, Glättung 70 %, Stabilisierung 25 %, Formen gerade ziehen an',
+      'Marker jetzt: Pink, 4,50 mm, Glättung aus, Stabilisierung aus',
+      'Band jetzt: Streifen 13,75 mm, einrasten an, Schwarz, Karo',
       'Formen gerade gezogen: 4 Linien, 2 Kreise oder Ellipsen, 1 Rechtecke',
-      'Abdeckband: 3 gelegt, 2 auf den Seiten, 6 Mal auf- oder zugedeckt',
+      'Abdeckband: 3 gelegt, 2 auf den Seiten, 6 Mal auf- oder zugedeckt, 1 Mal alle auf einmal',
       'Menüs der Leiste geöffnet: 9 Mal',
       'Striche: 42',
       'PDF-Seiten geöffnet: 12',
@@ -86,7 +89,8 @@ describe('Bericht', () => {
       }),
     );
     expect(t).toContain('Bildschirmtastatur: nicht gesehen');
-    expect(berichtText(daten({ einstellung: { stiftFarbe: '#12ab34', glaettung: 'wenig', formen: false } }))).toContain('Stift jetzt: eigene Farbe #12ab34, Glättung Wenig, Formen gerade ziehen aus');
+    expect(berichtText(daten({ einstellung: { ...STIFT_STANDARD, stiftFarbe: '#12ab34', glaettung: 0, formen: false, bandForm: 'flaeche', bandFarbe: '#abcdef' } }))).toContain('Stift jetzt: eigene Farbe #12ab34, 0,63 mm, Glättung aus, Stabilisierung aus, Formen gerade ziehen aus');
+    expect(berichtText(daten({ einstellung: { ...STIFT_STANDARD, bandForm: 'flaeche', bandFarbe: '#abcdef' } }))).toContain('Band jetzt: Fläche, eigene Farbe #abcdef, Streifen');
     expect(t).toContain('Laborstand: unbekannt\n');
     expect(t).toContain('Pixeldichte 1,50');
     expect(t).toContain('Druck: nicht gemessen');
@@ -138,7 +142,8 @@ describe('Messung', () => {
     m.bandAuf();
     m.bandAuf();
     m.menue();
-    expect(m.leistendaten()).toEqual({ formen: { linie: 2, ellipse: 0, rechteck: 1 }, baender: 1, bandAuf: 2, menue: 1 });
+    m.alleBaender();
+    expect(m.leistendaten()).toEqual({ formen: { linie: 2, ellipse: 0, rechteck: 1 }, baender: 1, bandAuf: 2, alleBaender: 1, menue: 1 });
   });
 
   it('sammelt die Größe der Fingerkontakte', () => {
@@ -166,8 +171,8 @@ describe('Prüfliste und Wahl', () => {
   });
 
   it('ergänzt eine unvollständige Wahl mit dem Standard', () => {
-    expect(bereinigt({ anordnung: 'buehne', leiste: 'quer', werkzeuge: 'mehr', fremd: 'x' })).toEqual({ anordnung: 'buehne', leiste: 'schwebend', werkzeuge: 'mehr', tippen: 'im-blatt' });
+    expect(bereinigt({ anordnung: 'buehne', leiste: 'quer', werkzeuge: 'mehr', stabil: 'nachlauf', fremd: 'x' })).toEqual({ anordnung: 'buehne', leiste: 'schwebend', werkzeuge: 'mehr', stabil: 'nachlauf', tippen: 'im-blatt' });
     expect(bereinigt(null)).toEqual(STANDARD);
-    expect(wahlText(STANDARD)).toBe('Anordnung Reihe, Leiste Schwebend, Werkzeuge Zuletzt benutzt, Tippen Im Blatt');
+    expect(wahlText(STANDARD)).toBe('Anordnung Reihe, Leiste Schwebend, Werkzeuge Zuletzt benutzt, Stabilisierung Schnur, Tippen Im Blatt');
   });
 });

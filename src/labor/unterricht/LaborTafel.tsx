@@ -76,7 +76,8 @@ export function LaborTafel(p: Props) {
   const leiste = useVariante('leiste');
   const tippen = useVariante('tippen');
   const werkzeuge = useVariante('werkzeuge');
-  const wahl: Wahl = { anordnung, leiste, werkzeuge, tippen };
+  const stabil = useVariante('stabil');
+  const wahl: Wahl = { anordnung, leiste, werkzeuge, stabil, tippen };
   const [kopiert, setKopiert] = useState<'ja' | 'nein' | null>(null);
   const [text, setText] = useState('');
   const [neuFragen, setNeuFragen] = useState(false);

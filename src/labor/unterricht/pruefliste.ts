@@ -29,9 +29,11 @@ export const PRUEFLISTE: Punkt[] = [
   { plan: 14, text: 'Über Apple TV am Beamer: Ist der Fließtext von hinten lesbar, quer und hochkant?' },
   { plan: 15, text: 'Leiste: Findest du Text, Laser und Abdeckband im Menü schnell genug? Unter „Werkzeuge“ beide Arten ausprobieren.' },
   { plan: 16, text: 'Stift noch einmal antippen: Findest du in der Palette die Farbe, die du brauchst (oder über „Eigene Farbe“)?' },
-  { plan: 17, text: 'Glättung: Wenig, Mittel und Stark ausprobieren. Welche fühlt sich beim Schreiben am besten an? (Bitte in die Notiz)' },
+  { plan: 17, text: 'Glättung: den Regler hin und her schieben und schreiben. Spürst du den Unterschied, und welcher Wert fühlt sich am besten an? (Bitte in die Notiz)' },
   { plan: 18, text: 'Eine Linie, einen Kreis und ein Rechteck zeichnen und am Ende den Stift kurz halten: Wird die Form gerade, rund und rechteckig?' },
   { plan: 19, text: 'Abdeckband über eine Lösung legen und mit dem Finger antippen: Deckt es auf und beim nächsten Tipp wieder zu?', hilfe: 'band' },
+  { plan: 20, text: 'Stabilisierung: auf etwa 50 % stellen und eine Wellenlinie ziehen, unter „Stabilisierung“ beide Arten. Welche ist ruhiger, ohne zu stören? (Bitte in die Notiz)' },
+  { plan: 21, text: 'Abdeckband im Menü: eine Fläche legen, ein Muster und eine Farbe wählen, dann „Alle aufdecken“ und „Alle zudecken“. Fehlt dir etwas?', hilfe: 'band' },
 ];
 
 export const ANTWORTEN: { v: Antwort; l: string }[] = [

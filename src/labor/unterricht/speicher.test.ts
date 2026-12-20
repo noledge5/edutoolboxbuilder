@@ -9,7 +9,24 @@ describe('Stand speichern und lesen', () => {
       aufgedeckt: ['loesung-0'],
       pdfs: [{ id: 'p', name: 'x.pdf', groessen: [[595, 842]] }],
       ansicht: { seite: 'blatt-0', y: 300, faktor: 2, eingepasst: false },
-      stift: { werkzeug: 'band', stiftFarbe: '#12ab34', stiftBreite: 'kraeftig', markerFarbe: 'lila', glaettung: 'stark', formen: false, bandFarbe: 'mint', bandBreite: 'breit', zuletzt: 'band' },
+      stift: {
+        werkzeug: 'band',
+        stiftFarbe: '#12ab34',
+        stiftBreite: 5.5,
+        glaettung: 80,
+        stabil: 40,
+        markerFarbe: 'lila',
+        markerBreite: 24,
+        markerGlaettung: 10,
+        markerStabil: 60,
+        formen: false,
+        bandFarbe: '#ffd0a0',
+        bandBreite: 90,
+        bandMuster: 'karo',
+        bandForm: 'flaeche',
+        bandEinrasten: false,
+        zuletzt: 'band',
+      },
       finger: false,
       stiftGesehen: true,
     };
@@ -18,7 +35,7 @@ describe('Stand speichern und lesen', () => {
 
   it('nimmt für Unlesbares den Standard', () => {
     expect(standLesen(null)).toEqual(LEERER_STAND);
-    const s = standLesen({ tinte: 'x', aufgedeckt: [1, 'a'], pdfs: [{ id: 'p', name: 'n', groessen: [[0, 1]] }], ansicht: { seite: 'a', y: 'x' }, stift: { werkzeug: 'kreide', stiftFarbe: 'violett', glaettung: 'extrem', formen: 'ja', bandFarbe: '#ffffff', zuletzt: 'stift' }, finger: 'ja' });
+    const s = standLesen({ tinte: 'x', aufgedeckt: [1, 'a'], pdfs: [{ id: 'p', name: 'n', groessen: [[0, 1]] }], ansicht: { seite: 'a', y: 'x' }, stift: { werkzeug: 'kreide', stiftFarbe: 'violett', glaettung: 'extrem', formen: 'ja', bandFarbe: 'url(x)', zuletzt: 'stift' }, finger: 'ja' });
     expect(s.tinte).toEqual({});
     expect(s.eingaben).toEqual({});
     expect(s.aufgedeckt).toEqual(['a']);
@@ -26,6 +43,13 @@ describe('Stand speichern und lesen', () => {
     expect(s.ansicht).toBeNull();
     expect(s.stift).toEqual(LEERER_STAND.stift);
     expect(s.finger).toBeNull();
+  });
+
+  it('übernimmt Breiten und Glättung von vor den Reglern und hält Zahlen in ihrem Bereich', () => {
+    const alt = standLesen({ stift: { stiftBreite: 'kraeftig', glaettung: 'stark', bandBreite: 'breit' } }).stift;
+    expect(alt).toMatchObject({ stiftBreite: 4.6, glaettung: 70, bandBreite: 52 });
+    const wild = standLesen({ stift: { stiftBreite: 999, glaettung: -5, stabil: 'viel', markerBreite: 1, bandBreite: Infinity, bandMuster: 'tarn', bandForm: 'kreis' } }).stift;
+    expect(wild).toMatchObject({ stiftBreite: 15, glaettung: 0, stabil: 0, markerBreite: 6, bandBreite: 28, bandMuster: 'streifen', bandForm: 'streifen' });
   });
 });
 

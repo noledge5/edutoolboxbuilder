@@ -47,29 +47,59 @@ export const MARKER_FARBEN: Farbe[] = [
   { v: 'lila', l: 'Lila', wert: '#d9c2ff' },
 ];
 
-/** Tape colours: soft and opaque, so that nothing shows through, and with a pattern on it (zeichnen.ts). */
+/**
+ * Tape colours: opaque, so that nothing shows through, soft ones like washi tape, white that almost vanishes on the
+ * paper (a gap to fill in) and black that hides for sure. Besides these a tape can take a colour of its own.
+ */
 export const BAND_FARBEN: Farbe[] = [
   { v: 'sand', l: 'Sand', wert: '#ead9ad' },
-  { v: 'mint', l: 'Mint', wert: '#bfe4cf' },
+  { v: 'gelb', l: 'Gelb', wert: '#f6e27a' },
+  { v: 'pfirsich', l: 'Pfirsich', wert: '#f8cfae' },
   { v: 'rosa', l: 'Rosa', wert: '#f4c7d0' },
+  { v: 'flieder', l: 'Flieder', wert: '#d9cdf0' },
   { v: 'himmel', l: 'Himmel', wert: '#c3daf5' },
+  { v: 'mint', l: 'Mint', wert: '#bfe4cf' },
+  { v: 'grau', l: 'Grau', wert: '#d4d0cb' },
+  { v: 'weiss', l: 'Weiß', wert: '#fbfaf7' },
+  { v: 'schwarz', l: 'Schwarz', wert: '#33302d' },
 ];
 
-/** Tape widths in page units: a line of body text (23 px) and a little more, or two lines. */
-export const BAND_BREITEN = [
-  { v: 'schmal', l: 'Schmal', wert: 28 },
-  { v: 'breit', l: 'Breit', wert: 52 },
+/** What is printed on a tape. */
+export type BandMuster = 'streifen' | 'uni' | 'punkte' | 'karo';
+export const BAND_MUSTER: { v: BandMuster; l: string }[] = [
+  { v: 'streifen', l: 'Streifen' },
+  { v: 'uni', l: 'Einfarbig' },
+  { v: 'punkte', l: 'Punkte' },
+  { v: 'karo', l: 'Karo' },
 ];
+
+/** A range for a slider, in page units: from, to, and where a new device starts. */
+export interface Spanne {
+  min: number;
+  max: number;
+  std: number;
+}
+
+/** Pen widths in page units (at zoom 1), from a fine fineliner (0.2 mm) to a felt pen (4 mm). */
+export const STIFT_BREITE: Spanne = { min: 0.8, max: 15, std: 2.4 };
+/** The marker by default covers a line of body text (15 px Figtree, line height 23 px). */
+export const MARKER_SPANNE: Spanne = { min: 6, max: 40, std: 17 };
+/** A tape by default covers a line of body text (23 px) and a little more; up to a block of several lines. */
+export const BAND_BREITE: Spanne = { min: 14, max: 150, std: 28 };
+
+/** Widths as they were named before the sliders (stored settings from then). */
+export const ALTE_BREITEN: Record<string, number> = { fein: 2.4, kraeftig: 4.6, schmal: 28, breit: 52 };
+/** Smoothing as it was named before the slider (stored settings from then), as percent. */
+export const ALTE_GLAETTUNG: Record<string, number> = { wenig: 15, mittel: 35, stark: 70 };
+
+/** Page units in millimetres on the printed A4 sheet (794 units are 210 mm). */
+export const inMm = (einheiten: number) => (einheiten * 210) / 794;
 
 /**
- * How much the line is smoothed (wish of 18.12.): perfect-freehand's streamline, kept on each stroke so that it looks
- * the same later. More smoothing makes the line calmer and lets it lag a little behind the pencil.
+ * perfect-freehand's streamline for a smoothing slider (0 … 100). The real smoothing happens on the points
+ * (glaetten.ts); this only takes the last bit of jitter out of the outline.
  */
-export const GLAETTUNGEN = [
-  { v: 'wenig', l: 'Wenig', wert: 0.12 },
-  { v: 'mittel', l: 'Mittel', wert: 0.32 },
-  { v: 'stark', l: 'Stark', wert: 0.6 },
-];
+export const streamlineVon = (prozent: number) => 0.08 + 0.3 * (Math.min(100, Math.max(0, prozent)) / 100);
 /** Strokes stored before smoothing could be chosen were drawn with this. */
 export const GLATT_STANDARD = 0.32;
 
@@ -77,17 +107,14 @@ export const GLATT_STANDARD = 0.32;
 export const eigeneFarbe = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 
 export const farbenVon = (art: StrichArt) => (art === 'marker' ? MARKER_FARBEN : art === 'band' ? BAND_FARBEN : STIFT_FARBEN);
+/** Pen and tape can take a colour of their own; the marker cannot (it must stay light, see MARKER_FARBEN). */
+export const eigeneErlaubt = (art: StrichArt) => art !== 'marker';
 
-/** Pen widths in page units (at zoom 1); the pressure makes a line up to half thinner or thicker. */
-export const STIFT_BREITEN = [
-  { v: 'fein', l: 'Fein', wert: 2.4 },
-  { v: 'kraeftig', l: 'Kräftig', wert: 4.6 },
-];
-/** The marker covers a line of body text (15 px Figtree, line height 23 px). */
-export const MARKER_BREITE = 17;
+/** The marker's width on strokes from before its slider. */
+export const MARKER_BREITE = MARKER_SPANNE.std;
 
 export const farbWert = (art: StrichArt, v: string) => {
-  if (art === 'stift' && eigeneFarbe(v)) return v.toLowerCase();
+  if (eigeneErlaubt(art) && eigeneFarbe(v)) return v.toLowerCase();
   const farben = farbenVon(art);
   return (farben.find((f) => f.v === v) ?? farben[0]).wert;
 };
@@ -106,6 +133,10 @@ export interface Strich {
   glatt?: number;
   /** A tape that was tapped open: only its outline shows. */
   offen?: boolean;
+  /** A tape's pattern; missing: stripes. */
+  muster?: BandMuster;
+  /** A tape laid as an area (a rectangle from its first to its last point) instead of a strip. */
+  flaeche?: boolean;
 }
 
 /** The strokes of every page, by page id, in drawing order. */
@@ -149,13 +180,15 @@ export function strichLesen(r: unknown): Strich | null {
   const s: Strich = {
     id: typeof r.id === 'string' && r.id ? r.id : strichId(),
     art,
-    farbe: farben.some((f) => f.v === r.farbe) || (art === 'stift' && eigeneFarbe(r.farbe)) ? String(r.farbe) : farben[0].v,
-    breite: Number.isFinite(breite) && breite > 0 ? Math.min(60, breite) : art === 'marker' ? MARKER_BREITE : art === 'band' ? BAND_BREITEN[0].wert : STIFT_BREITEN[0].wert,
+    farbe: farben.some((f) => f.v === r.farbe) || (eigeneErlaubt(art) && eigeneFarbe(r.farbe)) ? String(r.farbe) : farben[0].v,
+    breite: Number.isFinite(breite) && breite > 0 ? Math.min(art === 'band' ? 400 : 60, breite) : art === 'marker' ? MARKER_BREITE : art === 'band' ? BAND_BREITE.std : STIFT_BREITE.std,
     punkte,
     druck: r.druck === true,
   };
   if (r.glatt !== undefined && r.glatt !== null && Number.isFinite(glatt)) s.glatt = Math.min(1, Math.max(0, glatt));
   if (art === 'band' && r.offen === true) s.offen = true;
+  if (art === 'band' && BAND_MUSTER.some((m) => m.v === r.muster) && r.muster !== 'streifen') s.muster = r.muster as BandMuster;
+  if (art === 'band' && r.flaeche === true) s.flaeche = true;
   return s;
 }
 
@@ -197,6 +230,11 @@ function aufStreifen(x: number, y: number, ax: number, ay: number, bx: number, b
 export function trifft(s: Strich, x: number, y: number, r: number): boolean {
   const p = s.punkte;
   const reichweite = r + s.breite / 2;
+  if (s.art === 'band' && s.flaeche && p.length >= 6) {
+    const [x0, x1] = [Math.min(p[0], p[p.length - 3]), Math.max(p[0], p[p.length - 3])];
+    const [y0, y1] = [Math.min(p[1], p[p.length - 2]), Math.max(p[1], p[p.length - 2])];
+    return x >= x0 - r && x <= x1 + r && y >= y0 - r && y <= y1 + r;
+  }
   if (s.art === 'band' && p.length >= 6) return aufStreifen(x, y, p[0], p[1], p[p.length - 3], p[p.length - 2], s.breite / 2, r);
   if (p.length === 3) return Math.hypot(x - p[0], y - p[1]) <= reichweite;
   for (let k = 0; k + 5 < p.length; k += 3) if (zurStrecke(x, y, p[k], p[k + 1], p[k + 3], p[k + 4]) <= reichweite) return true;
@@ -215,10 +253,22 @@ export const BAND_MIN = 12;
 
 /**
  * The four corners of a tape (a straight strip from its first to its last point), in page units; a tape too short to
- * have a direction lies flat.
+ * have a direction lies flat. The corners go along one long edge (1 → 2), across the end (2 → 3, torn), back along the
+ * other edge (3 → 4) and across the start (4 → 1, torn); 4 → 1 points the same way as 2 → 1 turned left. An area is a
+ * rectangle with its torn ends left and right.
  */
-export function bandEcken(s: Pick<Strich, 'breite' | 'punkte'>): [number, number][] {
+export function bandEcken(s: Pick<Strich, 'breite' | 'punkte' | 'flaeche'>): [number, number][] {
   const p = s.punkte;
+  if (s.flaeche && p.length >= 6) {
+    const [x0, x1] = [Math.min(p[0], p[p.length - 3]), Math.max(p[0], p[p.length - 3])];
+    const [y0, y1] = [Math.min(p[1], p[p.length - 2]), Math.max(p[1], p[p.length - 2])];
+    return [
+      [x0, y1],
+      [x1, y1],
+      [x1, y0],
+      [x0, y0],
+    ];
+  }
   const ax = p[0];
   const ay = p[1];
   const bx = p.length >= 6 ? p[p.length - 3] : ax + 1;
@@ -245,6 +295,15 @@ export function bandAn(striche: Strich[], x: number, y: number, r = 0): Strich |
 
 /** The box around a stroke, with its width (pressure can make it up to half wider). */
 export function rahmen(s: Strich): Rechteck {
+  if (s.art === 'band') {
+    const e = bandEcken(s);
+    const xs = e.map((c) => c[0]);
+    const ys = e.map((c) => c[1]);
+    // the torn ends reach a little past the corners
+    const x = Math.min(...xs) - 4;
+    const y = Math.min(...ys) - 4;
+    return { x, y, b: Math.max(...xs) + 4 - x, h: Math.max(...ys) + 4 - y };
+  }
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let k = 0; k + 2 < s.punkte.length; k += 3) {
     x0 = Math.min(x0, s.punkte[k]);
@@ -301,7 +360,7 @@ export function teststriche(anzahl: number, breite: number, hoehe: number, samen
       id: strichId(),
       art,
       farbe: art === 'marker' ? MARKER_FARBEN[i % 3].v : STIFT_FARBEN[i % 3].v,
-      breite: art === 'marker' ? MARKER_BREITE : STIFT_BREITEN[0].wert,
+      breite: art === 'marker' ? MARKER_BREITE : STIFT_BREITE.std,
       punkte,
       druck: true,
     });

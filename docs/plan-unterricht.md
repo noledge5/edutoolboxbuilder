@@ -1,6 +1,6 @@
 # Plan: Blatt im Unterricht („GoodNotes im Baukasten“) und die offenen Punkte (14.12.2026)
 
-**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor.
+**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026.
 
 **Wie der Plan entstand:** Vorschlag v1 ([plan-unterricht-vorschlag-v1.md](plan-unterricht-vorschlag-v1.md)) →
 unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Belegen) → Gegenkritik (unten) → dieser Plan.
@@ -123,6 +123,28 @@ Rückgängig. Stift und Marker schreiben auf dem Band wie auf Papier (der Marker
 nimmt geschlossene Bänder wie Striche, ein aufgedecktes nicht. Der Bericht nennt Glättung, Formen und Bänder. Offen für Etappe 4:
 Bilder und Fotos (S9), schwebende Textfelder (S7), Formen mit Pfeilen.
 
+**Labor Etappe 3.1 (20.12.2026): Regler, echte Glättung und Stabilisierung, mehr Band.** Rückmeldung der Lehrkraft:
+„Mehr Optionen bei Strichstärke und Glättung, am besten ein Regler. Stabilisierung und Glättung noch gar nicht spürbar.
+Mehr Optionen beim Tape.“ Ursache: Die Glättung war nur der `streamline`-Wert von perfect-freehand, der kaum wirkt.
+Jetzt (`src/labor/unterricht/glaetten.ts`, mit Tests):
+- **Glättung** (Regler 0 bis 100 %) mittelt jeden Punkt mit seinen Nachbarn entlang der Linie (Gauß über die Länge,
+  bis 16 Bildschirmpixel breit; Anfang und Ende bleiben am Stift). Gespeichert wird die geglättete Linie.
+- **Stabilisierung** (Regler 0 bis 100 %, Standard aus) wirkt schon beim Schreiben. Regler „Stabilisierung“ im Labor:
+  **Schnur** (die Linie hängt an einer bis 40 px langen Schnur und bewegt sich erst, wenn der Stift weiter weg ist; eine
+  dünne Linie mit Ring zeigt die Schnur) oder **Nachlauf** (die Linie läuft bis 90 ms nach). Beim Abheben und beim
+  Halten für eine Form holt die Linie den Stift ein. Vorhergesagte Punkte gibt es nur ohne beides.
+- **Stärke** als Regler in Millimetern auf dem A4-Blatt (Stift 0,2 bis 4 mm, Marker 1,6 bis 10,6 mm); der Farbstrich
+  unter dem Stift wird mit dicker. Marker hat eigene Regler.
+- Über den Reglern ein **Vorschaubild**, mit demselben Code gezeichnet wie die Seite: eine Handschrift-Linie mit
+  leichtem Zittern, die mit mehr Glättung oder Stabilisierung sichtbar ruhiger wird.
+- **Abdeckband:** Form **Streifen** (Breite als Regler, 3,7 bis 40 mm; „Gerade einrasten“ waagerecht, senkrecht und
+  45°, wenn es bis 6° daneben liegt) oder **Fläche** (Rechteck von Ecke zu Ecke); 10 Farben (auch Weiß für Lücken und
+  Schwarz) und eine eigene; Muster Streifen, Einfarbig, Punkte, Karo; ein leichter Schatten und eine helle Kante;
+  „Alle aufdecken“ und „Alle zudecken“ (kein Schritt für Rückgängig); beim Antippen wird das Band vom Anfang her
+  abgezogen (260 ms, nicht bei reduzierter Bewegung).
+- Gespeicherte Einstellungen von vorher werden übernommen (fein/kräftig, wenig/mittel/stark, schmal/breit).
+- Prüfpunkte 17 (neu gefasst), 20 und 21; der Bericht nennt Stift, Marker und Band mit allen Werten.
+
 **Prüfliste für S1** (zum Antippen im Labor, etwa 20 Minuten):
 
 1. Fühlt sich die Verzögerung beim Schreiben an wie in GoodNotes?
@@ -141,9 +163,11 @@ Bilder und Fotos (S9), schwebende Textfelder (S7), Formen mit Pfeilen.
 14. Über Apple TV am Beamer: Ist der Fließtext von hinten lesbar, quer und hochkant?
 15. Leiste: Findest du Text, Laser und Abdeckband im Menü schnell genug? (Beide Arten unter „Werkzeuge“.)
 16. Stift-Palette: Findest du die Farbe, die du brauchst (auch über „Eigene Farbe“)?
-17. Glättung: Welche Stufe fühlt sich beim Schreiben am besten an?
+17. Glättung: Spürst du den Regler, und welcher Wert fühlt sich beim Schreiben am besten an?
 18. Linie, Kreis und Rechteck zeichnen und am Ende den Stift kurz halten: Wird die Form gerade, rund und rechteckig?
 19. Abdeckband über eine Lösung legen und antippen: Deckt es auf und beim nächsten Tipp wieder zu?
+20. Stabilisierung auf etwa 50 %, beide Arten (Schnur, Nachlauf): Welche ist ruhiger, ohne zu stören?
+21. Abdeckband: Fläche, Muster, Farbe, „Alle aufdecken“ und „Alle zudecken“. Fehlt etwas?
 
 ## Die übrigen Punkte
 

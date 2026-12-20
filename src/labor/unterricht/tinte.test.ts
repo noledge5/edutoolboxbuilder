@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anzahlStriche, BAND_BREITEN, bandAn, farbWert, MARKER_BREITE, punkt, rahmen, STIFT_BREITEN, strichLesen, teststriche, tinteLesen, tinteSpeichern, trifft, trifftWeg, umriss, type Strich } from './tinte';
+import { anzahlStriche, BAND_BREITE, bandAn, bandEcken, farbWert, inMm, MARKER_BREITE, punkt, rahmen, STIFT_BREITE, strichLesen, teststriche, tinteLesen, tinteSpeichern, trifft, trifftWeg, umriss, type Strich } from './tinte';
 
 const strich = (punkte: number[], extra: Partial<Strich> = {}): Strich => ({ id: 'a', art: 'stift', farbe: 'blau', breite: 2.4, punkte, druck: true, ...extra });
 
@@ -40,7 +40,7 @@ describe('Striche speichern und lesen', () => {
   it('gibt einem Strich ohne Kennung eine neue', () => {
     const s = strichLesen({ punkte: [1, 2, 0.5] });
     expect(s?.id).toBeTruthy();
-    expect(s?.breite).toBe(STIFT_BREITEN[0].wert);
+    expect(s?.breite).toBe(STIFT_BREITE.std);
   });
 
   it('zählt alle Striche', () => {
@@ -49,12 +49,14 @@ describe('Striche speichern und lesen', () => {
 });
 
 describe('Farben, Glättung und Abdeckband', () => {
-  it('kennt die ganze Palette und eigene Farben nur beim Stift', () => {
+  it('kennt die ganze Palette und eigene Farben bei Stift und Band', () => {
     expect(farbWert('stift', 'lila')).toBe('#7442c0');
     expect(farbWert('stift', '#12AB34')).toBe('#12ab34');
-    // a marker or a tape never takes a colour of its own (dark marker would grey the text)
+    // a marker never takes a colour of its own (dark marker would grey the text); a tape may
     expect(farbWert('marker', '#12ab34')).toBe('#ffe14a');
     expect(farbWert('band', 'mint')).toBe('#bfe4cf');
+    expect(farbWert('band', '#ABCDEF')).toBe('#abcdef');
+    expect(strichLesen({ punkte: [1, 2, 1, 50, 2, 1], art: 'band', farbe: '#abcdef' })?.farbe).toBe('#abcdef');
     expect(strichLesen({ punkte: [1, 2, 0.5], farbe: '#a1b2c3' })?.farbe).toBe('#a1b2c3');
     expect(strichLesen({ punkte: [1, 2, 0.5], farbe: '#a1b2c3', art: 'marker' })?.farbe).toBe('gelb');
     expect(strichLesen({ punkte: [1, 2, 0.5], farbe: 'url(x)' })?.farbe).toBe('schwarz');
@@ -69,7 +71,34 @@ describe('Farben, Glättung und Abdeckband', () => {
     expect(strichLesen({ punkte: [1, 2, 0.5] })?.glatt).toBeUndefined();
     expect(strichLesen({ punkte: [1, 2, 0.5], glatt: 7 })?.glatt).toBe(1);
     expect(strichLesen({ punkte: [1, 2, 0.5], offen: true })?.offen).toBeUndefined();
-    expect(strichLesen({ punkte: [1, 2, 0.5], art: 'band' })?.breite).toBe(BAND_BREITEN[0].wert);
+    expect(strichLesen({ punkte: [1, 2, 0.5], art: 'band' })?.breite).toBe(BAND_BREITE.std);
+  });
+
+  it('behält Muster und Fläche eines Bands, nur bei Bändern', () => {
+    const t = { s: [strich([0, 0, 1, 80, 40, 1], { art: 'band', breite: 40, druck: false, muster: 'karo', flaeche: true })] };
+    expect(tinteLesen(JSON.parse(JSON.stringify(tinteSpeichern(t)))).s[0]).toMatchObject({ muster: 'karo', flaeche: true });
+    expect(strichLesen({ punkte: [1, 2, 0.5], muster: 'karo', flaeche: true })).not.toHaveProperty('muster');
+    expect(strichLesen({ punkte: [1, 2, 1, 9, 9, 1], art: 'band', muster: 'tarn' })).not.toHaveProperty('muster');
+    // a wide tape keeps its width
+    expect(strichLesen({ punkte: [1, 2, 1, 9, 9, 1], art: 'band', breite: 150 })?.breite).toBe(150);
+  });
+
+  it('trifft eine Fläche überall innen und hat ihre Ecken im Uhrzeigersinn', () => {
+    const f = strich([100, 80, 1, 20, 10, 1], { art: 'band', breite: 70, flaeche: true });
+    expect(trifft(f, 60, 45, 0)).toBe(true);
+    expect(trifft(f, 15, 45, 0)).toBe(false);
+    expect(bandEcken(f)).toEqual([
+      [20, 80],
+      [100, 80],
+      [100, 10],
+      [20, 10],
+    ]);
+    expect(rahmen(f)).toEqual({ x: 16, y: 6, b: 88, h: 78 });
+  });
+
+  it('rechnet Seiteneinheiten in Millimeter auf dem A4-Blatt', () => {
+    expect(inMm(794)).toBe(210);
+    expect(inMm(STIFT_BREITE.std)).toBeCloseTo(0.63, 2);
   });
 
   it('findet das oberste Band unter einem Punkt, nur auf dem Streifen', () => {

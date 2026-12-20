@@ -1,7 +1,7 @@
 // Labor Unterricht: drawing ink on the canvases over the pages. Finished strokes are cached as Path2D in page units
 // and drawn with the camera's transform, so they are sharp at every zoom; the stroke in progress is drawn on its own
 // canvas every frame, with the points the browser predicts appended.
-import { bandEcken, farbWert, rahmen, umriss, type Strich } from './tinte';
+import { bandEcken, farbWert, rahmen, umriss, type BandMuster, type Strich } from './tinte';
 import { schneiden, type Kamera, type Rechteck } from './geometrie';
 
 /** SVG path of an outline, smoothed with quadratic curves through the midpoints (as src/model/ink.ts). */
@@ -44,14 +44,15 @@ function rahmenVon(s: Strich): Rechteck {
 }
 
 /** The outline of a tape: a strip with torn ends (little teeth), in page units. */
-function bandPfad(s: Pick<Strich, 'breite' | 'punkte'>): Path2D {
+function bandPfad(s: Pick<Strich, 'breite' | 'punkte' | 'flaeche'>): Path2D {
   const [p1, p2, p3, p4] = bandEcken(s);
   const lx = p2[0] - p1[0];
   const ly = p2[1] - p1[1];
   const l = Math.hypot(lx, ly) || 1;
   const ux = lx / l;
   const uy = ly / l;
-  const zaehne = Math.max(3, Math.round(s.breite / 7));
+  const quer = Math.hypot(p1[0] - p4[0], p1[1] - p4[1]);
+  const zaehne = Math.max(3, Math.round(quer / 7));
   const tiefe = Math.min(2.4, l / 6);
   const pfad = new Path2D();
   pfad.moveTo(p1[0], p1[1]);
@@ -73,16 +74,102 @@ function bandPfad(s: Pick<Strich, 'breite' | 'punkte'>): Path2D {
 
 const bandPfade = new WeakMap<Strich, Path2D>();
 
+/** How long a tape takes to come off or go on (ms): it is pulled off from its start, like real tape. */
+export const BAND_MS = 260;
+const umgeschaltet = new Map<string, number>();
+
+/** A tape was tapped open or shut: it animates (not with reduced motion). */
+export function bandUmgeschaltet(id: string) {
+  if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  umgeschaltet.set(id, performance.now());
+}
+
+/** How far the tape still covers, 0 … 1, and whether it is still moving. */
+function deckung(s: { id?: string; offen?: boolean }, jetzt: number | null): { d: number; laeuft: boolean } {
+  const ziel = s.offen ? 0 : 1;
+  const t0 = s.id && jetzt !== null ? umgeschaltet.get(s.id) : undefined;
+  if (t0 === undefined || jetzt === null) return { d: ziel, laeuft: false };
+  const u = (jetzt - t0) / BAND_MS;
+  if (u >= 1) {
+    umgeschaltet.delete(s.id!);
+    return { d: ziel, laeuft: false };
+  }
+  const e = 1 - Math.pow(1 - Math.max(0, u), 3);
+  return { d: s.offen ? 1 - e : e, laeuft: true };
+}
+
+/** Whether a colour is so light that a white pattern would not show on it. */
+function hell(hex: string): boolean {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 225;
+}
+
+/** The pattern on a tape, drawn in the tape's own frame: u along it (0 … l), v across it (0 … w). */
+function muster(ctx: CanvasRenderingContext2D, art: BandMuster, l: number, w: number, auf: string) {
+  ctx.strokeStyle = auf;
+  ctx.fillStyle = auf;
+  if (art === 'streifen') {
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let t = -w; t < l + w; t += 9) {
+      ctx.moveTo(t, 0);
+      ctx.lineTo(t + w, w);
+    }
+    ctx.stroke();
+  } else if (art === 'punkte') {
+    ctx.beginPath();
+    let reihe = 0;
+    for (let v = 3.5; v < w; v += 7, reihe++) {
+      for (let u = reihe % 2 ? 7 : 3.5; u < l + 4; u += 7) {
+        ctx.moveTo(u + 1.3, v);
+        ctx.arc(u, v, 1.3, 0, Math.PI * 2);
+      }
+    }
+    ctx.fill();
+  } else if (art === 'karo') {
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let u = 3; u < l + 4; u += 8) {
+      ctx.moveTo(u, 0);
+      ctx.lineTo(u, w);
+    }
+    for (let v = 3; v < w; v += 8) {
+      ctx.moveTo(-4, v);
+      ctx.lineTo(l + 4, v);
+    }
+    ctx.stroke();
+  }
+}
+
 /**
- * A tape, in page units (the transform is set): opaque, with soft diagonal stripes, so it reads as tape and not as a
- * hole in the page. Tapped open, only a faint tint and a dashed outline stay, so the teacher sees where to tap again.
- * `z`: screen pixels per page unit, for hairlines.
+ * A tape, in page units (the transform is set): opaque, with its pattern, a hair of light on one edge and a soft
+ * shadow, so it reads as tape lying on the page and not as a hole in it. Tapped open, only a faint tint and a dashed
+ * outline stay, so the teacher sees where to tap again; in between it is pulled off from its start.
+ * `z`: screen pixels per page unit, for hairlines; `dpr`: canvas pixels per screen pixel, for the shadow; `jetzt`
+ * null: as it ends up, without the animation (thumbnails, previews). Returns whether it is still moving.
  */
-export function zeichneBand(ctx: CanvasRenderingContext2D, s: Pick<Strich, 'farbe' | 'breite' | 'punkte' | 'offen'>, z: number, pfad = bandPfad(s)) {
+export function zeichneBand(
+  ctx: CanvasRenderingContext2D,
+  s: Pick<Strich, 'farbe' | 'breite' | 'punkte' | 'offen' | 'muster' | 'flaeche'> & { id?: string },
+  z: number,
+  pfad = bandPfad(s),
+  dpr = 1,
+  jetzt: number | null = performance.now(),
+): boolean {
   const farbe = farbWert('band', s.farbe);
-  ctx.save();
-  if (s.offen) {
-    ctx.globalAlpha = 0.22;
+  const { d, laeuft } = deckung(s, jetzt);
+  const [p1, p2, , p4] = bandEcken(s);
+  const l = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+  const w = Math.hypot(p1[0] - p4[0], p1[1] - p4[1]);
+  const ux = (p2[0] - p1[0]) / (l || 1);
+  const uy = (p2[1] - p1[1]) / (l || 1);
+  if (d < 1) {
+    // what is left where it came off: a faint tint and a dashed outline
+    ctx.save();
+    ctx.globalAlpha = 0.2;
     ctx.fillStyle = farbe;
     ctx.fill(pfad);
     ctx.globalAlpha = 1;
@@ -91,34 +178,52 @@ export function zeichneBand(ctx: CanvasRenderingContext2D, s: Pick<Strich, 'farb
     ctx.strokeStyle = 'rgba(32, 30, 29, 0.45)';
     ctx.stroke(pfad);
     ctx.restore();
-    return;
   }
+  if (d <= 0) return laeuft;
+  ctx.save();
+  if (d < 1) {
+    // the part still on the page: from where it is being pulled off to its end
+    ctx.save();
+    ctx.transform(ux, uy, -uy, ux, p4[0], p4[1]);
+    const von = (1 - d) * (l + 8) - 4;
+    ctx.beginPath();
+    ctx.rect(von, -6, l + 10 - von, w + 12);
+    ctx.restore();
+    ctx.clip();
+  }
+  ctx.shadowColor = 'rgba(32, 30, 29, 0.22)';
+  ctx.shadowBlur = 3 * dpr;
+  ctx.shadowOffsetY = 1 * dpr;
   ctx.fillStyle = farbe;
   ctx.fill(pfad);
+  ctx.shadowColor = 'transparent';
   ctx.clip(pfad);
-  const [p1, p2, , p4] = bandEcken(s);
-  const l = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
-  const ux = (p2[0] - p1[0]) / (l || 1);
-  const uy = (p2[1] - p1[1]) / (l || 1);
-  const vx = p4[0] - p1[0];
-  const vy = p4[1] - p1[1];
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-  ctx.lineWidth = 3;
+  // the tape's own frame: u along it from the start, v across it from edge 4 to edge 1
+  ctx.transform(ux, uy, -uy, ux, p4[0], p4[1]);
+  const licht = hell(farbe);
+  muster(ctx, s.muster ?? 'streifen', l, w, licht ? 'rgba(32, 30, 29, 0.09)' : 'rgba(255, 255, 255, 0.34)');
+  // a hair of light along one edge, a hair of shade along the other: the tape has a little thickness
+  ctx.lineWidth = 1.6 / z;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
   ctx.beginPath();
-  // stripes across the tape at 45°, every 9 units
-  for (let t = -s.breite; t < l + s.breite; t += 9) {
-    const ax = p1[0] + ux * t;
-    const ay = p1[1] + uy * t;
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(ax + vx + ux * s.breite, ay + vy + uy * s.breite);
-  }
+  ctx.moveTo(-4, 0.8 / z);
+  ctx.lineTo(l + 4, 0.8 / z);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(32, 30, 29, 0.12)';
+  ctx.beginPath();
+  ctx.moveTo(-4, w - 0.8 / z);
+  ctx.lineTo(l + 4, w - 0.8 / z);
   ctx.stroke();
   ctx.restore();
   ctx.save();
+  if (d < 1) {
+    ctx.globalAlpha = d;
+  }
   ctx.lineWidth = 1 / z;
   ctx.strokeStyle = 'rgba(32, 30, 29, 0.16)';
   ctx.stroke(pfad);
   ctx.restore();
+  return laeuft;
 }
 
 function bandVon(s: Strich): Path2D {
@@ -140,9 +245,12 @@ export interface SeiteZumZeichnen {
  * covers the view. Tapes lie with the pen in drawing order: they cover the page and the pen's ink before them, and pen
  * ink written on them afterwards stays on top. The marker has its own canvas under the pen's, so a tape always covers
  * the marker, also one drawn later.
- * `ansicht` is the view in CSS pixels, `dpr` the canvas pixels per CSS pixel.
+ * `ansicht` is the view in CSS pixels, `dpr` the canvas pixels per CSS pixel. Returns whether a tape is still coming
+ * off or going on (then it wants another frame).
  */
-export function zeichneTrocken(ctx: CanvasRenderingContext2D, seiten: SeiteZumZeichnen[], art: 'stift' | 'marker', k: Kamera, ansicht: Rechteck, dpr: number) {
+export function zeichneTrocken(ctx: CanvasRenderingContext2D, seiten: SeiteZumZeichnen[], art: 'stift' | 'marker', k: Kamera, ansicht: Rechteck, dpr: number): boolean {
+  let laeuft = false;
+  const jetzt = performance.now();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -162,7 +270,7 @@ export function zeichneTrocken(ctx: CanvasRenderingContext2D, seiten: SeiteZumZe
     for (const st of s.striche) {
       if ((st.art === 'marker') !== (art === 'marker') || s.weg?.has(st.id) || !schneiden(rahmenVon(st), sicht)) continue;
       if (st.art === 'band') {
-        zeichneBand(ctx, st, k.z, bandVon(st));
+        if (zeichneBand(ctx, st, k.z, bandVon(st), dpr, jetzt)) laeuft = true;
         continue;
       }
       ctx.fillStyle = farbWert(st.art, st.farbe);
@@ -170,10 +278,30 @@ export function zeichneTrocken(ctx: CanvasRenderingContext2D, seiten: SeiteZumZe
     }
     ctx.restore();
   }
+  return laeuft;
 }
 
-/** The stroke being drawn, clipped to its page. */
-export function zeichneNass(ctx: CanvasRenderingContext2D, s: Pick<Strich, 'art' | 'farbe' | 'breite' | 'punkte' | 'druck' | 'glatt'>, seite: Rechteck, k: Kamera, dpr: number, vorher: number[] = []) {
+/** The string of the stabilisation: from the line's tip to the pencil, in page units. */
+export interface Schnur {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+}
+
+/**
+ * The stroke being drawn, clipped to its page. With stabilisation, a thin string runs from the line's tip to the
+ * pencil, with a small ring where the pencil is: the hand sees why the line lags behind.
+ */
+export function zeichneNass(
+  ctx: CanvasRenderingContext2D,
+  s: Pick<Strich, 'art' | 'farbe' | 'breite' | 'punkte' | 'druck' | 'glatt' | 'muster' | 'flaeche'>,
+  seite: Rechteck,
+  k: Kamera,
+  dpr: number,
+  vorher: number[] = [],
+  schnur: Schnur | null = null,
+) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   if (!s.punkte.length) return;
@@ -185,10 +313,21 @@ export function zeichneNass(ctx: CanvasRenderingContext2D, s: Pick<Strich, 'art'
   ctx.rect(sx, sy, seite.b * k.z, seite.h * k.z);
   ctx.clip();
   ctx.setTransform(dpr * k.z, 0, 0, dpr * k.z, dpr * sx, dpr * sy);
-  if (s.art === 'band') zeichneBand(ctx, s, k.z);
+  if (s.art === 'band') zeichneBand(ctx, s, k.z, undefined, dpr);
   else {
     ctx.fillStyle = farbWert(s.art, s.farbe);
     ctx.fill(formVon(s, false, vorher));
+  }
+  if (schnur && Math.hypot(schnur.bx - schnur.ax, schnur.by - schnur.ay) * k.z > 1.5) {
+    ctx.lineWidth = 1.25 / k.z;
+    ctx.strokeStyle = 'rgba(32, 30, 29, 0.4)';
+    ctx.beginPath();
+    ctx.moveTo(schnur.ax, schnur.ay);
+    ctx.lineTo(schnur.bx, schnur.by);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(schnur.bx, schnur.by, 4 / k.z, 0, Math.PI * 2);
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -276,7 +415,7 @@ export function zeichneMiniatur(ctx: CanvasRenderingContext2D, striche: Strich[]
     for (const s of striche) {
       if ((s.art === 'marker') !== (art === 'marker')) continue;
       if (s.art === 'band') {
-        zeichneBand(ctx, s, massstab, bandVon(s));
+        zeichneBand(ctx, s, massstab, bandVon(s), dpr, null);
         continue;
       }
       ctx.fillStyle = farbWert(s.art, s.farbe);

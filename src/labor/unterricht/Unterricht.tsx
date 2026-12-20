@@ -20,6 +20,7 @@ import { alleSeiten, demoDoc, type OffenesPdf } from './seiten';
 import { ansichtMerken, bitteDauerhaft, loeschePdf, neuBeginnen, speichereAntworten, speicherePdf, speichereStand, speicherLage, STIFT_STANDARD, type Ansicht, type Stand, type StiftWahl } from './speicher';
 import { anzahlStriche, teststriche, type Strich, type Tinte } from './tinte';
 import { useVariante } from './useVariante';
+import { bandUmgeschaltet } from './zeichnen';
 import { anwenden, LEER, merken, rueckgaengig, wegnehmen, wiederholen, type Verlauf } from './verlauf';
 
 interface TintenStand {
@@ -34,7 +35,8 @@ type TintenSchritt =
   | { typ: 'vor' }
   | { typ: 'seitenWeg'; praefix: string }
   | { typ: 'leer' }
-  | { typ: 'band'; seite: string; id: string };
+  | { typ: 'band'; seite: string; id: string }
+  | { typ: 'baender'; offen: boolean };
 
 function tintenSchritt(s: TintenStand, x: TintenSchritt): TintenStand {
   switch (x.typ) {
@@ -69,6 +71,18 @@ function tintenSchritt(s: TintenStand, x: TintenSchritt): TintenStand {
       const liste = s.tinte[x.seite];
       if (!liste?.some((b) => b.id === x.id && b.art === 'band')) return s;
       return { ...s, tinte: { ...s.tinte, [x.seite]: liste.map((b) => (b.id === x.id ? { ...b, offen: !b.offen } : b)) } };
+    }
+    case 'baender': {
+      // every tape on every page opened or shut at once; like one tap, no step to undo
+      let anders = false;
+      const tinte = Object.fromEntries(
+        Object.entries(s.tinte).map(([k, liste]) => {
+          if (!liste.some((b) => b.art === 'band' && !!b.offen !== x.offen)) return [k, liste];
+          anders = true;
+          return [k, liste.map((b) => (b.art === 'band' && !!b.offen !== x.offen ? { ...b, offen: x.offen } : b))];
+        }),
+      );
+      return anders ? { ...s, tinte } : s;
     }
   }
 }
@@ -156,6 +170,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const leiste = useVariante('leiste') === 'seitenleiste' ? 'seitenleiste' : 'schwebend';
   const tippArt = useVariante('tippen') === 'leiste' ? 'leiste' : 'im-blatt';
   const werkzeugForm = useVariante('werkzeuge') === 'mehr' ? 'mehr' : 'zuletzt';
+  const stabilArt = useVariante('stabil') === 'nachlauf' ? 'nachlauf' : 'schnur';
   const doc = useMemo(demoDoc, []);
   const [pdfs, setPdfs] = useState<OffenesPdf[]>(start.pdfs);
   const seiten = useMemo(() => alleSeiten(doc, pdfs), [doc, pdfs]);
@@ -276,7 +291,24 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
 
   const onStrich = useCallback((seite: string, s: Strich) => tun({ typ: 'dazu', seite, striche: [s] }), []);
   const onRadiert = useCallback((seite: string, ids: string[]) => tun({ typ: 'weg', seite, ids }), []);
-  const onBand = useCallback((seite: string, id: string) => tun({ typ: 'band', seite, id }), []);
+  const onBand = useCallback((seite: string, id: string) => {
+    bandUmgeschaltet(id);
+    tun({ typ: 'band', seite, id });
+  }, []);
+  const baender = useMemo(() => {
+    let zu = 0;
+    let offen = 0;
+    for (const liste of Object.values(tinte)) for (const s of liste) if (s.art === 'band') s.offen ? offen++ : zu++;
+    return { zu, offen };
+  }, [tinte]);
+  const onAlleBaender = useCallback(
+    (offen: boolean) => {
+      for (const liste of Object.values(tinte)) for (const s of liste) if (s.art === 'band' && !!s.offen !== offen) bandUmgeschaltet(s.id);
+      tun({ typ: 'baender', offen });
+      messung.alleBaender();
+    },
+    [tinte, messung],
+  );
   const onMenue = useCallback(() => messung.menue(), [messung]);
   const gesehen = useRef(start.stiftGesehen);
   const fingerWahlJetzt = useRef(fingerWahl);
@@ -631,7 +663,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     berichtText({
       datum: new Date(),
       stand: { sha: __APP_VERSION__.sha, date: __APP_VERSION__.date },
-      wahl: { anordnung, leiste, werkzeuge: werkzeugForm, tippen: tippArt },
+      wahl: { anordnung, leiste, werkzeuge: werkzeugForm, stabil: stabilArt, tippen: tippArt },
       finger,
       antworten,
       geraet: {
@@ -650,8 +682,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       tippen: messung.tippdaten(),
       eingaben: anzahlEingaben(eingaben),
       leiste: messung.leistendaten(),
-      einstellung: { stiftFarbe: stift.stiftFarbe, glaettung: stift.glaettung, formen: stift.formen },
-      baender: Object.values(tinte).reduce((n, l) => n + l.filter((s) => s.art === 'band').length, 0),
+      einstellung: stift,
+      baender: baender.zu + baender.offen,
     });
 
   const neu = async () => {
@@ -716,6 +748,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
             stift={stift}
             onStift={stiftAendern}
             onMenue={onMenue}
+            baender={baender}
+            onAlleBaender={onAlleBaender}
             kannZurueck={verlauf.zurueck.length > 0}
             kannVor={verlauf.vor.length > 0}
             onZurueck={zurueck}
@@ -769,7 +803,9 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
                 anordnung={anordnung}
                 stift={stift}
                 onStift={stiftAendern}
-            onMenue={onMenue}
+                onMenue={onMenue}
+                baender={baender}
+                onAlleBaender={onAlleBaender}
                 kannZurueck={verlauf.zurueck.length > 0}
                 kannVor={verlauf.vor.length > 0}
                 onZurueck={zurueck}

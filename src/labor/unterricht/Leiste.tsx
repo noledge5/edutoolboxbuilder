@@ -2,13 +2,15 @@
 // "Seitenleiste", a rail at the left edge (away from the writing hand) with names under the signs. At most eight
 // controls are visible, because the beamer shows everything (Leitentscheidung 6); what does not fit goes into menus
 // (the teacher's word, 19.12.). Pen, marker and eraser stay in the bar; text, laser and tape share one place, in two
-// forms to choose from ("Werkzeuge"): it shows the tool chosen last, or a "Mehr" button. Colour, width, smoothing and
-// shapes open from the chosen pen itself, the tape's colour and width from its place.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Ellipsis, Eraser, Highlighter, Laser, LayoutGrid, MoveHorizontal, PanelLeft, PenLine, Redo2, Type, Undo2, createLucideIcon, type LucideIcon } from 'lucide-react';
+// forms to choose from ("Werkzeuge"): it shows the tool chosen last, or a "Mehr" button. Colour, width, smoothing,
+// stabilisation and shapes open from the chosen pen itself, with a picture of the line they give (sliders: wish of
+// 19.12.); everything about the tape from its place.
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Check, Ellipsis, Eraser, Eye, EyeOff, Highlighter, Laser, LayoutGrid, MoveHorizontal, PanelLeft, PenLine, Redo2, Type, Undo2, createLucideIcon, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../icons';
 import { useVariante } from './useVariante';
-import { BAND_BREITEN, BAND_FARBEN, eigeneFarbe, GLAETTUNGEN, MARKER_FARBEN, STIFT_BREITEN, STIFT_FARBEN, farbWert, type Werkzeug } from './tinte';
+import { BAND_BREITE, BAND_FARBEN, BAND_MUSTER, eigeneFarbe, farbWert, inMm, MARKER_FARBEN, MARKER_SPANNE, STIFT_BREITE, STIFT_FARBEN, type Werkzeug } from './tinte';
+import { BandVorschau, MusterBild, StrichVorschau } from './Vorschau';
 import type { StiftEinstellung } from './Flaeche';
 
 interface Props {
@@ -25,6 +27,9 @@ interface Props {
   onSeiten(): void;
   /** A menu or a pen's choice opened (for the report). */
   onMenue?(): void;
+  /** The tapes on all pages, shut and open. */
+  baender: { zu: number; offen: number };
+  onAlleBaender(offen: boolean): void;
 }
 
 /** The laser's red (as drawn in zeichnen.ts), shown under its sign like the pens' colours. */
@@ -124,7 +129,7 @@ export function Leiste(p: Props) {
     p.onStift(imMenue(v) ? { werkzeug: v, zuletzt: v } : { werkzeug: v });
   };
 
-  const knopf = (o: { key: string; l: string; kurz: string; icon: LucideIcon; an?: boolean; offen?: boolean; aus?: boolean; onClick(el: HTMLElement): void; farbe?: string; menue?: boolean; gedrueckt?: boolean; mehr?: boolean }) => (
+  const knopf = (o: { key: string; l: string; kurz: string; icon: LucideIcon; an?: boolean; offen?: boolean; aus?: boolean; onClick(el: HTMLElement): void; farbe?: string; dicke?: number; menue?: boolean; gedrueckt?: boolean; mehr?: boolean }) => (
     <button
       key={o.key}
       type="button"
@@ -140,7 +145,7 @@ export function Leiste(p: Props) {
     >
       <span className="ul-werkzeug-zeichen">
         <Icon icon={o.icon} size={22} />
-        {o.farbe && <span className="ul-farbstrich" style={{ background: o.farbe }} aria-hidden="true" />}
+        {o.farbe && <span className="ul-farbstrich" style={{ background: o.farbe, ...(o.dicke ? { height: o.dicke } : {}) }} aria-hidden="true" />}
       </span>
       {rail && <span className="ul-werkzeug-name">{o.kurz}</span>}
     </button>
@@ -184,6 +189,8 @@ export function Leiste(p: Props) {
             gedrueckt: p.stift.werkzeug === w.v,
             menue: w.v === 'stift' || w.v === 'marker',
             farbe: strichFarbe(w.v),
+            // the colour bar under the pen shows its width too
+            dicke: w.v === 'stift' ? Math.round(2 + (4 * (p.stift.stiftBreite - STIFT_BREITE.min)) / (STIFT_BREITE.max - STIFT_BREITE.min)) : undefined,
             onClick: (el) => waehle(w.v, el),
           }),
         )}
@@ -256,49 +263,94 @@ function Farben({ name, farben, jetzt, onWahl, eigene }: { name: string; farben:
   );
 }
 
-/** Colour, width, smoothing and shapes of the pen or the marker. */
+/** Inner width of a choice (its width less the padding), for the pictures in it. */
+const INNEN = 280;
+
+/** "0,63 mm": a width on the printed sheet. */
+const mmText = (einheiten: number) => {
+  const mm = inMm(einheiten);
+  return `${mm.toLocaleString('de-DE', { maximumFractionDigits: mm < 1 ? 2 : 1, minimumFractionDigits: mm < 1 ? 2 : 1 })} mm`;
+};
+const prozentText = (v: number) => (v <= 0 ? 'Aus' : `${Math.round(v)} %`);
+
+/**
+ * A slider with its name and value above it. `kurve` > 1 gives the low end more room (fine widths), and the value
+ * is rounded to `stellen` decimals.
+ */
+function Regler({ name, wert, min, max, onWert, text, kurve = 1, stellen = 0 }: { name: string; wert: number; min: number; max: number; onWert(v: number): void; text(v: number): string; kurve?: number; stellen?: number }) {
+  const pos = Math.round(1000 * Math.pow(Math.min(1, Math.max(0, (wert - min) / (max - min))), 1 / kurve));
+  const f = 10 ** stellen;
+  return (
+    <label className="ul-regler">
+      <span className="ul-regler-kopf">
+        <span>{name}</span>
+        <output>{text(wert)}</output>
+      </span>
+      <input
+        type="range"
+        min={0}
+        max={1000}
+        step={1}
+        value={pos}
+        aria-label={name}
+        aria-valuetext={text(wert)}
+        style={{ '--anteil': `${pos / 10}%` } as CSSProperties}
+        onChange={(e) => onWert(Math.round((min + (max - min) * Math.pow(Number(e.target.value) / 1000, kurve)) * f) / f)}
+      />
+    </label>
+  );
+}
+
+function Schalter({ an, titel, text, onWechsel }: { an: boolean; titel: string; text: string; onWechsel(): void }) {
+  return (
+    <button type="button" role="switch" aria-checked={an} className="ul-schalter-zeile" onClick={onWechsel}>
+      <span>
+        <b>{titel}</b>
+        <small>{text}</small>
+      </span>
+      <span className="ul-kippe" aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Colour, width, smoothing, stabilisation and shapes of the pen or the marker, with the line they give. */
 function StiftWahl({ p, art }: { p: Props; art: 'stift' | 'marker' }) {
   const s = p.stift;
+  const stabilArt = useVariante('stabil') === 'nachlauf' ? 'nachlauf' : 'schnur';
+  const marker = art === 'marker';
+  const farbe = marker ? s.markerFarbe : s.stiftFarbe;
+  const breite = marker ? s.markerBreite : s.stiftBreite;
+  const glaettung = marker ? s.markerGlaettung : s.glaettung;
+  const stabil = marker ? s.markerStabil : s.stabil;
+  const sp = marker ? MARKER_SPANNE : STIFT_BREITE;
   return (
     <>
+      <StrichVorschau art={art} farbe={farbe} breite={breite} glaettung={glaettung} stabil={stabil} stabilArt={stabilArt} breitePx={INNEN} />
       <Abschnitt titel="Farbe">
-        {art === 'stift' ? (
-          <Farben name="Farbe" farben={STIFT_FARBEN} jetzt={s.stiftFarbe} onWahl={(v) => p.onStift({ stiftFarbe: v })} eigene />
-        ) : (
+        {marker ? (
           <Farben name="Farbe" farben={MARKER_FARBEN} jetzt={s.markerFarbe} onWahl={(v) => p.onStift({ markerFarbe: v })} />
+        ) : (
+          <Farben name="Farbe" farben={STIFT_FARBEN} jetzt={s.stiftFarbe} onWahl={(v) => p.onStift({ stiftFarbe: v })} eigene />
         )}
       </Abschnitt>
-      {art === 'stift' && (
-        <Abschnitt titel="Breite">
-          <Auswahl
-            name="Breite"
-            klasse="ul-breiten"
-            optionen={STIFT_BREITEN.map((b) => ({ v: b.v, l: b.l, inhalt: <span style={{ height: Math.round(b.wert * 1.1), background: farbWert('stift', s.stiftFarbe) }} /> }))}
-            jetzt={s.stiftBreite}
-            onWahl={(v) => p.onStift({ stiftBreite: v })}
-          />
-        </Abschnitt>
-      )}
-      <Abschnitt titel="Glättung">
-        <Auswahl name="Glättung" optionen={GLAETTUNGEN} jetzt={s.glaettung} onWahl={(v) => p.onStift({ glaettung: v })} />
-      </Abschnitt>
-      <button type="button" role="switch" aria-checked={s.formen} className="ul-schalter-zeile" onClick={() => p.onStift({ formen: !s.formen })}>
-        <span>
-          <b>Formen gerade ziehen</b>
-          <small>Am Ende den Stift kurz halten</small>
-        </span>
-        <span className="ul-kippe" aria-hidden="true" />
-      </button>
+      <div className="ul-wahl-abschnitt ul-regler-gruppe">
+        <Regler name="Stärke" wert={breite} min={sp.min} max={sp.max} kurve={2} stellen={2} text={mmText} onWert={(v) => p.onStift(marker ? { markerBreite: v } : { stiftBreite: v })} />
+        <Regler name="Glättung" wert={glaettung} min={0} max={100} text={prozentText} onWert={(v) => p.onStift(marker ? { markerGlaettung: v } : { glaettung: v })} />
+        <Regler name="Stabilisierung" wert={stabil} min={0} max={100} text={prozentText} onWert={(v) => p.onStift(marker ? { markerStabil: v } : { stabil: v })} />
+      </div>
+      <Schalter an={s.formen} titel="Formen gerade ziehen" text="Am Ende den Stift kurz halten" onWechsel={() => p.onStift({ formen: !s.formen })} />
     </>
   );
 }
 
-/** Text, laser and tape; with the tape chosen, its colour and width. */
+/** Text, laser and tape; with the tape chosen, everything about it. */
 function Menue({ p, schliessen }: { p: Props; schliessen(): void }) {
   const s = p.stift;
+  const band = s.werkzeug === 'band';
+  const flaeche = s.bandForm === 'flaeche';
   return (
     <>
-      <div className="ul-menue-liste" role="radiogroup" aria-label="Werkzeug">
+      <div className={'ul-menue-liste' + (band ? ' is-knapp' : '')} role="radiogroup" aria-label="Werkzeug">
         {MENUE.map((m) => (
           <button
             key={m.v}
@@ -309,27 +361,69 @@ function Menue({ p, schliessen }: { p: Props; schliessen(): void }) {
             data-werkzeug={m.v}
             onClick={() => {
               p.onStift({ werkzeug: m.v, zuletzt: m.v });
-              // the tape's colour and width show at once; the others need nothing more
+              // the tape's settings show at once; the others need nothing more
               if (m.v !== 'band') schliessen();
             }}
           >
             <Icon icon={m.icon} size={22} />
             <span>
-              <b>{m.l}</b>
-              <small>{m.text}</small>
+              <b>{band ? m.kurz : m.l}</b>
+              {!band && <small>{m.text}</small>}
             </span>
-            {s.werkzeug === m.v && <Icon icon={Check} size={18} />}
+            {s.werkzeug === m.v && !band && <Icon icon={Check} size={18} />}
           </button>
         ))}
       </div>
-      {s.werkzeug === 'band' && (
+      {band && (
         <>
-          <Abschnitt titel="Farbe des Bands">
-            <Farben name="Farbe des Bands" farben={BAND_FARBEN} jetzt={s.bandFarbe} onWahl={(v) => p.onStift({ bandFarbe: v })} />
+          <BandVorschau farbe={s.bandFarbe} breite={s.bandBreite} muster={s.bandMuster} flaeche={flaeche} breitePx={INNEN} />
+          <Abschnitt titel="Form">
+            <Auswahl
+              name="Form des Bands"
+              optionen={[
+                { v: 'streifen', l: 'Streifen' },
+                { v: 'flaeche', l: 'Fläche' },
+              ]}
+              jetzt={s.bandForm}
+              onWahl={(v) => p.onStift({ bandForm: v })}
+            />
           </Abschnitt>
-          <Abschnitt titel="Breite des Bands">
-            <Auswahl name="Breite des Bands" optionen={BAND_BREITEN} jetzt={s.bandBreite} onWahl={(v) => p.onStift({ bandBreite: v })} />
+          <Abschnitt titel="Farbe">
+            <Farben name="Farbe des Bands" farben={BAND_FARBEN} jetzt={s.bandFarbe} onWahl={(v) => p.onStift({ bandFarbe: v })} eigene />
           </Abschnitt>
+          <Abschnitt titel="Muster">
+            <div className="ul-muster" role="radiogroup" aria-label="Muster des Bands">
+              {BAND_MUSTER.map((m) => (
+                <button key={m.v} type="button" role="radio" aria-checked={s.bandMuster === m.v} aria-label={m.l} title={m.l} className={'ul-muster-knopf' + (s.bandMuster === m.v ? ' is-an' : '')} onClick={() => p.onStift({ bandMuster: m.v })}>
+                  <MusterBild farbe={s.bandFarbe} muster={m.v} />
+                  <span>{m.l}</span>
+                </button>
+              ))}
+            </div>
+          </Abschnitt>
+          {!flaeche && (
+            <>
+              <div className="ul-wahl-abschnitt ul-regler-gruppe">
+                <Regler name="Breite" wert={s.bandBreite} min={BAND_BREITE.min} max={BAND_BREITE.max} kurve={1.6} stellen={1} text={mmText} onWert={(v) => p.onStift({ bandBreite: v })} />
+              </div>
+              <Schalter an={s.bandEinrasten} titel="Gerade einrasten" text="Waagerecht, senkrecht und schräg im 45°-Winkel" onWechsel={() => p.onStift({ bandEinrasten: !s.bandEinrasten })} />
+            </>
+          )}
+          {p.baender.zu + p.baender.offen > 0 && (
+            <div className="ul-wahl-abschnitt">
+              <div className="ul-wahl-titel">Alle Bänder ({p.baender.zu + p.baender.offen})</div>
+              <div className="ul-knopf-reihe">
+                <button type="button" className="ul-knopf-klein" disabled={!p.baender.zu} onClick={() => p.onAlleBaender(true)}>
+                  <Icon icon={Eye} size={18} />
+                  Alle aufdecken
+                </button>
+                <button type="button" className="ul-knopf-klein" disabled={!p.baender.offen} onClick={() => p.onAlleBaender(false)}>
+                  <Icon icon={EyeOff} size={18} />
+                  Alle zudecken
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </>

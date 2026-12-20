@@ -24,6 +24,8 @@ export interface Leistendaten {
   baender: number;
   /** Tapes tapped open or shut. */
   bandAuf: number;
+  /** Times all tapes were opened or shut at once. */
+  alleBaender: number;
   /** Times a menu of the bar was opened (the menu tools, the pens' choices). */
   menue: number;
 }
@@ -68,6 +70,7 @@ export class Messung {
   private geformt = { linie: 0, ellipse: 0, rechteck: 0 };
   private baender = 0;
   private aufZu = 0;
+  private alle = 0;
   private menues = 0;
   readonly vorhersage: boolean;
 
@@ -145,13 +148,18 @@ export class Messung {
     this.aufZu++;
   }
 
+  /** All tapes opened or shut at once. */
+  alleBaender() {
+    this.alle++;
+  }
+
   /** A menu of the bar opened. */
   menue() {
     this.menues++;
   }
 
   leistendaten(): Leistendaten {
-    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, menue: this.menues };
+    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, menue: this.menues };
   }
 
   tippdaten(): Tippdaten {

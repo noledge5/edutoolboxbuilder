@@ -1,7 +1,8 @@
 // Labor Unterricht: the report the teacher copies into the chat: when, which lab build, his choice, every answer of
 // the checklist with its note, and what the device measured. Plain German text, numbers with a decimal comma.
 import type { Leistendaten, Stiftdaten, Tippdaten } from './messung';
-import { eigeneFarbe, GLAETTUNGEN, STIFT_FARBEN } from './tinte';
+import { BAND_FARBEN, BAND_MUSTER, eigeneFarbe, inMm, MARKER_FARBEN, STIFT_FARBEN, type Farbe } from './tinte';
+import type { StiftWahl } from './speicher';
 import { fliesstextText } from './messung';
 import { PRUEFLISTE, type Antworten } from './pruefliste';
 import { wahlText, type Wahl } from './varianten';
@@ -35,7 +36,7 @@ export interface BerichtDaten {
   /** What the bar of stage 3 showed. */
   leiste: Leistendaten;
   /** The pen as it is set now. */
-  einstellung: { stiftFarbe: string; glaettung: string; formen: boolean };
+  einstellung: StiftWahl;
   /** Tapes on the pages now. */
   baender: number;
 }
@@ -57,14 +58,17 @@ export function bytes(n: number): string {
 const janein = (b: boolean) => (b ? 'ja' : 'nein');
 
 /** A pen colour by its name, or "eigene Farbe #…". */
-const farbName = (v: string) => (eigeneFarbe(v) ? `eigene Farbe ${v}` : (STIFT_FARBEN.find((f) => f.v === v) ?? STIFT_FARBEN[0]).l);
+const farbName = (v: string, farben: Farbe[] = STIFT_FARBEN) => (eigeneFarbe(v) ? `eigene Farbe ${v}` : (farben.find((f) => f.v === v) ?? farben[0]).l);
+const mm = (einheiten: number) => `${zahl(inMm(einheiten), 2)} mm`;
+const prozent = (v: number) => (v > 0 ? `${Math.round(v)} %` : 'aus');
 
 export function berichtText(d: BerichtDaten): string {
   const g = d.geraet;
+  const e = d.einstellung;
   const s = d.stift;
   const standTag = d.stand.date ? new Date(d.stand.date) : null;
   const zeilen = [
-    'Labor Unterricht, Etappe 3: Bericht',
+    'Labor Unterricht, Etappe 3.1: Bericht',
     `Datum: ${tag(d.datum)}, ${uhr(d.datum)}`,
     `Laborstand: ${d.stand.sha || 'unbekannt'}${standTag && !Number.isNaN(standTag.getTime()) ? ` vom ${tag(standTag)}` : ''}`,
     `Gewählt: ${wahlText(d.wahl)}`,
@@ -98,9 +102,11 @@ export function berichtText(d: BerichtDaten): string {
     `Tasten ohne Bildschirmtastatur (Hardware-Tastatur): ${d.tippen.hardware}`,
     `Mit dem Pencil in Felder geschrieben (Scribble): ${d.tippen.scribble} Mal`,
     `Felder mit getipptem Text: ${d.eingaben}`,
-    `Stift jetzt: ${farbName(d.einstellung.stiftFarbe)}, Glättung ${(GLAETTUNGEN.find((g) => g.v === d.einstellung.glaettung) ?? GLAETTUNGEN[1]).l}, Formen gerade ziehen ${d.einstellung.formen ? 'an' : 'aus'}`,
+    `Stift jetzt: ${farbName(e.stiftFarbe)}, ${mm(e.stiftBreite)}, Glättung ${prozent(e.glaettung)}, Stabilisierung ${prozent(e.stabil)}, Formen gerade ziehen ${e.formen ? 'an' : 'aus'}`,
+    `Marker jetzt: ${farbName(e.markerFarbe, MARKER_FARBEN)}, ${mm(e.markerBreite)}, Glättung ${prozent(e.markerGlaettung)}, Stabilisierung ${prozent(e.markerStabil)}`,
+    `Band jetzt: ${e.bandForm === 'flaeche' ? 'Fläche' : `Streifen ${mm(e.bandBreite)}, einrasten ${e.bandEinrasten ? 'an' : 'aus'}`}, ${farbName(e.bandFarbe, BAND_FARBEN)}, ${(BAND_MUSTER.find((m) => m.v === e.bandMuster) ?? BAND_MUSTER[0]).l}`,
     `Formen gerade gezogen: ${d.leiste.formen.linie} Linien, ${d.leiste.formen.ellipse} Kreise oder Ellipsen, ${d.leiste.formen.rechteck} Rechtecke`,
-    `Abdeckband: ${d.leiste.baender} gelegt, ${d.baender} auf den Seiten, ${d.leiste.bandAuf} Mal auf- oder zugedeckt`,
+    `Abdeckband: ${d.leiste.baender} gelegt, ${d.baender} auf den Seiten, ${d.leiste.bandAuf} Mal auf- oder zugedeckt, ${d.leiste.alleBaender} Mal alle auf einmal`,
     `Menüs der Leiste geöffnet: ${d.leiste.menue} Mal`,
     `Striche: ${d.striche}`,
     `PDF-Seiten geöffnet: ${d.pdfSeiten}`,
