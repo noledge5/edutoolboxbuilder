@@ -1,4 +1,4 @@
-# Handoff – 19.12.2026 (Labor Etappe 3 live: Leiste mit Menüs)
+# Handoff – 20.12.2026 (Labor Etappe 3.1 live: Regler, Glättung, Stabilisierung, Abdeckband)
 
 ## Ziel
 Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
@@ -16,12 +16,18 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   Platz (Regler „Werkzeuge“: Zuletzt benutzt / Mehr-Knopf). Stift: Palette mit 14 Farben und eigener Farbe, Glättung
   je Strich, „Formen gerade ziehen“ durch Halten (`formen.ts`). Abdeckband (Strich-Art `band`, Antippen deckt auf).
   Prüfpunkte 15–19, Bericht „Etappe 3“. Details unter „Labor Etappe 3“ in `docs/plan-unterricht.md`.
-- Tests: vitest 1315 grün (Etappe 3), davor 1303, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
+- Live seit 20.12.: **Labor Etappe 3.1** (#212). Die Lehrkraft fand Glättung und Stabilisierung „gar nicht spürbar“
+  und wollte Regler und mehr Optionen beim Band. Jetzt kommen echte Glättung (Gauß über die Länge) und Stabilisierung
+  (Regler „Stabilisierung“: Schnur / Nachlauf) aus `glaetten.ts`. Stärke (in mm), Glättung und Stabilisierung sind
+  Regler mit Vorschaubild, für Stift und Marker je eigene. Das Band hat Streifen oder Fläche, eine Breite als Regler,
+  Einrasten, 10 Farben und eine eigene, 4 Muster, Abziehen und „Alle aufdecken/zudecken“. Prüfpunkte 17, 20, 21,
+  Bericht „Etappe 3.1“. Details unter „Labor Etappe 3.1“ in `docs/plan-unterricht.md`.
+- Tests: vitest 1328 grün (Etappe 3.1), davor 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
   Eingabeleiste, Hand beim Scribble, Neuladen). Review durch zweiten Agenten: 5 Funde, alle behoben.
 
 ## Nächste Schritte (je einer pro Session)
-1. Bericht der Lehrkraft zu Etappe 3 abwarten (Prüfpunkte 15–19 am iPad, Wahl unter „Werkzeuge“, Glättung in der
-   Notiz). Danach nachbessern.
+1. Bericht der Lehrkraft zu Etappe 3/3.1 abwarten (Prüfpunkte 15–21 am iPad, Wahl unter „Werkzeuge“ und
+   „Stabilisierung“, Werte für Glättung und Stabilisierung in der Notiz). Danach Standardwerte setzen und nachbessern.
 2. Etappe 4: Bilder und Fotos (S9: einfügen, verschieben, skalieren; Foto als Seite) und schwebende Textfelder (S7,
    drei Größen), beides über das Menü in der Leiste. Varianten im Labor, die Lehrkraft wählt.
 3. B3/B4 mit zwei Geräten echt ausprobieren, dann Schalter für den Probelauf (Frage an die Lehrkraft); danach B5.
@@ -37,6 +43,8 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
 - Demo- und Rundgang-Server ist offline (`127.0.0.1:9`). WebKit nur bei wachem Bildschirm (`caffeinate -dui`).
 - PRs und Merges darf Claude selbst machen (Freigabe 06.12.). Supabase schreiben nur nach „spiel ein“.
   `.hallmark/` und `supabase/.temp/` nie committen. Kein Prettier.
-- Worktree `.claude/worktrees/labor-leiste` (Symlink `node_modules`) ist gemergt und kann weg; ebenso
+- Stabilisierung rechnet in Bildschirm-Pixeln mit Zeitstempeln der Events; gespeichert wird die geglättete Linie
+  (nicht die rohe). Vorhergesagte Punkte nur ohne Stabilisierung.
+- Worktrees `.claude/worktrees/labor-regler` und `.claude/worktrees/labor-leiste` (Symlink `node_modules`) ist gemergt und kann weg; ebenso
   `labor-link`, `labor-zoom`, `labor-tippen`, falls noch da.
 - Labor-Prüfung: `TEIL=3 node scripts/labor-unterricht-pruefen.mjs` prüft nur die Leiste (etwa 2 Minuten).
