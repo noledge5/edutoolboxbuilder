@@ -623,16 +623,18 @@ export function Flaeche(p: Props) {
       const b = aufSeite(s.lage, s.zuletzt.q);
       s.schnur = { ax: a.x, ay: a.y, bx: b.x, by: b.y };
     }
-    // holding still at the end makes a clean shape: the wait begins again whenever the pencil moves on
+    // holding still at the end makes a clean shape (and a stabilised line catches up): the wait begins again
+    // whenever the pencil moves on
     const q = lokal(e);
-    if (props.current.stift.formen && (!s.ruhig || Math.hypot(q.x - s.ruhig.x, q.y - s.ruhig.y) > HALTEN_PX)) {
+    if ((props.current.stift.formen || !s.stab.aus) && (!s.ruhig || Math.hypot(q.x - s.ruhig.x, q.y - s.ruhig.y) > HALTEN_PX)) {
       s.ruhig = q;
       if (haltenTimer.current) clearTimeout(haltenTimer.current);
       haltenTimer.current = window.setTimeout(() => formen(s), HALTEN_MS);
     }
     const vorher: number[] = [];
-    // the predicted points run ahead of the pencil; a stabilised or smoothed line must not jump ahead of itself
-    const pred = s.stab.aus && s.glaetter.sigma <= 0.01 ? (e.getPredictedEvents?.() ?? []) : [];
+    // the predicted points run ahead of the pencil; a stabilised line must not jump ahead of itself (a smoothed one
+    // ends at the pencil, so they still fit there)
+    const pred = s.stab.aus ? (e.getPredictedEvents?.() ?? []) : [];
     for (const c of pred.slice(0, 2)) {
       const pt = aufSeite(s.lage, lokal(c));
       vorher.push(pt.x, pt.y, druckVon(c));
@@ -728,6 +730,7 @@ export function Flaeche(p: Props) {
       s.schnur = null;
       planen();
     }
+    if (!props.current.stift.formen) return;
     const f = formErkennen(s.punkte);
     if (!f) return;
     let druck = 0;

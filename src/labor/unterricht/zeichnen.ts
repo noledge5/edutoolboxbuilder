@@ -81,7 +81,16 @@ const umgeschaltet = new Map<string, number>();
 /** A tape was tapped open or shut: it animates (not with reduced motion). */
 export function bandUmgeschaltet(id: string) {
   if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  umgeschaltet.set(id, performance.now());
+  const jetzt = performance.now();
+  const t0 = umgeschaltet.get(id);
+  const u = t0 === undefined ? 1 : (jetzt - t0) / BAND_MS;
+  if (u >= 1) {
+    umgeschaltet.set(id, jetzt);
+    return;
+  }
+  // tapped again while it moves: it turns back from where it is (the eased step mirrored: e(u') = 1 − e(u))
+  const zurueck = 1 - Math.cbrt(1 - Math.pow(1 - Math.max(0, u), 3));
+  umgeschaltet.set(id, jetzt - zurueck * BAND_MS);
 }
 
 /** How far the tape still covers, 0 … 1, and whether it is still moving. */

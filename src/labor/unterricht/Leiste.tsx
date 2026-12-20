@@ -278,7 +278,8 @@ const prozentText = (v: number) => (v <= 0 ? 'Aus' : `${Math.round(v)} %`);
  * is rounded to `stellen` decimals.
  */
 function Regler({ name, wert, min, max, onWert, text, kurve = 1, stellen = 0 }: { name: string; wert: number; min: number; max: number; onWert(v: number): void; text(v: number): string; kurve?: number; stellen?: number }) {
-  const pos = Math.round(1000 * Math.pow(Math.min(1, Math.max(0, (wert - min) / (max - min))), 1 / kurve));
+  // 100 steps: an arrow key, VoiceOver or Switch Control moves it one step, and every step changes the value
+  const pos = Math.round(100 * Math.pow(Math.min(1, Math.max(0, (wert - min) / (max - min))), 1 / kurve));
   const f = 10 ** stellen;
   return (
     <label className="ul-regler">
@@ -289,13 +290,13 @@ function Regler({ name, wert, min, max, onWert, text, kurve = 1, stellen = 0 }: 
       <input
         type="range"
         min={0}
-        max={1000}
+        max={100}
         step={1}
         value={pos}
         aria-label={name}
         aria-valuetext={text(wert)}
-        style={{ '--anteil': `${pos / 10}%` } as CSSProperties}
-        onChange={(e) => onWert(Math.round((min + (max - min) * Math.pow(Number(e.target.value) / 1000, kurve)) * f) / f)}
+        style={{ '--anteil': `${pos}%` } as CSSProperties}
+        onChange={(e) => onWert(Math.round((min + (max - min) * Math.pow(Number(e.target.value) / 100, kurve)) * f) / f)}
       />
     </label>
   );
@@ -334,7 +335,7 @@ function StiftWahl({ p, art }: { p: Props; art: 'stift' | 'marker' }) {
         )}
       </Abschnitt>
       <div className="ul-wahl-abschnitt ul-regler-gruppe">
-        <Regler name="Stärke" wert={breite} min={sp.min} max={sp.max} kurve={2} stellen={2} text={mmText} onWert={(v) => p.onStift(marker ? { markerBreite: v } : { stiftBreite: v })} />
+        <Regler name="Stärke" wert={breite} min={sp.min} max={sp.max} kurve={2} stellen={3} text={mmText} onWert={(v) => p.onStift(marker ? { markerBreite: v } : { stiftBreite: v })} />
         <Regler name="Glättung" wert={glaettung} min={0} max={100} text={prozentText} onWert={(v) => p.onStift(marker ? { markerGlaettung: v } : { glaettung: v })} />
         <Regler name="Stabilisierung" wert={stabil} min={0} max={100} text={prozentText} onWert={(v) => p.onStift(marker ? { markerStabil: v } : { stabil: v })} />
       </div>
@@ -404,7 +405,7 @@ function Menue({ p, schliessen }: { p: Props; schliessen(): void }) {
           {!flaeche && (
             <>
               <div className="ul-wahl-abschnitt ul-regler-gruppe">
-                <Regler name="Breite" wert={s.bandBreite} min={BAND_BREITE.min} max={BAND_BREITE.max} kurve={1.6} stellen={1} text={mmText} onWert={(v) => p.onStift({ bandBreite: v })} />
+                <Regler name="Breite" wert={s.bandBreite} min={BAND_BREITE.min} max={BAND_BREITE.max} kurve={1.6} stellen={3} text={mmText} onWert={(v) => p.onStift({ bandBreite: v })} />
               </div>
               <Schalter an={s.bandEinrasten} titel="Gerade einrasten" text="Waagerecht, senkrecht und schräg im 45°-Winkel" onWechsel={() => p.onStift({ bandEinrasten: !s.bandEinrasten })} />
             </>

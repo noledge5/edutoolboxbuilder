@@ -27,6 +27,8 @@ export class Stabilisierer {
   x: number;
   y: number;
   private t: number;
+  /** The pencil's last points (Nachlauf): on lifting, the tip follows them instead of cutting straight across. */
+  private spur: { x: number; y: number; t: number }[] = [];
   constructor(
     private art: StabilArt,
     private staerke: number,
@@ -63,6 +65,8 @@ export class Stabilisierer {
       return { x: this.x, y: this.y };
     }
     const tau = nachlaufMs(this.staerke);
+    this.spur.push({ x, y, t });
+    while (this.spur.length > 2 && t - this.spur[0].t > tau * 4) this.spur.shift();
     // a step of the pencil without time (the same event twice) still moves a little
     const a = 1 - Math.exp(-Math.max(dt, 1) / tau);
     this.x += (x - this.x) * a;
@@ -70,12 +74,26 @@ export class Stabilisierer {
     return { x: this.x, y: this.y };
   }
 
-  /** The pencil lifts at x, y: the points that take the line's tip there, about every 2 px. */
+  /**
+   * The pencil lifts (or rests) at x, y: the points that take the line's tip there. With Nachlauf the tip runs along
+   * the pencil's last points with less and less delay, so a quick hook at the end stays a hook; with Schnur it goes
+   * straight, about every 2 px, as a string would pull it.
+   */
   einholen(x: number, y: number): { x: number; y: number }[] {
-    const d = Math.hypot(x - this.x, y - this.y);
-    if (d < 0.5) return [];
-    const n = Math.max(1, Math.ceil(d / 2));
     const out: { x: number; y: number }[] = [];
+    if (this.art === 'nachlauf' && this.spur.length > 1) {
+      const spur = this.spur;
+      this.spur = [];
+      for (let i = 0; i < spur.length; i++) {
+        const a = Math.max(0.35, (i + 1) / spur.length);
+        this.x += (spur[i].x - this.x) * a;
+        this.y += (spur[i].y - this.y) * a;
+        out.push({ x: this.x, y: this.y });
+      }
+    }
+    const d = Math.hypot(x - this.x, y - this.y);
+    if (d < 0.5) return out;
+    const n = Math.max(1, Math.ceil(d / 2));
     for (let i = 1; i <= n; i++) {
       const u = i / n;
       out.push({ x: this.x + (x - this.x) * u, y: this.y + (y - this.y) * u });

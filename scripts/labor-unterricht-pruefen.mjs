@@ -282,7 +282,7 @@ async function werkzeugAusMenue(p, v) {
   if (await p.locator('.ul-wahl').count()) await p.keyboard.press('Escape');
 }
 
-/** Moves a slider in the open choice to a position (0 … 1000), as a finger would: React hears the input. */
+/** Moves a slider in the open choice to a position (0 … 100), as a finger would: React hears the input. */
 function regler(p, name, pos) {
   return p.evaluate(
     ({ name, pos }) => {
@@ -358,7 +358,7 @@ async function lauf(browser, name, pdfBytes) {
     await foto(p, '05-stiftfarben');
     // the choice stays open for more (stage 3): colour and width in one go, then it closes with Esc or a stroke
     await p.click('.ul-farbe[aria-label="Blau"]');
-    await regler(p, 'Stärke', 600);
+    await regler(p, 'Stärke', 60);
     await p.keyboard.press('Escape');
     pruefe(p.__wo, (await p.locator('.ul-wahl').count()) === 0, 'Stiftwahl schließt mit Esc nicht');
 
@@ -626,7 +626,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 3: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Zuletzt benutzt, Tippen Im Blatt', 'Felder mit getipptem Text:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 3.1: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Zuletzt benutzt, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Felder mit getipptem Text:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -1171,7 +1171,7 @@ async function etappe3(browser, name) {
     await warte(p, 250);
     await foto(p, 'l3-stift-wahl');
     await p.click('.ul-wahl [aria-label="Lila"]');
-    await regler(p, 'Glättung', 1000);
+    await regler(p, 'Glättung', 100);
     await p.click('.ul-wahl .ul-schalter-zeile');
     pruefe(p.__wo, (await p.getAttribute('.ul-wahl .ul-schalter-zeile', 'aria-checked')) === 'false', 'Schalter „Formen gerade ziehen“ schaltet nicht aus');
     await p.keyboard.press('Escape');
@@ -1212,13 +1212,13 @@ async function etappe3(browser, name) {
     await zug(zickzack(f.y + 80));
     const rohW = wackeln(await letzter());
     await stiftWahl();
-    await regler(p, 'Glättung', 1000);
+    await regler(p, 'Glättung', 100);
     await p.keyboard.press('Escape');
     await zug(zickzack(f.y + 120));
     const glattW = wackeln(await letzter());
     await stiftWahl();
     await regler(p, 'Glättung', 0);
-    await regler(p, 'Stabilisierung', 700);
+    await regler(p, 'Stabilisierung', 70);
     pruefe(p.__wo, (await p.locator('.ul-wahl .ul-regler output').nth(2).textContent()) === '70 %', `Stabilisierung zeigt ${await p.locator('.ul-wahl .ul-regler output').nth(2).textContent()}`);
     await p.keyboard.press('Escape');
     await zug(zickzack(f.y + 160));
@@ -1241,13 +1241,13 @@ async function etappe3(browser, name) {
     await regler(p, 'Stabilisierung', 0);
     // the width: a slider in millimetres, the bar under the pen grows with it
     const dickeVor = await p.evaluate(() => document.querySelector('[data-werkzeug="stift"] .ul-farbstrich').getBoundingClientRect().height);
-    await regler(p, 'Stärke', 1000);
+    await regler(p, 'Stärke', 100);
     pruefe(p.__wo, (await p.locator('.ul-wahl .ul-regler output').first().textContent()) === '3,0 mm' || (await p.locator('.ul-wahl .ul-regler output').first().textContent()) === '4,0 mm', `Stärke zeigt ${await p.locator('.ul-wahl .ul-regler output').first().textContent()}`);
     const dickeNach = await p.evaluate(() => document.querySelector('[data-werkzeug="stift"] .ul-farbstrich').getBoundingClientRect().height);
     pruefe(p.__wo, dickeNach > dickeVor, `Farbstrich unter dem Stift wächst nicht mit der Stärke: ${dickeVor} → ${dickeNach}`);
     await warte(p, 250);
     await foto(p, 'l31-stift-wahl');
-    await regler(p, 'Stärke', 400);
+    await regler(p, 'Stärke', 40);
     await p.keyboard.press('Escape');
     await zug([[f.x + f.b * 0.85, f.y + 300], [f.x + f.b * 0.92, f.y + 330]]);
     pruefe(p.__wo, Math.abs((await letzter()).breite - (0.8 + 14.2 * 0.16)) < 0.05, `Stärke nicht am Strich: ${(await letzter()).breite}`);

@@ -19,9 +19,20 @@ function Leinwand({ breite, hoehe, zeichne, klasse, deps }: { breite: number; ho
     c.height = Math.round(hoehe * dpr);
     const ctx = c.getContext('2d');
     if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, breite, hoehe);
-    zeichne(ctx);
+    const malen = () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, breite, hoehe);
+      zeichne(ctx);
+    };
+    malen();
+    // the sheet's font may still be loading: drawn again once it is there
+    let aus = false;
+    void document.fonts?.ready.then(() => {
+      if (!aus) malen();
+    });
+    return () => {
+      aus = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [breite, hoehe, ...deps]);
   return <canvas ref={ref} className={klasse} style={{ width: breite, height: hoehe }} aria-hidden="true" />;
@@ -40,7 +51,10 @@ function zufall(samen: number) {
  * A line as a hand writes it, in screen pixels with a time each: loops like a cursive "l" for the pen, a gentle wave
  * for the marker, both with the small shake of a real hand (what smoothing and stabilisation take out).
  */
-function handLinie(breite: number, hoehe: number, marker: boolean): { x: number; y: number; t: number; d: number }[] {
+function handLinie(breite: number, hoehe: number, marker: boolean, dicke = 3): { x: number; y: number; t: number; d: number }[] {
+  // thick lines get flatter loops (and from about 14 px none), so they stay a line and inside the picture
+  const schleife = Math.min(15, Math.max(0, 15 * (1 - (dicke - 4) / 10)));
+  const hub = Math.max(8, 15 - dicke * 0.4);
   const r = zufall(11);
   const out: { x: number; y: number; t: number; d: number }[] = [];
   const mitte = hoehe / 2;
@@ -61,8 +75,8 @@ function handLinie(breite: number, hoehe: number, marker: boolean): { x: number;
       // a stretched cycloid: it runs on to the right and turns a small loop at every turn
       const T = Math.PI * 2 * 4.5;
       const t = u * T;
-      x = 26 + ((breite - 52) / T) * t - 15 * Math.sin(t);
-      y = mitte + 4 - 15 * Math.cos(t) * (0.85 + 0.15 * Math.sin(u * 7));
+      x = 26 + ((breite - 52) / T) * t - schleife * Math.sin(t);
+      y = mitte + 4 - hub * Math.cos(t) * (0.85 + 0.15 * Math.sin(u * 7));
     }
     out.push({ x: x + zx, y: y + zy, t: i * 4, d: 0.35 + 0.3 * Math.sin(u * Math.PI) + (r() - 0.5) * 0.15 });
   }
@@ -87,7 +101,7 @@ export function StrichVorschau(p: { art: 'stift' | 'marker'; farbe: string; brei
           ctx.textBaseline = 'middle';
           ctx.fillText('Das Wichtigste markieren', 18, hoehe / 2 + 1);
         }
-        const hand = handLinie(p.breitePx, hoehe, marker);
+        const hand = handLinie(p.breitePx, hoehe, marker, p.breite * VORSCHAU_Z);
         const st = new Stabilisierer(p.stabilArt, p.stabil, hand[0].x, hand[0].y, 0);
         const roh: number[] = [hand[0].x, hand[0].y, hand[0].d];
         for (const h of hand.slice(1)) {

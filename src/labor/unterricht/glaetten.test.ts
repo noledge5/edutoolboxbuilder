@@ -75,7 +75,18 @@ describe('Stabilisierung', () => {
     expect(b.x).toBeGreaterThan(a.x);
     const ende = s.einholen(100, 0);
     expect(ende.at(-1)).toEqual({ x: 100, y: 0 });
-    expect(ende.length).toBeGreaterThan(5);
+    expect(ende.length).toBeGreaterThan(1);
+  });
+
+  it('Nachlauf: ein schneller Haken am Ende bleibt ein Haken', () => {
+    const s = new Stabilisierer('nachlauf', 100, 0, 0, 0);
+    // right along, then a quick hook down at the end
+    for (let i = 1; i <= 20; i++) s.weiter(i * 10, 0, i * 4);
+    for (let i = 1; i <= 5; i++) s.weiter(200, i * 10, 80 + i * 4);
+    const ende = s.einholen(200, 50);
+    // on the way the tip passes near the corner (200, 0) instead of cutting straight to (200, 50)
+    expect(Math.min(...ende.map((p) => Math.hypot(p.x - 200, p.y)))).toBeLessThan(15);
+    expect(ende.at(-1)).toEqual({ x: 200, y: 50 });
   });
 
   it('aus: jeder Punkt kommt an, wie er ist', () => {
