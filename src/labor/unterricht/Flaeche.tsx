@@ -44,8 +44,10 @@ import { platzFuer, type Stufe, type Textfeld, type Textfelder } from './textfel
 import { TextfeldEbene } from './TextfeldEbene';
 import type { Bild, Bilder } from './bilder';
 import { BildEbene, nimmtBild, type BildQuelle } from './BildEbene';
+import { LassoEbene, nimmtLasso, type LassoAktionen } from './LassoEbene';
+import { auswaehlen, strichGewandelt, type Auswahl, type Wandel } from './lasso';
 import { Felder } from './Felder';
-import { BlattInhalt, FotoInhalt, PdfInhalt, Verdeckt, type PdfQuelle } from './SeitenInhalt';
+import { BlattInhalt, FotoInhalt, PdfInhalt, TafelVorlage, Verdeckt, type PdfQuelle } from './SeitenInhalt';
 import type { Seite } from './seiten';
 import type { Ansicht, StiftWahl } from './speicher';
 import { formErkennen, formPunkte, linieRichten, type Form } from './formen';
@@ -104,6 +106,10 @@ interface Props {
   onBildAendern(seite: string, id: string, teil: Partial<Omit<Bild, 'id' | 'datei'>>): void;
   onBildWeg(seite: string, id: string): void;
   onBildDoppel(seite: string, id: string): void;
+  /** What the lasso took (stage 7), and what it can do with it. */
+  lassoWahl: { seite: string; wahl: Auswahl } | null;
+  onLassoWahl(w: { seite: string; wahl: Auswahl } | null): void;
+  lassoAktionen: LassoAktionen;
   bildQuelle: BildQuelle;
   messung: Messung;
   quelle: PdfQuelle;
@@ -218,6 +224,10 @@ export function Flaeche(p: Props) {
   const dprRef = useRef(1);
   const [dpr, setDpr] = useState(1);
   const [zuSehen, setZuSehen] = useState<number[]>([]);
+  /** The loop being drawn with the lasso (page units of its page), and the change of a selection being moved. */
+  const lassoZug = useRef<{ zeiger: number; seite: string; punkte: number[] } | null>(null);
+  const [schleife, setSchleife] = useState<{ seite: string; punkte: number[] } | null>(null);
+  const lassoLive = useRef<{ seite: string; t: Wandel; ids: Set<string> } | null>(null);
   const zuSehenRef = useRef('');
   const [details, setDetails] = useState<Record<string, Rechteck>>({});
 
@@ -292,7 +302,12 @@ export function Flaeche(p: Props) {
       const imBlick = sichtbar(l, kk, a, 0)
         .map((i) => l[i])
         .filter((lg) => seitenRef.current.get(lg.id)?.art !== 'loesung' || aufgedeckt.has(lg.id))
-        .map((lg) => ({ r: lg.r, striche: tinte[lg.id] ?? [], weg: radierer.current?.lage.id === lg.id ? radierer.current.weg : undefined }));
+        .map((lg) => {
+          // strokes the lasso is moving are drawn where they are going
+          const ll = lassoLive.current;
+          const striche = ll && ll.seite === lg.id ? (tinte[lg.id] ?? []).map((s) => (ll.ids.has(s.id) ? strichGewandelt(s, ll.t) : s)) : (tinte[lg.id] ?? []);
+          return { r: lg.r, striche, weg: radierer.current?.lage.id === lg.id ? radierer.current.weg : undefined };
+        });
       const m = cMarker.current?.getContext('2d');
       const st = cStift.current?.getContext('2d');
       if (m) zeichneTrocken(m, imBlick, 'marker', kk, a, d);
@@ -530,12 +545,48 @@ export function Flaeche(p: Props) {
     [eingefangen, fahre, grenzen],
   );
 
+  /** The lasso lifted: it takes what its loop went round on that page; a loop too small (a tap) lets go. */
+  const lassoFertig = (seite: string, punkte: number[]) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < punkte.length; i += 2) {
+      x0 = Math.min(x0, punkte[i]);
+      x1 = Math.max(x1, punkte[i]);
+      y0 = Math.min(y0, punkte[i + 1]);
+      y1 = Math.max(y1, punkte[i + 1]);
+    }
+    if (punkte.length < 6 || (x1 - x0 < 8 && y1 - y0 < 8)) {
+      props.current.onLassoWahl(null);
+      return;
+    }
+    const z = zcRef.current;
+    const el = huelle.current?.querySelector(`.ul-seite[data-seite="${CSS.escape(seite)}"]`);
+    const felder = [...(el?.querySelectorAll<HTMLElement>('.ul-textfeld[data-frei]') ?? [])].map((f) => ({ id: f.dataset.frei!, x: f.offsetLeft / z, y: f.offsetTop / z, b: f.offsetWidth / z, h: f.offsetHeight / z }));
+    props.current.onLassoWahl({ seite, wahl: auswaehlen(punkte, props.current.tinte[seite] ?? [], felder, props.current.bilder[seite] ?? []) });
+  };
+  const lassoLiveSetzen = (seite: string, ids: string[], t: Wandel | null) => {
+    lassoLive.current = t ? { seite, t, ids: new Set(ids) } : null;
+    trockenAlt.current = true;
+    planen();
+  };
+
   const strichBeginnen = (e: PointerEvent, q: Punkt, typ: ZeigerTyp, nummer: Element | null) => {
     const { stift } = props.current;
     const w = zuWelt(k.current, q);
     if (stift.werkzeug === 'laser') {
       laser.current = { spur: [...laser.current.spur, { x: q.x, y: q.y, t: performance.now() }], unten: true, zeiger: e.pointerId };
       planen();
+      return;
+    }
+    if (stift.werkzeug === 'lasso') {
+      // the lasso: a loop on one page (stage 7); it takes what it goes round when it lifts
+      const lg = seiteAn(lagenRef.current, w);
+      if (!beschreibbar(lg)) {
+        props.current.onLassoWahl(null);
+        return;
+      }
+      const pt = aufSeite(lg!, q);
+      lassoZug.current = { zeiger: e.pointerId, seite: lg!.id, punkte: [pt.x, pt.y] };
+      setSchleife({ seite: lg!.id, punkte: [pt.x, pt.y] });
       return;
     }
     if (stift.werkzeug === 'text' || stift.werkzeug === 'bild') return;
@@ -949,7 +1000,7 @@ export function Flaeche(p: Props) {
       const ziel = e.target as Element;
       // a picture taken with the tool "Bild": its layer moves it; the surface neither writes nor scrolls while it is
       // held, and a hand that was already down lets go of the view
-      if (nimmtBild(e)) {
+      if (nimmtBild(e) || nimmtLasso(e)) {
         bildZeiger.current.set(e.pointerId, e.pointerType);
         for (const z of zeiger.current.values()) {
           z.nummer = null;
@@ -1052,6 +1103,19 @@ export function Flaeche(p: Props) {
       z.x = q.x;
       z.y = q.y;
       const rolle = schiri.current.rolle(e.pointerId);
+      const lz = lassoZug.current;
+      if (lz && lz.zeiger === e.pointerId) {
+        const lg = lagenRef.current.find((l) => l.id === lz.seite);
+        if (!lg) return;
+        const alle = e.getCoalescedEvents?.();
+        for (const c of alle?.length ? alle : [e]) {
+          const pt = aufSeite(lg, lokal(c));
+          const n = lz.punkte.length;
+          if (Math.hypot(pt.x - lz.punkte[n - 2], pt.y - lz.punkte[n - 1]) >= 2) lz.punkte.push(pt.x, pt.y);
+        }
+        setSchleife({ seite: lz.seite, punkte: [...lz.punkte] });
+        return;
+      }
       if (rolle === 'stift' || rolle === 'finger') strichWeiter(e);
       else if (rolle === 'geste') gesteWeiter();
     };
@@ -1077,6 +1141,8 @@ export function Flaeche(p: Props) {
         const seite = bild?.closest<HTMLElement>('.ul-seite')?.dataset.seite;
         props.current.onBildWahl(bild && seite ? { seite, id: bild.dataset.bild! } : null);
       }
+      // the lasso: a finger's tap beside lets go of what it took
+      if (props.current.stift.werkzeug === 'lasso' && e.type === 'pointerup' && z.typ === 'touch' && rolle0 === 'geste' && !z.abgebrochen && !z.stoppte && !z.mehrere && performance.now() - z.t0 < TIPP_MS && Math.hypot(e.clientX - z.x0, e.clientY - z.y0) < 8) props.current.onLassoWahl(null);
       if (props.current.stift.werkzeug === 'text' && e.type === 'pointerup' && performance.now() - z.t0 < TIPP_MS && Math.hypot(e.clientX - z.x0, e.clientY - z.y0) < 10) {
         const offen = document.activeElement as HTMLElement | null;
         const finger = z.typ === 'touch' && rolle0 === 'geste';
@@ -1089,7 +1155,12 @@ export function Flaeche(p: Props) {
         else if ((finger || z.typ === 'mouse' || z.typ === 'pen') && !nachSchrift && !z.nummer && !z.stoppte && !z.mehrere && Math.hypot(e.clientX - z.x0, e.clientY - z.y0) < 6 && !bandUnter(lokal(e))) textfeldHin(e);
       }
       const rolle = schiri.current.rolle(e.pointerId);
-      if (rolle === 'stift' || rolle === 'finger') strichEnde(e.pointerId, false);
+      const lz = lassoZug.current;
+      if (lz && lz.zeiger === e.pointerId) {
+        lassoZug.current = null;
+        setSchleife(null);
+        if (e.type === 'pointerup') lassoFertig(lz.seite, lz.punkte);
+      } else if (rolle === 'stift' || rolle === 'finger') strichEnde(e.pointerId, false);
       if (z.typ === 'pen') {
         stiftStatus.unten = false;
         stiftStatus.hoch = performance.now();
@@ -1496,6 +1567,7 @@ export function Flaeche(p: Props) {
               {zu && <Verdeckt name={s.kurz} onAufdecken={() => p.onAufdecken(s.id, true)} />}
               {s.art === 'blatt' && <Felder seite={s.id} werte={p.eingaben[s.id]} tippen={p.stift.werkzeug === 'text'} korrektur={p.stift.textKorrektur} onText={p.onText} />}
               {s.art === 'foto' && s.foto && <FotoInhalt quelle={p.bildQuelle} datei={s.foto} />}
+              {s.art === 'tafel' && s.vorlage && <TafelVorlage vorlage={s.vorlage} b={lg.r.b} h={lg.r.h} />}
               {!zu && (
                 <BildEbene
                   seite={lg.id}
@@ -1524,6 +1596,24 @@ export function Flaeche(p: Props) {
                   onAendern={p.onTextfeldAendern}
                   onWeg={p.onTextfeldWeg}
                   onStufe={p.onTextfeldStufe}
+                />
+              )}
+              {schleife?.seite === lg.id && schleife.punkte.length >= 4 && (
+                <svg className="ul-schleife" viewBox={`0 0 ${lg.r.b} ${lg.r.h}`} preserveAspectRatio="none" aria-hidden="true">
+                  <polygon points={schleife.punkte.join(' ')} vectorEffect="non-scaling-stroke" />
+                </svg>
+              )}
+              {!zu && p.stift.werkzeug === 'lasso' && p.lassoWahl?.seite === lg.id && (
+                <LassoEbene
+                  seite={lg.id}
+                  wahl={p.lassoWahl.wahl}
+                  striche={p.tinte[lg.id]}
+                  bilder={p.bilder[lg.id]}
+                  felder={p.textfelder[lg.id]}
+                  massstab={zc}
+                  b={lg.r.b}
+                  aktionen={p.lassoAktionen}
+                  onLive={(t) => lassoLiveSetzen(lg.id, p.lassoWahl?.wahl.striche ?? [], t)}
                 />
               )}
               {s.art === 'pdf' && s.pdf && <PdfInhalt quelle={p.quelle} pdfId={s.pdf.id} nr={s.pdf.seite} breite={lg.r.b * zc} hoehe={lg.r.h * zc} dpr={dpr} detail={details[lg.id] ?? null} />}

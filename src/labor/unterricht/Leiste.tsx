@@ -7,7 +7,7 @@
 // laser's kind, colour, size and trail; the eraser's size, what it takes and "Seite leeren"; all about the tape. The
 // picture tool (stage 6) opens its choice at once: a picture from the files, a photo, a photo as a new page, the clipboard.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { AlignCenter, AlignLeft, Bold, Camera, ClipboardPaste, Ellipsis, FileImage, Image as BildIcon, ImagePlus, Eraser, Eye, EyeOff, Highlighter, Italic, Laser, LayoutGrid, MoveHorizontal, PanelLeft, PenLine, Redo2, Trash2, Type, Undo2, createLucideIcon, type LucideIcon } from 'lucide-react';
+import { AlignCenter, AlignLeft, Bold, Camera, ClipboardPaste, LassoSelect, Ellipsis, FileImage, Image as BildIcon, ImagePlus, Eraser, Eye, EyeOff, Highlighter, Italic, Laser, LayoutGrid, MoveHorizontal, PanelLeft, PenLine, Redo2, Trash2, Type, Undo2, createLucideIcon, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../icons';
 import { useVariante } from './useVariante';
 import { BAND_BREITE, BAND_FARBEN, BAND_MUSTER, eigeneFarbe, farbWert, inMm, LASER_FARBEN, LASER_GROESSE, LASER_SPUR, laserFarbe, MARKER_FARBEN, MARKER_SPANNE, RADIERER_GROESSE, STIFT_BREITE, STIFT_FARBEN, TEXT_GROESSE, TEXT_SCHRIFTEN, type Werkzeug } from './tinte';
@@ -38,6 +38,9 @@ interface Props {
   onSeiteLeeren(): void;
   /** A picture from the files, a photo, a photo as a new page, or the clipboard (stage 6). */
   onBild?(art: BildQuelleArt): void;
+  /** Something copied with the lasso (stage 7), and putting it on the page in view. */
+  ablage?: boolean;
+  onEinfuegen?(): void;
 }
 
 export type BildQuelleArt = 'datei' | 'foto' | 'seite' | 'ablage';
@@ -61,6 +64,7 @@ const HAUPT: WerkzeugInfo[] = [
   { v: 'stift', l: 'Stift', kurz: 'Stift', icon: PenLine },
   { v: 'marker', l: 'Marker', kurz: 'Marker', icon: Highlighter },
   { v: 'radierer', l: 'Radierer', kurz: 'Radierer', icon: Eraser },
+  { v: 'lasso', l: 'Lasso', kurz: 'Lasso', icon: LassoSelect },
 ];
 
 const MENUE: (WerkzeugInfo & { v: ImMenue; text: string })[] = [
@@ -74,7 +78,7 @@ const imMenue = (v: Werkzeug): v is ImMenue => MENUE.some((m) => m.v === v);
 
 type Offen = Werkzeug | 'menue';
 
-const NAMEN: Record<Offen, string> = { stift: 'Stift', marker: 'Marker', radierer: 'Radierer', text: 'Text', laser: 'Laserpointer', band: 'Abdeckband', bild: 'Bild', menue: 'Weitere Werkzeuge' };
+const NAMEN: Record<Offen, string> = { stift: 'Stift', marker: 'Marker', radierer: 'Radierer', text: 'Text', laser: 'Laserpointer', band: 'Abdeckband', bild: 'Bild', lasso: 'Lasso', menue: 'Weitere Werkzeuge' };
 
 export function Leiste(p: Props) {
   const [offen, setOffen] = useState<Offen | null>(null);
@@ -392,6 +396,7 @@ function Einstellungen({ p, v }: { p: Props; v: Werkzeug }) {
   if (v === 'text') return <TextWahl p={p} />;
   if (v === 'laser') return <LaserWahl p={p} />;
   if (v === 'bild') return <BildWahl p={p} />;
+  if (v === 'lasso') return <LassoWahl p={p} />;
   return <BandWahl p={p} />;
 }
 
@@ -600,6 +605,22 @@ function BildWahl({ p }: { p: Props }) {
         <small className="ul-wahl-hinweis">Die Schulbuchseite fotografieren und darauf schreiben, wie unter der Dokumentenkamera.</small>
       </div>
       <p className="ul-wahl-hinweis">Bild antippen: ziehen verschiebt, die Ecke macht es größer, der Kreis darüber dreht es. Einfügen geht auch mit ⌘V und durch Hineinziehen.</p>
+    </>
+  );
+}
+
+/** The lasso: paste what was copied; how it works. */
+function LassoWahl({ p }: { p: Props }) {
+  return (
+    <>
+      <div className="ul-wahl-abschnitt">
+        <div className="ul-wahl-titel">Einfügen</div>
+        <button type="button" className="ul-knopf-klein ul-lasso-einfuegen" disabled={!p.ablage} onClick={() => p.onEinfuegen?.()}>
+          <Icon icon={ClipboardPaste} size={18} />
+          {p.ablage ? 'Einfügen' : 'Noch nichts kopiert'}
+        </button>
+      </div>
+      <p className="ul-wahl-hinweis">Einkreisen, was du verschieben willst: Striche, Textfelder und Bilder. Im Rahmen ziehen verschiebt, die Ecke macht es größer. Darüber: Farbe, Kopieren, Ausschneiden, Duplizieren, Löschen. Tippen daneben lässt los.</p>
     </>
   );
 }

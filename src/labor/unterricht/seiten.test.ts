@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE_H, PAGE_W } from '../../sheet/SheetPage';
-import { alleSeiten, blattSeiten, demoDoc, fotoSeiten, pdfSeiten, TAFEL } from './seiten';
+import { alleSeiten, blattSeiten, demoDoc, fotoSeiten, pdfSeiten, TAFEL, tafelSeiten } from './seiten';
 import type { Doc } from '../../model/types';
 
 describe('Seiten des Labors', () => {
@@ -39,5 +39,15 @@ describe('Seiten des Labors', () => {
     expect(s[0].h).toBeCloseTo((PAGE_W * 2048) / 1536, 1);
     const alle = alleSeiten(demoDoc(), [{ id: 'p1', name: 'a.pdf', groessen: [[595, 842]] }], [f]);
     expect(alle.slice(-3).map((x) => x.id)).toEqual(['tafel', 'pdf-p1-1', 'foto-f1']);
+    // a duplicated photo page shows the same bytes
+    expect(fotoSeiten([{ ...f, id: 'f2', datei: 'f1' }])[0]).toMatchObject({ id: 'foto-f2', foto: 'f1' });
+  });
+
+  it('legt weitere Tafeln mit Vorlage hinter die erste, vor die PDFs (Etappe 7)', () => {
+    const t = tafelSeiten([{ id: 'a', vorlage: 'kariert' }, { id: 'b', vorlage: 'leer' }]);
+    expect(t[0]).toMatchObject({ id: 'tafel-a', art: 'tafel', kurz: 'Tafel 2', titel: 'Kariert', vorlage: 'kariert', h: TAFEL.h });
+    expect(t[1]).toMatchObject({ kurz: 'Tafel 3', titel: '' });
+    const alle = alleSeiten(demoDoc(), [{ id: 'p1', name: 'a.pdf', groessen: [[595, 842]] }], [], [{ id: 'a', vorlage: 'venn' }]);
+    expect(alle.slice(-3).map((x) => x.id)).toEqual(['tafel', 'tafel-a', 'pdf-p1-1']);
   });
 });

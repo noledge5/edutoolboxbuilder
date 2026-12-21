@@ -8,7 +8,14 @@ describe('Stand speichern und lesen', () => {
       eingaben: { 'blatt-0': { 'b1:0': '21 °C', 'kopf:0': 'Ada' } },
       textfelder: { 'blatt-0': [{ id: 'tf1', x: 120.5, y: 300, stufe: 'gross', text: 'Treibhaus\nEffekt' }] },
       bilder: { 'blatt-0': [{ id: 'b1', x: -20, y: 300.5, b: 476.4, h: 357.3, drehung: 90, datei: 'd1' }] },
-      fotos: [{ id: 'f1', name: 'image.jpg', b: 1536, h: 2048 }],
+      fotos: [
+        { id: 'f1', name: 'image.jpg', b: 1536, h: 2048 },
+        { id: 'f3', name: 'image.jpg', b: 1536, h: 2048, datei: 'f1' },
+      ],
+      tafeln: [
+        { id: 't1', vorlage: 'kariert' },
+        { id: 't2', vorlage: 'venn' },
+      ],
       aufgedeckt: ['loesung-0'],
       pdfs: [{ id: 'p', name: 'x.pdf', groessen: [[595, 842]] }],
       ansicht: { seite: 'blatt-0', y: 300, faktor: 2, eingepasst: false },
@@ -133,5 +140,25 @@ describe('Bilder ohne gespeicherte Bytes', () => {
   it('lassen den Stand gleich, wenn alle da sind, und kennen die benutzten Bytes', () => {
     expect(ohneFehlendeBilder(s, new Set(['da', 'weg', 'f1', 'f2']))).toBe(s);
     expect([...benutzteBilder(s)].sort()).toEqual(['da', 'f1', 'f2', 'weg']);
+  });
+
+  // stage 7: a duplicated photo page and copied pictures share their bytes; the clean-up goes by reference
+  it('teilen Bytes mit Kopien: Die Bytes bleiben, solange eine Seite oder ein Bild sie braucht', () => {
+    const kopie: Stand = { ...s, fotos: [...s.fotos, { id: 'f9', name: 'a.jpg', b: 100, h: 200, datei: 'f1' }], bilder: { ...s.bilder, 'tafel-x': [bild('b9', 'da')] } };
+    // the original photo page goes: its bytes stay, the copy uses them
+    const ohne: Stand = { ...kopie, fotos: kopie.fotos.filter((f) => f.id !== 'f1'), bilder: { 'tafel-x': [bild('b9', 'da')] } };
+    expect([...benutzteBilder(ohne)].sort()).toEqual(['da', 'f1', 'f2']);
+    // without its bytes the copy goes too, with what is on it
+    const r = ohneFehlendeBilder({ ...kopie, tinte: { 'foto-f9': [strich('c')] } }, new Set(['da', 'weg', 'f2']));
+    expect(r.fotos.map((f) => f.id)).toEqual(['f2']);
+    expect(r.tinte).toEqual({});
+  });
+
+  it('liest Tafeln nachsichtig: unbekannte Vorlagen werden leer, falsche Kennungen fallen weg', () => {
+    expect(standLesen({ tafeln: [{ id: 'a', vorlage: 'kariert' }, { id: 'a', vorlage: 'venn' }, { id: 'b', vorlage: 'x' }, { id: 'c-d' }, 'x'] }).tafeln).toEqual([
+      { id: 'a', vorlage: 'kariert' },
+      { id: 'b', vorlage: 'leer' },
+    ]);
+    expect(standLesen({}).tafeln).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 # Plan: Blatt im Unterricht („GoodNotes im Baukasten“) und die offenen Punkte (14.12.2026)
 
-**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026, Etappe 3.2 (breitere Leiste, Einstellungen für Text, Laser und Radierer, Prüfpunkte 22, 23) seit 21.12.2026. Am 21.12. bestätigte die Lehrkraft die Prüfpunkte 1 bis 23 („alles klappt“) bis auf die Formen; Etappe 4 (Formen, wie Hände sie zeichnen; das Labor fragt nur noch Neues, Prüfpunkte 24, 25) seit 21.12.2026, Etappe 5 (Textfelder überall auf der Seite, Prüfpunkte 26, 27) seit 21.12.2026, Etappe 6 (Bilder und Fotos, Prüfpunkte 28, 29) seit 21.12.2026.
+**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026, Etappe 3.2 (breitere Leiste, Einstellungen für Text, Laser und Radierer, Prüfpunkte 22, 23) seit 21.12.2026. Am 21.12. bestätigte die Lehrkraft die Prüfpunkte 1 bis 23 („alles klappt“) bis auf die Formen; Etappe 4 (Formen, wie Hände sie zeichnen; das Labor fragt nur noch Neues, Prüfpunkte 24, 25) seit 21.12.2026, Etappe 5 (Textfelder überall auf der Seite, Prüfpunkte 26, 27) seit 21.12.2026, Etappe 6 (Bilder und Fotos, Prüfpunkte 28, 29) seit 21.12.2026, Etappe 7 (Lasso, Tafeln mit Vorlagen, Seiten duplizieren, Pfeile, Prüfpunkte 30 bis 32) seit 21.12.2026.
 
 **Wie der Plan entstand:** Vorschlag v1 ([plan-unterricht-vorschlag-v1.md](plan-unterricht-vorschlag-v1.md)) →
 unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Belegen) → Gegenkritik (unten) → dieser Plan.
@@ -219,6 +219,22 @@ Ansicht springt hin. Bilder gehen mit ihrem PDF, ihrer Fotoseite und mit „Neu 
 nächste Start weg, ein Bild ohne Bytes fällt beim Laden heraus. Sie sind wie die Textfelder kein Schritt für Rückgängig.
 Der Bericht zählt Bilder auf den Seiten, eingefügte und Fotoseiten. Prüfpunkte 28 und 29.
 
+**Labor Etappe 7 (21.12.2026): Lasso, Tafeln mit Vorlagen, Seiten duplizieren, Pfeile (Konkurrenzanalyse: „Nachziehen“).**
+Neues Werkzeug Lasso in der Leiste. Mit Pencil, Maus (und dem Finger, wenn er schreibt) eine Schleife um Striche,
+Textfelder und Bilder einer Seite ziehen; ein Strich zählt, wenn mehr als die Hälfte seiner Punkte drin liegt, ein Feld
+oder Bild, wenn seine Mitte drin liegt (`src/labor/unterricht/lasso.ts`). Die Auswahl hat einen gestrichelten Rahmen:
+ziehen verschiebt, die Ecke vergrößert und verkleinert (fest im Seitenverhältnis); die Striche gehen dabei im Bild mit,
+ohne Neuzeichnen der Seite. Darüber eine Leiste: Farbe (die ganze Palette, färbt Striche und Textfelder), Kopieren,
+Ausschneiden, Duplizieren, Löschen (zweimal tippen). Verschieben, Vergrößern, Farbe, Duplizieren und Löschen sind für
+die Striche ein Schritt für Rückgängig (Aktion `aendern`). Kopiertes bleibt bis zum Neuladen in der Ablage; das Lasso
+noch einmal antippen zeigt „Einfügen“ (oder ⌘V), es landet mittig im sichtbaren Teil der Seite. Tasten: ⌫ löscht,
+⌘C, ⌘X, ⌘D, Esc lässt los. In den Seiten (Streifen und Übersicht): „Neue Tafel“ mit Vorlage (leer, kariert, liniert,
+Koordinatensystem, zwei Spalten, Venn-Diagramm; als SVG unter der Tinte, `TafelVorlage`), „Duplizieren“ für Tafeln
+und Fotoseiten (mit Tinte, Textfeldern und Bildern; Fotokopien teilen die Bytes) und „Entfernen“ (zweimal tippen) für
+neue Tafeln und Fotoseiten. Pfeile: eine Linie mit einer Spitze wie ein V in einem Zug, gehalten, wird ein gerader Pfeil
+(`formen.ts`, `pfeilVon`); Haken, L und V bleiben. Der Bericht zählt Auswahlen, Verschobenes, Eingefügtes und Tafeln.
+Prüfpunkte 30 bis 32.
+
 **Besser als GoodNotes, OneNote und alle anderen (Auftrag 21.12.2026: „make it 100x better, it has to be way better
 than GoodNotes, OneNote or any competitor, + the Baukasten“).** Eine Konkurrenzanalyse vom 21.12. (GoodNotes 6, Notability,
 OneNote, Whiteboard, Explain Everything, Flexcil, MyScript Notes, Freeform, CollaNote; Worksheet Crafter, tutory, Canva,
@@ -242,13 +258,21 @@ fobizz, to-teach) ergab:
 
 **Prüfliste im Labor** (nur, was noch zur Diskussion steht):
 
+30. Lasso wählen und Striche, ein Textfeld und ein Bild einkreisen: im Rahmen ziehen, an der Ecke größer machen, Farbe
+    wechseln, Duplizieren, zweimal Löschen; Rückgängig holt die Striche zurück. Dann Kopieren, auf eine andere Seite
+    gehen, das Lasso noch einmal antippen und Einfügen. Geht das schneller als in GoodNotes?
+31. Seiten öffnen, „Neue Tafel“ mit einer Vorlage anlegen und darauf schreiben, dann „Duplizieren“ und die Kopie
+    zweimal „Entfernen“: Passen die Vorlagen am Beamer, fehlt eine?
+32. Einen Pfeil in einem Zug zeichnen (die Linie, dann die Spitze wie ein V) und den Stift kurz halten: Wird er ein
+    sauberer gerader Pfeil? Bleiben Haken und Buchstaben wie L und V, wie sie sind?
+
+**Punkte 24 bis 29** (am 21.12.2026 aus dem Labor genommen, „die alten Auswahlmöglichkeiten löschen“; Rückmeldung dazu
+im Chat):
+
 28. Bild wählen und ein Bild einfügen (aus Dateien, mit „Foto aufnehmen“ und aus der Zwischenablage): Antippen, ziehen,
     an der Ecke größer machen, am Kreis drehen und zweimal auf Löschen tippen. Fühlt sich das besser an als in GoodNotes?
 29. Bild wählen, „Foto als neue Seite“ und mit der iPad-Kamera eine Schulbuchseite fotografieren: Kommt sie als eigene
     Seite, scharf genug, und kannst du mit dem Pencil darauf schreiben?
-
-**Punkte 24 bis 27** (am 21.12.2026 auf Wunsch der Lehrkraft aus dem Labor genommen, „die alten Auswahlmöglichkeiten
-löschen“; Rückmeldung dazu im Chat):
 
 24. Kreise und Ellipsen wie an der Tafel zeichnen (schnell, über den Anfang hinaus, eiförmig, schräg) und halten:
     Werden sie sauber rund?

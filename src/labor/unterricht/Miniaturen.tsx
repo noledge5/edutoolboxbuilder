@@ -3,13 +3,13 @@
 // pictures on a page show too (stage 6). Solution pages not yet shown stay covered here too: the beamer shows the strip
 // as well.
 import { memo, useEffect, useRef, useState } from 'react';
-import { EyeOff, FileUp, X } from 'lucide-react';
+import { CopyPlus, EyeOff, FileUp, Plus, Trash2, X } from 'lucide-react';
 import { Icon } from '../../icons';
 import type { Doc } from '../../model/types';
-import { BlattInhalt, type PdfQuelle } from './SeitenInhalt';
+import { BlattInhalt, TafelVorlage, type PdfQuelle } from './SeitenInhalt';
 import type { Bild, Bilder } from './bilder';
 import { useKleinesBild, type BildQuelle } from './BildEbene';
-import type { Seite } from './seiten';
+import { VORLAGEN, type Seite, type Vorlage } from './seiten';
 import type { Strich } from './tinte';
 import { zeichneMiniatur } from './zeichnen';
 
@@ -74,6 +74,7 @@ const Miniatur = memo(function Miniatur({ seite, doc, breite, striche, bilder, z
       )}
       {da && seite.art === 'pdf' && bild && <img src={bild} alt="" draggable={false} />}
       {da && seite.art === 'foto' && seite.foto && <MiniFoto datei={seite.foto} quelle={bildQuelle} />}
+      {da && seite.art === 'tafel' && seite.vorlage && <TafelVorlage vorlage={seite.vorlage} b={seite.b} h={seite.h} />}
       {da && !zu && bilder?.map((b) => <MiniBild key={b.id} bild={b} m={m} quelle={bildQuelle} />)}
       {zu && (
         <div className="ul-mini-zu">
@@ -96,6 +97,58 @@ interface Props {
   quelle: PdfQuelle;
   onWahl(id: string): void;
   onPdf(): void;
+  /** Stage 7: a new board with a template; a board or photo page copied; one added taken away. */
+  onTafel?(v: Vorlage): void;
+  onDoppel?(id: string): void;
+  onWeg?(id: string): void;
+}
+
+/** "Neue Tafel" with its templates, and for the board or photo page in view: duplicate, remove (two taps). */
+function SeitenAktionen({ p }: { p: Props }) {
+  const [vorlagen, setVorlagen] = useState(false);
+  const [weg, setWeg] = useState(false);
+  useEffect(() => setWeg(false), [p.aktuell]);
+  useEffect(() => {
+    if (!weg) return;
+    const t = setTimeout(() => setWeg(false), 3000);
+    return () => clearTimeout(t);
+  }, [weg]);
+  if (!p.onTafel) return null;
+  const s = p.seiten.find((x) => x.id === p.aktuell);
+  const doppelbar = !!s && (s.art === 'tafel' || s.art === 'foto');
+  const entfernbar = !!s && (s.id.startsWith('tafel-') || s.art === 'foto');
+  return (
+    <div className="ul-seiten-aktionen">
+      <button type="button" className="ui-btn btn-secondary ul-pdf-knopf" aria-expanded={vorlagen} onClick={() => setVorlagen((o) => !o)}>
+        <Icon icon={Plus} size={18} />
+        Neue Tafel
+      </button>
+      {vorlagen && (
+        <div className="ul-vorlagen" role="group" aria-label="Vorlage der neuen Tafel">
+          {VORLAGEN.map((v) => (
+            <button key={v.v} type="button" className="ul-vorlage" data-vorlage={v.v} onClick={() => { setVorlagen(false); p.onTafel?.(v.v); }}>
+              <span className="ul-vorlage-bild-box">
+                <TafelVorlage vorlage={v.v} b={794} h={560} />
+              </span>
+              {v.l}
+            </button>
+          ))}
+        </div>
+      )}
+      {doppelbar && (
+        <button type="button" className="ui-btn btn-secondary ul-pdf-knopf ul-seite-doppel" onClick={() => p.onDoppel?.(s!.id)} aria-label={`${s!.kurz} duplizieren`}>
+          <Icon icon={CopyPlus} size={18} />
+          Duplizieren
+        </button>
+      )}
+      {entfernbar && (
+        <button type="button" className={'ui-btn btn-secondary ul-pdf-knopf ul-seite-weg' + (weg ? ' is-sicher' : '')} onClick={() => (weg ? (setWeg(false), p.onWeg?.(s!.id)) : setWeg(true))} aria-label={weg ? `${s!.kurz} wirklich entfernen?` : `${s!.kurz} entfernen`}>
+          <Icon icon={Trash2} size={18} />
+          {weg ? 'Wirklich?' : 'Entfernen'}
+        </button>
+      )}
+    </div>
+  );
 }
 
 const name = (s: Seite) => (s.art === 'pdf' ? s.titel.replace(/ von \d+$/, '') : s.kurz);
@@ -129,6 +182,7 @@ export function Streifen(p: Props) {
         })}
       </div>
       <div className="ul-streifen-fuss">
+        <SeitenAktionen p={p} />
         <button type="button" className="ui-btn btn-secondary ul-pdf-knopf" onClick={p.onPdf}>
           <Icon icon={FileUp} size={18} />
           PDF öffnen
@@ -160,6 +214,7 @@ export function Uebersicht(p: Props & { onZu(): void }) {
           <Icon icon={X} size={22} />
         </button>
       </header>
+      <SeitenAktionen p={p} />
       <div ref={liste} className="ul-uebersicht-gitter">
         {p.seiten.map((s) => (
           <button key={s.id} type="button" className={'ul-mini-knopf' + (s.id === p.aktuell ? ' is-an' : '')} aria-current={s.id === p.aktuell ? 'page' : undefined} data-mini={s.id} onClick={() => p.onWahl(s.id)}>

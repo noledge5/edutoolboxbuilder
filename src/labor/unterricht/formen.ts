@@ -12,7 +12,9 @@ export type Form =
   | { art: 'ellipse'; cx: number; cy: number; rx: number; ry: number; winkel?: number }
   | { art: 'rechteck'; x: number; y: number; b: number; h: number }
   /** A closed polygon: its corners as x, y pairs (a triangle, a turned rectangle, a pentagon). */
-  | { art: 'vieleck'; ecken: number[] };
+  | { art: 'vieleck'; ecken: number[] }
+  /** A straight arrow from x0, y0 to its tip at x1, y1; `kopf`: the length of each side of its head (stage 7). */
+  | { art: 'pfeil'; x0: number; y0: number; x1: number; y1: number; kopf: number };
 
 type P = [number, number];
 
@@ -392,6 +394,72 @@ export function linieRichten(x0: number, y0: number, x1: number, y1: number): Ex
   return { art: 'linie', x0, y0, x1, y1 };
 }
 
+/** The sides of an arrow's head stand this far from its shaft (radians). */
+export const PFEIL_WINKEL = Math.PI / 6;
+/** An arrow's shaft: at least this long (page units), and no point farther from its line than this share of it. */
+const PFEIL_MIN = 40;
+const PFEIL_GERADE = 0.05;
+
+/**
+ * An arrow drawn in one go: a straight shaft to its tip (the point farthest from the start), then a head like a V at
+ * the tip, drawn out to one side and back and out to the other (or across from the end of the first side to the
+ * other). Each side points back at 12° to 70° from the shaft, the two about as long, and everything after the tip
+ * stays on the V. A tick, an L or a V has no such head: their far point is their end.
+ */
+function pfeilVon(roh: P[]): Form | null {
+  const a = roh[0];
+  const ab = roh.map((p) => Math.hypot(p[0] - a[0], p[1] - a[1]));
+  const weit = Math.max(...ab);
+  // the shaft runs to where the path first comes near as far as it gets (the head lies behind its tip)
+  const ti = ab.findIndex((d) => d >= weit - Math.max(4, 0.06 * weit));
+  if (weit < PFEIL_MIN || ti < 2 || ti > roh.length - 3) return null;
+  const t0 = roh[ti];
+  const schaft = roh.slice(0, ti + 1);
+  if (laenge(schaft) > 1.1 * ab[ti] || Math.max(...schaft.map((p) => zurStrecke(p, a, t0))) > Math.max(2.5, PFEIL_GERADE * weit)) return null;
+  const u: P = [(t0[0] - a[0]) / ab[ti], (t0[1] - a[1]) / ab[ti]];
+  const kopf = roh.slice(ti);
+  // the tip: as far along the shaft as the pen went (a hand runs on a little past it)
+  let t = t0;
+  for (const q of kopf) if ((q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1] > (t[0] - a[0]) * u[0] + (t[1] - a[1]) * u[1]) t = q;
+  const L = (t[0] - a[0]) * u[0] + (t[1] - a[1]) * u[1];
+  // the ends of the two sides: farthest to the left and to the right of the shaft
+  let links = t;
+  let rechts = t;
+  let sl = 0;
+  let sr = 0;
+  for (const q of kopf) {
+    const quer = (q[0] - t[0]) * -u[1] + (q[1] - t[1]) * u[0];
+    if (quer > sl) [sl, links] = [quer, q];
+    if (quer < sr) [sr, rechts] = [quer, q];
+  }
+  const l1 = Math.hypot(links[0] - t[0], links[1] - t[1]);
+  const l2 = Math.hypot(rechts[0] - t[0], rechts[1] - t[1]);
+  const kurz = Math.min(l1, l2);
+  const lang = Math.max(l1, l2);
+  if (kurz < Math.max(6, 0.05 * L) || lang > 0.75 * L || lang > 2.6 * kurz) return null;
+  // each side points back, at an angle from the shaft like a head's
+  for (const [e, l] of [[links, l1], [rechts, l2]] as const) {
+    const zurueck = -((e[0] - t[0]) * u[0] + (e[1] - t[1]) * u[1]) / l;
+    const w = Math.acos(Math.max(-1, Math.min(1, zurueck)));
+    if (w < (12 * Math.PI) / 180 || w > (70 * Math.PI) / 180) return null;
+  }
+  // after the shaft the pen stays on the V (or on the line across its ends), and does not scribble
+  const tol = Math.max(4, 0.2 * ((l1 + l2) / 2));
+  for (const q of kopf) if (Math.min(zurStrecke(q, t0, t), zurStrecke(q, t, links), zurStrecke(q, t, rechts), zurStrecke(q, links, rechts)) > tol) return null;
+  const lk = laenge(kopf);
+  if (lk > 3.4 * (l1 + l2) + Math.hypot(t[0] - t0[0], t[1] - t0[1]) || lk < 0.9 * (l1 + l2)) return null;
+  const gerade = linieRichten(a[0], a[1], t[0], t[1]);
+  return { art: 'pfeil', x0: gerade.x0, y0: gerade.y0, x1: gerade.x1, y1: gerade.y1, kopf: Math.min(Math.max((l1 + l2) / 2, 8), 0.5 * L) };
+}
+
+/** The two ends of an arrow's head (x, y each). */
+export function pfeilSpitzen(f: Extract<Form, { art: 'pfeil' }>): [P, P] {
+  const l = Math.hypot(f.x1 - f.x0, f.y1 - f.y0) || 1;
+  const w = Math.atan2(f.y0 - f.y1, f.x0 - f.x1);
+  const seite = (s: number): P => [f.x1 + Math.cos(w + s * PFEIL_WINKEL) * f.kopf, f.y1 + Math.sin(w + s * PFEIL_WINKEL) * f.kopf];
+  return l ? [seite(1), seite(-1)] : [[f.x1, f.y1], [f.x1, f.y1]];
+}
+
 /** The shape a stroke means, or null when it is no clean shape. `punkte`: x, y, pressure … in page units. */
 export function formErkennen(punkte: number[]): Form | null {
   const roh: P[] = [];
@@ -407,6 +475,13 @@ export function formErkennen(punkte: number[]): Form | null {
     if (weg > Math.max(2.5, LINIE_ABWEICHUNG * d)) return null;
     return linieRichten(a[0], a[1], z[0], z[1]);
   }
+  // a closed shape, else an arrow with its head at the end, or at the start (drawn from the head back)
+  return geschlossen(roh, l) ?? pfeilVon(roh) ?? pfeilVon([...roh].reverse());
+}
+
+/** A closed shape: a circle or ellipse, a rectangle or another polygon; null when it is none. */
+function geschlossen(roh: P[], l: number): Form | null {
+  const a = roh[0];
   const xs = roh.map((p) => p[0]);
   const ys = roh.map((p) => p[1]);
   const groesse = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
@@ -493,6 +568,17 @@ export function formPunkte(f: Form, druck: number): number[] {
   }
   if (f.art === 'rechteck') {
     rundum(out, [[f.x, f.y], [f.x + f.b, f.y], [f.x + f.b, f.y + f.h], [f.x, f.y + f.h]], druck);
+    return out;
+  }
+  if (f.art === 'pfeil') {
+    // shaft to the tip, out along one side and back, out along the other: one stroke
+    const [s1, s2] = pfeilSpitzen(f);
+    const tip: P = [f.x1, f.y1];
+    out.push(...punkt(f.x0, f.y0, druck));
+    strecke(out, [f.x0, f.y0], tip, druck);
+    strecke(out, tip, s1, druck);
+    strecke(out, s1, tip, druck);
+    strecke(out, tip, s2, druck);
     return out;
   }
   if (f.art === 'vieleck') {

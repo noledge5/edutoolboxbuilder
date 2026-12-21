@@ -4,6 +4,7 @@
 // sizes, and goes when it is left empty or deleted. Kept per page, on this device, like the ink. Pure functions here,
 // tested in textfelder.test.ts.
 import { MAX_TEXT } from './eingaben';
+import { eigeneFarbe, STIFT_FARBEN } from './tinte';
 
 export type Stufe = 'klein' | 'mittel' | 'gross';
 
@@ -24,6 +25,8 @@ export interface Textfeld {
   y: number;
   stufe: Stufe;
   text: string;
+  /** A pen colour of its own (stage 7, the lasso's colour); missing: the colour set for text. */
+  farbe?: string;
 }
 
 /** Boxes by page. */
@@ -49,7 +52,9 @@ export function textfelderLesen(raw: unknown): Textfelder {
       if (!istObj(f) || typeof f.id !== 'string' || !f.id || ids.has(f.id) || typeof f.text !== 'string' || !f.text.trim()) continue;
       if (!Number.isFinite(f.x) || !Number.isFinite(f.y)) continue;
       ids.add(f.id);
-      felder.push({ id: f.id, x: f.x as number, y: f.y as number, stufe: STUFEN.some((s) => s.v === f.stufe) ? (f.stufe as Stufe) : 'mittel', text: f.text.slice(0, MAX_TEXT) });
+      const feld: Textfeld = { id: f.id, x: f.x as number, y: f.y as number, stufe: STUFEN.some((s) => s.v === f.stufe) ? (f.stufe as Stufe) : 'mittel', text: f.text.slice(0, MAX_TEXT) };
+      if (STIFT_FARBEN.some((c) => c.v === f.farbe) || eigeneFarbe(f.farbe)) feld.farbe = f.farbe as string;
+      felder.push(feld);
       if (felder.length >= MAX_FELDER) break;
     }
     if (felder.length) out[seite] = felder;
@@ -71,7 +76,7 @@ export function textfeldAendern(t: Textfelder, seite: string, id: string, teil: 
   if (i < 0) return t;
   const alt = liste[i];
   const neu: Textfeld = { ...alt, ...teil, ...(teil.text !== undefined ? { text: teil.text.slice(0, MAX_TEXT) } : {}) };
-  if (neu.x === alt.x && neu.y === alt.y && neu.stufe === alt.stufe && neu.text === alt.text) return t;
+  if (neu.x === alt.x && neu.y === alt.y && neu.stufe === alt.stufe && neu.text === alt.text && neu.farbe === alt.farbe) return t;
   const out = [...liste];
   out[i] = neu;
   return { ...t, [seite]: out };

@@ -1,7 +1,7 @@
 // Labor Unterricht: the pages to write on. The worksheet of the demo lesson („Der Treibhauseffekt“, Geographie 9,
 // src/demo/demoLibrary.ts) as printed in the version "Alle Aufgaben", after each sheet page its solution page with ink of
 // its own, a blank Tafel, then the pages of every PDF the teacher opened, then the photos taken as pages (stage 6, in
-// place of the document camera). Teacher pages are never shown: the beamer mirrors everything.
+// place of the document camera). Since stage 7 more boards with a template can follow the first. Teacher pages are never shown: the beamer mirrors everything.
 import { demoLibrary } from '../../demo/demoLibrary';
 import { docForLesson } from '../../library/model';
 import { sheetNumbers } from '../../model/ops';
@@ -24,8 +24,27 @@ export interface Seite {
   blatt?: number;
   /** PDF pages: which file and which page (from 1). */
   pdf?: { id: string; seite: number };
-  /** Photo pages: the photo (its bytes are kept under its id). */
+  /** Photo pages: the photo (the key of its bytes). */
   foto?: string;
+  /** Board pages: what is printed on them (stage 7). */
+  vorlage?: Vorlage;
+}
+
+/** What a board shows under the ink (stage 7, S10 "Vorlagen für Tafeln"). */
+export type Vorlage = 'leer' | 'kariert' | 'liniert' | 'koordinaten' | 'spalten' | 'venn';
+export const VORLAGEN: { v: Vorlage; l: string }[] = [
+  { v: 'leer', l: 'Leer' },
+  { v: 'kariert', l: 'Kariert' },
+  { v: 'liniert', l: 'Liniert' },
+  { v: 'koordinaten', l: 'Koordinatensystem' },
+  { v: 'spalten', l: 'Zwei Spalten' },
+  { v: 'venn', l: 'Venn-Diagramm' },
+];
+
+/** A board added after the first one (stage 7): its page is `tafel-<id>`. */
+export interface OffeneTafel {
+  id: string;
+  vorlage: Vorlage;
 }
 
 export interface OffenesPdf {
@@ -41,7 +60,12 @@ export interface OffenesFoto {
   name: string;
   b: number;
   h: number;
+  /** The key of its bytes when they are another page's (a duplicated photo page, stage 7); missing: its id. */
+  datei?: string;
 }
+
+/** The key of a photo page's bytes. */
+export const fotoDatei = (f: OffenesFoto) => f.datei ?? f.id;
 
 /** The blank board: as wide as a sheet, as tall as fits the iPad's screen in landscape. */
 export const TAFEL_HOEHE = 560;
@@ -94,8 +118,21 @@ export function fotoSeiten(fotos: OffenesFoto[]): Seite[] {
     h: Math.round(((PAGE_W * f.h) / Math.max(1, f.b)) * 100) / 100,
     kurz: 'Foto',
     titel: f.name.replace(/\.[a-z0-9]{2,5}$/i, ''),
-    foto: f.id,
+    foto: fotoDatei(f),
   }));
 }
 
-export const alleSeiten = (doc: Doc, pdfs: OffenesPdf[], fotos: OffenesFoto[] = []): Seite[] => [...blattSeiten(doc), TAFEL, ...pdfs.flatMap(pdfSeiten), ...fotoSeiten(fotos)];
+/** The boards added after the first, as tall as it, named by their place and their template. */
+export function tafelSeiten(tafeln: OffeneTafel[]): Seite[] {
+  return tafeln.map((t, i) => ({
+    id: `tafel-${t.id}`,
+    art: 'tafel',
+    b: PAGE_W,
+    h: TAFEL_HOEHE,
+    kurz: `Tafel ${i + 2}`,
+    titel: t.vorlage === 'leer' ? '' : (VORLAGEN.find((v) => v.v === t.vorlage)?.l ?? ''),
+    vorlage: t.vorlage,
+  }));
+}
+
+export const alleSeiten = (doc: Doc, pdfs: OffenesPdf[], fotos: OffenesFoto[] = [], tafeln: OffeneTafel[] = []): Seite[] => [...blattSeiten(doc), TAFEL, ...tafelSeiten(tafeln), ...pdfs.flatMap(pdfSeiten), ...fotoSeiten(fotos)];

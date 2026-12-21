@@ -2430,3 +2430,278 @@ textarea {
     animation: none;
   }
 }
+
+
+/* — stage 7: the lasso, boards with a template, page actions — */
+
+/* the loop being drawn */
+.ul-schleife {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ul-schleife polygon {
+  fill: oklch(62% 0.12 250 / 0.07);
+  stroke: var(--ui-accent);
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 5;
+  stroke-linejoin: round;
+}
+
+.ul-lasso {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.ul-lasso-rahmen {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--ui-accent);
+  border-radius: 6px;
+  background: oklch(62% 0.12 250 / 0.05);
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+
+.ul-lasso.is-zieht .ul-lasso-rahmen {
+  background: transparent;
+}
+
+.ul-lasso-ecke {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--ui-accent), 0 1px 4px oklch(20% 0.02 60 / 0.3);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+/* the touch target reaches 44 pt */
+.ul-lasso-ecke::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+}
+
+.ul-lasso-umriss {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ul-lasso-leiste {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 3px;
+  background: var(--ui-surface);
+  border-radius: 12px;
+  box-shadow: var(--ui-shadow-pop);
+  font: 500 13px/1 var(--ui-font);
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: auto;
+  animation: ul-auf var(--dur-micro) var(--ease-out);
+}
+
+.ul-lasso-leiste.is-unten {
+  top: calc(100% + 14px);
+  bottom: auto;
+}
+
+.ul-lasso-leiste.is-innen {
+  bottom: auto;
+}
+
+.ul-lasso-knoepfe {
+  display: flex;
+  gap: 2px;
+}
+
+.ul-lasso-knopf {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ui-ink, #1d2a24);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ul-lasso-knopf:hover,
+.ul-lasso-knopf.is-an {
+  background: oklch(62% 0.02 160 / 0.1);
+}
+
+.ul-lasso-knopf:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-lasso-knopf.is-weg {
+  color: oklch(50% 0.17 27);
+}
+
+.ul-lasso-knopf.is-weg.is-sicher,
+.ul-lasso-knopf.is-weg.is-sicher:hover {
+  background: oklch(55% 0.19 27);
+  color: #fff;
+}
+
+.ul-lasso-punkt {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px oklch(30% 0.02 60 / 0.25);
+}
+
+.ul-lasso-farben {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 360px;
+  padding: 4px 6px 6px;
+  white-space: normal;
+}
+
+/* what is printed on a board, under the ink */
+.ul-vorlage-bild {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+}
+
+.ul-vorlage-bild .is-fein {
+  stroke: oklch(72% 0.04 240 / 0.5);
+  stroke-width: 0.7;
+}
+
+.ul-vorlage-bild .is-linie {
+  stroke: oklch(70% 0.05 240 / 0.6);
+  stroke-width: 0.9;
+}
+
+.ul-vorlage-bild .is-rand {
+  stroke: oklch(65% 0.14 25 / 0.55);
+  stroke-width: 1;
+}
+
+.ul-vorlage-bild .is-achse,
+.ul-vorlage-bild .is-strich {
+  stroke: oklch(45% 0.04 240 / 0.75);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ul-vorlage-bild .is-zahl text {
+  fill: oklch(45% 0.03 240 / 0.8);
+  font: 500 10px var(--ui-font);
+}
+
+.ul-vorlage-bild .is-zahl .is-name {
+  font: 600 italic 13px var(--ui-font);
+}
+
+/* new board, duplicate, remove: in the strip's foot and at the top of the overview */
+.ul-seiten-aktionen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.ul-uebersicht .ul-seiten-aktionen {
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: 0 20px 8px;
+}
+
+.ul-vorlagen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  animation: ul-auf var(--dur-micro) var(--ease-out);
+}
+
+.ul-uebersicht .ul-vorlagen {
+  grid-template-columns: repeat(3, minmax(0, 168px));
+  width: 100%;
+}
+
+.ul-vorlage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 44px;
+  padding: 5px;
+  border: 1px solid var(--ui-line, oklch(85% 0.01 160));
+  border-radius: 9px;
+  background: var(--ui-surface);
+  color: var(--ui-ink, #1d2a24);
+  font: 500 12px/1.2 var(--ui-font);
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ul-vorlage:hover {
+  border-color: var(--ui-accent);
+}
+
+.ul-vorlage:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-vorlage-bild-box {
+  position: relative;
+  display: block;
+  aspect-ratio: 794 / 560;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px oklch(85% 0.01 160);
+  overflow: hidden;
+}
+
+.ul-seite-weg.is-sicher,
+.ul-seite-weg.is-sicher:hover {
+  background: oklch(55% 0.19 27);
+  border-color: oklch(55% 0.19 27);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ul-lasso-leiste,
+  .ul-vorlagen {
+    animation: none;
+  }
+}

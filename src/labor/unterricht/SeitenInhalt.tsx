@@ -1,8 +1,8 @@
 // Labor Unterricht: what a page shows. A sheet page exactly as printed (the app's SheetPage and BlockContent, read
 // only), its solution page with the answers shown, the blank Tafel, a PDF page drawn by pdf.js (the whole page at a
 // capped size and, when zoomed in further, a sharp picture of the part in view on top: iOS canvas limits), and a photo
-// taken as a page (stage 6).
-import { memo, useEffect, useRef, useState } from 'react';
+// taken as a page (stage 6), and the template of a board (stage 7).
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
 import { Eye } from 'lucide-react';
 import { Icon } from '../../icons';
@@ -16,6 +16,7 @@ import { freigeben, oeffnePdf, zeichnePdfSeite } from './pdf';
 import { GRUND_FLAECHE, MAX_FLAECHE, renderMass, scharfGenug } from './pdfmass';
 import { ladePdf } from './speicher';
 import { useBildUrl, type BildQuelle } from './BildEbene';
+import type { Vorlage } from './seiten';
 
 const VERDECKT: SheetMode = { solutions: 'hidden', bw: false };
 const GEZEIGT: SheetMode = { solutions: 'shown', bw: false };
@@ -246,3 +247,76 @@ export function PdfInhalt({ quelle, pdfId, nr, breite, hoehe, dpr, detail }: { q
     </div>
   );
 }
+
+/** 5 mm on the printed sheet, in page units (794 are 210 mm): the squares of a maths exercise book. */
+const KARO = (5 * 794) / 210;
+/** Lines of a lined page (9 mm) and the grid of the coordinate system (1 cm). */
+const ZEILE = (9 * 794) / 210;
+const CM = 794 / 21;
+
+const linien = (xs: number[], ys: number[], b: number, h: number) => [...xs.map((x) => `M${x.toFixed(1)} 0V${h}`), ...ys.map((y) => `M0 ${y.toFixed(1)}H${b}`)].join('');
+const schritte = (von: number, bis: number, s: number) => Array.from({ length: Math.max(0, Math.floor((bis - von) / s) + 1) }, (_, i) => von + i * s);
+
+/**
+ * What is printed on a board (stage 7): squares, lines, a coordinate system, two columns or a Venn diagram, in a
+ * quiet blue-grey under the ink; drawn as SVG over the whole page, so it is sharp at every zoom and in the thumbnails.
+ */
+export const TafelVorlage = memo(function TafelVorlage({ vorlage, b, h }: { vorlage: Vorlage; b: number; h: number }) {
+  if (vorlage === 'leer') return null;
+  let inhalt: ReactNode = null;
+  if (vorlage === 'kariert') inhalt = <path className="is-fein" d={linien(schritte(KARO, b, KARO), schritte(KARO, h, KARO), b, h)} />;
+  else if (vorlage === 'liniert')
+    inhalt = (
+      <>
+        <path className="is-linie" d={linien([], schritte(ZEILE * 1.6, h - ZEILE * 0.5, ZEILE), b, h)} />
+        <path className="is-rand" d={`M${CM * 2} 0V${h}`} />
+      </>
+    );
+  else if (vorlage === 'koordinaten') {
+    // the origin on the grid, near the middle; an arrow at the end of each axis and a number at every centimetre
+    const ox = Math.round(b / 2 / CM) * CM;
+    const oy = Math.round(h / 2 / CM) * CM;
+    const xs = schritte(ox - Math.floor(ox / CM) * CM, b, CM);
+    const ys = schritte(oy - Math.floor(oy / CM) * CM, h, CM);
+    const p = 8;
+    inhalt = (
+      <>
+        <path className="is-fein" d={linien(xs, ys, b, h)} />
+        <path className="is-achse" d={`M10 ${oy}H${b - 10}M${b - 10 - p * 1.6} ${oy - p}L${b - 10} ${oy}L${b - 10 - p * 1.6} ${oy + p}M${ox} ${h - 10}V10M${ox - p} ${10 + p * 1.6}L${ox} 10L${ox + p} ${10 + p * 1.6}`} />
+        <g className="is-zahl">
+          {xs.filter((x) => Math.abs(x - ox) > 1 && x > 20 && x < b - 40).map((x) => (
+            <text key={`x${x}`} x={x} y={oy + 15} textAnchor="middle">
+              {Math.round((x - ox) / CM)}
+            </text>
+          ))}
+          {ys.filter((y) => Math.abs(y - oy) > 1 && y > 40 && y < h - 20).map((y) => (
+            <text key={`y${y}`} x={ox - 6} y={y + 4} textAnchor="end">
+              {Math.round((oy - y) / CM)}
+            </text>
+          ))}
+          <text x={b - 14} y={oy - 12} textAnchor="end" className="is-name">
+            x
+          </text>
+          <text x={ox + 12} y={22} className="is-name">
+            y
+          </text>
+        </g>
+      </>
+    );
+  } else if (vorlage === 'spalten') inhalt = <path className="is-strich" d={`M28 76H${b - 28}M${b / 2} 28V${h - 28}`} />;
+  else if (vorlage === 'venn') {
+    const r = h * 0.34;
+    inhalt = (
+      <>
+        <rect className="is-strich" x={24} y={24} width={b - 48} height={h - 48} rx={10} />
+        <circle className="is-strich" cx={b / 2 - r * 0.62} cy={h / 2 + 8} r={r} />
+        <circle className="is-strich" cx={b / 2 + r * 0.62} cy={h / 2 + 8} r={r} />
+      </>
+    );
+  }
+  return (
+    <svg className={`ul-vorlage-bild is-${vorlage}`} viewBox={`0 0 ${b} ${h}`} preserveAspectRatio="none" aria-hidden="true" data-vorlage={vorlage}>
+      {inhalt}
+    </svg>
+  );
+});

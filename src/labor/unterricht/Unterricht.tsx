@@ -20,12 +20,14 @@ import { Streifen, Uebersicht } from './Miniaturen';
 import { oeffnePdf, PdfFehler, seitenGroessen } from './pdf';
 import type { Antworten } from './pruefliste';
 import { PdfQuelle } from './SeitenInhalt';
-import { alleSeiten, demoDoc, type OffenesFoto, type OffenesPdf } from './seiten';
+import { alleSeiten, demoDoc, fotoDatei, type OffeneTafel, type OffenesFoto, type OffenesPdf, type Vorlage } from './seiten';
 import { ansichtMerken, bitteDauerhaft, loescheBild, loeschePdf, neuBeginnen, speichereAntworten, speichereBild, speicherePdf, speichereStand, speicherLage, STIFT_STANDARD, type Ansicht, type Stand, type StiftWahl } from './speicher';
-import { anzahlStriche, eigeneFarbe, STIFT_FARBEN, teststriche, TEXT_SCHRIFTEN, type Strich, type Tinte } from './tinte';
+import { anzahlStriche, eigeneFarbe, STIFT_FARBEN, strichId, teststriche, TEXT_SCHRIFTEN, type Strich, type Tinte } from './tinte';
 import { useVariante } from './useVariante';
 import { bandUmgeschaltet } from './zeichnen';
-import { anwenden, LEER, merken, rueckgaengig, wegnehmen, wiederholen, type Verlauf } from './verlauf';
+import { aendern, anwenden, LEER, merken, rueckgaengig, wegnehmen, wiederholen, type Verlauf } from './verlauf';
+import { ablageEinfuegen, ablageVon, bildGewandelt, feldGewandelt, istLeer, rahmenUm, strichGefaerbt, strichGewandelt, type Ablage, type Auswahl, type Wandel } from './lasso';
+import { umriss as bildUmriss } from './bilder';
 
 interface TintenStand {
   tinte: Tinte;
@@ -35,6 +37,8 @@ interface TintenStand {
 type TintenSchritt =
   | { typ: 'dazu'; seite: string; striche: Strich[] }
   | { typ: 'weg'; seite: string; ids: string[] }
+  /** Strokes changed in place (the lasso): one step to undo. */
+  | { typ: 'aendern'; seite: string; striche: Strich[] }
   | { typ: 'zurueck' }
   | { typ: 'vor' }
   | { typ: 'seitenWeg'; praefix: string }
@@ -50,6 +54,10 @@ function tintenSchritt(s: TintenStand, x: TintenSchritt): TintenStand {
     }
     case 'weg': {
       const a = wegnehmen(s.tinte, x.seite, new Set(x.ids));
+      return a ? { tinte: anwenden(s.tinte, a), verlauf: merken(s.verlauf, a) } : s;
+    }
+    case 'aendern': {
+      const a = aendern(s.tinte, x.seite, x.striche);
       return a ? { tinte: anwenden(s.tinte, a), verlauf: merken(s.verlauf, a) } : s;
     }
     case 'zurueck': {
@@ -179,7 +187,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const doc = useMemo(demoDoc, []);
   const [pdfs, setPdfs] = useState<OffenesPdf[]>(start.pdfs);
   const [fotos, setFotos] = useState<OffenesFoto[]>(start.fotos);
-  const seiten = useMemo(() => alleSeiten(doc, pdfs, fotos), [doc, pdfs, fotos]);
+  const [tafeln, setTafeln] = useState<OffeneTafel[]>(start.tafeln);
+  const seiten = useMemo(() => alleSeiten(doc, pdfs, fotos, tafeln), [doc, pdfs, fotos, tafeln]);
   const seitenRef = useRef(seiten);
   seitenRef.current = seiten;
   const [{ tinte, verlauf }, tun] = useReducer(tintenSchritt, { tinte: start.tinte, verlauf: LEER });
@@ -189,6 +198,9 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const [bilder, setBilder] = useState<Bilder>(start.bilder);
   /** The picture taken with the tool "Bild". */
   const [bildWahl, setBildWahl] = useState<{ seite: string; id: string } | null>(null);
+  /** What the lasso took (stage 7), and what it copied (stays while the app is open). */
+  const [lassoWahl, setLassoWahl] = useState<{ seite: string; wahl: Auswahl } | null>(null);
+  const [ablage, setAblage] = useState<Ablage | null>(null);
   const [stift, setStiftWahl] = useState<StiftWahl>(start.stift);
   const [fingerWahl, setFingerWahl] = useState<boolean | null>(start.finger);
   const [stiftGesehen, setStiftGesehen] = useState(start.stiftGesehen);
@@ -228,7 +240,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   // — saving —
 
   const stand = useRef<Stand>(start);
-  stand.current = { tinte, eingaben, textfelder, bilder, fotos, aufgedeckt: [...aufgedeckt], pdfs, ansicht: ansicht.current, stift, finger: fingerWahl, stiftGesehen };
+  stand.current = { tinte, eingaben, textfelder, bilder, fotos, tafeln, aufgedeckt: [...aufgedeckt], pdfs, ansicht: ansicht.current, stift, finger: fingerWahl, stiftGesehen };
   const timer = useRef<number | null>(null);
   const fehlerGezeigt = useRef(false);
   const sichern = useCallback(() => {
@@ -274,7 +286,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       return;
     }
     spaeter();
-  }, [tinte, eingaben, textfelder, bilder, fotos, aufgedeckt, pdfs, stift, fingerWahl, stiftGesehen, spaeter]);
+  }, [tinte, eingaben, textfelder, bilder, fotos, tafeln, aufgedeckt, pdfs, stift, fingerWahl, stiftGesehen, spaeter]);
 
   useEffect(() => {
     const weg = () => {
@@ -444,10 +456,187 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     setTextfelder(ohneLeere);
   }, [stift.werkzeug]);
 
-  // another tool: the picture taken lets go
+  // another tool: the picture taken lets go, and so does what the lasso took
   useEffect(() => {
     if (stift.werkzeug !== 'bild') setBildWahl(null);
+    if (stift.werkzeug !== 'lasso') setLassoWahl(null);
   }, [stift.werkzeug]);
+
+  // — the lasso (stage 7) —
+
+  /** The frame round what is taken, with the text boxes as laid out on the page. */
+  const lassoRahmen = (seite: string, w: Auswahl) => {
+    const s = stand.current;
+    const ids = new Set(w.striche);
+    const kaesten = [
+      ...(s.bilder[seite] ?? []).filter((b) => w.bilder.includes(b.id)).map(bildUmriss),
+      ...w.textfelder.flatMap((id) => {
+        const el = document.querySelector<HTMLElement>(`.ul-seite[data-seite="${CSS.escape(seite)}"] .ul-textfeld[data-frei="${CSS.escape(id)}"]`);
+        const f = s.textfelder[seite]?.find((x) => x.id === id);
+        const m = el ? el.offsetParent?.getBoundingClientRect().width : 0;
+        const pg = seitenRef.current.find((x) => x.id === seite);
+        const k = el && m && pg ? m / pg.b : 0;
+        return f ? [{ x: f.x, y: f.y, b: k ? el!.offsetWidth / k : 40, h: k ? el!.offsetHeight / k : 30 }] : [];
+      }),
+    ];
+    return rahmenUm((s.tinte[seite] ?? []).filter((x) => ids.has(x.id)), kaesten);
+  };
+  const lassoNeueIds = (art: 'strich' | 'feld' | 'bild') => (art === 'strich' ? strichId() : art === 'feld' ? 'tf' + neueId() : 'b' + neueId());
+  /** Items put onto a page: strokes as one step, text boxes and pictures beside; they are taken by the lasso then. */
+  const lassoHinlegen = (seite: string, r: ReturnType<typeof ablageEinfuegen>) => {
+    if (r.striche.length) tun({ typ: 'dazu', seite, striche: r.striche });
+    if (r.textfelder.length) setTextfelder((t) => r.textfelder.reduce((acc, f) => textfeldDazu(acc, seite, f), t));
+    if (r.bilder.length) setBilder((b) => r.bilder.reduce((acc, x) => bildDazu(acc, seite, x), b));
+    setLassoWahl({ seite, wahl: r.auswahl });
+  };
+  const lassoKopie = (): Ablage | null => {
+    const w = lassoWahl;
+    if (!w) return null;
+    const r = lassoRahmen(w.seite, w.wahl);
+    if (!r) return null;
+    const s = stand.current;
+    return ablageVon(w.wahl, s.tinte[w.seite] ?? [], s.textfelder[w.seite] ?? [], s.bilder[w.seite] ?? [], r);
+  };
+  const lassoWeg = () => {
+    const w = lassoWahl;
+    if (!w) return;
+    if (w.wahl.striche.length) tun({ typ: 'weg', seite: w.seite, ids: w.wahl.striche });
+    if (w.wahl.textfelder.length) setTextfelder((t) => w.wahl.textfelder.reduce((acc, id) => textfeldWeg(acc, w.seite, id), t));
+    if (w.wahl.bilder.length) setBilder((b) => w.wahl.bilder.reduce((acc, id) => bildWeg(acc, w.seite, id), b));
+    setLassoWahl(null);
+  };
+  const lassoAktionen = {
+    wandel(seite: string, t: Wandel) {
+      const w = lassoWahl;
+      if (!w || w.seite !== seite) return;
+      const s = stand.current;
+      const ids = new Set(w.wahl.striche);
+      const pg = seitenRef.current.find((x) => x.id === seite);
+      const striche = (s.tinte[seite] ?? []).filter((x) => ids.has(x.id)).map((x) => strichGewandelt(x, t));
+      if (striche.length) tun({ typ: 'aendern', seite, striche });
+      if (w.wahl.textfelder.length) setTextfelder((tf) => w.wahl.textfelder.reduce((acc, id) => {
+        const f = acc[seite]?.find((x) => x.id === id);
+        if (!f) return acc;
+        const n = feldGewandelt(f, t);
+        return textfeldAendern(acc, seite, id, { x: n.x, y: n.y, stufe: n.stufe });
+      }, tf));
+      if (w.wahl.bilder.length) setBilder((bb) => w.wahl.bilder.reduce((acc, id) => {
+        const b = acc[seite]?.find((x) => x.id === id);
+        if (!b) return acc;
+        const n = pg ? bildEinfangen(bildGewandelt(b, t), pg.b, pg.h) : bildGewandelt(b, t);
+        return bildAendern(acc, seite, id, { x: n.x, y: n.y, b: n.b, h: n.h });
+      }, bb));
+      messung.lassoBewegt();
+    },
+    farbe(v: string) {
+      const w = lassoWahl;
+      if (!w) return;
+      const ids = new Set(w.wahl.striche);
+      const striche = (stand.current.tinte[w.seite] ?? []).filter((x) => ids.has(x.id)).map((x) => strichGefaerbt(x, v));
+      if (striche.length) tun({ typ: 'aendern', seite: w.seite, striche });
+      if (w.wahl.textfelder.length) setTextfelder((tf) => w.wahl.textfelder.reduce((acc, id) => textfeldAendern(acc, w.seite, id, { farbe: v }), tf));
+    },
+    kopieren() {
+      const k = lassoKopie();
+      if (k) {
+        setAblage(k);
+        setHinweis({ text: 'Kopiert. Auf einer Seite: Lasso antippen, dann Einfügen (oder ⌘V).' });
+      }
+    },
+    ausschneiden() {
+      const k = lassoKopie();
+      if (!k) return;
+      setAblage(k);
+      lassoWeg();
+      setHinweis({ text: 'Ausgeschnitten. Auf einer Seite: Lasso antippen, dann Einfügen (oder ⌘V).' });
+    },
+    doppel() {
+      const w = lassoWahl;
+      const k = lassoKopie();
+      const pg = w && seitenRef.current.find((x) => x.id === w.seite);
+      if (!w || !k || !pg) return;
+      lassoHinlegen(w.seite, ablageEinfuegen(k, k.rahmen.x + k.rahmen.b / 2 + 24, k.rahmen.y + k.rahmen.h / 2 + 24, pg.b, pg.h, lassoNeueIds));
+    },
+    weg: lassoWeg,
+  };
+  /** What was copied, onto the page in view, in the middle of what is seen of it. */
+  const lassoEinfuegen = () => {
+    if (!ablage) return;
+    const pg = seitenRef.current.find((x) => x.id === aktuell);
+    if (!pg || (pg.art === 'loesung' && !aufgedeckt.has(pg.id))) return;
+    const sicht = steuer.current?.sichtAufSeite(pg.id) ?? { x: 0, y: 0, b: pg.b, h: pg.h };
+    lassoHinlegen(pg.id, ablageEinfuegen(ablage, sicht.x + sicht.b / 2, sicht.y + sicht.h / 2, pg.b, pg.h, lassoNeueIds));
+    setStiftWahl((alt) => (alt.werkzeug === 'lasso' ? alt : { ...alt, werkzeug: 'lasso' }));
+    messung.lassoEingefuegt();
+  };
+  const lassoEinfuegenRef = useRef(lassoEinfuegen);
+  lassoEinfuegenRef.current = lassoEinfuegen;
+  const onLassoWahl = useCallback((w: { seite: string; wahl: Auswahl } | null) => {
+    setLassoWahl(w && !istLeer(w.wahl) ? w : null);
+    if (w && !istLeer(w.wahl)) messung.lassoAuswahl();
+  }, [messung]);
+
+  // — boards and pages (stage 7) —
+
+  /** A copy of a page's ink, text boxes and pictures onto another page, with new ids. */
+  const seiteKopieren = (von: string, nach: string) => {
+    const s = stand.current;
+    const striche = (s.tinte[von] ?? []).map((x) => ({ ...x, id: strichId(), punkte: [...x.punkte] }));
+    if (striche.length) tun({ typ: 'dazu', seite: nach, striche });
+    const felder = s.textfelder[von] ?? [];
+    if (felder.length) setTextfelder((t) => felder.reduce((acc, f) => textfeldDazu(acc, nach, { ...f, id: 'tf' + neueId() }), t));
+    const bb = s.bilder[von] ?? [];
+    if (bb.length) setBilder((b) => bb.reduce((acc, x) => bildDazu(acc, nach, { ...x, id: 'b' + neueId() }), b));
+  };
+  const tafelNeu = (vorlage: Vorlage) => {
+    const id = neueId();
+    setTafeln((alt) => [...alt, { id, vorlage }]);
+    ziel.current = `tafel-${id}`;
+    setSeitenOffen(false);
+  };
+  const seiteDoppeln = (seite: string) => {
+    if (seite === 'tafel' || seite.startsWith('tafel-')) {
+      const id = neueId();
+      const alt = tafeln.find((t) => `tafel-${t.id}` === seite);
+      setTafeln((liste) => {
+        const i = liste.findIndex((t) => t.id === alt?.id);
+        const neu = [...liste];
+        neu.splice(i + 1, 0, { id, vorlage: alt?.vorlage ?? 'leer' });
+        return neu;
+      });
+      seiteKopieren(seite, `tafel-${id}`);
+      ziel.current = `tafel-${id}`;
+    } else if (seite.startsWith('foto-')) {
+      const f = fotos.find((x) => `foto-${x.id}` === seite);
+      if (!f) return;
+      const id = neueId();
+      setFotos((liste) => {
+        const i = liste.findIndex((x) => x.id === f.id);
+        const neu = [...liste];
+        neu.splice(i + 1, 0, { id, name: f.name, b: f.b, h: f.h, datei: fotoDatei(f) });
+        return neu;
+      });
+      seiteKopieren(seite, `foto-${id}`);
+      ziel.current = `foto-${id}`;
+    } else return;
+    setHinweis({ text: 'Seite dupliziert.' });
+  };
+  const tafelWeg = (id: string) => {
+    const seite = `tafel-${id}`;
+    const praefix = seite + '-';
+    tun({ typ: 'seitenWeg', praefix });
+    setEingaben((e) => ohneSeiten(e, praefix));
+    setTextfelder((t) => textfelderOhne(t, praefix));
+    setBilder((b) => bilderOhne(b, praefix));
+    setBildWahl((w) => (w?.seite === seite ? null : w));
+    setLassoWahl((w) => (w?.seite === seite ? null : w));
+    setTafeln((alt) => alt.filter((t) => t.id !== id));
+    if (aktuell === seite) setAktuell('tafel');
+  };
+  const seiteWeg = (seite: string) => {
+    if (seite.startsWith('tafel-')) tafelWeg(seite.slice(6));
+    else if (seite.startsWith('foto-')) fotoWeg(seite.slice(5));
+  };
 
   // the field stays in view: when it gets the focus and when the keyboard comes or goes (the app changed its height)
   const leisteZeigen = tippArt === 'leiste' && !!fokus;
@@ -655,8 +844,14 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const fotoWeg = (id: string) => {
     const seite = `foto-${id}`;
     const praefix = seite + '-';
-    bildQuelle.entferne(id);
-    void loescheBild(id).catch(() => {});
+    // a duplicated photo page shares its bytes: they go only with the last page that shows them
+    const f = fotos.find((x) => x.id === id);
+    const d = f ? fotoDatei(f) : id;
+    if (!fotos.some((x) => x.id !== id && fotoDatei(x) === d)) {
+      bildQuelle.entferne(d);
+      void loescheBild(d).catch(() => {});
+    }
+    setLassoWahl((w) => (w?.seite === seite ? null : w));
     tun({ typ: 'seitenWeg', praefix });
     setEingaben((e) => ohneSeiten(e, praefix));
     setTextfelder((t) => textfelderOhne(t, praefix));
@@ -701,7 +896,14 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       if (t instanceof HTMLElement && t.closest('input, textarea, select, [contenteditable="true"]')) return;
       const d = e.clipboardData;
       const f = [...(d?.files ?? [])].find((x) => istBild(x)) ?? [...(d?.items ?? [])].find((i) => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile();
-      if (!f) return;
+      if (!f) {
+        // no picture: what the lasso copied, if anything
+        if (lassoEinfuegenRef.current && ablageRef.current) {
+          e.preventDefault();
+          lassoEinfuegenRef.current();
+        }
+        return;
+      }
       e.preventDefault();
       void bildEinfuegenRef.current(f);
     };
@@ -760,6 +962,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   }, []);
   const pdfOeffnenRef = useRef(pdfOeffnen);
   pdfOeffnenRef.current = pdfOeffnen;
+  const ablageRef = useRef(ablage);
+  ablageRef.current = ablage;
   const bildEinfuegenRef = useRef(bildEinfuegen);
   bildEinfuegenRef.current = bildEinfuegen;
   const bilderEinfuegenRef = useRef(bilderEinfuegen);
@@ -837,8 +1041,21 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       // in the lab and in a row of choices the keys belong to them; Space and Enter press a focused button
       if (t.closest('.ul-labor, [role="radiogroup"]')) return;
       if (t.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+      if (lassoWahl && (e.key === 'Backspace' || e.key === 'Delete')) {
+        e.preventDefault();
+        lassoWegRef.current();
+        return;
+      }
+      if (lassoWahl && mod && (e.key === 'c' || e.key === 'x' || e.key === 'd')) {
+        e.preventDefault();
+        if (e.key === 'c') lassoAktionenRef.current.kopieren();
+        else if (e.key === 'x') lassoAktionenRef.current.ausschneiden();
+        else lassoAktionenRef.current.doppel();
+        return;
+      }
       if (e.key === 'Escape') {
-        if (bildWahl) setBildWahl(null);
+        if (lassoWahl) setLassoWahl(null);
+        else if (bildWahl) setBildWahl(null);
         else if (seitenOffen && anordnung === 'buehne') setSeitenOffen(false);
         else steuer.current?.zurueck();
       } else if (mod || e.altKey) return;
@@ -864,7 +1081,11 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     };
     window.addEventListener('keydown', taste);
     return () => window.removeEventListener('keydown', taste);
-  }, [anordnung, blaettern, labor, seitenOffen, bildWahl]);
+  }, [anordnung, blaettern, labor, seitenOffen, bildWahl, lassoWahl]);
+  const lassoAktionenRef = useRef(lassoAktionen);
+  lassoAktionenRef.current = lassoAktionen;
+  const lassoWegRef = useRef(lassoWeg);
+  lassoWegRef.current = lassoWeg;
 
   // — the report —
 
@@ -893,6 +1114,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       textfelder: anzahlTextfelder(textfelder),
       bilder: anzahlBilder(bilder),
       fotoseiten: fotos.length,
+      tafeln: 1 + tafeln.length,
       leiste: messung.leistendaten(),
       einstellung: stift,
       baender: baender.zu + baender.offen,
@@ -918,6 +1140,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     setBildWahl(null);
     setPdfs([]);
     setFotos([]);
+    setTafeln([]);
+    setLassoWahl(null);
     setAufgedeckt(new Set());
     setStiftWahl(STIFT_STANDARD);
     setFingerWahl(null);
@@ -925,7 +1149,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     gesehen.current = false;
     ansicht.current = null;
     setStartAnsicht(null);
-    setAktuell(alleSeiten(doc, [], [])[0].id);
+    setAktuell(alleSeiten(doc, [], [], [])[0].id);
     setRunde((r) => r + 1);
     setLabor(false);
     setSeitenOffen(false);
@@ -993,6 +1217,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
             seitenOffen={seitenOffen}
             onSeiten={() => setSeitenOffen((o) => !o)}
             onBild={bildHolen}
+            ablage={!!ablage}
+            onEinfuegen={lassoEinfuegen}
           />
           <button type="button" className="ul-werkzeug ul-labor-knopf" aria-label="Labor" title="Labor" aria-expanded={labor} onClick={() => setLabor((o) => !o)}>
             <span className="ul-werkzeug-zeichen">
@@ -1002,7 +1228,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           </button>
         </div>
       )}
-      {streifen && <Streifen seiten={seiten} doc={doc} tinte={tinte} bilder={bilder} bildQuelle={bildQuelle} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} />}
+      {streifen && <Streifen seiten={seiten} doc={doc} tinte={tinte} bilder={bilder} bildQuelle={bildQuelle} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} onTafel={tafelNeu} onDoppel={seiteDoppeln} onWeg={seiteWeg} />}
       <main className="ul-buehne">
         <Flaeche
           key={runde}
@@ -1034,6 +1260,9 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           onBildAendern={onBildAendern}
           onBildWeg={onBildWeg}
           onBildDoppel={onBildDoppel}
+          lassoWahl={lassoWahl}
+          onLassoWahl={onLassoWahl}
+          lassoAktionen={lassoAktionen}
           bildQuelle={bildQuelle}
           messung={messung}
           quelle={quelle}
@@ -1064,6 +1293,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
                 seitenOffen={seitenOffen}
                 onSeiten={() => setSeitenOffen((o) => !o)}
                 onBild={bildHolen}
+                ablage={!!ablage}
+                onEinfuegen={lassoEinfuegen}
               />
             </div>
             <button type="button" className="ul-labor-chip" aria-label="Labor" title="Labor" aria-expanded={labor} onClick={() => setLabor((o) => !o)}>
@@ -1099,7 +1330,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           </nav>
         )}
         {anordnung === 'buehne' && seitenOffen && (
-          <Uebersicht seiten={seiten} doc={doc} tinte={tinte} bilder={bilder} bildQuelle={bildQuelle} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} onZu={() => setSeitenOffen(false)} />
+          <Uebersicht seiten={seiten} doc={doc} tinte={tinte} bilder={bilder} bildQuelle={bildQuelle} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} onTafel={tafelNeu} onDoppel={seiteDoppeln} onWeg={seiteWeg} onZu={() => setSeitenOffen(false)} />
         )}
         {hinweis && (
           <div className={'ul-hinweis' + (hinweis.fehler ? ' is-fehler' : '')} role={hinweis.fehler ? 'alert' : 'status'}>
