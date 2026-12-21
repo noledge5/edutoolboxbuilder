@@ -26,7 +26,8 @@ const daten = (extra: Partial<BerichtDaten> = {}): BerichtDaten => ({
   pdfSeiten: 12,
   tippen: { tastatur: 398, hardware: 14, scribble: 3 },
   eingaben: 5,
-  leiste: { formen: { linie: 4, ellipse: 2, rechteck: 1, vieleck: 3 }, baender: 3, bandAuf: 6, alleBaender: 1, geleert: 2, menue: 9 },
+  textfelder: 3,
+  leiste: { formen: { linie: 4, ellipse: 2, rechteck: 1, vieleck: 3 }, baender: 3, bandAuf: 6, alleBaender: 1, geleert: 2, textfelder: 4, menue: 9 },
   einstellung: { ...STIFT_STANDARD, stiftFarbe: 'tuerkis', stiftBreite: 2.4, glaettung: 70, stabil: 25, markerFarbe: 'pink', markerGlaettung: 0, bandFarbe: 'schwarz', bandMuster: 'karo', bandBreite: 52, textFarbe: 'rot', textGroesse: 130, textSchrift: 'hand', textFett: true, textMitte: true, laserFarbe: 'gruen', laserSpur: 1500 },
   baender: 2,
   ...extra,
@@ -37,7 +38,7 @@ describe('Bericht', () => {
     const t = berichtText(daten());
     expect(t).toContain('Datum: 14.12.2026, 17:05');
     expect(t).toContain('Laborstand: a6e2169 vom 14.12.2026');
-    expect(t).toContain('Labor Unterricht, Etappe 4: Bericht');
+    expect(t).toContain('Labor Unterricht, Etappe 5: Bericht');
     expect(t).toContain('Gewählt: Anordnung Bühne, Leiste Seitenleiste, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt');
     expect(t).toContain('Mit dem Finger schreiben: aus');
     expect(t).toMatch(/^1\. Kreise und Ellipsen .* \(Plan 24\): ja$/m);
@@ -64,6 +65,7 @@ describe('Bericht', () => {
       'Tasten ohne Bildschirmtastatur (Hardware-Tastatur): 14',
       'Mit dem Pencil in Felder geschrieben (Scribble): 3 Mal',
       'Felder mit getipptem Text: 5',
+      'Textfelder: 3 auf den Seiten, 4 angelegt, neue Mittel',
       'Stift jetzt: Türkis, 0,63 mm, Glättung 70 %, Stabilisierung 25 %, Formen gerade ziehen an',
       'Marker jetzt: Pink, 4,50 mm, Glättung aus, Stabilisierung aus',
       'Band jetzt: Streifen 13,75 mm, einrasten an, Schwarz, Karo',
@@ -151,7 +153,8 @@ describe('Messung', () => {
     m.menue();
     m.alleBaender();
     m.geleert();
-    expect(m.leistendaten()).toEqual({ formen: { linie: 2, ellipse: 0, rechteck: 1, vieleck: 1 }, baender: 1, bandAuf: 2, alleBaender: 1, geleert: 1, menue: 1 });
+    m.textfeld();
+    expect(m.leistendaten()).toEqual({ formen: { linie: 2, ellipse: 0, rechteck: 1, vieleck: 1 }, baender: 1, bandAuf: 2, alleBaender: 1, geleert: 1, textfelder: 1, menue: 1 });
   });
 
   it('sammelt die Größe der Fingerkontakte', () => {

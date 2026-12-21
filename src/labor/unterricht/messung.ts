@@ -28,6 +28,8 @@ export interface Leistendaten {
   alleBaender: number;
   /** Times a page was cleared with the eraser's "Seite leeren". */
   geleert: number;
+  /** Text boxes put on a page (stage 5). */
+  textfelder: number;
   /** Times a menu of the bar was opened (the menu tools, the pens' choices). */
   menue: number;
 }
@@ -74,6 +76,7 @@ export class Messung {
   private aufZu = 0;
   private alle = 0;
   private leer = 0;
+  private neueFelder = 0;
   private menues = 0;
   readonly vorhersage: boolean;
 
@@ -141,6 +144,11 @@ export class Messung {
     this.geformt[art]++;
   }
 
+  /** A text box put on a page. */
+  textfeld() {
+    this.neueFelder++;
+  }
+
   /** A tape laid. */
   band() {
     this.baender++;
@@ -167,7 +175,7 @@ export class Messung {
   }
 
   leistendaten(): Leistendaten {
-    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, geleert: this.leer, menue: this.menues };
+    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, geleert: this.leer, textfelder: this.neueFelder, menue: this.menues };
   }
 
   tippdaten(): Tippdaten {

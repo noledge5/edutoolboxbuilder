@@ -1,6 +1,6 @@
 # Plan: Blatt im Unterricht („GoodNotes im Baukasten“) und die offenen Punkte (14.12.2026)
 
-**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026, Etappe 3.2 (breitere Leiste, Einstellungen für Text, Laser und Radierer, Prüfpunkte 22, 23) seit 21.12.2026. Am 21.12. bestätigte die Lehrkraft die Prüfpunkte 1 bis 23 („alles klappt“) bis auf die Formen; Etappe 4 (Formen, wie Hände sie zeichnen; das Labor fragt nur noch Neues, Prüfpunkte 24, 25) seit 21.12.2026.
+**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026, Etappe 3.2 (breitere Leiste, Einstellungen für Text, Laser und Radierer, Prüfpunkte 22, 23) seit 21.12.2026. Am 21.12. bestätigte die Lehrkraft die Prüfpunkte 1 bis 23 („alles klappt“) bis auf die Formen; Etappe 4 (Formen, wie Hände sie zeichnen; das Labor fragt nur noch Neues, Prüfpunkte 24, 25) seit 21.12.2026, Etappe 5 (Textfelder überall auf der Seite, Prüfpunkte 26, 27) seit 21.12.2026.
 
 **Wie der Plan entstand:** Vorschlag v1 ([plan-unterricht-vorschlag-v1.md](plan-unterricht-vorschlag-v1.md)) →
 unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Belegen) → Gegenkritik (unten) → dieser Plan.
@@ -189,12 +189,28 @@ mehr ist üblich), und dann war das Ende weit weg. Eiförmige Kreise lagen über
   „300 Teststriche einfügen“ steht jetzt unter „Einstellungen“.
 - Prüfpunkte 24 und 25; der Bericht zählt auch Dreiecke, schräge Rechtecke und Vielecke.
 
+**Labor Etappe 5 (21.12.2026): Textfelder überall auf der Seite (S7, Wunsch vom 18.12. „Textfelder zum Tippen“).**
+Auftrag: „baue weiter“. Mit dem Werkzeug Text kommt ein Tipp auf eine freie Stelle (Finger, Pencil oder Maus) dort ein
+Textfeld hin (`src/labor/unterricht/textfelder.ts`, `TextfeldEbene.tsx`). Es nimmt den Fokus noch im Tipp selbst, damit das
+iPad die Tastatur bringt; Tastatur, Hardware-Tastatur und Scribble gehen wie in den Feldern des Blatts, Tab springt
+weiter. Das Feld wächst mit dem Text und bricht am Seitenrand um. Hat es den Fokus, steht darüber eine kleine Leiste:
+Griff zum Verschieben, Größe (Klein 16, Mittel 26, Groß 44 Seiteneinheiten; der Fließtext des Blatts hat 15) und
+Löschen (zweimal tippen). Ein leer verlassenes Feld verschwindet. Farbe, Schrift, Fett und Kursiv kommen aus den
+Einstellungen von Text; dort steht auch die Größe für neue Felder (die zuletzt gewählte). Mit den anderen Werkzeugen
+steht der Text nur da, und Stift, Marker und Band gehen darüber. Felder werden wie die Tinte auf dem Gerät gesichert,
+gehen mit ihrem PDF und mit „Neu beginnen“; sie sind kein Schritt für Rückgängig (wie das Tippen in den Feldern). Der
+Bericht zählt Textfelder auf den Seiten und angelegte. Prüfpunkte 26 und 27.
+
 **Prüfliste im Labor** (nur, was noch zur Diskussion steht):
 
 24. Kreise und Ellipsen wie an der Tafel zeichnen (schnell, über den Anfang hinaus, eiförmig, schräg) und halten:
     Werden sie sauber rund?
 25. Rechteck, Quadrat und Dreieck zeichnen und halten, auch mit runden Ecken oder schräg: Werden die Ecken sauber?
     Rastet eine fast waagerechte Linie waagerecht ein?
+26. Text wählen und eine freie Stelle antippen (Finger oder Pencil): Kommt ein Textfeld, in das man tippen oder mit dem
+    Pencil schreiben kann? Verschwindet ein leeres wieder?
+27. Im Textfeld oben: Griff ziehen, Größe wechseln (Groß fürs Unterrichtsgespräch, am Beamer von hinten lesbar?),
+    zweimal Löschen. Passt das so?
 
 **Prüfliste für S1, Punkte 1 bis 23** (am 21.12.2026 bestätigt, nicht mehr im Labor):
 

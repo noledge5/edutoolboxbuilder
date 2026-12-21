@@ -6,7 +6,8 @@
 // report, types into the sheet's fields (stage 2: Tab, Enter, ⌘Z and Esc in a field, ink over typed text, the input
 // bar), uses the bar of stage 3 (menus in both forms, the palette, smoothing, shapes held straight, tape tapped open
 // and shut) and of stage 3.2 (every tool in the bar with its settings: the typed text's look, the laser's spotlight,
-// an eraser for the marker only, a page cleared and brought back), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
+// an eraser for the marker only, a page cleared and brought back), shapes as hands draw them (stage 4), text boxes put
+// anywhere on a page, typed into, moved, resized, deleted (stage 5), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
 //
 //   npm run build:labor && node scripts/labor-unterricht-pruefen.mjs [<ordner>]
 //   NUR=chromium node scripts/labor-unterricht-pruefen.mjs     one browser
@@ -620,7 +621,7 @@ async function lauf(browser, name, pdfBytes) {
     await foto(p, '16-labor');
     // only new points are asked (21.12.): no switch the teacher decided, no item confirmed before
     pruefe(p.__wo, (await p.locator('.ul-labor [data-regler]').count()) === 0, 'Labor zeigt noch entschiedene Regler');
-    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 2 && (await p.locator('.ul-punkt[data-plan="1"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 2 neuen`);
+    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 4 && (await p.locator('.ul-punkt[data-plan="1"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 4 neuen`);
     await p.click('.ul-punkt[data-plan="24"] .ul-segment-knopf:has-text("Ja")');
     await p.fill('.ul-punkt[data-plan="24"] textarea', 'Fühlt sich gut an.');
     await p.click('.ul-punkt[data-plan="25"] .ul-segment-knopf:has-text("Teils")');
@@ -643,7 +644,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 4: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Kreise und Ellipsen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 5: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Textfelder:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Kreise und Ellipsen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -1490,6 +1491,85 @@ async function etappe3(browser, name) {
     await warte(p, 250);
     await foto(p, 'l32-seitenleiste-text');
     await p.keyboard.press('Escape');
+    await variante(p, 'leiste', 'schwebend');
+
+    // stage 5: a text box where the text tool taps beside the fields; typed into at once, moved, resized, deleted
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="text"]');
+    await p.keyboard.press('Escape');
+    const tippAuf = (x, y, typ = 'pen') =>
+      p.evaluate(({ x, y, typ }) => {
+        window.__zeiger('pointerdown', { typ, id: 31, x, y });
+        window.__zeiger('pointerup', { typ, id: 31, x, y });
+      }, { x, y, typ });
+    const frei = () => p.locator('.ul-textfeld').count();
+    const tfx = f.x + f.b * 0.06;
+    const tfy = f.y + 300;
+    await tippAuf(tfx, tfy);
+    await warte(p, 150);
+    pruefe(p.__wo, (await frei()) === 1 && (await p.evaluate(() => document.activeElement?.classList.contains('is-frei'))), 'Tipp auf freie Stelle: kein Textfeld mit Fokus');
+    await p.keyboard.type('Treibhaus');
+    let tf = (await stand()).textfelder?.['blatt-0'] ?? [];
+    pruefe(p.__wo, tf.length === 1 && tf[0].text === 'Treibhaus' && tf[0].stufe === 'mittel', `Textfeld nicht gespeichert: ${JSON.stringify(tf)}`);
+    const groesseVor = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ul-textfeld')).fontSize));
+    await p.click('.ul-textfeld-knopf.is-stufe');
+    const groesseNach = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ul-textfeld')).fontSize));
+    pruefe(p.__wo, groesseNach > groesseVor * 1.5 && (await p.evaluate(() => document.activeElement?.classList.contains('is-frei'))), `Größe nicht gewechselt (${groesseVor} → ${groesseNach} px) oder Fokus verloren`);
+    await warte(p, 200);
+    await foto(p, 'l5-textfeld');
+    // the handle moves it
+    const griff = await p.locator('.ul-textfeld-knopf.is-griff').boundingBox();
+    const xVor = (await stand()).textfelder['blatt-0'][0].x;
+    await p.mouse.move(griff.x + griff.width / 2, griff.y + griff.height / 2);
+    await p.mouse.down();
+    for (let i = 1; i <= 6; i++) await p.mouse.move(griff.x + griff.width / 2 + i * 20, griff.y + griff.height / 2 + i * 5);
+    await p.mouse.up();
+    tf = (await stand()).textfelder['blatt-0'];
+    const zz = await p.evaluate(() => +document.querySelector('.ul-flaeche').dataset.zoom);
+    pruefe(p.__wo, Math.abs(tf[0].x - xVor - 120 / zz) < 3 && tf[0].text === 'Treibhaus', `Textfeld nicht verschoben: ${xVor} → ${tf[0].x}, erwartet +${(120 / zz).toFixed(1)}`);
+    await p.keyboard.press('Escape');
+    pruefe(p.__wo, (await frei()) === 1, 'Textfeld mit Text nach Escape weg');
+    // a quick drag with one move keeps where it went
+    await p.click('.ul-textfeld .ul-eingabe.is-frei');
+    const g2 = await p.locator('.ul-textfeld-knopf.is-griff').boundingBox();
+    const x2 = (await stand()).textfelder['blatt-0'][0].x;
+    await p.mouse.move(g2.x + g2.width / 2, g2.y + g2.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(g2.x + g2.width / 2 - 60, g2.y + g2.height / 2);
+    await p.mouse.up();
+    tf = (await stand()).textfelder['blatt-0'];
+    pruefe(p.__wo, Math.abs(tf[0].x - x2 + 60 / zz) < 3, `schnelles Ziehen nicht behalten: ${x2} → ${tf[0].x}`);
+    await p.keyboard.press('Escape');
+    // left empty, it goes; with a finger too (on a touch screen)
+    await tippAuf(tfx, tfy + 140, touch ? 'touch' : 'pen');
+    await warte(p, 150);
+    pruefe(p.__wo, (await frei()) === 2, 'zweites Textfeld fehlt');
+    await p.keyboard.press('Escape');
+    await warte(p, 150);
+    pruefe(p.__wo, (await frei()) === 1, 'leeres Textfeld bleibt');
+    // with the pencil, the text shows and the ink goes over it
+    await p.click('[data-werkzeug="stift"]');
+    pruefe(p.__wo, (await p.locator('.ul-textfeld .ul-getippt.is-frei').textContent()) === 'Treibhaus', 'Text des Textfelds ohne Text-Werkzeug nicht zu sehen');
+    const tk = await p.locator('.ul-textfeld').boundingBox();
+    const vorTinte = striche(await stand()).length;
+    await zug([[tk.x + 4, tk.y + tk.height / 2], [tk.x + tk.width / 2, tk.y + tk.height / 2 + 3], [tk.x + tk.width - 4, tk.y + tk.height / 2]]);
+    pruefe(p.__wo, striche(await stand()).length === vorTinte + 1, 'Stift schreibt nicht über ein Textfeld');
+    // delete: two taps
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="text"]');
+    await p.keyboard.press('Escape');
+    await p.click('.ul-textfeld .ul-eingabe.is-frei');
+    await p.click('.ul-textfeld-knopf.is-weg');
+    pruefe(p.__wo, (await frei()) === 1 && (await p.locator('.ul-textfeld-knopf.is-weg.is-sicher').count()) === 1, 'Löschen fragt nicht nach');
+    await foto(p, 'l5-textfeld-loeschen');
+    await p.click('.ul-textfeld-knopf.is-weg');
+    await warte(p, 150);
+    pruefe(p.__wo, (await frei()) === 0, 'Textfeld nach zweimal Löschen noch da');
+    // one stays for the reload; new boxes come in the size chosen last
+    await tippAuf(tfx, tfy);
+    await warte(p, 150);
+    await p.keyboard.type('Bleibt');
+    await p.keyboard.press('Escape');
+    tf = (await stand()).textfelder?.['blatt-0'] ?? [];
+    pruefe(p.__wo, tf.length === 1 && tf[0].stufe === 'gross', `neues Textfeld nicht in der zuletzt gewählten Größe: ${JSON.stringify(tf)}`);
     await p.click('[data-werkzeug="stift"]');
 
     // a reload: the settings and the tape are back
@@ -1497,6 +1577,7 @@ async function etappe3(browser, name) {
     await laden(p);
     const nach = await stand();
     pruefe(p.__wo, striche(nach).length === vorLaden && nach.stift.glaettung === 0 && nach.stift.stabil === 0 && nach.stift.bandMuster === 'karo' && nach.stift.formen === false && nach.stift.stiftFarbe === '#12ab34' && nach.stift.textSchrift === 'hand' && nach.stift.textGroesse === 130 && nach.stift.laserArt === 'spot' && nach.stift.radiererNur === 'alles' && nach.stift.radiererGroesse === 48, `nach dem Neuladen fehlt etwas: ${JSON.stringify(nach.stift)}`);
+    pruefe(p.__wo, nach.textfelder?.['blatt-0']?.[0]?.text === 'Bleibt' && (await p.locator('.ul-textfeld .ul-getippt.is-frei').textContent()) === 'Bleibt', 'Textfeld nach dem Neuladen weg');
     pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
     await ctx.close();
   }

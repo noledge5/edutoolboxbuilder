@@ -2067,3 +2067,124 @@ textarea {
   flex: 2 1 0%;
   gap: 2px;
 }
+
+/* — stage 5: text boxes anywhere on a page; the box grows with its text (an invisible copy of it gives the size) — */
+
+.ul-textfeld {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  min-width: 2.4em;
+  line-height: 1.3;
+  --ul-getippt: var(--ul-text-farbe, #2a63c8);
+}
+
+.ul-textfeld > * {
+  grid-area: 1 / 1;
+}
+
+.ul-textfeld-mass,
+.ul-textfeld .ul-eingabe.is-frei,
+.ul-textfeld .ul-getippt.is-frei {
+  position: static;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.06em 0.22em;
+  font-family: var(--ul-text-font, inherit);
+  font-size: 1em;
+  font-weight: var(--ul-text-gewicht, 500);
+  font-style: var(--ul-text-stil, normal);
+  line-height: inherit;
+  text-align: var(--ul-text-ausr, left);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ul-textfeld-mass {
+  visibility: hidden;
+}
+
+/* the field lies over the invisible copy and does not size the box itself (a textarea is 20 characters wide by default) */
+.ul-textfeld .ul-eingabe.is-frei {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  resize: none;
+  border-radius: 0.18em;
+}
+
+.ul-textfeld .ul-getippt.is-frei {
+  pointer-events: none;
+}
+
+.ul-textfeld.is-zieht {
+  opacity: 0.85;
+}
+
+/* an empty box is wide enough to write a word into with the pencil (Scribble) */
+.ul-textfeld.is-leer {
+  min-width: 7em;
+}
+
+.ul-textfeld-leiste {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--ui-surface);
+  border-radius: 12px;
+  box-shadow: var(--ui-shadow-pop);
+  font: 500 13px/1 var(--ui-font);
+  white-space: nowrap;
+  animation: ul-auf var(--dur-micro) var(--ease-out);
+}
+
+.ul-textfeld-leiste.is-unten {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
+.ul-textfeld-leiste.is-rechts {
+  left: auto;
+  right: 0;
+}
+
+.ul-textfeld-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  justify-content: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ui-ink, #1d2a24);
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.ul-textfeld-knopf:hover {
+  background: oklch(62% 0.02 160 / 0.1);
+}
+
+.ul-textfeld-knopf.is-griff {
+  cursor: grab;
+}
+
+.ul-textfeld-knopf.is-weg {
+  color: oklch(50% 0.17 27);
+}
+
+.ul-textfeld-knopf.is-weg.is-sicher,
+.ul-textfeld-knopf.is-weg.is-sicher:hover {
+  background: oklch(55% 0.19 27);
+  color: #fff;
+}

@@ -6,6 +6,7 @@ describe('Stand speichern und lesen', () => {
     const s: Stand = {
       tinte: { 'blatt-0': [{ id: 'a', art: 'stift', farbe: 'rot', breite: 2.4, punkte: [1, 2, 0.5], druck: true }] },
       eingaben: { 'blatt-0': { 'b1:0': '21 °C', 'kopf:0': 'Ada' } },
+      textfelder: { 'blatt-0': [{ id: 'tf1', x: 120.5, y: 300, stufe: 'gross', text: 'Treibhaus\nEffekt' }] },
       aufgedeckt: ['loesung-0'],
       pdfs: [{ id: 'p', name: 'x.pdf', groessen: [[595, 842]] }],
       ansicht: { seite: 'blatt-0', y: 300, faktor: 2, eingepasst: false },
@@ -32,6 +33,7 @@ describe('Stand speichern und lesen', () => {
         textKursiv: true,
         textMitte: true,
         textKorrektur: true,
+        textfeldStufe: 'klein',
         laserArt: 'spot',
         laserFarbe: 'gruen',
         laserGroesse: 10,

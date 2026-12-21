@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, EyeOff, FlaskConical } from 'lucide-react';
 import { Icon } from '../../icons';
 import { berichtText } from './bericht';
 import { anzahlEingaben, ohneSeiten, setzeEingabe, type Eingaben } from './eingaben';
+import { anzahlTextfelder, ohneLeere, textfeldAendern, textfeldDazu, textfelderOhne, textfeldWeg, type Stufe, type Textfeld, type Textfelder } from './textfelder';
 import { Eingabeleiste, LEISTE_H } from './Eingabeleiste';
 import { FELDER_EREIGNIS } from './Felder';
 import { Flaeche, type FlaecheSteuer } from './Flaeche';
@@ -177,6 +178,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const [{ tinte, verlauf }, tun] = useReducer(tintenSchritt, { tinte: start.tinte, verlauf: LEER });
   const [aufgedeckt, setAufgedeckt] = useState(() => new Set(start.aufgedeckt));
   const [eingaben, setEingaben] = useState<Eingaben>(start.eingaben);
+  const [textfelder, setTextfelder] = useState<Textfelder>(start.textfelder);
   const [stift, setStiftWahl] = useState<StiftWahl>(start.stift);
   const [fingerWahl, setFingerWahl] = useState<boolean | null>(start.finger);
   const [stiftGesehen, setStiftGesehen] = useState(start.stiftGesehen);
@@ -192,7 +194,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const [hinweis, setHinweis] = useState<Hinweis | null>(() => {
     const a = start.ansicht;
     const woanders = !!a && (a.seite !== seiten[0].id || a.y > 40 || !a.eingepasst);
-    return weiter && (anzahlStriche(start.tinte) > 0 || anzahlEingaben(start.eingaben) > 0 || start.pdfs.length > 0 || start.aufgedeckt.length > 0 || woanders) ? { text: 'Weiter, wo du warst.' } : null;
+    return weiter && (anzahlStriche(start.tinte) > 0 || anzahlEingaben(start.eingaben) > 0 || anzahlTextfelder(start.textfelder) > 0 || start.pdfs.length > 0 || start.aufgedeckt.length > 0 || woanders) ? { text: 'Weiter, wo du warst.' } : null;
   });
   const [ziehen, setZiehen] = useState(false);
   const steuer = useRef<FlaecheSteuer | null>(null);
@@ -212,7 +214,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   // — saving —
 
   const stand = useRef<Stand>(start);
-  stand.current = { tinte, eingaben, aufgedeckt: [...aufgedeckt], pdfs, ansicht: ansicht.current, stift, finger: fingerWahl, stiftGesehen };
+  stand.current = { tinte, eingaben, textfelder, aufgedeckt: [...aufgedeckt], pdfs, ansicht: ansicht.current, stift, finger: fingerWahl, stiftGesehen };
   const timer = useRef<number | null>(null);
   const fehlerGezeigt = useRef(false);
   const sichern = useCallback(() => {
@@ -258,7 +260,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       return;
     }
     spaeter();
-  }, [tinte, eingaben, aufgedeckt, pdfs, stift, fingerWahl, stiftGesehen, spaeter]);
+  }, [tinte, eingaben, textfelder, aufgedeckt, pdfs, stift, fingerWahl, stiftGesehen, spaeter]);
 
   useEffect(() => {
     const weg = () => {
@@ -353,6 +355,10 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   );
   const onZoom = useCallback((z: number) => zoom.setze(z), [zoom]);
   const onText = useCallback((seite: string, stelle: string, text: string) => setEingaben((e) => setzeEingabe(e, seite, stelle, text)), []);
+  const onTextfeldNeu = useCallback((seite: string, f: Textfeld) => setTextfelder((t) => textfeldDazu(t, seite, f)), []);
+  const onTextfeldAendern = useCallback((seite: string, id: string, teil: Partial<Omit<Textfeld, 'id'>>) => setTextfelder((t) => textfeldAendern(t, seite, id, teil)), []);
+  const onTextfeldWeg = useCallback((seite: string, id: string) => setTextfelder((t) => textfeldWeg(t, seite, id)), []);
+  const onTextfeldStufe = useCallback((s: Stufe) => setStiftWahl((alt) => ({ ...alt, textfeldStufe: s })), []);
 
   // — typing —
 
@@ -399,7 +405,10 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
 
   // another tool: the fields go (and with them the focus)
   useEffect(() => {
-    if (stift.werkzeug !== 'text') setFokus(null);
+    if (stift.werkzeug === 'text') return;
+    setFokus(null);
+    // a text box left empty goes with the tool (it gets no blur when its field is taken away)
+    setTextfelder(ohneLeere);
   }, [stift.werkzeug]);
 
   // the field stays in view: when it gets the focus and when the keyboard comes or goes (the app changed its height)
@@ -451,7 +460,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   useEffect(() => {
     if (stift.werkzeug !== 'text' || textErklaert.current) return;
     textErklaert.current = true;
-    setHinweis({ text: 'Text: Lücke, Zelle oder Linie antippen und tippen. Mit dem Pencil hineinschreiben geht auch.' });
+    setHinweis({ text: 'Text: Lücke, Zelle oder Linie antippen und tippen, oder eine freie Stelle für ein Textfeld. Mit dem Pencil hineinschreiben geht auch.' });
   }, [stift.werkzeug]);
 
   const teststricheEinfuegen = () => {
@@ -518,6 +527,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     void loeschePdf(id).catch(() => {});
     tun({ typ: 'seitenWeg', praefix: `pdf-${id}-` });
     setEingaben((e) => ohneSeiten(e, `pdf-${id}-`));
+    setTextfelder((t) => textfelderOhne(t, `pdf-${id}-`));
     setPdfs((alt) => alt.filter((p) => p.id !== id));
     if (aktuell.startsWith(`pdf-${id}-`)) setAktuell(seiten[0].id);
   };
@@ -695,6 +705,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       pdfSeiten: pdfs.reduce((n, p) => n + p.groessen.length, 0),
       tippen: messung.tippdaten(),
       eingaben: anzahlEingaben(eingaben),
+      textfelder: anzahlTextfelder(textfelder),
       leiste: messung.leistendaten(),
       einstellung: stift,
       baender: baender.zu + baender.offen,
@@ -714,6 +725,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     quelle.alleEntfernen();
     tun({ typ: 'leer' });
     setEingaben({});
+    setTextfelder({});
     setPdfs([]);
     setAufgedeckt(new Set());
     setStiftWahl(STIFT_STANDARD);
@@ -819,6 +831,11 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           onStiftGesehen={onStiftGesehen}
           eingaben={eingaben}
           onText={onText}
+          textfelder={textfelder}
+          onTextfeldNeu={onTextfeldNeu}
+          onTextfeldAendern={onTextfeldAendern}
+          onTextfeldWeg={onTextfeldWeg}
+          onTextfeldStufe={onTextfeldStufe}
           messung={messung}
           quelle={quelle}
           rand={rand}
@@ -855,7 +872,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
             </button>
           </>
         )}
-        {leisteZeigen && fokus && <Eingabeleiste feld={fokus} text={eingaben[fokus.dataset.seite ?? '']?.[fokus.dataset.stelle ?? ''] ?? ''} tastatur={!!tastatur} />}
+        {leisteZeigen && fokus && <Eingabeleiste feld={fokus} text={fokus.dataset.frei ? (textfelder[fokus.dataset.seite ?? '']?.find((f) => f.id === fokus.dataset.frei)?.text ?? '') : (eingaben[fokus.dataset.seite ?? '']?.[fokus.dataset.stelle ?? ''] ?? '')} tastatur={!!tastatur} />}
         {anordnung === 'buehne' && s && (
           <nav className="ul-blaettern" aria-label="Blättern">
             <button type="button" className="ul-rund" aria-label="Vorige Seite" title="Vorige Seite" disabled={index === 0} onClick={() => blaettern(-1)}>

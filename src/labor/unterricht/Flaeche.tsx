@@ -4,6 +4,7 @@
 // view from the strokes themselves, so it is sharp at every zoom. One finger scrolls with momentum, two zoom around
 // their midpoint, the pencil writes; the hand is ignored (schiedsrichter.ts).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { EyeOff } from 'lucide-react';
 import { Icon } from '../../icons';
 import type { Doc } from '../../model/types';
@@ -39,6 +40,8 @@ import type { Messung } from './messung';
 import { detailAusschnitt, MAX_FLAECHE } from './pdfmass';
 import { Schiedsrichter, type ZeigerTyp } from './schiedsrichter';
 import type { Eingaben } from './eingaben';
+import { platzFuer, type Stufe, type Textfeld, type Textfelder } from './textfelder';
+import { TextfeldEbene } from './TextfeldEbene';
 import { Felder } from './Felder';
 import { BlattInhalt, PdfInhalt, Verdeckt, type PdfQuelle } from './SeitenInhalt';
 import type { Seite } from './seiten';
@@ -84,6 +87,12 @@ interface Props {
   onStiftGesehen(): void;
   eingaben: Eingaben;
   onText(seite: string, stelle: string, text: string): void;
+  /** Text boxes anywhere on a page (stage 5). */
+  textfelder: Textfelder;
+  onTextfeldNeu(seite: string, f: Textfeld): void;
+  onTextfeldAendern(seite: string, id: string, teil: Partial<Omit<Textfeld, 'id'>>): void;
+  onTextfeldWeg(seite: string, id: string): void;
+  onTextfeldStufe(s: Stufe): void;
   messung: Messung;
   quelle: PdfQuelle;
   rand: Rand;
@@ -133,6 +142,10 @@ interface Zeiger {
   nativ?: boolean;
   /** Cancelled, or ended by something else (a late second finger, the page going away): no tap, so no tape flips. */
   abgebrochen?: boolean;
+  /** It came down while the view was gliding: it stopped a flick, it is no tap (stage 5: no text box). */
+  stoppte?: boolean;
+  /** Another finger was down with it (a two-finger tap or pinch): no text box. */
+  mehrere?: boolean;
 }
 
 interface LaufenderStrich {
@@ -457,6 +470,23 @@ export function Flaeche(p: Props) {
     if (!lg) return false;
     const s = seitenRef.current.get(lg.id);
     return !!s && (s.art !== 'loesung' || props.current.aufgedeckt.has(lg.id));
+  };
+
+  /**
+   * A new text box where the tap was, typed into at once: it is rendered and focused within the tap's own handler, so
+   * the iPad brings its keyboard (it does not for a focus that comes later).
+   */
+  const textfeldHin = (e: PointerEvent) => {
+    const q = lokal(e);
+    const lg = seiteAn(lagenRef.current, zuWelt(k.current, q));
+    if (!beschreibbar(lg)) return;
+    const pt = aufSeite(lg!, q);
+    if (pt.x < 0 || pt.y < 0 || pt.x > lg!.r.b || pt.y > lg!.r.h) return;
+    const stufe = props.current.stift.textfeldStufe;
+    const id = 'tf' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    flushSync(() => props.current.onTextfeldNeu(lg!.id, { id, ...platzFuer(pt.x, pt.y, stufe, lg!.r.b, lg!.r.h), stufe, text: '' }));
+    huelle.current?.querySelector<HTMLTextAreaElement>(`.ul-eingabe[data-frei="${id}"]`)?.focus({ preventScroll: true });
+    props.current.messung.textfeld();
   };
 
   const druckVon = (e: PointerEvent) => (e.pointerType === 'pen' ? (e.pressure > 0 ? Math.max(0.05, e.pressure) : 0.5) : 0.5);
@@ -929,7 +959,10 @@ export function Flaeche(p: Props) {
       const typ = pageTyp(e.pointerType);
       const q = lokal(e);
       const nummer = feld ? null : ziel.closest('.ws-num');
-      zeiger.current.set(e.pointerId, { typ, x: q.x, y: q.y, x0: e.clientX, y0: e.clientY, t0: performance.now(), nummer, feld });
+      const finger = [...zeiger.current.values()].filter((z) => z.typ === 'touch');
+      const mehrere = typ === 'touch' && finger.length > 0;
+      if (mehrere) for (const z of finger) z.mehrere = true;
+      zeiger.current.set(e.pointerId, { typ, x: q.x, y: q.y, x0: e.clientX, y0: e.clientY, t0: performance.now(), nummer, feld, stoppte: lauf.current !== null, mehrere });
       const u = schiri.current.runter({ id: e.pointerId, typ, zeit: performance.now(), groesse: typ === 'touch' ? Math.max(e.width || 0, e.height || 0) : 0 });
       if (typ === 'touch') props.current.messung.beruehrung(Math.max(e.width || 0, e.height || 0));
       if (u.gross) props.current.messung.verworfen(Math.max(e.width || 0, e.height || 0));
@@ -1006,9 +1039,13 @@ export function Flaeche(p: Props) {
       if (props.current.stift.werkzeug === 'text' && e.type === 'pointerup' && performance.now() - z.t0 < TIPP_MS && Math.hypot(e.clientX - z.x0, e.clientY - z.y0) < 10) {
         const offen = document.activeElement as HTMLElement | null;
         const finger = z.typ === 'touch' && rolle0 === 'geste';
+        const nachSchrift = performance.now() - stiftImFeld.current < 1500;
         if (z.feld) {
           if (finger && offen !== z.feld) z.feld.focus({ preventScroll: true });
-        } else if ((finger || z.typ === 'mouse') && performance.now() - stiftImFeld.current > 1500 && offen?.classList.contains('ul-eingabe')) offen.blur();
+        } else if ((finger || z.typ === 'mouse' || z.typ === 'pen') && !nachSchrift && offen?.classList.contains('ul-eingabe')) offen.blur();
+        // nothing being typed in: a tap where there is no field puts a text box there (stage 5); not when it stopped a
+        // flick, came with another finger, moved, or was on a tape (that opens or shuts it)
+        else if ((finger || z.typ === 'mouse' || z.typ === 'pen') && !nachSchrift && !z.nummer && !z.stoppte && !z.mehrere && Math.hypot(e.clientX - z.x0, e.clientY - z.y0) < 6 && !bandUnter(lokal(e))) textfeldHin(e);
       }
       const rolle = schiri.current.rolle(e.pointerId);
       if (rolle === 'stift' || rolle === 'finger') strichEnde(e.pointerId, false);
@@ -1392,6 +1429,20 @@ export function Flaeche(p: Props) {
               {(s.art === 'blatt' || (s.art === 'loesung' && !zu)) && <BlattInhalt doc={p.doc} index={s.blatt!} loesung={s.art === 'loesung'} massstab={zc} />}
               {zu && <Verdeckt name={s.kurz} onAufdecken={() => p.onAufdecken(s.id, true)} />}
               {s.art === 'blatt' && <Felder seite={s.id} werte={p.eingaben[s.id]} tippen={p.stift.werkzeug === 'text'} korrektur={p.stift.textKorrektur} onText={p.onText} />}
+              {!zu && (
+                <TextfeldEbene
+                  seite={lg.id}
+                  felder={p.textfelder[lg.id]}
+                  tippen={p.stift.werkzeug === 'text'}
+                  massstab={zc}
+                  b={lg.r.b}
+                  h={lg.r.h}
+                  korrektur={p.stift.textKorrektur}
+                  onAendern={p.onTextfeldAendern}
+                  onWeg={p.onTextfeldWeg}
+                  onStufe={p.onTextfeldStufe}
+                />
+              )}
               {s.art === 'pdf' && s.pdf && <PdfInhalt quelle={p.quelle} pdfId={s.pdf.id} nr={s.pdf.seite} breite={lg.r.b * zc} hoehe={lg.r.h * zc} dpr={dpr} detail={details[lg.id] ?? null} />}
             </div>
           );
