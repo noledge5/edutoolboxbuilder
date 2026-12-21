@@ -390,11 +390,12 @@ export const spotRadius = (groesse: number) => 40 + groesse * 10;
  * The laser pointer: a dot with a trail that fades, or a spotlight that darkens everything but a circle round the
  * pencil. Returns whether anything is still to be drawn.
  */
-export function zeichneLaser(ctx: CanvasRenderingContext2D, spur: LaserPunkt[], jetzt: number, dpr: number, unten: boolean, l: LaserArt = LASER_STANDARD): boolean {
+export function zeichneLaser(ctx: CanvasRenderingContext2D, spur: LaserPunkt[], jetzt: number, dpr: number, unten: boolean, l: LaserArt = LASER_STANDARD, los?: number): boolean {
   leeren(ctx);
   const spitze = spur[spur.length - 1];
   if (!spitze) return false;
-  const weg = unten ? 0 : jetzt - spitze.t;
+  // the light fades from the moment the pencil was lifted (held still before, it stays whole until then)
+  const weg = unten ? 0 : jetzt - Math.max(spitze.t, los ?? spitze.t);
   const halten = l.art === 'spot' ? LASER_AUS : Math.max(l.spur, LASER_AUS);
   if (weg >= halten) return false;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

@@ -68,7 +68,7 @@ describe('Bericht', () => {
       'Marker jetzt: Pink, 4,50 mm, Glättung aus, Stabilisierung aus',
       'Band jetzt: Streifen 13,75 mm, einrasten an, Schwarz, Karo',
       'Text jetzt: Rot, 130 %, Schrift Handschrift, fett, zentriert, Autokorrektur aus',
-      'Laser jetzt: Punkt, Spur 1,5 s, Grün, Größe 6,0',
+      'Laser jetzt: Punkt, Spur 1,5 s, Grün, Größe 100 %',
       'Radierer jetzt: 22 px, alles, Bänder mit, 2 Mal Seite geleert',
       'Formen gerade gezogen: 4 Linien, 2 Kreise oder Ellipsen, 1 Rechtecke',
       'Abdeckband: 3 gelegt, 2 auf den Seiten, 6 Mal auf- oder zugedeckt, 1 Mal alle auf einmal',
@@ -94,7 +94,7 @@ describe('Bericht', () => {
     expect(t).toContain('Bildschirmtastatur: nicht gesehen');
     expect(berichtText(daten({ einstellung: { ...STIFT_STANDARD, stiftFarbe: '#12ab34', glaettung: 0, formen: false, bandForm: 'flaeche', bandFarbe: '#abcdef' } }))).toContain('Stift jetzt: eigene Farbe #12ab34, 0,63 mm, Glättung aus, Stabilisierung aus, Formen gerade ziehen aus');
     expect(berichtText(daten({ einstellung: { ...STIFT_STANDARD, bandForm: 'flaeche', bandFarbe: '#abcdef' } }))).toContain('Band jetzt: Fläche, eigene Farbe #abcdef, Streifen');
-    expect(berichtText(daten({ einstellung: { ...STIFT_STANDARD, laserArt: 'spot', radiererNur: 'marker', textKursiv: true, textKorrektur: true } }))).toMatch(/Laser jetzt: Spotlight, Rot, Größe 6,0[\s\S]*Radierer jetzt: 22 px, nur Marker/);
+    expect(berichtText(daten({ einstellung: { ...STIFT_STANDARD, laserArt: 'spot', radiererNur: 'marker', textKursiv: true, textKorrektur: true } }))).toMatch(/Laser jetzt: Spotlight, Rot, Größe 100 %[\s\S]*Radierer jetzt: 22 px, nur Marker/);
     expect(berichtText(daten({ einstellung: { ...STIFT_STANDARD, textKursiv: true, textKorrektur: true } }))).toContain('Text jetzt: Blau, 100 %, Schrift Blatt, kursiv, linksbündig, Autokorrektur an');
     expect(berichtText(daten({ einstellung: { ...STIFT_STANDARD, laserSpur: 0 } }))).toContain('Laser jetzt: Punkt, Spur aus, Rot');
     expect(t).toContain('Laborstand: unbekannt\n');

@@ -311,13 +311,19 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   );
   const onMenue = useCallback(() => messung.menue(), [messung]);
   // the eraser's "Seite leeren": everything on the page in view goes in one step, so Rückgängig brings it all back
-  const seiteStriche = (tinte[aktuell] ?? []).length;
+  // as the eraser is set: only the pen's or the marker's strokes, tapes only when it takes them
+  const { radiererNur, radiererBaender } = stift;
+  const leerbar = useCallback((s: Strich) => (radiererNur !== 'alles' ? s.art === radiererNur : s.art !== 'band' || radiererBaender), [radiererNur, radiererBaender]);
+  const seiteJetzt = useMemo(
+    () => ({ name: seiten.find((x) => x.id === aktuell)?.kurz ?? 'Seite', striche: (tinte[aktuell] ?? []).filter(leerbar).length }),
+    [seiten, aktuell, tinte, leerbar],
+  );
   const onSeiteLeeren = useCallback(() => {
-    const ids = (tinte[aktuell] ?? []).map((s) => s.id);
+    const ids = (tinte[aktuell] ?? []).filter(leerbar).map((s) => s.id);
     if (!ids.length) return;
     tun({ typ: 'weg', seite: aktuell, ids });
     messung.geleert();
-  }, [tinte, aktuell, messung]);
+  }, [tinte, aktuell, leerbar, messung]);
   const gesehen = useRef(start.stiftGesehen);
   const fingerWahlJetzt = useRef(fingerWahl);
   fingerWahlJetzt.current = fingerWahl;
@@ -759,6 +765,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     <div
       className={`ul-app is-${leiste} is-${anordnung}`}
       data-stift={stift.werkzeug}
+      data-werkzeuge={werkzeugForm}
       data-labor={labor ? 'offen' : undefined}
       data-tastatur={tastatur ? 'offen' : undefined}
       style={tastatur ? { ...textStil, top: tastatur.oben, bottom: 'auto', height: tastatur.sicht } : textStil}
@@ -773,7 +780,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
             onMenue={onMenue}
             baender={baender}
             onAlleBaender={onAlleBaender}
-            seiteStriche={seiteStriche}
+            seite={seiteJetzt}
             onSeiteLeeren={onSeiteLeeren}
             kannZurueck={verlauf.zurueck.length > 0}
             kannVor={verlauf.vor.length > 0}
@@ -831,7 +838,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
                 onMenue={onMenue}
                 baender={baender}
                 onAlleBaender={onAlleBaender}
-                seiteStriche={seiteStriche}
+                seite={seiteJetzt}
                 onSeiteLeeren={onSeiteLeeren}
                 kannZurueck={verlauf.zurueck.length > 0}
                 kannVor={verlauf.vor.length > 0}

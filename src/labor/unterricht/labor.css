@@ -171,6 +171,11 @@ textarea {
   max-width: max(calc(50% - 232px), 64px);
 }
 
+/* every tool in the bar (3.2): the bar is about 530 px wide */
+.ul-app.is-schwebend[data-werkzeuge='einzeln'] .ul-seiten-titel {
+  max-width: max(calc(50% - 284px), 64px);
+}
+
 .ul-seiten-name b {
   flex: none;
   color: var(--ui-ink-2);
@@ -1417,6 +1422,8 @@ textarea {
 
 /* answer lines: one line of text per line on the sheet (28 px), written just above it */
 :is(.ul-eingabe, .ul-getippt).is-linien {
+  /* the sheet's lines are 28 px apart: larger text would not fit them */
+  font-size: calc(min(var(--ul-text-gr, 1), 1.2) * 1em);
   left: 0;
   right: 0;
   top: 5px;
@@ -1747,7 +1754,11 @@ textarea {
 /* Stage 3.1: sliders with a picture of what they do (wish of 19.12.: "am besten ein Regler"). */
 .ul-wahl.is-stift,
 .ul-wahl.is-marker,
-.ul-wahl.is-menue {
+.ul-wahl.is-menue,
+.ul-wahl.is-text,
+.ul-wahl.is-laser,
+.ul-wahl.is-radierer,
+.ul-wahl.is-band {
   width: 300px;
 }
 
@@ -1757,7 +1768,8 @@ textarea {
 }
 
 .ul-wahl.is-marker .ul-farben,
-.ul-wahl.is-menue .ul-farben {
+.ul-wahl.is-menue .ul-farben,
+.ul-wahl.is-band .ul-farben {
   grid-template-columns: repeat(6, 1fr);
 }
 
@@ -2036,7 +2048,8 @@ textarea {
   color: oklch(50% 0.17 27);
 }
 
-.ul-knopf-gefahr.is-sicher {
+.ul-knopf-gefahr.is-sicher,
+.ul-knopf-gefahr.is-sicher:hover:not(:disabled) {
   background: oklch(55% 0.19 27);
   box-shadow: none;
   color: #fff;
@@ -2046,4 +2059,11 @@ textarea {
   padding: 0 2px;
   color: var(--ui-muted);
   font: 400 12px/1.3 var(--ui-font);
+}
+
+/* the alignment's two buttons are one choice, laid out like the others */
+.ul-stil-gruppe {
+  display: flex;
+  flex: 2 1 0%;
+  gap: 2px;
 }

@@ -30,8 +30,9 @@ interface Props {
   /** The tapes on all pages, shut and open. */
   baender: { zu: number; offen: number };
   onAlleBaender(offen: boolean): void;
-  /** Strokes on the page in view, and the eraser's "Seite leeren" (one step, undone with Rückgängig). */
-  seiteStriche: number;
+  /** The page in view: its short name and how many strokes the eraser's "Seite leeren" would take (as the eraser is set). */
+  seite: { name: string; striche: number };
+  /** Takes them in one step (undone with Rückgängig). */
   onSeiteLeeren(): void;
 }
 
@@ -97,18 +98,26 @@ export function Leiste(p: Props) {
     };
   }, [offen]);
 
-  // a choice stays on the screen: up or left when it would run past the edge
+  // a choice stays on the screen: up or left when it would run past the edge, also when it grows (a slider or a
+  // switch that comes with an option)
   useLayoutEffect(() => {
     const el = pop.current;
     if (!el || !anker) return;
-    el.style.left = `${anker.x}px`;
-    el.style.top = `${anker.y}px`;
-    const r = el.getBoundingClientRect();
-    const sicht = window.visualViewport;
-    const h = sicht?.height ?? window.innerHeight;
-    const b = sicht?.width ?? window.innerWidth;
-    if (r.bottom > h - 8) el.style.top = `${Math.max(8, h - 8 - r.height)}px`;
-    if (r.right > b - 8) el.style.left = `${Math.max(8, b - 8 - r.width)}px`;
+    const platzieren = () => {
+      el.style.left = `${anker.x}px`;
+      el.style.top = `${anker.y}px`;
+      const r = el.getBoundingClientRect();
+      const sicht = window.visualViewport;
+      const h = sicht?.height ?? window.innerHeight;
+      const b = sicht?.width ?? window.innerWidth;
+      if (r.bottom > h - 8) el.style.top = `${Math.max(8, h - 8 - r.height)}px`;
+      if (r.right > b - 8) el.style.left = `${Math.max(8, b - 8 - r.width)}px`;
+    };
+    platzieren();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(platzieren);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [offen, anker, p.stift.werkzeug]);
 
   const oeffnen = (was: Offen, el: HTMLElement) => {
@@ -398,9 +407,9 @@ function Menue({ p }: { p: Props }) {
 }
 
 /** A button that is on or off (bold, italic), with a sign. */
-function Kippe({ an, name, icon, onWechsel }: { an: boolean; name: string; icon: LucideIcon; onWechsel(): void }) {
+function Kippe({ an, name, icon, onWechsel, radio }: { an: boolean; name: string; icon: LucideIcon; onWechsel(): void; radio?: boolean }) {
   return (
-    <button type="button" className={'ul-segment-knopf ul-kippknopf' + (an ? ' is-an' : '')} aria-pressed={an} aria-label={name} title={name} onClick={onWechsel}>
+    <button type="button" className={'ul-segment-knopf ul-kippknopf' + (an ? ' is-an' : '')} role={radio ? 'radio' : undefined} aria-checked={radio ? an : undefined} aria-pressed={radio ? undefined : an} aria-label={name} title={name} onClick={onWechsel}>
       <Icon icon={icon} size={18} />
     </button>
   );
@@ -421,11 +430,11 @@ function TextWahl({ p }: { p: Props }) {
   return (
     <>
       <div className="ul-vorschau ul-textvorschau" aria-hidden="true">
-        <span>Glas B wird mit</span>
+        <span>Glas B mit</span>
         <span className="ul-textvorschau-luecke">
           <span style={stil}>Folie</span>
         </span>
-        <span>verschlossen.</span>
+        <span>abdecken.</span>
       </div>
       <Abschnitt titel="Farbe">
         <Farben name="Farbe des Texts" farben={STIFT_FARBEN} jetzt={s.textFarbe} onWahl={(v) => p.onStift({ textFarbe: v })} eigene />
@@ -443,8 +452,10 @@ function TextWahl({ p }: { p: Props }) {
           <Kippe an={s.textFett} name="Fett" icon={Bold} onWechsel={() => p.onStift({ textFett: !s.textFett })} />
           <Kippe an={s.textKursiv} name="Kursiv" icon={Italic} onWechsel={() => p.onStift({ textKursiv: !s.textKursiv })} />
           <span className="ul-segment-trenner" aria-hidden="true" />
-          <Kippe an={!s.textMitte} name="Linksbündig" icon={AlignLeft} onWechsel={() => p.onStift({ textMitte: false })} />
-          <Kippe an={s.textMitte} name="Zentriert" icon={AlignCenter} onWechsel={() => p.onStift({ textMitte: true })} />
+          <span className="ul-stil-gruppe" role="radiogroup" aria-label="Ausrichtung">
+            <Kippe radio an={!s.textMitte} name="Linksbündig" icon={AlignLeft} onWechsel={() => p.onStift({ textMitte: false })} />
+            <Kippe radio an={s.textMitte} name="Zentriert" icon={AlignCenter} onWechsel={() => p.onStift({ textMitte: true })} />
+          </span>
         </div>
       </Abschnitt>
       <div className="ul-wahl-abschnitt ul-regler-gruppe">
@@ -490,6 +501,8 @@ function LaserWahl({ p }: { p: Props }) {
 function RadiererWahl({ p }: { p: Props }) {
   const s = p.stift;
   const [sicher, setSicher] = useState(false);
+  const n = p.seite.striche;
+  const was = s.radiererNur === 'stift' ? 'Stift' : s.radiererNur === 'marker' ? 'Marker' : null;
   // the question goes away by itself
   useEffect(() => {
     if (!sicher) return;
@@ -520,7 +533,7 @@ function RadiererWahl({ p }: { p: Props }) {
         <button
           type="button"
           className={'ul-knopf-klein ul-knopf-gefahr' + (sicher ? ' is-sicher' : '')}
-          disabled={!p.seiteStriche}
+          disabled={!n}
           onClick={() => {
             if (!sicher) {
               setSicher(true);
@@ -531,9 +544,9 @@ function RadiererWahl({ p }: { p: Props }) {
           }}
         >
           <Icon icon={Trash2} size={18} />
-          {sicher ? `Wirklich alles löschen (${p.seiteStriche})?` : p.seiteStriche ? `Seite leeren (${p.seiteStriche})` : 'Seite ist leer'}
+          {sicher ? `Wirklich ${n} löschen?` : n ? (was ? `${was} auf ${p.seite.name} löschen (${n})` : `${p.seite.name} leeren (${n})`) : was ? `Kein ${was} auf ${p.seite.name}` : `${p.seite.name} ist leer`}
         </button>
-        <small className="ul-wahl-hinweis">Rückgängig holt alles zurück.</small>
+        <small className="ul-wahl-hinweis">{s.radiererNur === 'alles' && s.radiererBaender ? 'Abdeckbänder gehen mit. ' : ''}Rückgängig holt alles zurück.</small>
       </div>
     </>
   );

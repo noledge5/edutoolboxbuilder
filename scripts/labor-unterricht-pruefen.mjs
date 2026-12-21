@@ -1418,6 +1418,11 @@ async function etappe3(browser, name) {
     pruefe(p.__wo, zahlArt(nachRad, 'stift') === zahlArt(vorRad, 'stift') && zahlArt(nachRad, 'marker') === zahlArt(vorRad, 'marker') - 1, `„Nur Marker“ radiert falsch: ${zahlArt(vorRad, 'stift')}/${zahlArt(vorRad, 'marker')} → ${zahlArt(nachRad, 'stift')}/${zahlArt(nachRad, 'marker')}`);
     await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="radierer"]');
     await p.waitForSelector('.ul-wahl.is-radierer');
+    // "Seite leeren" takes what the eraser takes: with "Nur Marker" only the marker's strokes
+    // (the only marker stroke is gone already: nothing to take)
+    pruefe(p.__wo, (await p.locator('.ul-wahl .ul-knopf-gefahr').innerText()) === 'Kein Marker auf Blatt 1' && (await p.locator('.ul-wahl .ul-knopf-gefahr').isDisabled()), `„Seite leeren“ mit „Nur Marker“ falsch: ${await p.locator('.ul-wahl .ul-knopf-gefahr').innerText()}`);
+    await p.click('.ul-wahl [role="radiogroup"][aria-label="Was der Radierer nimmt"] >> text=Alles');
+    pruefe(p.__wo, (await p.locator('.ul-wahl .ul-knopf-gefahr').innerText()).startsWith('Blatt 1 leeren'), 'Seite leeren nennt die Seite nicht');
     await p.click('.ul-wahl .ul-knopf-gefahr');
     pruefe(p.__wo, (await p.locator('.ul-wahl .ul-knopf-gefahr').innerText()).startsWith('Wirklich'), '„Seite leeren“ fragt nicht nach');
     await foto(p, 'l32-seite-leeren');
@@ -1426,10 +1431,6 @@ async function etappe3(browser, name) {
     await p.keyboard.press('Escape');
     await p.click('[data-werkzeug="zurueck"]');
     pruefe(p.__wo, striche(await stand()).length === nachRad.length, 'Rückgängig holt die geleerte Seite nicht zurück');
-    await p.click('[data-werkzeug="radierer"]');
-    await p.waitForSelector('.ul-wahl.is-radierer');
-    await p.click('.ul-wahl [role="radiogroup"][aria-label="Was der Radierer nimmt"] >> text=Alles');
-    await p.keyboard.press('Escape');
 
     // tape and pens in their own buttons open their settings too; the rail holds all ten
     await oeffne('band');

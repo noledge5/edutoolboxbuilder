@@ -211,7 +211,8 @@ export function Flaeche(p: Props) {
   const zeiger = useRef(new Map<number, Zeiger>());
   const strich = useRef<LaufenderStrich | null>(null);
   const radierer = useRef<{ zeiger: number; lage: Lage; weg: Set<string>; letzter: Punkt | null; pos: Punkt } | null>(null);
-  const laser = useRef<{ spur: LaserPunkt[]; unten: boolean; zeiger: number | null }>({ spur: [], unten: false, zeiger: null });
+  /** The laser's trail, whether the pencil is down, and when it was lifted (the light fades from then). */
+  const laser = useRef<{ spur: LaserPunkt[]; unten: boolean; zeiger: number | null; los?: number }>({ spur: [], unten: false, zeiger: null });
   const geste = useRef<Geste | null>(null);
   const lauf = useRef<number | null>(null);
   /** Where a running camera move goes (a resize in between keeps that place, not the one passed on the way). */
@@ -283,7 +284,7 @@ export function Flaeche(p: Props) {
     const ls = cLaser.current?.getContext('2d');
     if (ls && laser.current.spur.length) {
       const st = props.current.stift;
-      const weiter = zeichneLaser(ls, laser.current.spur, performance.now(), d, laser.current.unten, { art: st.laserArt, farbe: laserFarbe(st.laserFarbe), groesse: st.laserGroesse, spur: st.laserSpur });
+      const weiter = zeichneLaser(ls, laser.current.spur, performance.now(), d, laser.current.unten, { art: st.laserArt, farbe: laserFarbe(st.laserFarbe), groesse: st.laserGroesse, spur: st.laserSpur }, laser.current.los);
       if (!weiter && !laser.current.unten) laser.current.spur = [];
       else planen();
     }
@@ -655,6 +656,7 @@ export function Flaeche(p: Props) {
     if (laser.current.zeiger === id) {
       laser.current.unten = false;
       laser.current.zeiger = null;
+      laser.current.los = performance.now();
       planen();
       return;
     }
@@ -771,6 +773,7 @@ export function Flaeche(p: Props) {
     if (laser.current.zeiger === id) {
       laser.current.zeiger = null;
       laser.current.unten = false;
+      laser.current.los = performance.now();
     }
   };
 
