@@ -1,7 +1,7 @@
 // Labor Unterricht, stage 1: write on the worksheet with the pencil, as in GoodNotes, on the iPad and on the beamer.
 // Holds what is written (with undo), which solution pages are shown, the opened PDFs and the pen; keeps all of it on
 // the device after every stroke and comes back to it after a reload.
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight, EyeOff, FlaskConical } from 'lucide-react';
 import { Icon } from '../../icons';
 import { berichtText } from './bericht';
@@ -18,7 +18,7 @@ import type { Antworten } from './pruefliste';
 import { PdfQuelle } from './SeitenInhalt';
 import { alleSeiten, demoDoc, type OffenesPdf } from './seiten';
 import { ansichtMerken, bitteDauerhaft, loeschePdf, neuBeginnen, speichereAntworten, speicherePdf, speichereStand, speicherLage, STIFT_STANDARD, type Ansicht, type Stand, type StiftWahl } from './speicher';
-import { anzahlStriche, teststriche, type Strich, type Tinte } from './tinte';
+import { anzahlStriche, eigeneFarbe, STIFT_FARBEN, teststriche, TEXT_SCHRIFTEN, type Strich, type Tinte } from './tinte';
 import { useVariante } from './useVariante';
 import { bandUmgeschaltet } from './zeichnen';
 import { anwenden, LEER, merken, rueckgaengig, wegnehmen, wiederholen, type Verlauf } from './verlauf';
@@ -169,7 +169,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const anordnung = useVariante('anordnung') === 'buehne' ? 'buehne' : 'reihe';
   const leiste = useVariante('leiste') === 'seitenleiste' ? 'seitenleiste' : 'schwebend';
   const tippArt = useVariante('tippen') === 'leiste' ? 'leiste' : 'im-blatt';
-  const werkzeugForm = useVariante('werkzeuge') === 'mehr' ? 'mehr' : 'zuletzt';
+  const werkzeugForm = useVariante('werkzeuge');
   const stabilArt = useVariante('stabil') === 'nachlauf' ? 'nachlauf' : 'schnur';
   const doc = useMemo(demoDoc, []);
   const [pdfs, setPdfs] = useState<OffenesPdf[]>(start.pdfs);
@@ -310,6 +310,20 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     [tinte, messung],
   );
   const onMenue = useCallback(() => messung.menue(), [messung]);
+  // the eraser's "Seite leeren": everything on the page in view goes in one step, so Rückgängig brings it all back
+  // as the eraser is set: only the pen's or the marker's strokes, tapes only when it takes them
+  const { radiererNur, radiererBaender } = stift;
+  const leerbar = useCallback((s: Strich) => (radiererNur !== 'alles' ? s.art === radiererNur : s.art !== 'band' || radiererBaender), [radiererNur, radiererBaender]);
+  const seiteJetzt = useMemo(
+    () => ({ name: seiten.find((x) => x.id === aktuell)?.kurz ?? 'Seite', striche: (tinte[aktuell] ?? []).filter(leerbar).length }),
+    [seiten, aktuell, tinte, leerbar],
+  );
+  const onSeiteLeeren = useCallback(() => {
+    const ids = (tinte[aktuell] ?? []).filter(leerbar).map((s) => s.id);
+    if (!ids.length) return;
+    tun({ typ: 'weg', seite: aktuell, ids });
+    messung.geleert();
+  }, [tinte, aktuell, leerbar, messung]);
   const gesehen = useRef(start.stiftGesehen);
   const fingerWahlJetzt = useRef(fingerWahl);
   fingerWahlJetzt.current = fingerWahl;
@@ -732,13 +746,29 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
 
   const stiftAendern = useCallback((x: Partial<StiftWahl>) => setStiftWahl((alt) => ({ ...alt, ...x })), []);
 
+  // how typed text looks (the text tool's settings), for the fields and the input bar
+  const textStil = useMemo(
+    () =>
+      ({
+        '--ul-text-farbe': eigeneFarbe(stift.textFarbe) ? stift.textFarbe : (STIFT_FARBEN.find((f) => f.v === stift.textFarbe) ?? STIFT_FARBEN[1]).wert,
+        '--ul-text-gr': String(stift.textGroesse / 100),
+        '--ul-text-font': (TEXT_SCHRIFTEN.find((f) => f.v === stift.textSchrift) ?? TEXT_SCHRIFTEN[0]).css,
+        '--ul-text-gewicht': stift.textFett ? '700' : '500',
+        '--ul-text-stil': stift.textKursiv ? 'italic' : 'normal',
+        '--ul-text-ausr': stift.textMitte ? 'center' : 'left',
+        '--ul-text-just': stift.textMitte ? 'center' : 'flex-start',
+      }) as CSSProperties,
+    [stift.textFarbe, stift.textGroesse, stift.textSchrift, stift.textFett, stift.textKursiv, stift.textMitte],
+  );
+
   return (
     <div
       className={`ul-app is-${leiste} is-${anordnung}`}
       data-stift={stift.werkzeug}
+      data-werkzeuge={werkzeugForm}
       data-labor={labor ? 'offen' : undefined}
       data-tastatur={tastatur ? 'offen' : undefined}
-      style={tastatur ? { top: tastatur.oben, bottom: 'auto', height: tastatur.sicht } : undefined}
+      style={tastatur ? { ...textStil, top: tastatur.oben, bottom: 'auto', height: tastatur.sicht } : textStil}
     >
       {!schwebend && (
         <div className="ul-schiene">
@@ -750,6 +780,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
             onMenue={onMenue}
             baender={baender}
             onAlleBaender={onAlleBaender}
+            seite={seiteJetzt}
+            onSeiteLeeren={onSeiteLeeren}
             kannZurueck={verlauf.zurueck.length > 0}
             kannVor={verlauf.vor.length > 0}
             onZurueck={zurueck}
@@ -806,6 +838,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
                 onMenue={onMenue}
                 baender={baender}
                 onAlleBaender={onAlleBaender}
+                seite={seiteJetzt}
+                onSeiteLeeren={onSeiteLeeren}
                 kannZurueck={verlauf.zurueck.length > 0}
                 kannVor={verlauf.vor.length > 0}
                 onZurueck={zurueck}

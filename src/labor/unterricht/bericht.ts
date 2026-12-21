@@ -1,7 +1,7 @@
 // Labor Unterricht: the report the teacher copies into the chat: when, which lab build, his choice, every answer of
 // the checklist with its note, and what the device measured. Plain German text, numbers with a decimal comma.
 import type { Leistendaten, Stiftdaten, Tippdaten } from './messung';
-import { BAND_FARBEN, BAND_MUSTER, eigeneFarbe, inMm, MARKER_FARBEN, STIFT_FARBEN, type Farbe } from './tinte';
+import { BAND_FARBEN, BAND_MUSTER, eigeneFarbe, inMm, LASER_FARBEN, MARKER_FARBEN, STIFT_FARBEN, TEXT_SCHRIFTEN, type Farbe } from './tinte';
 import type { StiftWahl } from './speicher';
 import { fliesstextText } from './messung';
 import { PRUEFLISTE, type Antworten } from './pruefliste';
@@ -68,7 +68,7 @@ export function berichtText(d: BerichtDaten): string {
   const s = d.stift;
   const standTag = d.stand.date ? new Date(d.stand.date) : null;
   const zeilen = [
-    'Labor Unterricht, Etappe 3.1: Bericht',
+    'Labor Unterricht, Etappe 3.2: Bericht',
     `Datum: ${tag(d.datum)}, ${uhr(d.datum)}`,
     `Laborstand: ${d.stand.sha || 'unbekannt'}${standTag && !Number.isNaN(standTag.getTime()) ? ` vom ${tag(standTag)}` : ''}`,
     `Gewählt: ${wahlText(d.wahl)}`,
@@ -105,6 +105,9 @@ export function berichtText(d: BerichtDaten): string {
     `Stift jetzt: ${farbName(e.stiftFarbe)}, ${mm(e.stiftBreite)}, Glättung ${prozent(e.glaettung)}, Stabilisierung ${prozent(e.stabil)}, Formen gerade ziehen ${e.formen ? 'an' : 'aus'}`,
     `Marker jetzt: ${farbName(e.markerFarbe, MARKER_FARBEN)}, ${mm(e.markerBreite)}, Glättung ${prozent(e.markerGlaettung)}, Stabilisierung ${prozent(e.markerStabil)}`,
     `Band jetzt: ${e.bandForm === 'flaeche' ? 'Fläche' : `Streifen ${mm(e.bandBreite)}, einrasten ${e.bandEinrasten ? 'an' : 'aus'}`}, ${farbName(e.bandFarbe, BAND_FARBEN)}, ${(BAND_MUSTER.find((m) => m.v === e.bandMuster) ?? BAND_MUSTER[0]).l}`,
+    `Text jetzt: ${farbName(e.textFarbe)}, ${Math.round(e.textGroesse)} %, Schrift ${(TEXT_SCHRIFTEN.find((f) => f.v === e.textSchrift) ?? TEXT_SCHRIFTEN[0]).l}${e.textFett ? ', fett' : ''}${e.textKursiv ? ', kursiv' : ''}, ${e.textMitte ? 'zentriert' : 'linksbündig'}, Autokorrektur ${e.textKorrektur ? 'an' : 'aus'}`,
+    `Laser jetzt: ${e.laserArt === 'spot' ? 'Spotlight' : `Punkt, Spur ${e.laserSpur > 0 ? `${zahl(e.laserSpur / 1000)} s` : 'aus'}`}, ${farbName(e.laserFarbe, LASER_FARBEN)}, Größe ${Math.round((e.laserGroesse / 6) * 100)} %`,
+    `Radierer jetzt: ${Math.round(e.radiererGroesse * 2)} px, ${e.radiererNur === 'alles' ? `alles, Bänder ${e.radiererBaender ? 'mit' : 'nicht'}` : e.radiererNur === 'stift' ? 'nur Stift' : 'nur Marker'}, ${d.leiste.geleert} Mal Seite geleert`,
     `Formen gerade gezogen: ${d.leiste.formen.linie} Linien, ${d.leiste.formen.ellipse} Kreise oder Ellipsen, ${d.leiste.formen.rechteck} Rechtecke`,
     `Abdeckband: ${d.leiste.baender} gelegt, ${d.baender} auf den Seiten, ${d.leiste.bandAuf} Mal auf- oder zugedeckt, ${d.leiste.alleBaender} Mal alle auf einmal`,
     `Menüs der Leiste geöffnet: ${d.leiste.menue} Mal`,

@@ -44,7 +44,7 @@ import { BlattInhalt, PdfInhalt, Verdeckt, type PdfQuelle } from './SeitenInhalt
 import type { Seite } from './seiten';
 import type { Ansicht, StiftWahl } from './speicher';
 import { formErkennen, formPunkte, type Form } from './formen';
-import { BAND_MIN, bandAn, punkt, streamlineVon, strichId, trifftWeg, type BandMuster, type Strich, type Tinte } from './tinte';
+import { BAND_MIN, bandAn, laserFarbe, punkt, streamlineVon, strichId, trifftWeg, type BandMuster, type Strich, type Tinte } from './tinte';
 import { Glaetter, glaettungPx, Stabilisierer, type StabilArt } from './glaetten';
 import { useVariante } from './useVariante';
 import { stiftStatus } from './wache';
@@ -115,7 +115,6 @@ function einrasten(ax: number, ay: number, p: Punkt): Punkt {
 }
 
 /** Radius of the eraser (screen pixels). */
-const RADIERER = 11;
 /** Zoom range: down to a whole page, up to five times "Breite einpassen". */
 const MAX_FAKTOR = 5;
 
@@ -212,7 +211,8 @@ export function Flaeche(p: Props) {
   const zeiger = useRef(new Map<number, Zeiger>());
   const strich = useRef<LaufenderStrich | null>(null);
   const radierer = useRef<{ zeiger: number; lage: Lage; weg: Set<string>; letzter: Punkt | null; pos: Punkt } | null>(null);
-  const laser = useRef<{ spur: LaserPunkt[]; unten: boolean; zeiger: number | null }>({ spur: [], unten: false, zeiger: null });
+  /** The laser's trail, whether the pencil is down, and when it was lifted (the light fades from then). */
+  const laser = useRef<{ spur: LaserPunkt[]; unten: boolean; zeiger: number | null; los?: number }>({ spur: [], unten: false, zeiger: null });
   const geste = useRef<Geste | null>(null);
   const lauf = useRef<number | null>(null);
   /** Where a running camera move goes (a resize in between keeps that place, not the one passed on the way). */
@@ -279,11 +279,12 @@ export function Flaeche(p: Props) {
     const s0 = strich.current;
     if (nass) {
       if (s0 && !s0.wartet) zeichneNass(nass, s0, s0.lage.r, kk, d, s0.vorher, s0.form ? null : s0.schnur);
-      else if (radierer.current) zeichneRadierer(nass, radierer.current.pos.x, radierer.current.pos.y, RADIERER, d);
+      else if (radierer.current) zeichneRadierer(nass, radierer.current.pos.x, radierer.current.pos.y, props.current.stift.radiererGroesse, d);
     }
     const ls = cLaser.current?.getContext('2d');
     if (ls && laser.current.spur.length) {
-      const weiter = zeichneLaser(ls, laser.current.spur, performance.now(), d, laser.current.unten);
+      const st = props.current.stift;
+      const weiter = zeichneLaser(ls, laser.current.spur, performance.now(), d, laser.current.unten, { art: st.laserArt, farbe: laserFarbe(st.laserFarbe), groesse: st.laserGroesse, spur: st.laserSpur }, laser.current.los);
       if (!weiter && !laser.current.unten) laser.current.spur = [];
       else planen();
     }
@@ -545,12 +546,15 @@ export function Flaeche(p: Props) {
     const r = radierer.current;
     if (!r) return;
     const pt = aufSeite(r.lage, q);
-    const rad = RADIERER / k.current.z;
+    const { radiererGroesse, radiererNur, radiererBaender } = props.current.stift;
+    const rad = radiererGroesse / k.current.z;
     const von = r.letzter ?? pt;
     let neu = false;
     for (const s of props.current.tinte[r.lage.id] ?? []) {
       // an open tape is only an outline: erasing what lies under it leaves it
       if (r.weg.has(s.id) || (s.art === 'band' && s.offen)) continue;
+      // only the pen's or the marker's strokes; tapes only with "alles" and the switch on
+      if (radiererNur !== 'alles' ? s.art !== radiererNur : s.art === 'band' && !radiererBaender) continue;
       if (trifftWeg(s, von.x, von.y, pt.x, pt.y, rad)) {
         r.weg.add(s.id);
         neu = true;
@@ -574,7 +578,12 @@ export function Flaeche(p: Props) {
         const q = lokal(c);
         laser.current.spur.push({ x: q.x, y: q.y, t: performance.now() });
       }
-      if (laser.current.spur.length > 400) laser.current.spur.splice(0, laser.current.spur.length - 400);
+      // only what the trail still shows (up to 3 s), and never more than 1200 points
+      const spur = laser.current.spur;
+      const alt = performance.now() - Math.max(props.current.stift.laserSpur, 300) - 100;
+      let weg = 0;
+      while (weg < spur.length - 1 && (spur[weg].t < alt || spur.length - weg > 1200)) weg++;
+      if (weg) spur.splice(0, weg);
       planen();
       return;
     }
@@ -647,6 +656,7 @@ export function Flaeche(p: Props) {
     if (laser.current.zeiger === id) {
       laser.current.unten = false;
       laser.current.zeiger = null;
+      laser.current.los = performance.now();
       planen();
       return;
     }
@@ -763,6 +773,7 @@ export function Flaeche(p: Props) {
     if (laser.current.zeiger === id) {
       laser.current.zeiger = null;
       laser.current.unten = false;
+      laser.current.los = performance.now();
     }
   };
 
@@ -1380,7 +1391,7 @@ export function Flaeche(p: Props) {
               )}
               {(s.art === 'blatt' || (s.art === 'loesung' && !zu)) && <BlattInhalt doc={p.doc} index={s.blatt!} loesung={s.art === 'loesung'} massstab={zc} />}
               {zu && <Verdeckt name={s.kurz} onAufdecken={() => p.onAufdecken(s.id, true)} />}
-              {s.art === 'blatt' && <Felder seite={s.id} werte={p.eingaben[s.id]} tippen={p.stift.werkzeug === 'text'} onText={p.onText} />}
+              {s.art === 'blatt' && <Felder seite={s.id} werte={p.eingaben[s.id]} tippen={p.stift.werkzeug === 'text'} korrektur={p.stift.textKorrektur} onText={p.onText} />}
               {s.art === 'pdf' && s.pdf && <PdfInhalt quelle={p.quelle} pdfId={s.pdf.id} nr={s.pdf.seite} breite={lg.r.b * zc} hoehe={lg.r.h * zc} dpr={dpr} detail={details[lg.id] ?? null} />}
             </div>
           );

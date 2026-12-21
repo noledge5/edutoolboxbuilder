@@ -25,6 +25,20 @@ describe('Stand speichern und lesen', () => {
         bandMuster: 'karo',
         bandForm: 'flaeche',
         bandEinrasten: false,
+        textFarbe: '#aa3300',
+        textGroesse: 140,
+        textSchrift: 'hand',
+        textFett: true,
+        textKursiv: true,
+        textMitte: true,
+        textKorrektur: true,
+        laserArt: 'spot',
+        laserFarbe: 'gruen',
+        laserGroesse: 10,
+        laserSpur: 0,
+        radiererGroesse: 30,
+        radiererNur: 'marker',
+        radiererBaender: false,
         zuletzt: 'band',
       },
       finger: false,
@@ -50,6 +64,13 @@ describe('Stand speichern und lesen', () => {
     expect(alt).toMatchObject({ stiftBreite: 4.6, glaettung: 70, bandBreite: 52 });
     const wild = standLesen({ stift: { stiftBreite: 999, glaettung: -5, stabil: 'viel', markerBreite: 1, bandBreite: Infinity, bandMuster: 'tarn', bandForm: 'kreis' } }).stift;
     expect(wild).toMatchObject({ stiftBreite: 15, glaettung: 0, stabil: 0, markerBreite: 6, bandBreite: 28, bandMuster: 'streifen', bandForm: 'streifen' });
+  });
+
+  it('liest Text, Laser und Radierer nachsichtig (vor Etappe 3.2 gab es sie nicht)', () => {
+    const vorher = standLesen({ stift: { werkzeug: 'laser' } }).stift;
+    expect(vorher).toMatchObject({ textFarbe: 'blau', textGroesse: 100, textSchrift: 'blatt', laserArt: 'punkt', laserFarbe: 'rot', laserSpur: 650, radiererGroesse: 11, radiererNur: 'alles', radiererBaender: true });
+    const wild = standLesen({ stift: { textFarbe: 'url(x)', textGroesse: 900, textSchrift: 'comic', textFett: 1, laserArt: 'laser', laserFarbe: '#ff0000', laserGroesse: 0, laserSpur: -1, radiererGroesse: 'gross', radiererNur: 'band' } }).stift;
+    expect(wild).toMatchObject({ textFarbe: 'blau', textGroesse: 170, textSchrift: 'blatt', textFett: false, laserArt: 'punkt', laserFarbe: 'rot', laserGroesse: 3, laserSpur: 0, radiererGroesse: 11, radiererNur: 'alles' });
   });
 });
 

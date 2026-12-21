@@ -87,6 +87,31 @@ export const MARKER_SPANNE: Spanne = { min: 6, max: 40, std: 17 };
 /** A tape by default covers a line of body text (23 px) and a little more; up to a block of several lines. */
 export const BAND_BREITE: Spanne = { min: 14, max: 150, std: 28 };
 
+/** The laser's colours: bright ones, seen on the beamer over any page. */
+export const LASER_FARBEN: Farbe[] = [
+  { v: 'rot', l: 'Rot', wert: '#e61414' },
+  { v: 'gruen', l: 'Grün', wert: '#0fae48' },
+  { v: 'blau', l: 'Blau', wert: '#1f6fff' },
+  { v: 'orange', l: 'Orange', wert: '#ff8a00' },
+  { v: 'pink', l: 'Pink', wert: '#ff2d9b' },
+];
+export const laserFarbe = (v: string) => (LASER_FARBEN.find((f) => f.v === v) ?? LASER_FARBEN[0]).wert;
+/** The laser's dot (radius in screen px) and how long its trail stays (ms; 0: only the dot). */
+export const LASER_GROESSE: Spanne = { min: 3, max: 14, std: 6 };
+export const LASER_SPUR: Spanne = { min: 0, max: 3000, std: 650 };
+/** The eraser's radius in screen px: the same under the pencil at every zoom. */
+export const RADIERER_GROESSE: Spanne = { min: 5, max: 48, std: 11 };
+/** Typed text, in percent of the sheet's own size. */
+export const TEXT_GROESSE: Spanne = { min: 70, max: 170, std: 100 };
+
+/** The face of typed text: the sheet's, a handwriting (Kalam, as the app's pen labels) or a typewriter. */
+export type TextSchrift = 'blatt' | 'hand' | 'maschine';
+export const TEXT_SCHRIFTEN: { v: TextSchrift; l: string; css: string }[] = [
+  { v: 'blatt', l: 'Blatt', css: 'inherit' },
+  { v: 'hand', l: 'Handschrift', css: '"Kalam", "Patrick Hand", cursive' },
+  { v: 'maschine', l: 'Maschine', css: '"JetBrains Mono", ui-monospace, Menlo, monospace' },
+];
+
 /** Widths as they were named before the sliders (stored settings from then). */
 export const ALTE_BREITEN: Record<string, number> = { fein: 2.4, kraeftig: 4.6, schmal: 28, breit: 52 };
 /** Smoothing as it was named before the slider (stored settings from then), as percent. */

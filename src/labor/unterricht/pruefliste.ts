@@ -34,6 +34,8 @@ export const PRUEFLISTE: Punkt[] = [
   { plan: 19, text: 'Abdeckband über eine Lösung legen und mit dem Finger antippen: Deckt es auf und beim nächsten Tipp wieder zu?', hilfe: 'band' },
   { plan: 20, text: 'Stabilisierung: auf etwa 50 % stellen und eine Wellenlinie ziehen, unter „Stabilisierung“ beide Arten. Welche ist ruhiger, ohne zu stören? (Bitte in die Notiz)' },
   { plan: 21, text: 'Abdeckband im Menü: eine Fläche legen, ein Muster und eine Farbe wählen, dann „Alle aufdecken“ und „Alle zudecken“. Fehlt dir etwas?', hilfe: 'band' },
+  { plan: 22, text: 'Leiste: Jetzt hat jedes Werkzeug seinen Knopf. Ist sie so gut, oder war ein Platz für Text, Laser und Band besser (unter „Werkzeuge“ vergleichen)?' },
+  { plan: 23, text: 'Text, Laser und Radierer noch einmal antippen: Passen die Einstellungen (Schrift, Spotlight, nur Marker radieren, Seite leeren)? Fehlt etwas?' },
 ];
 
 export const ANTWORTEN: { v: Antwort; l: string }[] = [
