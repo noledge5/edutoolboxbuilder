@@ -15,6 +15,8 @@ export interface Punkt {
 export const PRUEFLISTE: Punkt[] = [
   { plan: 24, text: 'Kreise und Ellipsen so zeichnen wie an der Tafel (schnell, über den Anfang hinaus, etwas eiförmig, auch schräg) und am Ende den Stift kurz halten: Werden sie sauber rund?' },
   { plan: 25, text: 'Rechteck, Quadrat und Dreieck zeichnen und halten, auch mit runden Ecken oder schräg: Werden die Ecken sauber? Und rastet eine fast waagerechte Linie waagerecht ein?' },
+  { plan: 26, text: 'Text wählen und eine freie Stelle antippen (Finger oder Pencil): Kommt dort ein Textfeld, in das du tippen oder mit dem Pencil schreiben kannst? Ein leeres Feld verschwindet wieder.', hilfe: 'text' },
+  { plan: 27, text: 'Im Textfeld oben: am Griff ziehen, die Größe wechseln (Groß fürs Unterrichtsgespräch, am Beamer von hinten lesbar?) und zweimal auf Löschen tippen. Passt das so?', hilfe: 'text' },
 ];
 
 export const ANTWORTEN: { v: Antwort; l: string }[] = [

@@ -1,9 +1,10 @@
 // Labor Unterricht: everything is kept on this device as it happens, in its own IndexedDB database
 // ("unterricht-labor"), never in the Baukasten's: the ink after every stroke, where the view stood, the opened PDFs
-// (their bytes), what was typed and the checklist. Reloading restores it ("Weiter, wo du warst"); "Neu beginnen" clears it.
+// (their bytes), what was typed (also in text boxes) and the checklist. Reloading restores it ("Weiter, wo du warst"); "Neu beginnen" clears it.
 import { clear, createStore, del, get, keys, set } from 'idb-keyval';
 import { eingabenLesen, type Eingaben } from './eingaben';
 import { antwortenLesen, type Antworten } from './pruefliste';
+import { STUFEN, textfelderLesen, type Stufe, type Textfelder } from './textfelder';
 import type { OffenesPdf } from './seiten';
 import { ALTE_BREITEN, ALTE_GLAETTUNG, BAND_BREITE, BAND_FARBEN, BAND_MUSTER, eigeneFarbe, LASER_FARBEN, LASER_GROESSE, LASER_SPUR, MARKER_FARBEN, MARKER_SPANNE, RADIERER_GROESSE, STIFT_BREITE, STIFT_FARBEN, TEXT_GROESSE, TEXT_SCHRIFTEN, tinteLesen, tinteSpeichern, type BandMuster, type Spanne, type TextSchrift, type Tinte, type Werkzeug } from './tinte';
 
@@ -42,6 +43,8 @@ export interface StiftWahl {
   textMitte: boolean;
   /** The keyboard's spelling check and corrections (off: what is typed stays as typed, for language tasks). */
   textKorrektur: boolean;
+  /** The size of a new text box (stage 5): the last one chosen. */
+  textfeldStufe: Stufe;
   /** The laser: a dot with a trail, or a spotlight that darkens the rest of the screen. */
   laserArt: 'punkt' | 'spot';
   laserFarbe: string;
@@ -82,6 +85,7 @@ export const STIFT_STANDARD: StiftWahl = {
   textKursiv: false,
   textMitte: false,
   textKorrektur: false,
+  textfeldStufe: 'mittel',
   laserArt: 'punkt',
   laserFarbe: LASER_FARBEN[0].v,
   laserGroesse: LASER_GROESSE.std,
@@ -105,6 +109,8 @@ export interface Stand {
   tinte: Tinte;
   /** Typed text by page and place (stage 2). */
   eingaben: Eingaben;
+  /** Text boxes anywhere on a page (stage 5). */
+  textfelder: Textfelder;
   aufgedeckt: string[];
   pdfs: OffenesPdf[];
   ansicht: Ansicht | null;
@@ -114,7 +120,7 @@ export interface Stand {
   stiftGesehen: boolean;
 }
 
-export const LEERER_STAND: Stand = { tinte: {}, eingaben: {}, aufgedeckt: [], pdfs: [], ansicht: null, stift: STIFT_STANDARD, finger: null, stiftGesehen: false };
+export const LEERER_STAND: Stand = { tinte: {}, eingaben: {}, textfelder: {}, aufgedeckt: [], pdfs: [], ansicht: null, stift: STIFT_STANDARD, finger: null, stiftGesehen: false };
 
 const WERKZEUGE: Werkzeug[] = ['stift', 'marker', 'radierer', 'laser', 'text', 'band'];
 const IM_MENUE: StiftWahl['zuletzt'][] = ['text', 'laser', 'band'];
@@ -146,6 +152,7 @@ export function standLesen(raw: unknown): Stand {
   return {
     tinte: tinteLesen(raw.tinte),
     eingaben: eingabenLesen(raw.eingaben),
+    textfelder: textfelderLesen(raw.textfelder),
     aufgedeckt: Array.isArray(raw.aufgedeckt) ? raw.aufgedeckt.filter((x): x is string => typeof x === 'string') : [],
     pdfs,
     ansicht,
@@ -172,6 +179,7 @@ export function standLesen(raw: unknown): Stand {
       textKursiv: ja(s.textKursiv, STIFT_STANDARD.textKursiv),
       textMitte: ja(s.textMitte, STIFT_STANDARD.textMitte),
       textKorrektur: ja(s.textKorrektur, STIFT_STANDARD.textKorrektur),
+      textfeldStufe: wahl(STUFEN, s.textfeldStufe, STIFT_STANDARD.textfeldStufe) as Stufe,
       laserArt: s.laserArt === 'spot' ? 'spot' : 'punkt',
       laserFarbe: wahl(LASER_FARBEN, s.laserFarbe, STIFT_STANDARD.laserFarbe),
       laserGroesse: zahl(s.laserGroesse, LASER_GROESSE),
@@ -218,6 +226,7 @@ export function ohneFehlendePdfs(s: Stand, da: Set<string>): Stand {
     pdfs: s.pdfs.filter((p) => da.has(p.id)),
     tinte: Object.fromEntries(Object.entries(s.tinte).filter(([k]) => !fehlt(k))),
     eingaben: Object.fromEntries(Object.entries(s.eingaben).filter(([k]) => !fehlt(k))),
+    textfelder: Object.fromEntries(Object.entries(s.textfelder).filter(([k]) => !fehlt(k))),
     aufgedeckt: s.aufgedeckt.filter((k) => !fehlt(k)),
     ansicht: s.ansicht && fehlt(s.ansicht.seite) ? null : s.ansicht,
   };

@@ -11,6 +11,7 @@ import { Icon } from '../../icons';
 import { useVariante } from './useVariante';
 import { BAND_BREITE, BAND_FARBEN, BAND_MUSTER, eigeneFarbe, farbWert, inMm, LASER_FARBEN, LASER_GROESSE, LASER_SPUR, laserFarbe, MARKER_FARBEN, MARKER_SPANNE, RADIERER_GROESSE, STIFT_BREITE, STIFT_FARBEN, TEXT_GROESSE, TEXT_SCHRIFTEN, type Werkzeug } from './tinte';
 import { BandVorschau, LaserVorschau, MusterBild, RadiererVorschau, StrichVorschau } from './Vorschau';
+import { STUFEN } from './textfelder';
 import type { StiftEinstellung } from './Flaeche';
 
 interface Props {
@@ -461,6 +462,10 @@ function TextWahl({ p }: { p: Props }) {
       <div className="ul-wahl-abschnitt ul-regler-gruppe">
         <Regler name="Größe" wert={s.textGroesse} min={TEXT_GROESSE.min} max={TEXT_GROESSE.max} text={(v) => `${Math.round(v)} %`} onWert={(v) => p.onStift({ textGroesse: Math.round(v / 5) * 5 })} />
       </div>
+      <Abschnitt titel="Neue Textfelder">
+        <Auswahl name="Größe neuer Textfelder" optionen={STUFEN.map((x) => ({ v: x.v, l: x.l }))} jetzt={s.textfeldStufe} onWahl={(v) => p.onStift({ textfeldStufe: v })} />
+      </Abschnitt>
+      <p className="ul-wahl-hinweis">Eine freie Stelle antippen: Dort kommt ein Textfeld hin.</p>
       <Schalter an={s.textKorrektur} titel="Autokorrektur" text="Rechtschreibung prüfen und Wörter ergänzen" onWechsel={() => p.onStift({ textKorrektur: !s.textKorrektur })} />
     </>
   );
