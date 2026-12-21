@@ -43,7 +43,7 @@ import { Felder } from './Felder';
 import { BlattInhalt, PdfInhalt, Verdeckt, type PdfQuelle } from './SeitenInhalt';
 import type { Seite } from './seiten';
 import type { Ansicht, StiftWahl } from './speicher';
-import { formErkennen, formPunkte, type Form } from './formen';
+import { formErkennen, formPunkte, linieRichten, type Form } from './formen';
 import { BAND_MIN, bandAn, laserFarbe, punkt, streamlineVon, strichId, trifftWeg, type BandMuster, type Strich, type Tinte } from './tinte';
 import { Glaetter, glaettungPx, Stabilisierer, type StabilArt } from './glaetten';
 import { useVariante } from './useVariante';
@@ -99,8 +99,8 @@ const SCHWELLE = 8;
 const TIPP_MS = 350;
 /** Holding the pencil this long without moving at the end of a stroke makes it a clean shape (ms). */
 const HALTEN_MS = 550;
-/** Movement (screen pixels) that still counts as holding still. */
-const HALTEN_PX = 3;
+/** Movement (screen pixels) that still counts as holding still: a hand holding the pencil drifts a little. */
+const HALTEN_PX = 5;
 /** Snapping of a tape: level, upright and every 45°, when the strip is this close (radians). */
 const EINRASTEN = (6 * Math.PI) / 180;
 
@@ -611,7 +611,7 @@ export function Flaeche(p: Props) {
       // held into a shape: a line's end still follows the pencil, the other shapes stay as they are
       if (s.form.art === 'linie') {
         const pt = aufSeite(s.lage, lokal(e));
-        s.form = { ...s.form, x1: pt.x, y1: pt.y };
+        s.form = linieRichten(s.form.x0, s.form.y0, pt.x, pt.y);
         s.punkte = formPunkte(s.form, s.punkte[2]);
         planen();
       }

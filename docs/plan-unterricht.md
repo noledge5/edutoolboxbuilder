@@ -1,6 +1,6 @@
 # Plan: Blatt im Unterricht („GoodNotes im Baukasten“) und die offenen Punkte (14.12.2026)
 
-**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026, Etappe 3.2 (breitere Leiste, Einstellungen für Text, Laser und Radierer, Prüfpunkte 22, 23) seit 21.12.2026.
+**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026, Etappe 3.2 (breitere Leiste, Einstellungen für Text, Laser und Radierer, Prüfpunkte 22, 23) seit 21.12.2026. Am 21.12. bestätigte die Lehrkraft die Prüfpunkte 1 bis 23 („alles klappt“) bis auf die Formen; Etappe 4 (Formen, wie Hände sie zeichnen; das Labor fragt nur noch Neues, Prüfpunkte 24, 25) seit 21.12.2026.
 
 **Wie der Plan entstand:** Vorschlag v1 ([plan-unterricht-vorschlag-v1.md](plan-unterricht-vorschlag-v1.md)) →
 unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Belegen) → Gegenkritik (unten) → dieser Plan.
@@ -163,7 +163,40 @@ Alles Eingebaute passt.“ Jetzt:
   - **Abdeckband:** wie in 3.1, jetzt vom eigenen Knopf.
 - Prüfpunkte 22 und 23; der Bericht nennt Text, Laser und Radierer und wie oft eine Seite geleert wurde.
 
-**Prüfliste für S1** (zum Antippen im Labor, etwa 20 Minuten):
+**Labor Etappe 4 (21.12.2026): Formen, wie Hände sie zeichnen; das Labor fragt nur noch Neues.** Rückmeldung der
+Lehrkraft: „Alles klappt außer die Autoformen nach handgezogenen Kreisen usw. Lösche alle Fragen aus dem Labor, baue
+weiter und setze nur neue Punkte im Labor zur Diskussion.“ Ursache: Die Erkennung von Etappe 3 nahm einen Kreis nur,
+wenn sein Ende nahe am Anfang lag. Wer an der Tafel zügig kreist, zeichnet aber über den Anfang hinaus (ein Viertel
+mehr ist üblich), und dann war das Ende weit weg. Eiförmige Kreise lagen über der Fehlergrenze. Jetzt
+(`src/labor/unterricht/formen.ts`, getestet mit nachgebildeten Handformen und 300 zufälligen je Art):
+- Ein Strich gilt als geschlossen, wenn er ab der Hälfte wieder nahe an seinen Anfang kommt. Was danach noch kommt,
+  muss am Umriss bleiben (sonst ist es ein Buchstabe wie „a“) und zählt nicht für die Form.
+- **Kreise und Ellipsen:** eiförmig, zu kurz (bis 88 % rund), über den Anfang hinaus, klein um ein Wort, groß über die
+  Seite, andersherum; fast so breit wie hoch (ab 78 %) wird ein Kreis. Ellipsen dürfen schräg liegen.
+- **Rechtecke, Dreiecke, Fünfecke:** Ecken aus den Kanten (jede Kante ist die Gerade, die am besten zu ihrer Mitte
+  passt), runde Ecken werden spitz, schräge Rechtecke bleiben schräg und rechtwinklig. Ein Rechteck braucht rechte
+  Winkel (bis 12° daneben) und parallele Gegenseiten; Parallelogramme und Trapeze bleiben schief. Kanten bis 3,5° neben
+  waagerecht oder senkrecht werden es genau (zwei Nachbarkanten nie beide, ein schmales Dreieck bleibt spitz).
+- **Linien** unter 3,5° rasten waagerecht oder senkrecht ein, auch während das Ende noch dem Stift folgt.
+- Keine Form werden: Schrift (D, a, e, 6, eine kleine 0), Haken, Zickzack, Spiralen, Achten, Gekritzel, Halbkreise,
+  Tropfen, ein Stern in einem Zug, offene U und L. Eine echte Ecke knickt dort, wo sie ist; ein Bogen, der in ein paar
+  Kanten zerlegt wurde, biegt sich die ganze Kante entlang und bleibt deshalb, wie er ist.
+- Antworten auf die Punkte 1 bis 23 bleiben auf dem Gerät gespeichert (eigener Schlüssel), auch nach „Neu beginnen“.
+- Halten heißt jetzt: bis 5 Bildschirmpixel Bewegung (vorher 3), weil eine ruhende Hand etwas wandert.
+- Das Labor zeigt nur noch neue Punkte: Die Prüfpunkte 1 bis 23 sind bestätigt und aus der Prüfliste entfernt (alte
+  Antworten zählen nicht für neue). Die fünf Regler (Anordnung, Leiste, Werkzeuge, Stabilisierung, Tippen) sind
+  entschieden und nicht mehr im Labor; eine auf dem Gerät gespeicherte Wahl bleibt, der Bericht nennt sie weiter.
+  „300 Teststriche einfügen“ steht jetzt unter „Einstellungen“.
+- Prüfpunkte 24 und 25; der Bericht zählt auch Dreiecke, schräge Rechtecke und Vielecke.
+
+**Prüfliste im Labor** (nur, was noch zur Diskussion steht):
+
+24. Kreise und Ellipsen wie an der Tafel zeichnen (schnell, über den Anfang hinaus, eiförmig, schräg) und halten:
+    Werden sie sauber rund?
+25. Rechteck, Quadrat und Dreieck zeichnen und halten, auch mit runden Ecken oder schräg: Werden die Ecken sauber?
+    Rastet eine fast waagerechte Linie waagerecht ein?
+
+**Prüfliste für S1, Punkte 1 bis 23** (am 21.12.2026 bestätigt, nicht mehr im Labor):
 
 1. Fühlt sich die Verzögerung beim Schreiben an wie in GoodNotes?
 2. Mit aufgelegter Hand schreiben: Wird nichts geblättert oder gezoomt?

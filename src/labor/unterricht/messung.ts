@@ -20,7 +20,7 @@ export interface Tippdaten {
 
 /** What the bar of stage 3 showed: shapes held straight, tapes laid and tapped. */
 export interface Leistendaten {
-  formen: { linie: number; ellipse: number; rechteck: number };
+  formen: { linie: number; ellipse: number; rechteck: number; vieleck: number };
   baender: number;
   /** Tapes tapped open or shut. */
   bandAuf: number;
@@ -69,7 +69,7 @@ export class Messung {
   private tastaturMax = 0;
   private hw = 0;
   private scr = 0;
-  private geformt = { linie: 0, ellipse: 0, rechteck: 0 };
+  private geformt = { linie: 0, ellipse: 0, rechteck: 0, vieleck: 0 };
   private baender = 0;
   private aufZu = 0;
   private alle = 0;
@@ -137,7 +137,7 @@ export class Messung {
   }
 
   /** A stroke held into a clean shape. */
-  form(art: 'linie' | 'ellipse' | 'rechteck') {
+  form(art: 'linie' | 'ellipse' | 'rechteck' | 'vieleck') {
     this.geformt[art]++;
   }
 
