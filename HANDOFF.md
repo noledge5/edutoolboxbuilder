@@ -1,4 +1,4 @@
-# Handoff – 21.12.2026 (Labor Etappe 3.2 live: breitere Leiste, Einstellungen für jedes Werkzeug)
+# Handoff – 21.12.2026 (Labor Etappe 4 live: Formen wie von Hand, Labor fragt nur Neues)
 
 ## Ziel
 Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
@@ -22,6 +22,11 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   Regler mit Vorschaubild, für Stift und Marker je eigene. Das Band hat Streifen oder Fläche, eine Breite als Regler,
   Einrasten, 10 Farben und eine eigene, 4 Muster, Abziehen und „Alle aufdecken/zudecken“. Prüfpunkte 17, 20, 21,
   Bericht „Etappe 3.1“. Details unter „Labor Etappe 3.1“ in `docs/plan-unterricht.md`.
+- Live seit 21.12.: **Labor Etappe 4** (#214). Die Lehrkraft hat am 21.12. die Prüfpunkte 1 bis 23 bestätigt („alles klappt
+  außer die Autoformen nach handgezogenen Kreisen“) und will im Labor **nur noch neue Punkte** zur Diskussion. Neu:
+  `formen.ts` erkennt Handformen (über den Anfang hinaus, eiförmig, schräg, runde Ecken, Dreiecke, Einrasten). Die
+  Prüfliste hat nur 24 und 25, die fünf Regler sind entschieden (`entschieden` in `varianten.ts`, nicht mehr im
+  Labor). Jede neue Etappe: alte Punkte raus, nur neue rein.
 - Live seit 21.12.: **Labor Etappe 3.2** (#213). Die Lehrkraft fand 3.1 gut („alles Eingebaute passt“) und wollte
   eine breitere Leiste und Untermenüs für Text usw. Jetzt ist „Werkzeuge: Alle in der Leiste“ der neue Standard (10 Knöpfe;
   frühere Wahl einmal umgestellt). Jedes Werkzeug öffnet bei einem zweiten Tipp seine Einstellungen:
@@ -30,13 +35,13 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   - Laser: Punkt mit Spur oder Spotlight, Farbe, Größe, Spur.
   - Radierer: Größe, alles/nur Stift/nur Marker, Bänder, „Seite leeren“ (rückgängig machbar).
   Dazu Prüfpunkte 22 und 23 und Bericht „Etappe 3.2“. Details unter „Labor Etappe 3.2“ in `docs/plan-unterricht.md`.
-- Tests: vitest 1331 grün (Etappe 3.2), davor 1328, 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
+- Tests: vitest 1339 grün (Etappe 4), davor 1331, 1328, 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
   Eingabeleiste, Hand beim Scribble, Neuladen). Review durch zweiten Agenten: 5 Funde, alle behoben.
 
 ## Nächste Schritte (je einer pro Session)
-1. Bericht der Lehrkraft zu Etappe 3 bis 3.2 abwarten (Prüfpunkte 15–23 am iPad, Wahl unter „Werkzeuge“ und
-   „Stabilisierung“, Werte in der Notiz). Danach Standardwerte setzen und nachbessern. Offen, falls gewünscht: Text je
-   Feld gestalten (jetzt für alle gleich), teilweises Radieren (jetzt ganze Striche).
+1. Weiterbauen (Auftrag 21.12.: „baue weiter“): schwebende Textfelder (S7, auch große Schrift fürs Gespräch), dann
+   Bilder und Fotos (S9), Pfeile. Jede Etappe nur mit neuen Prüfpunkten (ab 26). Bericht der Lehrkraft zu 24 und 25
+   abwarten.
 2. Etappe 4: Bilder und Fotos (S9: einfügen, verschieben, skalieren; Foto als Seite) und schwebende Textfelder (S7,
    drei Größen), beides über das Menü in der Leiste. Varianten im Labor, die Lehrkraft wählt.
 3. B3/B4 mit zwei Geräten echt ausprobieren, dann Schalter für den Probelauf (Frage an die Lehrkraft); danach B5.
