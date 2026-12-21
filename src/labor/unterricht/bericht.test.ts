@@ -10,7 +10,7 @@ const daten = (extra: Partial<BerichtDaten> = {}): BerichtDaten => ({
   stand: { sha: 'a6e2169', date: '2026-12-14T15:20:00+01:00' },
   wahl: { anordnung: 'buehne', leiste: 'seitenleiste' },
   finger: false,
-  antworten: { 24: { antwort: 'ja' }, 25: { antwort: 'teils', notiz: 'Dreieck gut.\nDas Quadrat wurde ein Rechteck.' } },
+  antworten: { 28: { antwort: 'ja' }, 29: { antwort: 'teils', notiz: 'Dreieck gut.\nDas Quadrat wurde ein Rechteck.' } },
   geraet: {
     ua: 'Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X)',
     bildschirm: { b: 1180, h: 820 },
@@ -27,7 +27,9 @@ const daten = (extra: Partial<BerichtDaten> = {}): BerichtDaten => ({
   tippen: { tastatur: 398, hardware: 14, scribble: 3 },
   eingaben: 5,
   textfelder: 3,
-  leiste: { formen: { linie: 4, ellipse: 2, rechteck: 1, vieleck: 3 }, baender: 3, bandAuf: 6, alleBaender: 1, geleert: 2, textfelder: 4, menue: 9 },
+  bilder: 2,
+  fotoseiten: 1,
+  leiste: { formen: { linie: 4, ellipse: 2, rechteck: 1, vieleck: 3 }, baender: 3, bandAuf: 6, alleBaender: 1, geleert: 2, textfelder: 4, bilder: 5, menue: 9 },
   einstellung: { ...STIFT_STANDARD, stiftFarbe: 'tuerkis', stiftBreite: 2.4, glaettung: 70, stabil: 25, markerFarbe: 'pink', markerGlaettung: 0, bandFarbe: 'schwarz', bandMuster: 'karo', bandBreite: 52, textFarbe: 'rot', textGroesse: 130, textSchrift: 'hand', textFett: true, textMitte: true, laserFarbe: 'gruen', laserSpur: 1500 },
   baender: 2,
   ...extra,
@@ -38,14 +40,15 @@ describe('Bericht', () => {
     const t = berichtText(daten());
     expect(t).toContain('Datum: 14.12.2026, 17:05');
     expect(t).toContain('Laborstand: a6e2169 vom 14.12.2026');
-    expect(t).toContain('Labor Unterricht, Etappe 5: Bericht');
+    expect(t).toContain('Labor Unterricht, Etappe 6: Bericht');
     expect(t).toContain('Gewählt: Anordnung Bühne, Leiste Seitenleiste, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt');
     expect(t).toContain('Mit dem Finger schreiben: aus');
-    expect(t).toMatch(/^1\. Kreise und Ellipsen .* \(Plan 24\): ja$/m);
-    expect(t).toMatch(/^2\. Rechteck, Quadrat und Dreieck .* \(Plan 25\): teils$/m);
+    expect(t).toMatch(/^1\. Bild wählen und ein Bild einfügen .* \(Plan 28\): ja$/m);
+    expect(t).toMatch(/^2\. Bild wählen, „Foto als neue Seite“ .* \(Plan 29\): teils$/m);
+    expect(t).not.toMatch(/Plan 2[4-7]/);
     expect(t).toContain('   Notiz: Dreieck gut.\n   Das Quadrat wurde ein Rechteck.');
     // the items confirmed on 21.12. are no longer asked
-    expect(t).not.toContain('GoodNotes?');
+    expect(t).not.toContain('Verzögerung beim Schreiben an wie in GoodNotes?');
     for (const zeile of [
       'Browser: Mozilla/5.0 (iPad; CPU OS 18_2 like Mac OS X)',
       'Bildschirm: 1180 × 820, Pixeldichte 2',
@@ -66,6 +69,7 @@ describe('Bericht', () => {
       'Mit dem Pencil in Felder geschrieben (Scribble): 3 Mal',
       'Felder mit getipptem Text: 5',
       'Textfelder: 3 auf den Seiten, 4 angelegt, neue Mittel',
+      'Bilder: 2 auf den Seiten, 5 eingefügt, 1 Fotoseiten',
       'Stift jetzt: Türkis, 0,63 mm, Glättung 70 %, Stabilisierung 25 %, Formen gerade ziehen an',
       'Marker jetzt: Pink, 4,50 mm, Glättung aus, Stabilisierung aus',
       'Band jetzt: Streifen 13,75 mm, einrasten an, Schwarz, Karo',
@@ -154,7 +158,9 @@ describe('Messung', () => {
     m.alleBaender();
     m.geleert();
     m.textfeld();
-    expect(m.leistendaten()).toEqual({ formen: { linie: 2, ellipse: 0, rechteck: 1, vieleck: 1 }, baender: 1, bandAuf: 2, alleBaender: 1, geleert: 1, textfelder: 1, menue: 1 });
+    m.bildEingefuegt();
+    m.bildEingefuegt();
+    expect(m.leistendaten()).toEqual({ formen: { linie: 2, ellipse: 0, rechteck: 1, vieleck: 1 }, baender: 1, bandAuf: 2, alleBaender: 1, geleert: 1, textfelder: 1, bilder: 2, menue: 1 });
   });
 
   it('sammelt die Größe der Fingerkontakte', () => {
@@ -175,12 +181,12 @@ describe('Messung', () => {
 
 describe('Prüfliste und Wahl', () => {
   it('liest gespeicherte Antworten nachsichtig', () => {
-    // answers to the items confirmed before (1 to 23) and unknown ones are left out
-    const a = antwortenLesen({ 1: { antwort: 'ja' }, 18: { antwort: 'teils' }, 24: { antwort: 'vielleicht', notiz: '  ' }, 25: { antwort: 'nein', notiz: 'eckig' }, 99: { antwort: 'ja' } });
-    expect(a).toEqual({ 25: { antwort: 'nein', notiz: 'eckig' } });
+    // answers to items taken out of the lab (1 to 27) and unknown ones are left out
+    const a = antwortenLesen({ 1: { antwort: 'ja' }, 24: { antwort: 'ja' }, 28: { antwort: 'vielleicht', notiz: '  ' }, 29: { antwort: 'nein', notiz: 'eckig' }, 99: { antwort: 'ja' } });
+    expect(a).toEqual({ 29: { antwort: 'nein', notiz: 'eckig' } });
     expect(beantwortet(a)).toBe(1);
-    expect(antwortenLesen({ 24: { notiz: 'gut' } })).toEqual({ 24: { notiz: 'gut' } });
-    expect(beantwortet({ 24: { notiz: 'gut' } })).toBe(0);
+    expect(antwortenLesen({ 28: { notiz: 'gut' } })).toEqual({ 28: { notiz: 'gut' } });
+    expect(beantwortet({ 28: { notiz: 'gut' } })).toBe(0);
     expect(antwortenLesen('x')).toEqual({});
   });
 

@@ -102,7 +102,7 @@ export function ohneLeere(t: Textfelder): Textfelder {
 export const anzahlTextfelder = (t: Textfelder) => Object.values(t).reduce((n, l) => n + l.filter((f) => f.text.trim()).length, 0);
 
 /** Without the pages whose ids start with this (a PDF taken away). */
-export const textfelderOhne = (t: Textfelder, praefix: string) => Object.fromEntries(Object.entries(t).filter(([k]) => !k.startsWith(praefix)));
+export const textfelderOhne = (t: Textfelder, praefix: string) => Object.fromEntries(Object.entries(t).filter(([k]) => !(k + '-').startsWith(praefix)));
 
 /**
  * Where a new box goes for a tap at x, y (page units): its first line's middle at the tap, its left edge a little

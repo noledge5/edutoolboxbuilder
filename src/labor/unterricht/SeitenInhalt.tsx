@@ -1,6 +1,7 @@
 // Labor Unterricht: what a page shows. A sheet page exactly as printed (the app's SheetPage and BlockContent, read
-// only), its solution page with the answers shown, the blank Tafel, and a PDF page drawn by pdf.js: the whole page at a
-// capped size and, when zoomed in further, a sharp picture of the part in view on top (iOS canvas limits).
+// only), its solution page with the answers shown, the blank Tafel, a PDF page drawn by pdf.js (the whole page at a
+// capped size and, when zoomed in further, a sharp picture of the part in view on top: iOS canvas limits), and a photo
+// taken as a page (stage 6).
 import { memo, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
 import { Eye } from 'lucide-react';
@@ -14,6 +15,7 @@ import type { Rechteck } from './geometrie';
 import { freigeben, oeffnePdf, zeichnePdfSeite } from './pdf';
 import { GRUND_FLAECHE, MAX_FLAECHE, renderMass, scharfGenug } from './pdfmass';
 import { ladePdf } from './speicher';
+import { useBildUrl, type BildQuelle } from './BildEbene';
 
 const VERDECKT: SheetMode = { solutions: 'hidden', bw: false };
 const GEZEIGT: SheetMode = { solutions: 'shown', bw: false };
@@ -135,6 +137,12 @@ export class PdfQuelle {
   alleEntfernen() {
     for (const id of new Set([...this.docs.keys(), ...this.frisch.keys()])) this.entferne(id);
   }
+}
+
+/** A photo taken as a page: it fills the page (the page has its proportions). */
+export function FotoInhalt({ quelle, datei }: { quelle: BildQuelle; datei: string }) {
+  const url = useBildUrl(quelle, datei);
+  return <div className="ul-foto">{url && <img src={url} alt="" draggable={false} decoding="async" />}</div>;
 }
 
 const abgebrochen = (e: unknown) => e instanceof Error && e.name === 'RenderingCancelledException';

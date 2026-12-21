@@ -42,8 +42,10 @@ import { Schiedsrichter, type ZeigerTyp } from './schiedsrichter';
 import type { Eingaben } from './eingaben';
 import { platzFuer, type Stufe, type Textfeld, type Textfelder } from './textfelder';
 import { TextfeldEbene } from './TextfeldEbene';
+import type { Bild, Bilder } from './bilder';
+import { BildEbene, nimmtBild, type BildQuelle } from './BildEbene';
 import { Felder } from './Felder';
-import { BlattInhalt, PdfInhalt, Verdeckt, type PdfQuelle } from './SeitenInhalt';
+import { BlattInhalt, FotoInhalt, PdfInhalt, Verdeckt, type PdfQuelle } from './SeitenInhalt';
 import type { Seite } from './seiten';
 import type { Ansicht, StiftWahl } from './speicher';
 import { formErkennen, formPunkte, linieRichten, type Form } from './formen';
@@ -64,6 +66,8 @@ export interface FlaecheSteuer {
   zoom(): { z: number; fit: number };
   /** Moves the view so that a field is in view, above `unten` pixels at the bottom (keyboard, input bar). */
   zeigeFeld(el: Element, unten: number): void;
+  /** The part of a page in view (page units), inside the free edges; null when (almost) none of it is. */
+  sichtAufSeite(id: string): Rechteck | null;
 }
 
 export type StiftEinstellung = StiftWahl;
@@ -93,6 +97,14 @@ interface Props {
   onTextfeldAendern(seite: string, id: string, teil: Partial<Omit<Textfeld, 'id'>>): void;
   onTextfeldWeg(seite: string, id: string): void;
   onTextfeldStufe(s: Stufe): void;
+  /** Pictures on the pages and the one taken with the tool "Bild" (stage 6). */
+  bilder: Bilder;
+  bildWahl: { seite: string; id: string } | null;
+  onBildWahl(w: { seite: string; id: string } | null): void;
+  onBildAendern(seite: string, id: string, teil: Partial<Omit<Bild, 'id' | 'datei'>>): void;
+  onBildWeg(seite: string, id: string): void;
+  onBildDoppel(seite: string, id: string): void;
+  bildQuelle: BildQuelle;
   messung: Messung;
   quelle: PdfQuelle;
   rand: Rand;
@@ -219,9 +231,11 @@ export function Flaeche(p: Props) {
   const lagenRef = useRef(lagen);
 
   const schiri = useRef(new Schiedsrichter());
-  // with the text tool a finger always scrolls and taps, it never writes
-  schiri.current.finger = p.finger && p.stift.werkzeug !== 'text';
+  // with the text and the picture tool a finger always scrolls and taps, it never writes
+  schiri.current.finger = p.finger && p.stift.werkzeug !== 'text' && p.stift.werkzeug !== 'bild';
   const zeiger = useRef(new Map<number, Zeiger>());
+  /** Pointers on a picture being moved (stage 6), with their type: BildEbene has them, and meanwhile the surface does nothing. */
+  const bildZeiger = useRef(new Map<number, string>());
   const strich = useRef<LaufenderStrich | null>(null);
   const radierer = useRef<{ zeiger: number; lage: Lage; weg: Set<string>; letzter: Punkt | null; pos: Punkt } | null>(null);
   /** The laser's trail, whether the pencil is down, and when it was lifted (the light fades from then). */
@@ -524,7 +538,7 @@ export function Flaeche(p: Props) {
       planen();
       return;
     }
-    if (stift.werkzeug === 'text') return;
+    if (stift.werkzeug === 'text' || stift.werkzeug === 'bild') return;
     const lg = seiteAn(lagenRef.current, w);
     if (!beschreibbar(lg)) return;
     if (stift.werkzeug === 'radierer') {
@@ -933,6 +947,25 @@ export function Flaeche(p: Props) {
     const runter = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const ziel = e.target as Element;
+      // a picture taken with the tool "Bild": its layer moves it; the surface neither writes nor scrolls while it is
+      // held, and a hand that was already down lets go of the view
+      if (nimmtBild(e)) {
+        bildZeiger.current.set(e.pointerId, e.pointerType);
+        for (const z of zeiger.current.values()) {
+          z.nummer = null;
+          z.abgebrochen = true;
+        }
+        // a glide stops before the layer takes where the page is
+        halt();
+        if (geste.current) {
+          geste.current = null;
+          festigen();
+        }
+        return;
+      }
+      // the pencil comes down while a finger moves a picture: that finger was the hand (BildEbene puts the picture back)
+      if (e.pointerType === 'pen') for (const [id, typ] of bildZeiger.current) if (typ === 'touch') bildZeiger.current.delete(id);
+      if (bildZeiger.current.size) return;
       // a field: the pencil (Scribble) and the mouse go to it; a finger scrolls from it, and focuses it with a tap
       const feld = e.pointerType === 'touch' ? ziel.closest<HTMLElement>('.ul-eingabe') : null;
       if (e.pointerType === 'pen' && ziel.closest('.ul-eingabe')) {
@@ -1014,7 +1047,7 @@ export function Flaeche(p: Props) {
     };
     const bewegt = (e: PointerEvent) => {
       const z = zeiger.current.get(e.pointerId);
-      if (!z || z.nativ) return;
+      if (!z || z.nativ || bildZeiger.current.size) return;
       const q = lokal(e);
       z.x = q.x;
       z.y = q.y;
@@ -1023,6 +1056,7 @@ export function Flaeche(p: Props) {
       else if (rolle === 'geste') gesteWeiter();
     };
     const hoch = (e: PointerEvent) => {
+      if (bildZeiger.current.delete(e.pointerId)) return;
       const z = zeiger.current.get(e.pointerId);
       if (!z) return;
       if (z.nativ) {
@@ -1036,6 +1070,13 @@ export function Flaeche(p: Props) {
       // text tool: a finger's tap on a field focuses it (the keyboard comes, as in a tap's own handler); a finger's tap
       // or a click beside lets go. Never the hand (the referee turned it away), never while the pencil writes in a field.
       const rolle0 = schiri.current.rolle(e.pointerId);
+      // the picture tool: a tap (a finger or the pencil, still within 8 px) takes the picture under it, or lets go of the
+      // one taken where there is none (never the hand)
+      if (props.current.stift.werkzeug === 'bild' && e.type === 'pointerup' && !z.abgebrochen && !z.stoppte && !z.mehrere && performance.now() - z.t0 < TIPP_MS && Math.hypot(e.clientX - z.x0, e.clientY - z.y0) < 8 && (z.typ !== 'touch' || rolle0 === 'geste')) {
+        const bild = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.matches('.ul-bild[data-bild]')) as HTMLElement | undefined;
+        const seite = bild?.closest<HTMLElement>('.ul-seite')?.dataset.seite;
+        props.current.onBildWahl(bild && seite ? { seite, id: bild.dataset.bild! } : null);
+      }
       if (props.current.stift.werkzeug === 'text' && e.type === 'pointerup' && performance.now() - z.t0 < TIPP_MS && Math.hypot(e.clientX - z.x0, e.clientY - z.y0) < 10) {
         const offen = document.activeElement as HTMLElement | null;
         const finger = z.typ === 'touch' && rolle0 === 'geste';
@@ -1083,8 +1124,13 @@ export function Flaeche(p: Props) {
       // the capture went without a pointerup (after a pointerup the pointer is already gone, so this does nothing)
       if (zeiger.current.has(e.pointerId)) abbruch(e);
     };
+    // a pointer on a picture that lifts outside the surface: the surface is free again
+    const bildLos = (e: PointerEvent) => {
+      bildZeiger.current.delete(e.pointerId);
+    };
     // the page lost the focus (another app, a system dialog): no pointer will come up any more, so all let go
     const allesLos = () => {
+      bildZeiger.current.clear();
       if (!zeiger.current.size) return;
       for (const [id, z] of zeiger.current) {
         z.nummer = null;
@@ -1162,6 +1208,8 @@ export function Flaeche(p: Props) {
     el.addEventListener('pointerup', hoch);
     el.addEventListener('pointercancel', abbruch);
     el.addEventListener('lostpointercapture', verloren);
+    window.addEventListener('pointerup', bildLos, true);
+    window.addEventListener('pointercancel', bildLos, true);
     window.addEventListener('blur', allesLos);
     document.addEventListener('visibilitychange', versteckt);
     el.addEventListener('touchstart', beruehrt, { passive: false });
@@ -1177,6 +1225,8 @@ export function Flaeche(p: Props) {
       el.removeEventListener('pointerup', hoch);
       el.removeEventListener('pointercancel', abbruch);
       el.removeEventListener('lostpointercapture', verloren);
+      window.removeEventListener('pointerup', bildLos, true);
+      window.removeEventListener('pointercancel', bildLos, true);
       window.removeEventListener('blur', allesLos);
       document.removeEventListener('visibilitychange', versteckt);
       el.removeEventListener('touchstart', beruehrt);
@@ -1392,10 +1442,26 @@ export function Flaeche(p: Props) {
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
         fahre(eingefangen({ ...k.current, x: k.current.x + dx, y: k.current.y + dy }), 220);
       },
+      sichtAufSeite(id) {
+        const lg = lagenRef.current.find((l) => l.id === id);
+        if (!lg) return null;
+        const kam = fahrtZiel.current ?? k.current;
+        const a = ansichtRef.current;
+        const { rand } = props.current;
+        const o = zuWelt(kam, { x: rand.seite, y: rand.oben });
+        const u = zuWelt(kam, { x: a.b - rand.seite, y: a.h - rand.unten });
+        const x0 = Math.max(lg.r.x, o.x);
+        const y0 = Math.max(lg.r.y, o.y);
+        const x1 = Math.min(lg.r.x + lg.r.b, u.x);
+        const y1 = Math.min(lg.r.y + lg.r.h, u.y);
+        if (x1 - x0 < 40 || y1 - y0 < 40) return null;
+        return { x: x0 - lg.r.x, y: y0 - lg.r.y, b: x1 - x0, h: y1 - y0 };
+      },
     };
   });
 
   const zeigen = zuSehen.map((i) => lagen[i]).filter(Boolean);
+  const bildWaehlen = (seite: string, id: string | null) => p.onBildWahl(id ? { seite, id } : null);
   const namenZeigen = p.anordnung === 'reihe' && ABSTAND * zc >= 30;
 
   return (
@@ -1429,6 +1495,23 @@ export function Flaeche(p: Props) {
               {(s.art === 'blatt' || (s.art === 'loesung' && !zu)) && <BlattInhalt doc={p.doc} index={s.blatt!} loesung={s.art === 'loesung'} massstab={zc} />}
               {zu && <Verdeckt name={s.kurz} onAufdecken={() => p.onAufdecken(s.id, true)} />}
               {s.art === 'blatt' && <Felder seite={s.id} werte={p.eingaben[s.id]} tippen={p.stift.werkzeug === 'text'} korrektur={p.stift.textKorrektur} onText={p.onText} />}
+              {s.art === 'foto' && s.foto && <FotoInhalt quelle={p.bildQuelle} datei={s.foto} />}
+              {!zu && (
+                <BildEbene
+                  seite={lg.id}
+                  bilder={p.bilder[lg.id]}
+                  greifbar={p.stift.werkzeug === 'bild'}
+                  gewaehlt={p.bildWahl?.seite === lg.id ? p.bildWahl.id : null}
+                  massstab={zc}
+                  b={lg.r.b}
+                  h={lg.r.h}
+                  quelle={p.bildQuelle}
+                  onWahl={bildWaehlen}
+                  onAendern={p.onBildAendern}
+                  onWeg={p.onBildWeg}
+                  onDoppel={p.onBildDoppel}
+                />
+              )}
               {!zu && (
                 <TextfeldEbene
                   seite={lg.id}

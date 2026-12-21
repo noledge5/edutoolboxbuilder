@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE_H, PAGE_W } from '../../sheet/SheetPage';
-import { alleSeiten, blattSeiten, demoDoc, pdfSeiten, TAFEL } from './seiten';
+import { alleSeiten, blattSeiten, demoDoc, fotoSeiten, pdfSeiten, TAFEL } from './seiten';
 import type { Doc } from '../../model/types';
 
 describe('Seiten des Labors', () => {
@@ -30,5 +30,14 @@ describe('Seiten des Labors', () => {
     expect(s[0]).toMatchObject({ b: PAGE_W, kurz: 'Atlas Seite 12', titel: 'Seite 1 von 2', pdf: { id: 'p1', seite: 1 } });
     expect(s[0].h).toBeCloseTo(1122.9, 0);
     expect(s[1].h).toBeCloseTo(561.4, 0);
+  });
+
+  it('legt Fotos als Seiten nach den PDFs an, so breit wie ein Blatt', () => {
+    const f = { id: 'f1', name: 'image.jpg', b: 1536, h: 2048 };
+    const s = fotoSeiten([f]);
+    expect(s[0]).toMatchObject({ id: 'foto-f1', art: 'foto', b: PAGE_W, kurz: 'Foto', titel: 'image', foto: 'f1' });
+    expect(s[0].h).toBeCloseTo((PAGE_W * 2048) / 1536, 1);
+    const alle = alleSeiten(demoDoc(), [{ id: 'p1', name: 'a.pdf', groessen: [[595, 842]] }], [f]);
+    expect(alle.slice(-3).map((x) => x.id)).toEqual(['tafel', 'pdf-p1-1', 'foto-f1']);
   });
 });

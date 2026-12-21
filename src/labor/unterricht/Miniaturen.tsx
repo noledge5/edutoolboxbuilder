@@ -1,16 +1,31 @@
 // Labor Unterricht: small pictures of the pages, with their ink. In the row they stand in a strip at the edge (like
-// GoodNotes), on the stage in an overview over the page; a tap goes to the page. Solution pages not yet shown stay
-// covered here too: the beamer shows the strip as well.
+// GoodNotes), on the stage in an overview over the page; a tap goes to the page. Photo pages show their photo, and the
+// pictures on a page show too (stage 6). Solution pages not yet shown stay covered here too: the beamer shows the strip
+// as well.
 import { memo, useEffect, useRef, useState } from 'react';
 import { EyeOff, FileUp, X } from 'lucide-react';
 import { Icon } from '../../icons';
 import type { Doc } from '../../model/types';
 import { BlattInhalt, type PdfQuelle } from './SeitenInhalt';
+import type { Bild, Bilder } from './bilder';
+import { useKleinesBild, type BildQuelle } from './BildEbene';
 import type { Seite } from './seiten';
 import type { Strich } from './tinte';
 import { zeichneMiniatur } from './zeichnen';
 
-const Miniatur = memo(function Miniatur({ seite, doc, breite, striche, zu, quelle, wurzel }: { seite: Seite; doc: Doc; breite: number; striche: Strich[] | undefined; zu: boolean; quelle: PdfQuelle; wurzel: HTMLElement | null }) {
+/** A picture in a small page, where it lies: its small copy, never the full picture. */
+function MiniBild({ bild, m, quelle }: { bild: Bild; m: number; quelle: BildQuelle }) {
+  const url = useKleinesBild(quelle, bild.datei);
+  if (!url) return null;
+  return <img className="ul-mini-bild" src={url} alt="" draggable={false} style={{ left: bild.x * m, top: bild.y * m, width: bild.b * m, height: bild.h * m, transform: bild.drehung ? `rotate(${bild.drehung}deg)` : undefined }} />;
+}
+
+function MiniFoto({ datei, quelle }: { datei: string; quelle: BildQuelle }) {
+  const url = useKleinesBild(quelle, datei);
+  return url ? <img src={url} alt="" draggable={false} /> : null;
+}
+
+const Miniatur = memo(function Miniatur({ seite, doc, breite, striche, bilder, zu, quelle, bildQuelle, wurzel }: { seite: Seite; doc: Doc; breite: number; striche: Strich[] | undefined; bilder: Bild[] | undefined; zu: boolean; quelle: PdfQuelle; bildQuelle: BildQuelle; wurzel: HTMLElement | null }) {
   const m = breite / seite.b;
   const hoehe = Math.round(seite.h * m);
   const box = useRef<HTMLDivElement>(null);
@@ -58,6 +73,8 @@ const Miniatur = memo(function Miniatur({ seite, doc, breite, striche, zu, quell
         </div>
       )}
       {da && seite.art === 'pdf' && bild && <img src={bild} alt="" draggable={false} />}
+      {da && seite.art === 'foto' && seite.foto && <MiniFoto datei={seite.foto} quelle={bildQuelle} />}
+      {da && !zu && bilder?.map((b) => <MiniBild key={b.id} bild={b} m={m} quelle={bildQuelle} />)}
       {zu && (
         <div className="ul-mini-zu">
           <Icon icon={EyeOff} size={18} />
@@ -72,6 +89,8 @@ interface Props {
   seiten: Seite[];
   doc: Doc;
   tinte: Record<string, Strich[]>;
+  bilder: Bilder;
+  bildQuelle: BildQuelle;
   aufgedeckt: Set<string>;
   aktuell: string;
   quelle: PdfQuelle;
@@ -102,7 +121,7 @@ export function Streifen(p: Props) {
             <div key={s.id} className="ul-streifen-eintrag">
               {gruppe && <p className="ul-streifen-gruppe">{gruppe}</p>}
               <button type="button" className={'ul-mini-knopf' + (s.id === p.aktuell ? ' is-an' : '')} aria-current={s.id === p.aktuell ? 'page' : undefined} data-mini={s.id} onClick={() => p.onWahl(s.id)}>
-                <Miniatur seite={s} doc={p.doc} breite={116} striche={p.tinte[s.id]} zu={s.art === 'loesung' && !p.aufgedeckt.has(s.id)} quelle={p.quelle} wurzel={wurzel} />
+                <Miniatur seite={s} doc={p.doc} breite={116} striche={p.tinte[s.id]} bilder={p.bilder[s.id]} zu={s.art === 'loesung' && !p.aufgedeckt.has(s.id)} quelle={p.quelle} bildQuelle={p.bildQuelle} wurzel={wurzel} />
                 <span className="ul-mini-name">{name(s)}</span>
               </button>
             </div>
@@ -144,7 +163,7 @@ export function Uebersicht(p: Props & { onZu(): void }) {
       <div ref={liste} className="ul-uebersicht-gitter">
         {p.seiten.map((s) => (
           <button key={s.id} type="button" className={'ul-mini-knopf' + (s.id === p.aktuell ? ' is-an' : '')} aria-current={s.id === p.aktuell ? 'page' : undefined} data-mini={s.id} onClick={() => p.onWahl(s.id)}>
-            <Miniatur seite={s} doc={p.doc} breite={168} striche={p.tinte[s.id]} zu={s.art === 'loesung' && !p.aufgedeckt.has(s.id)} quelle={p.quelle} wurzel={wurzel} />
+            <Miniatur seite={s} doc={p.doc} breite={168} striche={p.tinte[s.id]} bilder={p.bilder[s.id]} zu={s.art === 'loesung' && !p.aufgedeckt.has(s.id)} quelle={p.quelle} bildQuelle={p.bildQuelle} wurzel={wurzel} />
             <span className="ul-mini-name">
               {s.art === 'pdf' ? (
                 <>

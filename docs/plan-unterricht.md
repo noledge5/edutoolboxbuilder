@@ -1,6 +1,6 @@
 # Plan: Blatt im Unterricht („GoodNotes im Baukasten“) und die offenen Punkte (14.12.2026)
 
-**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026, Etappe 3.2 (breitere Leiste, Einstellungen für Text, Laser und Radierer, Prüfpunkte 22, 23) seit 21.12.2026. Am 21.12. bestätigte die Lehrkraft die Prüfpunkte 1 bis 23 („alles klappt“) bis auf die Formen; Etappe 4 (Formen, wie Hände sie zeichnen; das Labor fragt nur noch Neues, Prüfpunkte 24, 25) seit 21.12.2026, Etappe 5 (Textfelder überall auf der Seite, Prüfpunkte 26, 27) seit 21.12.2026.
+**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026, Etappe 3.2 (breitere Leiste, Einstellungen für Text, Laser und Radierer, Prüfpunkte 22, 23) seit 21.12.2026. Am 21.12. bestätigte die Lehrkraft die Prüfpunkte 1 bis 23 („alles klappt“) bis auf die Formen; Etappe 4 (Formen, wie Hände sie zeichnen; das Labor fragt nur noch Neues, Prüfpunkte 24, 25) seit 21.12.2026, Etappe 5 (Textfelder überall auf der Seite, Prüfpunkte 26, 27) seit 21.12.2026, Etappe 6 (Bilder und Fotos, Prüfpunkte 28, 29) seit 21.12.2026.
 
 **Wie der Plan entstand:** Vorschlag v1 ([plan-unterricht-vorschlag-v1.md](plan-unterricht-vorschlag-v1.md)) →
 unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Belegen) → Gegenkritik (unten) → dieser Plan.
@@ -201,7 +201,54 @@ steht der Text nur da, und Stift, Marker und Band gehen darüber. Felder werden 
 gehen mit ihrem PDF und mit „Neu beginnen“; sie sind kein Schritt für Rückgängig (wie das Tippen in den Feldern). Der
 Bericht zählt Textfelder auf den Seiten und angelegte. Prüfpunkte 26 und 27.
 
+**Labor Etappe 6 (21.12.2026): Bilder und Fotos (S6, Antwort 5 vom 14.12.: Schulbuchseiten und Fotos beschriften).**
+Auftrag: „besser als GoodNotes und OneNote“. Neues Werkzeug Bild in der Leiste und im Menü Formen. Sein Fenster holt
+ein Bild aus den Dateien, nimmt ein Foto auf (Kamera), legt ein Foto als neue Seite an und fügt, wo der Browser es kann,
+aus der Zwischenablage ein. Ein Bild kommt auch mit Einfügen (wenn kein Textfeld den Fokus hat) und durch Ablegen auf der
+Fläche. Bilder werden vor dem Sichern auf höchstens 2048 Pixel an der langen Kante verkleinert (JPEG 0,85, PNG für PNG
+und GIF; `src/labor/unterricht/bildverkleinern.ts`), die Bytes liegen in der IndexedDB unter `bild:<datei>`, die Lage auf
+der Seite im Stand (`src/labor/unterricht/bilder.ts`, höchstens 100 Bilder). Ein neues Bild steht mittig im sichtbaren
+Teil der Seite, etwa 60 % der Seitenbreite, und ist gleich gewählt. Mit dem Werkzeug Bild: antippen wählt (Finger,
+Pencil, Maus), Tipp daneben lässt los; ziehen verschiebt, eine Ecke vergrößert mit festem Seitenverhältnis, der Kreis
+dreht (rastet auf 0°, 90°, 180°, 270° ein, wenn er bis 6° daneben steht), zwei Finger auf dem Bild drehen und
+vergrößern. Darüber steht eine Leiste: Drehen (90°), Duplizieren, Löschen (zweimal tippen). Ein Bild bleibt immer
+wenigstens teilweise auf der Seite. Mit den anderen Werkzeugen ist ein Bild nur Hintergrund, Stift, Marker und Band gehen
+darüber. „Foto als neue Seite“ legt das Foto als eigene Seite hinter Blatt und PDFs an (Seitenbreite wie ein Blatt,
+in den Miniaturen und im Labor wie ein PDF zu entfernen, mit Tinte, Eingaben, Textfeldern und Bildern der Seite); die
+Ansicht springt hin. Bilder gehen mit ihrem PDF, ihrer Fotoseite und mit „Neu beginnen“; Bytes ohne Verweis räumt der
+nächste Start weg, ein Bild ohne Bytes fällt beim Laden heraus. Sie sind wie die Textfelder kein Schritt für Rückgängig.
+Der Bericht zählt Bilder auf den Seiten, eingefügte und Fotoseiten. Prüfpunkte 28 und 29.
+
+**Besser als GoodNotes, OneNote und alle anderen (Auftrag 21.12.2026: „make it 100x better, it has to be way better
+than GoodNotes, OneNote or any competitor, + the Baukasten“).** Eine Konkurrenzanalyse vom 21.12. (GoodNotes 6, Notability,
+OneNote, Whiteboard, Explain Everything, Flexcil, MyScript Notes, Freeform, CollaNote; Worksheet Crafter, tutory, Canva,
+fobizz, to-teach) ergab:
+- *Nachziehen:* Bilder und Fotos (Etappe 6), Lasso und Seite duplizieren, leere Tafel mit Vorlagen, Beamer-Bild ohne Leiste,
+  Zeitraffer, Lineal.
+- *Schwächen der anderen, die wir schlagen:* Werkzeugwechsel zum Zeigen (bei uns zeigt der Finger), Präsentationsmodus
+  bricht bei Split View, Datenverlust (getippter Text in GoodNotes Classroom), Abos und Abschaltungen (GoodNotes Classroom
+  endete am 31.08.2026), A4 am Beamer unlesbar, Insellösungen (Worksheet Crafter braucht eine Extra-App, Canva kein
+  Lösungsblatt), unzuverlässige KI-Korrektur.
+- *Nur wir* (das Blatt kennt Aufgaben, Lücken, Lösungen und Fassungen): Lösung je Aufgabe oder Lücke aufdecken; getippte
+  Antworten prüfen (tolerant); Spotlight mit Timer; Aufgaben Schritt für Schritt; Fassungen G, M und E umschalten, die
+  Tinte bleibt an der Aufgabe; Klassenantworten an der Lücke; Kartenfrage aus jeder Auswahlaufgabe; Lösungswörter als
+  Ziehkarten; Zeitraffer je Aufgabe; Hefteintrag per QR-Code an die Klasse; gestufte Hilfen; Notizen zurück in die Stunde.
+- *Reihenfolge Labor:* Bilder (6), Lasso und Vorlagen (7), echte Blätter aus dem Baukasten mit festen Kennungen, Aufgaben-
+  Werkzeuge (Lösung je Aufgabe, Spotlight, Schritt für Schritt, Hilfen), Klasse aktiv (Prüfen, Ziehkarten, Kartenfrage),
+  Zeitraffer, Hefteintrag und Beamer-Empfänger.
+- *Reihenfolge Baukasten:* feste Kennung je ausfüllbarer Stelle mit Vertragstest; Lösungen mit Alternativen, Toleranz,
+  Hilfen und Minuten je Aufgabe; Knopf „Im Unterricht“ mit Ablauf aus Folien, Blatt und Tafel; gemeinsame Tafel-Vorlagen;
+  Nachbereitung aus der Mitschrift; interaktive Folienart aus jedem Blatt.
+
 **Prüfliste im Labor** (nur, was noch zur Diskussion steht):
+
+28. Bild wählen und ein Bild einfügen (aus Dateien, mit „Foto aufnehmen“ und aus der Zwischenablage): Antippen, ziehen,
+    an der Ecke größer machen, am Kreis drehen und zweimal auf Löschen tippen. Fühlt sich das besser an als in GoodNotes?
+29. Bild wählen, „Foto als neue Seite“ und mit der iPad-Kamera eine Schulbuchseite fotografieren: Kommt sie als eigene
+    Seite, scharf genug, und kannst du mit dem Pencil darauf schreiben?
+
+**Punkte 24 bis 27** (am 21.12.2026 auf Wunsch der Lehrkraft aus dem Labor genommen, „die alten Auswahlmöglichkeiten
+löschen“; Rückmeldung dazu im Chat):
 
 24. Kreise und Ellipsen wie an der Tafel zeichnen (schnell, über den Anfang hinaus, eiförmig, schräg) und halten:
     Werden sie sauber rund?
@@ -211,7 +258,6 @@ Bericht zählt Textfelder auf den Seiten und angelegte. Prüfpunkte 26 und 27.
     Pencil schreiben kann? Verschwindet ein leeres wieder?
 27. Im Textfeld oben: Griff ziehen, Größe wechseln (Groß fürs Unterrichtsgespräch, am Beamer von hinten lesbar?),
     zweimal Löschen. Passt das so?
-
 **Prüfliste für S1, Punkte 1 bis 23** (am 21.12.2026 bestätigt, nicht mehr im Labor):
 
 1. Fühlt sich die Verzögerung beim Schreiben an wie in GoodNotes?

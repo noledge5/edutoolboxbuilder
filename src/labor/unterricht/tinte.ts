@@ -4,7 +4,7 @@
 import { getStroke } from 'perfect-freehand';
 import type { Rechteck } from './geometrie';
 
-export type Werkzeug = 'stift' | 'marker' | 'radierer' | 'laser' | 'text' | 'band';
+export type Werkzeug = 'stift' | 'marker' | 'radierer' | 'laser' | 'text' | 'band' | 'bild';
 /** A tape (Abdeckband) is a straight strip that covers what lies under it; a tap uncovers it and covers it again. */
 export type StrichArt = 'stift' | 'marker' | 'band';
 
