@@ -11,6 +11,8 @@ interface Props {
   seite: string;
   werte: Record<string, string> | undefined;
   tippen: boolean;
+  /** The keyboard's spelling check and corrections (the text tool's switch). */
+  korrektur?: boolean;
   onText(seite: string, stelle: string, text: string): void;
 }
 
@@ -48,7 +50,7 @@ function taste(e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) {
   }
 }
 
-export function Felder({ seite, werte, tippen, onText }: Props) {
+export function Felder({ seite, werte, tippen, korrektur = false, onText }: Props) {
   const anker = useRef<HTMLSpanElement>(null);
   const [stellen, setStellen] = useState<Stelle[]>([]);
 
@@ -78,15 +80,15 @@ export function Felder({ seite, werte, tippen, onText }: Props) {
           'aria-label': s.name,
           'data-seite': seite,
           'data-stelle': s.key,
-          spellCheck: false,
+          spellCheck: korrektur,
           autoComplete: 'off',
           onKeyDown: taste,
         };
         return createPortal(
           s.art === 'linien' ? (
-            <textarea {...gemeinsam} rows={s.zeilen} style={{ height: (s.zeilen ?? 1) * ZEILE }} autoCapitalize="sentences" enterKeyHint="enter" onChange={(e) => onText(seite, s.key, e.target.value)} />
+            <textarea {...gemeinsam} rows={s.zeilen} style={{ height: (s.zeilen ?? 1) * ZEILE }} autoCapitalize="sentences" autoCorrect={korrektur ? 'on' : 'off'} enterKeyHint="enter" onChange={(e) => onText(seite, s.key, e.target.value)} />
           ) : (
-            <input {...gemeinsam} type="text" autoCapitalize={s.art === 'name' ? 'words' : 'off'} autoCorrect="off" enterKeyHint="next" onChange={(e) => onText(seite, s.key, e.target.value)} />
+            <input {...gemeinsam} type="text" autoCapitalize={s.art === 'name' ? 'words' : korrektur ? 'sentences' : 'off'} autoCorrect={korrektur ? 'on' : 'off'} enterKeyHint="next" onChange={(e) => onText(seite, s.key, e.target.value)} />
           ),
           s.el,
           s.key,

@@ -2,8 +2,8 @@
 // what the teacher sets is seen at once: the line calming down with more smoothing, the width, the tape's pattern.
 import { useEffect, useRef } from 'react';
 import { glaetten, glaettungPx, Stabilisierer, type StabilArt } from './glaetten';
-import { farbWert, streamlineVon, type BandMuster } from './tinte';
-import { formVon, zeichneBand } from './zeichnen';
+import { farbWert, laserFarbe, streamlineVon, type BandMuster } from './tinte';
+import { formVon, spotRadius, zeichneBand, zeichneLaser, type LaserPunkt } from './zeichnen';
 
 /** Page units to screen pixels in the pictures: about "Breite einpassen" on an iPad in landscape. */
 export const VORSCHAU_Z = 1.4;
@@ -142,6 +142,83 @@ export function BandVorschau(p: { farbe: string; breite: number; muster: BandMus
           const w = Math.min(hoehe - 10, p.breite * VORSCHAU_Z);
           zeichneBand(ctx, { farbe: p.farbe, breite: w, punkte: [80, 22, 1, p.breitePx - 22, 22, 1], muster: p.muster }, z, undefined, window.devicePixelRatio || 1, null);
         }
+      }}
+    />
+  );
+}
+
+/** Two lines of a sheet, behind what a picture shows. */
+function zeilen(ctx: CanvasRenderingContext2D, a: string, b: string, y0 = 22) {
+  ctx.fillStyle = '#3a3734';
+  ctx.font = '500 14px Figtree, system-ui, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(a, 16, y0);
+  ctx.fillText(b, 16, y0 + 24);
+}
+
+/** The laser over two lines of a sheet: a dot with its trail as long as it stays, or the spotlight. */
+export function LaserVorschau(p: { art: 'punkt' | 'spot'; farbe: string; groesse: number; spur: number; breitePx: number }) {
+  const hoehe = 72;
+  return (
+    <Leinwand
+      klasse="ul-vorschau"
+      breite={p.breitePx}
+      hoehe={hoehe}
+      deps={[p.art, p.farbe, p.groesse, p.spur]}
+      zeichne={(ctx) => {
+        const dpr = Math.min(3, window.devicePixelRatio || 1);
+        // a swoosh under "Glas B", drawn as if it took 1.2 s; the trail shows what of it the setting keeps
+        const jetzt = 10_000;
+        const n = 90;
+        const spur: LaserPunkt[] = Array.from({ length: n }, (_, i) => {
+          const u = i / (n - 1);
+          // the spotlight ends in the middle, so its light is seen whole
+          const bis = p.art === 'spot' ? p.breitePx * 0.62 : p.breitePx - 46;
+          return { x: 24 + u * (bis - 24), y: p.art === 'spot' ? 36 + Math.sin(u * Math.PI) * 6 : 50 - Math.sin(u * Math.PI * 1.5) * 16, t: jetzt - (n - 1 - i) * (1200 / n) };
+        });
+        zeichneLaser(ctx, spur, jetzt, dpr, true, { art: p.art, farbe: laserFarbe(p.farbe), groesse: p.groesse, spur: p.spur, spotR: spotRadius(p.groesse) * 0.24 });
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        // the sheet goes under what the laser drew
+        ctx.globalCompositeOperation = 'destination-over';
+        zeilen(ctx, 'Welches Glas wird wärmer?', 'Glas A oder Glas B', 24);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, p.breitePx, hoehe);
+        ctx.globalCompositeOperation = 'source-over';
+      }}
+    />
+  );
+}
+
+/** The eraser's ring, as big as under the pencil, over a pen's and a marker's line. */
+export function RadiererVorschau(p: { groesse: number; nur: 'alles' | 'stift' | 'marker'; breitePx: number }) {
+  const hoehe = Math.max(64, Math.ceil(p.groesse * 2 + 12));
+  return (
+    <Leinwand
+      klasse="ul-vorschau"
+      breite={p.breitePx}
+      hoehe={hoehe}
+      deps={[p.groesse, p.nur]}
+      zeichne={(ctx) => {
+        const m = hoehe / 2;
+        // what the eraser leaves is shown faint
+        const blass = (art: 'stift' | 'marker') => p.nur !== 'alles' && p.nur !== art;
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.globalAlpha = blass('marker') ? 0.35 : 1;
+        ctx.fillStyle = farbWert('marker', 'gelb');
+        ctx.fill(formVon({ art: 'marker', breite: 17, punkte: [20, m - 9, 0.5, p.breitePx - 20, m - 9, 0.5], druck: false, glatt: 0.3 }));
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = blass('stift') ? 0.35 : 1;
+        ctx.fillStyle = farbWert('stift', 'blau');
+        const welle = Array.from({ length: 40 }, (_, i) => [20 + (i / 39) * (p.breitePx - 40), m + 8 + Math.sin(i / 3) * 5, 0.5]).flat();
+        ctx.fill(formVon({ art: 'stift', breite: 2.6, punkte: welle, druck: false, glatt: 0.3 }));
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(p.breitePx / 2, m, p.groesse, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(32,30,29,0.75)';
+        ctx.stroke();
       }}
     />
   );

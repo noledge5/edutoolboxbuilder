@@ -365,27 +365,72 @@ export interface LaserPunkt {
   t: number;
 }
 
-/** How long the laser's trail stays (ms). */
-export const LASER_MS = 650;
+/** How the laser looks (stage 3.2: the teacher's settings). */
+export interface LaserArt {
+  art: 'punkt' | 'spot';
+  /** `#rrggbb`. */
+  farbe: string;
+  /** Radius of the dot, screen px. */
+  groesse: number;
+  /** How long the trail stays, ms (0: only the dot). */
+  spur: number;
+  /** The spotlight's radius when not from the size (the small picture in the choice). */
+  spotR?: number;
+}
 
-/** The laser pointer: a red dot with a trail that fades; returns whether anything is still to be drawn. */
-export function zeichneLaser(ctx: CanvasRenderingContext2D, spur: LaserPunkt[], jetzt: number, dpr: number, unten: boolean): boolean {
+export const LASER_STANDARD: LaserArt = { art: 'punkt', farbe: '#e61414', groesse: 6, spur: 650 };
+/** A dot or a spotlight let go fades out in this long (ms). */
+const LASER_AUS = 300;
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
+/** The spotlight's radius for a dot size: 70 px for the smallest, 180 px for the largest. */
+export const spotRadius = (groesse: number) => 40 + groesse * 10;
+
+/**
+ * The laser pointer: a dot with a trail that fades, or a spotlight that darkens everything but a circle round the
+ * pencil. Returns whether anything is still to be drawn.
+ */
+export function zeichneLaser(ctx: CanvasRenderingContext2D, spur: LaserPunkt[], jetzt: number, dpr: number, unten: boolean, l: LaserArt = LASER_STANDARD): boolean {
   leeren(ctx);
-  const frisch = spur.filter((p) => jetzt - p.t < LASER_MS);
-  if (!frisch.length) return false;
+  const spitze = spur[spur.length - 1];
+  if (!spitze) return false;
+  const weg = unten ? 0 : jetzt - spitze.t;
+  const halten = l.art === 'spot' ? LASER_AUS : Math.max(l.spur, LASER_AUS);
+  if (weg >= halten) return false;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const farbe = rgb(l.farbe);
+  if (l.art === 'spot') {
+    const sicht = 1 - weg / LASER_AUS;
+    const r = l.spotR ?? spotRadius(l.groesse);
+    const b = ctx.canvas.width / dpr;
+    const h = ctx.canvas.height / dpr;
+    // the dark with a soft-edged hole: a radial gradient from clear to dark
+    const g = ctx.createRadialGradient(spitze.x, spitze.y, r * 0.88, spitze.x, spitze.y, r * 1.12);
+    g.addColorStop(0, 'rgba(12, 11, 10, 0)');
+    g.addColorStop(1, `rgba(12, 11, 10, ${(0.62 * sicht).toFixed(3)})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, b, h);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = `rgba(${farbe}, ${(0.7 * sicht).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(spitze.x, spitze.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    return true;
+  }
+  const frisch = l.spur > 0 ? spur.filter((p) => jetzt - p.t < l.spur) : [];
   // each piece runs from the middle of one step to the middle of the next, curved through the point between; the
   // pieces meet end to end with the same direction, so the trail has no beads where they join
   ctx.lineCap = 'butt';
   const mitte = (a: LaserPunkt, b: LaserPunkt) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const dick = l.groesse / 6;
   for (let i = 1; i < frisch.length; i++) {
     const a = frisch[i - 1];
     const b = frisch[i];
     const von = i === 1 ? a : mitte(frisch[i - 2], a);
     const bis = mitte(a, b);
-    const alter = 1 - (jetzt - b.t) / LASER_MS;
-    ctx.strokeStyle = `rgba(235, 38, 38, ${(0.75 * alter).toFixed(3)})`;
-    ctx.lineWidth = 3 + 5 * alter;
+    const alter = 1 - (jetzt - b.t) / l.spur;
+    ctx.strokeStyle = `rgba(${farbe}, ${(0.75 * alter).toFixed(3)})`;
+    ctx.lineWidth = (3 + 5 * alter) * dick;
     ctx.beginPath();
     ctx.moveTo(von.x, von.y);
     ctx.quadraticCurveTo(a.x, a.y, bis.x, bis.y);
@@ -393,25 +438,23 @@ export function zeichneLaser(ctx: CanvasRenderingContext2D, spur: LaserPunkt[], 
     if (i === frisch.length - 1) ctx.lineTo(b.x, b.y);
     ctx.stroke();
   }
-  const spitze = frisch[frisch.length - 1];
-  if (unten || jetzt - spitze.t < LASER_MS) {
-    const sicht = unten ? 1 : 1 - (jetzt - spitze.t) / LASER_MS;
-    const glanz = ctx.createRadialGradient(spitze.x, spitze.y, 0, spitze.x, spitze.y, 18);
-    glanz.addColorStop(0, `rgba(255, 60, 60, ${0.55 * sicht})`);
-    glanz.addColorStop(1, 'rgba(255, 60, 60, 0)');
-    ctx.fillStyle = glanz;
-    ctx.beginPath();
-    ctx.arc(spitze.x, spitze.y, 18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = `rgba(230, 20, 20, ${sicht})`;
-    ctx.beginPath();
-    ctx.arc(spitze.x, spitze.y, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = `rgba(255, 235, 235, ${sicht})`;
-    ctx.beginPath();
-    ctx.arc(spitze.x, spitze.y, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  const sicht = 1 - weg / halten;
+  const r = l.groesse;
+  const glanz = ctx.createRadialGradient(spitze.x, spitze.y, 0, spitze.x, spitze.y, r * 3);
+  glanz.addColorStop(0, `rgba(${farbe}, ${0.55 * sicht})`);
+  glanz.addColorStop(1, `rgba(${farbe}, 0)`);
+  ctx.fillStyle = glanz;
+  ctx.beginPath();
+  ctx.arc(spitze.x, spitze.y, r * 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = `rgba(${farbe}, ${sicht})`;
+  ctx.beginPath();
+  ctx.arc(spitze.x, spitze.y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = `rgba(255, 255, 255, ${0.85 * sicht})`;
+  ctx.beginPath();
+  ctx.arc(spitze.x, spitze.y, r * 0.37, 0, Math.PI * 2);
+  ctx.fill();
   return true;
 }
 

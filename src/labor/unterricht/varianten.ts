@@ -35,6 +35,7 @@ export const REGLER: Regler[] = [
     id: 'werkzeuge',
     name: 'Werkzeuge',
     optionen: [
+      { id: 'einzeln', name: 'Alle in der Leiste', text: 'Jedes Werkzeug hat seinen eigenen Knopf: Stift, Marker, Radierer, Text, Laser und Abdeckband. Die Leiste wird breiter.' },
       { id: 'zuletzt', name: 'Zuletzt benutzt', text: 'Text, Laser und Abdeckband teilen sich einen Platz: Er zeigt das zuletzt gewählte, noch einmal tippen öffnet die anderen.' },
       { id: 'mehr', name: 'Mehr-Knopf', text: 'Ein Knopf „Mehr“ öffnet Text, Laser und Abdeckband mit Namen; das gewählte steht dann auf dem Knopf.' },
     ],
@@ -75,9 +76,23 @@ export function bereinigt(x: unknown): Wahl {
   return out;
 }
 
+/**
+ * 21.12.2026: the teacher wants a wider bar. A choice of "Werkzeuge" from before (Zuletzt or Mehr) moves once to the
+ * new default "Alle in der Leiste"; after that the choice is the teacher's again.
+ */
+const BREIT = 'unterricht-labor:leiste-breit';
+
 export function ladeWahl(): Wahl {
   try {
-    return bereinigt(JSON.parse(localStorage.getItem(WAHL_SCHLUESSEL) ?? '{}'));
+    const roh: unknown = JSON.parse(localStorage.getItem(WAHL_SCHLUESSEL) ?? '{}');
+    if (!localStorage.getItem(BREIT)) {
+      localStorage.setItem(BREIT, '1');
+      if (roh && typeof roh === 'object' && 'werkzeuge' in roh) {
+        delete (roh as Record<string, unknown>).werkzeuge;
+        localStorage.setItem(WAHL_SCHLUESSEL, JSON.stringify(roh));
+      }
+    }
+    return bereinigt(roh);
   } catch {
     return { ...STANDARD };
   }

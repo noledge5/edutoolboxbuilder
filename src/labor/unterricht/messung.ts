@@ -26,6 +26,8 @@ export interface Leistendaten {
   bandAuf: number;
   /** Times all tapes were opened or shut at once. */
   alleBaender: number;
+  /** Times a page was cleared with the eraser's "Seite leeren". */
+  geleert: number;
   /** Times a menu of the bar was opened (the menu tools, the pens' choices). */
   menue: number;
 }
@@ -71,6 +73,7 @@ export class Messung {
   private baender = 0;
   private aufZu = 0;
   private alle = 0;
+  private leer = 0;
   private menues = 0;
   readonly vorhersage: boolean;
 
@@ -153,13 +156,18 @@ export class Messung {
     this.alle++;
   }
 
+  /** A page cleared at once. */
+  geleert() {
+    this.leer++;
+  }
+
   /** A menu of the bar opened. */
   menue() {
     this.menues++;
   }
 
   leistendaten(): Leistendaten {
-    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, menue: this.menues };
+    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, geleert: this.leer, menue: this.menues };
   }
 
   tippdaten(): Tippdaten {

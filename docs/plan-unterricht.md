@@ -1,6 +1,6 @@
 # Plan: Blatt im Unterricht („GoodNotes im Baukasten“) und die offenen Punkte (14.12.2026)
 
-**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026.
+**Status:** Die Antworten der Lehrkraft vom 14.12. sind eingearbeitet (unten). S0 und S1 laufen. Je Schritt ein Branch und ein PR. S2 (Mitschrift privat) ist fertig (17.12.2026, `src/library/mitschrift.ts`). S1 Etappe 1 (Blatt und eigene PDFs mit dem Stift beschriften, Prüfpunkte 1 bis 4 und 9 bis 14) ist live, Labor: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/. Etappe 2 (Tippen, Prüfpunkte 5 bis 8) ist seit 19.12.2026 im Labor und bestätigt; Zoomen und Heranholen aus dem Bericht vom 18.12. hat die Lehrkraft am 19.12. bestätigt. Etappe 3 (Leiste mit Menüs, Palette, Glättung, Formen, Abdeckband, Prüfpunkte 15 bis 19) ist seit 19.12.2026 im Labor, Etappe 3.1 (Regler, echte Glättung und Stabilisierung, mehr Band, Prüfpunkte 17, 20, 21) seit 20.12.2026, Etappe 3.2 (breitere Leiste, Einstellungen für Text, Laser und Radierer, Prüfpunkte 22, 23) seit 21.12.2026.
 
 **Wie der Plan entstand:** Vorschlag v1 ([plan-unterricht-vorschlag-v1.md](plan-unterricht-vorschlag-v1.md)) →
 unabhängige Prüfung durch einen zweiten Agenten am Code (22 Befunde, mit Belegen) → Gegenkritik (unten) → dieser Plan.
@@ -145,6 +145,24 @@ Jetzt (`src/labor/unterricht/glaetten.ts`, mit Tests):
 - Gespeicherte Einstellungen von vorher werden übernommen (fein/kräftig, wenig/mittel/stark, schmal/breit).
 - Prüfpunkte 17 (neu gefasst), 20 und 21; der Bericht nennt Stift, Marker und Band mit allen Werten.
 
+**Labor Etappe 3.2 (21.12.2026): breitere Leiste, jedes Werkzeug mit Einstellungen.** Rückmeldung der Lehrkraft zu
+3.1: „Passt ganz gut, nur die Leiste darf auch breiter sein, ich brauch auch ein Submenü für Texteinstellungen usw.
+Alles Eingebaute passt.“ Jetzt:
+- Regler „Werkzeuge“ hat als Standard **Alle in der Leiste**: Stift, Marker, Radierer, Text, Laser, Abdeckband je ein
+  Knopf, dann Rückgängig, Wiederholen, Einpassen, Seiten (10 Knöpfe). „Zuletzt benutzt“ und „Mehr-Knopf“ bleiben zum
+  Vergleich. Ein Gerät, das vorher eine Wahl hatte, wird einmal auf den neuen Standard gestellt.
+- **Jedes Werkzeug** öffnet noch einmal angetippt seine Einstellungen (ein kleines Dreieck am gewählten Knopf zeigt
+  das), jeweils mit Vorschaubild:
+  - **Text:** Farbe (Palette und eigene), Schrift (Blatt, Handschrift = Kalam, Maschine = JetBrains Mono), Fett,
+    Kursiv, linksbündig oder zentriert, Größe 70 bis 170 %, Autokorrektur (Standard aus, damit Sprachaufgaben nicht
+    verbessert werden). Das gilt für allen getippten Text auf dem Gerät, nicht je Feld.
+  - **Laser:** Punkt mit Spur oder **Spotlight** (alles außer einem Kreis um den Stift wird abgedunkelt), 5 Farben,
+    Größe, Spur von aus bis 3 s.
+  - **Radierer:** Größe (10 bis 96 px auf dem Bildschirm), Alles / Nur Stift / Nur Marker, „Abdeckband mit radieren“,
+    **Seite leeren** (fragt einmal nach, ein Schritt für Rückgängig).
+  - **Abdeckband:** wie in 3.1, jetzt vom eigenen Knopf.
+- Prüfpunkte 22 und 23; der Bericht nennt Text, Laser und Radierer und wie oft eine Seite geleert wurde.
+
 **Prüfliste für S1** (zum Antippen im Labor, etwa 20 Minuten):
 
 1. Fühlt sich die Verzögerung beim Schreiben an wie in GoodNotes?
@@ -168,6 +186,8 @@ Jetzt (`src/labor/unterricht/glaetten.ts`, mit Tests):
 19. Abdeckband über eine Lösung legen und antippen: Deckt es auf und beim nächsten Tipp wieder zu?
 20. Stabilisierung auf etwa 50 %, beide Arten (Schnur, Nachlauf): Welche ist ruhiger, ohne zu stören?
 21. Abdeckband: Fläche, Muster, Farbe, „Alle aufdecken“ und „Alle zudecken“. Fehlt etwas?
+22. Leiste mit allen Werkzeugen: So gut, oder war ein geteilter Platz besser?
+23. Einstellungen von Text, Laser und Radierer: Passen sie, fehlt etwas?
 
 ## Die übrigen Punkte
 

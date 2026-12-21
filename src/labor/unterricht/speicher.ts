@@ -5,7 +5,7 @@ import { clear, createStore, del, get, keys, set } from 'idb-keyval';
 import { eingabenLesen, type Eingaben } from './eingaben';
 import { antwortenLesen, type Antworten } from './pruefliste';
 import type { OffenesPdf } from './seiten';
-import { ALTE_BREITEN, ALTE_GLAETTUNG, BAND_BREITE, BAND_FARBEN, BAND_MUSTER, eigeneFarbe, MARKER_FARBEN, MARKER_SPANNE, STIFT_BREITE, STIFT_FARBEN, tinteLesen, tinteSpeichern, type BandMuster, type Spanne, type Tinte, type Werkzeug } from './tinte';
+import { ALTE_BREITEN, ALTE_GLAETTUNG, BAND_BREITE, BAND_FARBEN, BAND_MUSTER, eigeneFarbe, LASER_FARBEN, LASER_GROESSE, LASER_SPUR, MARKER_FARBEN, MARKER_SPANNE, RADIERER_GROESSE, STIFT_BREITE, STIFT_FARBEN, TEXT_GROESSE, TEXT_SCHRIFTEN, tinteLesen, tinteSpeichern, type BandMuster, type Spanne, type TextSchrift, type Tinte, type Werkzeug } from './tinte';
 
 const db = createStore('unterricht-labor', 'stand');
 
@@ -32,6 +32,29 @@ export interface StiftWahl {
   bandForm: 'streifen' | 'flaeche';
   /** A strip snaps to level, upright and 45° when it is close. */
   bandEinrasten: boolean;
+  /** Typed text (stage 3.2): a pen colour or one of its own, size in percent of the sheet's, face, style. */
+  textFarbe: string;
+  textGroesse: number;
+  textSchrift: TextSchrift;
+  textFett: boolean;
+  textKursiv: boolean;
+  /** In gaps and cells: from the left or in the middle. */
+  textMitte: boolean;
+  /** The keyboard's spelling check and corrections (off: what is typed stays as typed, for language tasks). */
+  textKorrektur: boolean;
+  /** The laser: a dot with a trail, or a spotlight that darkens the rest of the screen. */
+  laserArt: 'punkt' | 'spot';
+  laserFarbe: string;
+  /** Radius of the dot in screen px; the spotlight grows with it. */
+  laserGroesse: number;
+  /** How long the trail stays, ms (0: only the dot). */
+  laserSpur: number;
+  /** The eraser's radius in screen px. */
+  radiererGroesse: number;
+  /** What the eraser takes: everything, only the pen's or only the marker's strokes. */
+  radiererNur: 'alles' | 'stift' | 'marker';
+  /** With "alles": shut tapes go too. */
+  radiererBaender: boolean;
   /** The tool last chosen from the menu (text, laser, tape): the bar shows it in its slot ("Werkzeuge: Zuletzt"). */
   zuletzt: 'text' | 'laser' | 'band';
 }
@@ -52,6 +75,20 @@ export const STIFT_STANDARD: StiftWahl = {
   bandMuster: 'streifen',
   bandForm: 'streifen',
   bandEinrasten: true,
+  textFarbe: 'blau',
+  textGroesse: TEXT_GROESSE.std,
+  textSchrift: 'blatt',
+  textFett: false,
+  textKursiv: false,
+  textMitte: false,
+  textKorrektur: false,
+  laserArt: 'punkt',
+  laserFarbe: LASER_FARBEN[0].v,
+  laserGroesse: LASER_GROESSE.std,
+  laserSpur: LASER_SPUR.std,
+  radiererGroesse: RADIERER_GROESSE.std,
+  radiererNur: 'alles',
+  radiererBaender: true,
   zuletzt: 'text',
 };
 
@@ -93,6 +130,7 @@ export function standLesen(raw: unknown): Stand {
     const n = typeof v === 'string' && v in alt ? alt[v] : typeof v === 'number' ? v : NaN;
     return Number.isFinite(n) ? Math.min(sp.max, Math.max(sp.min, n)) : sp.std;
   };
+  const ja = (v: unknown, std: boolean) => (typeof v === 'boolean' ? v : std);
   const prozent = (v: unknown, std: number) => zahl(v, { min: 0, max: 100, std }, ALTE_GLAETTUNG);
   const pdfs = Array.isArray(raw.pdfs)
     ? raw.pdfs.filter(
@@ -126,7 +164,21 @@ export function standLesen(raw: unknown): Stand {
       bandBreite: zahl(s.bandBreite, BAND_BREITE, ALTE_BREITEN),
       bandMuster: wahl(BAND_MUSTER, s.bandMuster, STIFT_STANDARD.bandMuster) as BandMuster,
       bandForm: s.bandForm === 'flaeche' ? 'flaeche' : 'streifen',
-      bandEinrasten: typeof s.bandEinrasten === 'boolean' ? s.bandEinrasten : STIFT_STANDARD.bandEinrasten,
+      bandEinrasten: ja(s.bandEinrasten, STIFT_STANDARD.bandEinrasten),
+      textFarbe: eigeneFarbe(s.textFarbe) ? s.textFarbe.toLowerCase() : wahl(STIFT_FARBEN, s.textFarbe, STIFT_STANDARD.textFarbe),
+      textGroesse: zahl(s.textGroesse, TEXT_GROESSE),
+      textSchrift: wahl(TEXT_SCHRIFTEN, s.textSchrift, STIFT_STANDARD.textSchrift) as TextSchrift,
+      textFett: ja(s.textFett, STIFT_STANDARD.textFett),
+      textKursiv: ja(s.textKursiv, STIFT_STANDARD.textKursiv),
+      textMitte: ja(s.textMitte, STIFT_STANDARD.textMitte),
+      textKorrektur: ja(s.textKorrektur, STIFT_STANDARD.textKorrektur),
+      laserArt: s.laserArt === 'spot' ? 'spot' : 'punkt',
+      laserFarbe: wahl(LASER_FARBEN, s.laserFarbe, STIFT_STANDARD.laserFarbe),
+      laserGroesse: zahl(s.laserGroesse, LASER_GROESSE),
+      laserSpur: zahl(s.laserSpur, LASER_SPUR),
+      radiererGroesse: zahl(s.radiererGroesse, RADIERER_GROESSE),
+      radiererNur: s.radiererNur === 'stift' || s.radiererNur === 'marker' ? s.radiererNur : 'alles',
+      radiererBaender: ja(s.radiererBaender, STIFT_STANDARD.radiererBaender),
       zuletzt: IM_MENUE.includes(s.zuletzt as StiftWahl['zuletzt']) ? (s.zuletzt as StiftWahl['zuletzt']) : STIFT_STANDARD.zuletzt,
     },
     finger: typeof raw.finger === 'boolean' ? raw.finger : null,

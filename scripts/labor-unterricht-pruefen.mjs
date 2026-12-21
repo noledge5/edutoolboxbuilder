@@ -5,7 +5,8 @@
 // taps a task number, switches every variant, opens a PDF made by Chromium, a broken and a password PDF, copies the
 // report, types into the sheet's fields (stage 2: Tab, Enter, ⌘Z and Esc in a field, ink over typed text, the input
 // bar), uses the bar of stage 3 (menus in both forms, the palette, smoothing, shapes held straight, tape tapped open
-// and shut), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
+// and shut) and of stage 3.2 (every tool in the bar with its settings: the typed text's look, the laser's spotlight,
+// an eraser for the marker only, a page cleared and brought back), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
 //
 //   npm run build:labor && node scripts/labor-unterricht-pruefen.mjs [<ordner>]
 //   NUR=chromium node scripts/labor-unterricht-pruefen.mjs     one browser
@@ -271,6 +272,9 @@ const flaeche = async (p) => p.evaluate(() => {
 /** Text, laser or tape: from the menu of their shared place in the bar (stage 3), whichever form it has. */
 async function werkzeugAusMenue(p, v) {
   if ((await p.evaluate(() => document.querySelector('.ul-app').dataset.stift)) === v) return;
+  // "Alle in der Leiste" (stage 3.2): the tool has its own button
+  const eigen = p.locator(`.ul-leiste .ul-werkzeug[data-werkzeug="${v}"]`);
+  if (await eigen.count()) return eigen.first().click();
   // the place shows the tool used last: one tap takes it, if it is the one
   if ((await p.getAttribute('[data-werkzeug="platz"]', 'aria-pressed')) !== 'true') {
     const name = await p.getAttribute('[data-werkzeug="platz"]', 'aria-label');
@@ -626,7 +630,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 3.1: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Zuletzt benutzt, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Felder mit getipptem Text:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 3.2: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -1024,6 +1028,9 @@ async function etappe3(browser, name) {
         });
     });
     await laden(p);
+    // a new device has "Alle in der Leiste" (3.2); the steps of stage 3 first check the shared place
+    pruefe(p.__wo, (await p.locator('.ul-leiste .ul-werkzeug').count()) === 10, 'neues Gerät hat nicht alle Werkzeuge in der Leiste');
+    await variante(p, 'werkzeuge', 'zuletzt');
     const touch = geraet !== 'mac';
     const f = await flaeche(p);
     const stand = async () => {
@@ -1323,11 +1330,128 @@ async function etappe3(browser, name) {
     await foto(p, 'l3-seitenleiste-menue');
     await p.keyboard.press('Escape');
 
+    // stage 3.2: the bar may be wider. Every tool has its own button, and every tool has its settings
+    await variante(p, 'leiste', 'schwebend');
+    await variante(p, 'werkzeuge', 'einzeln');
+    pruefe(p.__wo, (await knoepfe()) === 10, `Leiste hat ${await knoepfe()} Knöpfe statt 10`);
+    const leisteBreite = await p.evaluate(() => document.querySelector('.ul-leiste').getBoundingClientRect().width);
+    pruefe(p.__wo, leisteBreite < (await p.evaluate(() => innerWidth)) - 120, `Leiste zu breit: ${leisteBreite}`);
+    await foto(p, 'l32-leiste');
+    const oeffne = async (v) => {
+      await werkzeugAusMenue(p, v);
+      if (!(await p.locator(`.ul-wahl.is-${v}`).count())) await p.click(`.ul-leiste .ul-werkzeug[data-werkzeug="${v}"]`);
+      await p.waitForSelector(`.ul-wahl.is-${v}`);
+    };
+
+    // text: colour, face, bold, centred, size; the typed text shows them
+    await oeffne('text');
+    pruefe(p.__wo, (await p.locator('.ul-wahl [role="radiogroup"][aria-label="Schrift"] [role="radio"]').count()) === 3, 'Text: drei Schriften fehlen');
+    await p.click('.ul-wahl [aria-label="Rot"]');
+    await p.click('.ul-wahl [role="radio"][aria-label="Handschrift"]');
+    await p.click('.ul-wahl [aria-label="Fett"]');
+    await p.click('.ul-wahl [aria-label="Zentriert"]');
+    await regler(p, 'Größe', 60);
+    pruefe(p.__wo, (await p.locator('.ul-wahl .ul-regler output').first().innerText()) === '130 %', 'Textgröße zeigt nicht 130 %');
+    await warte(p, 300);
+    await foto(p, 'l32-text-wahl');
+    await p.keyboard.press('Escape');
+    const luecke = '.ul-seite[data-seite="blatt-0"] .ul-eingabe.is-zelle';
+    await p.locator(luecke).first().fill('Folie');
+    const stil = await p.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      const c = getComputedStyle(el);
+      return { font: c.fontFamily, gewicht: c.fontWeight, farbe: c.color, ausr: c.textAlign, gr: parseFloat(c.fontSize) / parseFloat(getComputedStyle(el.parentElement).fontSize) };
+    }, luecke);
+    pruefe(p.__wo, stil.font.includes('Kalam') && stil.gewicht === '700' && stil.farbe === 'rgb(209, 57, 46)' && stil.ausr === 'center' && Math.abs(stil.gr - 1.3) < 0.02, `getippter Text folgt den Einstellungen nicht: ${JSON.stringify(stil)}`);
+    await p.evaluate(() => document.activeElement?.blur());
+    await foto(p, 'l32-text-feld');
+
+    // laser: the spotlight darkens the rest; the dot's trail can be off
+    await oeffne('laser');
+    await p.click('.ul-wahl [role="radiogroup"][aria-label="Art des Lasers"] >> text=Spotlight');
+    await p.click('.ul-wahl [aria-label="Grün"]');
+    await warte(p, 250);
+    await foto(p, 'l32-laser-wahl');
+    await p.click('.ul-wahl [role="radiogroup"][aria-label="Art des Lasers"] >> text=Punkt mit Spur');
+    await regler(p, 'Spur', 0);
+    pruefe(p.__wo, (await p.locator('.ul-wahl .ul-regler output').last().innerText()) === 'Aus', 'Laserspur 0 zeigt nicht „Aus“');
+    await regler(p, 'Spur', 50);
+    await p.click('.ul-wahl [role="radiogroup"][aria-label="Art des Lasers"] >> text=Spotlight');
+    await p.keyboard.press('Escape');
+    const dunkel = await p.evaluate(async ({ x, y }) => {
+      const bild = () => new Promise((r) => requestAnimationFrame(() => r()));
+      window.__zeiger('pointerdown', { typ: 'pen', id: 9, x, y, druck: 0.5 });
+      for (let i = 1; i < 6; i++) {
+        await bild();
+        window.__zeiger('pointermove', { typ: 'pen', id: 9, x: x + i * 10, y, druck: 0.5 });
+      }
+      await bild();
+      await bild();
+      const c = [...document.querySelectorAll('.ul-flaeche canvas.ul-tinte')].at(-1);
+      const g = c.getContext('2d');
+      const ecke = g.getImageData(4, 4, 1, 1).data[3];
+      const r = c.getBoundingClientRect();
+      const s = c.width / r.width;
+      const mitte = g.getImageData(Math.round((x + 50 - r.left) * s), Math.round((y - r.top) * s), 1, 1).data[3];
+      return { ecke, mitte };
+    }, { x: f.x + f.b * 0.4, y: f.y + 250 });
+    await foto(p, 'l32-spotlight');
+    await p.evaluate(({ x, y }) => window.__zeiger('pointerup', { typ: 'pen', id: 9, x, y }), { x: f.x + f.b * 0.4 + 50, y: f.y + 250 });
+    pruefe(p.__wo, dunkel.ecke > 100 && dunkel.mitte < 40, `Spotlight dunkelt nicht ab oder nicht hell in der Mitte: ${JSON.stringify(dunkel)}`);
+
+    // eraser: only the marker's strokes; then the whole page, and Rückgängig brings it back
+    const ey = f.y + 420;
+    await p.click('[data-werkzeug="stift"]');
+    await zug(Array.from({ length: 8 }, (_, i) => [f.x + f.b * 0.3 + i * 25, ey]));
+    await p.click('[data-werkzeug="marker"]');
+    await zug(Array.from({ length: 8 }, (_, i) => [f.x + f.b * 0.3 + i * 25, ey + 4]));
+    const vorRad = striche(await stand());
+    await oeffne('radierer');
+    await regler(p, 'Größe', 100);
+    await p.click('.ul-wahl [role="radiogroup"][aria-label="Was der Radierer nimmt"] >> text=Nur Marker');
+    await warte(p, 250);
+    await foto(p, 'l32-radierer-wahl');
+    await p.keyboard.press('Escape');
+    await zug(Array.from({ length: 8 }, (_, i) => [f.x + f.b * 0.3 + 80, ey - 40 + i * 12]));
+    const nachRad = striche(await stand());
+    const zahlArt = (l, a) => l.filter((x) => x.art === a).length;
+    pruefe(p.__wo, zahlArt(nachRad, 'stift') === zahlArt(vorRad, 'stift') && zahlArt(nachRad, 'marker') === zahlArt(vorRad, 'marker') - 1, `„Nur Marker“ radiert falsch: ${zahlArt(vorRad, 'stift')}/${zahlArt(vorRad, 'marker')} → ${zahlArt(nachRad, 'stift')}/${zahlArt(nachRad, 'marker')}`);
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="radierer"]');
+    await p.waitForSelector('.ul-wahl.is-radierer');
+    await p.click('.ul-wahl .ul-knopf-gefahr');
+    pruefe(p.__wo, (await p.locator('.ul-wahl .ul-knopf-gefahr').innerText()).startsWith('Wirklich'), '„Seite leeren“ fragt nicht nach');
+    await foto(p, 'l32-seite-leeren');
+    await p.click('.ul-wahl .ul-knopf-gefahr');
+    pruefe(p.__wo, striche(await stand()).length === 0, 'Seite leeren lässt Striche');
+    await p.keyboard.press('Escape');
+    await p.click('[data-werkzeug="zurueck"]');
+    pruefe(p.__wo, striche(await stand()).length === nachRad.length, 'Rückgängig holt die geleerte Seite nicht zurück');
+    await p.click('[data-werkzeug="radierer"]');
+    await p.waitForSelector('.ul-wahl.is-radierer');
+    await p.click('.ul-wahl [role="radiogroup"][aria-label="Was der Radierer nimmt"] >> text=Alles');
+    await p.keyboard.press('Escape');
+
+    // tape and pens in their own buttons open their settings too; the rail holds all ten
+    await oeffne('band');
+    pruefe(p.__wo, (await p.locator('.ul-wahl.is-band .ul-muster-knopf').count()) === 4, 'Band-Knopf öffnet seine Einstellungen nicht');
+    await p.keyboard.press('Escape');
+    await variante(p, 'leiste', 'seitenleiste');
+    pruefe(p.__wo, (await knoepfe()) === 10, `Seitenleiste hat ${await knoepfe()} Knöpfe statt 10`);
+    await warte(p, 250);
+    await foto(p, 'l32-seitenleiste');
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="text"]');
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="text"]');
+    await p.waitForSelector('.ul-wahl.is-text');
+    await warte(p, 250);
+    await foto(p, 'l32-seitenleiste-text');
+    await p.keyboard.press('Escape');
+    await p.click('[data-werkzeug="stift"]');
+
     // a reload: the settings and the tape are back
     const vorLaden = striche(await stand()).length;
     await laden(p);
     const nach = await stand();
-    pruefe(p.__wo, striche(nach).length === vorLaden && nach.stift.glaettung === 0 && nach.stift.stabil === 0 && nach.stift.bandMuster === 'karo' && nach.stift.formen === false && nach.stift.stiftFarbe === '#12ab34', `nach dem Neuladen fehlt etwas: ${JSON.stringify(nach.stift)}`);
+    pruefe(p.__wo, striche(nach).length === vorLaden && nach.stift.glaettung === 0 && nach.stift.stabil === 0 && nach.stift.bandMuster === 'karo' && nach.stift.formen === false && nach.stift.stiftFarbe === '#12ab34' && nach.stift.textSchrift === 'hand' && nach.stift.textGroesse === 130 && nach.stift.laserArt === 'spot' && nach.stift.radiererNur === 'alles' && nach.stift.radiererGroesse === 48, `nach dem Neuladen fehlt etwas: ${JSON.stringify(nach.stift)}`);
     pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
     await ctx.close();
   }
