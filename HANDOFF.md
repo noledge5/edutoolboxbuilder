@@ -1,4 +1,4 @@
-# Handoff – 21.12.2026 (Labor Etappe 5 live: Textfelder überall auf der Seite)
+# Handoff – 21.12.2026 (Labor Etappe 6 live: Bilder und Fotos)
 
 ## Ziel
 Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
@@ -39,19 +39,23 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   (`textfelder.ts`, `TextfeldEbene.tsx`). Leiste darüber: Griff, Größe Klein/Mittel/Groß, Löschen (zweimal). Ein leeres
   Feld verschwindet; bei einem Tipp aufs Band, beim Stoppen eines Wischens und bei einem Tipp mit zwei Fingern entsteht keins.
   `Stand.textfelder` je Seite, `textfeldStufe` in StiftWahl. Prüfpunkte 26 und 27 (24 und 25 stehen noch).
+- Live seit 21.12.: **Labor Etappe 6** (#216). Werkzeug Bild (`bilder.ts`, `BildEbene.tsx`, `bildverkleinern.ts`):
+  einfügen aus Dateien/Kamera/Zwischenablage/⌘V/Ziehen, verschieben, Ecke skalieren, drehen, duplizieren, löschen;
+  „Foto als neue Seite“ (Seitenart `foto`). Bytes als {typ, daten: ArrayBuffer} unter `bild:<datei>` (Blobs gingen in
+  WebKit beim Neuladen verloren). Ein Finger auf einem nicht gewählten Bild scrollt. Prüfliste nur 28, 29; die
+  Lehrkraft will **alte Prüfpunkte mit jeder Etappe raus** und **schneller**. Konkurrenzanalyse im Plan.
 - **Auftrag 21.12.:** „make it 100x better, it has to be way better than GoodNotes, OneNote or any competitor, + the
   Baukasten“. Der Vorsprung kommt aus dem Baukasten: Das Blatt kennt seine Aufgaben, Lösungen und Felder.
-- Tests: vitest 1345 grün (Etappe 5), 1339 (Etappe 4), davor 1331, 1328, 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
+- Tests: vitest 1359 grün (Etappe 6), 1345 (Etappe 5), 1339 (Etappe 4), davor 1331, 1328, 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
   Eingabeleiste, Hand beim Scribble, Neuladen). Review durch zweiten Agenten: 5 Funde, alle behoben.
 
 ## Nächste Schritte (je einer pro Session)
-1. Etappe 6, Bilder und Fotos (S9): einfügen (Datei, Kamera, Einfügen, Ziehen), verschieben, skalieren, drehen; Foto
-   als eigene Seite (Ersatz für die Dokumentenkamera). Nur neue Prüfpunkte (ab 28).
-2. Etappe 7, Lasso und Seiten: Tinte, Textfelder und Bilder auswählen, verschieben, skalieren, umfärben, kopieren;
-   Seite duplizieren, leere Tafelseite, Pfeile.
-3. Danach, was nur der Baukasten kann: Lösung je Aufgabe aufdecken (S8), Beamer-Ansicht ohne Leiste mit privater
-   Lehrkraft-Ansicht, Zeitraffer des Tafelbilds, Mitschrift als PDF an die Klasse.
-4. B3/B4 mit zwei Geräten echt ausprobieren, dann Schalter für den Probelauf (Frage an die Lehrkraft); danach B5.
+1. Etappe 7, Lasso und Seiten: Tinte, Textfelder und Bilder auswählen, verschieben, skalieren, umfärben, kopieren;
+   Seite duplizieren, leere Tafel mit Vorlagen, Pfeile. Prüfpunkte ab 30, 28 und 29 dann raus.
+2. Echte Blätter aus dem Baukasten mit festen Kennungen, dann Aufgaben-Werkzeuge (Lösung je Aufgabe, Spotlight,
+   Schritt für Schritt), Klasse aktiv (Prüfen, Ziehkarten, Kartenfrage), Zeitraffer, Beamer-Empfänger
+   (Reihenfolge im Plan unter „Besser als GoodNotes“).
+3. B3/B4 mit zwei Geräten echt ausprobieren, dann Schalter für den Probelauf (Frage an die Lehrkraft); danach B5.
 
 ## Wichtig zu wissen
 - Labor live: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/
