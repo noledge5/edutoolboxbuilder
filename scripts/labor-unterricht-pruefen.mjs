@@ -299,12 +299,22 @@ function regler(p, name, pos) {
   );
 }
 
-/** Opens the lab's panel, clicks an option, closes it. */
+/**
+ * Switches a variant as the lab's panel does (stored, on <html>, announced). The switches the teacher decided are no
+ * longer in the panel (21.12.2026), but their code paths are still checked.
+ */
 async function variante(p, regler, option) {
-  await p.click('.ul-labor-chip, .ul-labor-knopf');
-  await p.waitForSelector('.ul-labor.is-offen');
-  await p.click(`[data-regler="${regler}"][data-option="${option}"]`);
-  await p.click('.ul-labor-kopf .ul-rund');
+  await p.evaluate(
+    ({ regler, option }) => {
+      const k = 'unterricht-labor:varianten';
+      const w = JSON.parse(localStorage.getItem(k) ?? '{}');
+      w[regler] = option;
+      localStorage.setItem(k, JSON.stringify(w));
+      document.documentElement.setAttribute(`data-v-${regler}`, option);
+      window.dispatchEvent(new Event('ul-varianten'));
+    },
+    { regler, option },
+  );
   await p.waitForTimeout(350);
 }
 
@@ -608,9 +618,12 @@ async function lauf(browser, name, pdfBytes) {
     await p.waitForSelector('.ul-labor.is-offen');
     await warte(p, 300);
     await foto(p, '16-labor');
-    await p.click('.ul-punkt[data-plan="1"] .ul-segment-knopf:has-text("Ja")');
-    await p.fill('.ul-punkt[data-plan="1"] textarea', 'Fühlt sich gut an.');
-    await p.click('.ul-punkt[data-plan="3"] .ul-segment-knopf:has-text("Teils")');
+    // only new points are asked (21.12.): no switch the teacher decided, no item confirmed before
+    pruefe(p.__wo, (await p.locator('.ul-labor [data-regler]').count()) === 0, 'Labor zeigt noch entschiedene Regler');
+    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 2 && (await p.locator('.ul-punkt[data-plan="1"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 2 neuen`);
+    await p.click('.ul-punkt[data-plan="24"] .ul-segment-knopf:has-text("Ja")');
+    await p.fill('.ul-punkt[data-plan="24"] textarea', 'Fühlt sich gut an.');
+    await p.click('.ul-punkt[data-plan="25"] .ul-segment-knopf:has-text("Teils")');
     const vorTest = await p.evaluate(() => window.__striche());
     await p.click('.ul-hilfe:has-text("300 Teststriche")');
     await warte(p, 500);
@@ -630,7 +643,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 3.2: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Fühlt sich die Verzögerung', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 4: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Kreise und Ellipsen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -650,7 +663,7 @@ async function lauf(browser, name, pdfBytes) {
     await laden(p);
     pruefe(p.__wo, (await p.locator('.ul-hinweis', { hasText: 'Weiter' }).count()) === 0, 'nach Neu beginnen trotzdem „Weiter, wo du warst.“');
     await p.click('.ul-labor-chip');
-    pruefe(p.__wo, (await p.locator('.ul-punkt[data-plan="1"] .ul-segment-knopf.is-an').textContent()) === 'Ja', 'Prüfliste nach Neu beginnen verloren');
+    pruefe(p.__wo, (await p.locator('.ul-punkt[data-plan="24"] .ul-segment-knopf.is-an').textContent()) === 'Ja', 'Prüfliste nach Neu beginnen verloren');
     pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
 
     // the manifest: own name, scope and start in the lab folder, icons there
@@ -1165,6 +1178,37 @@ async function etappe3(browser, name) {
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const neben = kp.filter(([x, y]) => Math.min(Math.abs(x - x0), Math.abs(x - x1), Math.abs(y - y0), Math.abs(y - y1)) > 0.3).length;
     pruefe(p.__wo, neben === 0, `Rechteck nicht rechteckig: ${neben} Punkte neben den Seiten`);
+    // as hands draw them (21.12.: "alles klappt außer die Autoformen nach handgezogenen Kreisen"): round past the start
+    // and a little egg-shaped, a triangle, a line almost level
+    const handkreis = Array.from({ length: 64 }, (_, i) => {
+      const t = -2.2 + (i / 63) * Math.PI * 2 * 1.25;
+      const r = 50 * (1 + 0.08 * Math.sin(2 * t + 1));
+      return [cx - 200 + Math.cos(t) * r + Math.sin(i * 2.1) * 1.2, cy - 30 + Math.sin(t) * r];
+    });
+    await zug(handkreis, 800);
+    s = await letzter();
+    const hr = radienVon(s);
+    pruefe(p.__wo, s?.glatt === 0 && Math.max(...hr) - Math.min(...hr) < 1.5, `Handkreis über den Anfang hinaus nicht rund gezogen: Radien ${Math.min(...hr).toFixed(1)} bis ${Math.max(...hr).toFixed(1)}`);
+    const dx = f.x + f.b * 0.62;
+    const dy = f.y + 630;
+    const dEcken = [[dx, dy], [dx + 120, dy + 4], [dx + 58, dy - 95], [dx + 3, dy - 3]];
+    const dreieck = [];
+    for (let i = 0; i + 1 < dEcken.length; i++) for (let k = 0; k < 10; k++) dreieck.push([dEcken[i][0] + ((dEcken[i + 1][0] - dEcken[i][0]) * k) / 10 + Math.sin(k * 1.7) * 0.8, dEcken[i][1] + ((dEcken[i + 1][1] - dEcken[i][1]) * k) / 10]);
+    dreieck.push(dEcken.at(-1));
+    await zug(dreieck, 800);
+    s = await letzter();
+    const dp = punkte(s);
+    let knicke = 0;
+    for (let i = 1; i + 1 < dp.length; i++) {
+      const w1 = Math.atan2(dp[i][1] - dp[i - 1][1], dp[i][0] - dp[i - 1][0]);
+      const w2 = Math.atan2(dp[i + 1][1] - dp[i][1], dp[i + 1][0] - dp[i][0]);
+      if (Math.abs(Math.atan2(Math.sin(w2 - w1), Math.cos(w2 - w1))) > 0.35) knicke++;
+    }
+    pruefe(p.__wo, s?.glatt === 0 && knicke === 3, `Dreieck nicht sauber gezogen: ${knicke} Ecken`);
+    await zug(Array.from({ length: 15 }, (_, i) => [f.x + f.b * 0.2 + i * 14, f.y + 680 + i * 0.6 + Math.sin(i) * 0.8]), 800);
+    s = await letzter();
+    const wp = punkte(s);
+    pruefe(p.__wo, s?.glatt === 0 && Math.abs(wp[0][1] - wp.at(-1)[1]) < 0.01, `fast waagerechte Linie nicht eingerastet: ${(wp.at(-1)[1] - wp[0][1]).toFixed(2)}`);
     // without holding, a circle stays as drawn
     await zug(kreis(cx + 140, cy + 160, 40));
     s = await letzter();

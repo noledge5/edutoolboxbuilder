@@ -1,5 +1,6 @@
-// Labor Unterricht: the lab's own panel, behind a small button: the two switches, finger writing, the body-text
-// readout, the checklist with a note per item, the report to copy, the opened PDFs and "Neu beginnen". It slides in
+// Labor Unterricht: the lab's own panel, behind a small button: the switches still open (decided ones leave it), finger
+// writing, the body-text readout, 300 test strokes, the checklist with a note per item, the report to copy, the opened
+// PDFs and "Neu beginnen". It slides in
 // from the right and leaves the page visible, so a switch shows its effect at once.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Check, Copy, FileUp, Trash2, Type, X } from 'lucide-react';
@@ -129,6 +130,7 @@ export function LaborTafel(p: Props) {
   };
 
   const n = beantwortet(p.antworten);
+  const offeneRegler = REGLER.filter((r) => !r.entschieden);
 
   return (
     <aside ref={tafel} className={'ul-labor' + (p.offen ? ' is-offen' : '')} aria-label="Labor" aria-hidden={!p.offen} inert={!p.offen}>
@@ -140,8 +142,8 @@ export function LaborTafel(p: Props) {
       </header>
       <div className="ul-labor-inhalt">
         <section className="ul-labor-teil" aria-labelledby="ul-varianten">
-          <h3 id="ul-varianten">So sieht es aus</h3>
-          {REGLER.map((r) => {
+          <h3 id="ul-varianten">{offeneRegler.length ? 'So sieht es aus' : 'Einstellungen'}</h3>
+          {offeneRegler.map((r) => {
             const jetzt = r.optionen.find((o) => o.id === wahl[r.id]) ?? r.optionen[0];
             return (
               <div key={r.id} className="ul-regler">
@@ -167,6 +169,9 @@ export function LaborTafel(p: Props) {
             </span>
           </label>
           <Fliesstext zoom={p.zoom} />
+          <button type="button" className="ui-btn btn-secondary is-small ul-hilfe" onClick={p.onTeststriche}>
+            300 Teststriche einfügen
+          </button>
         </section>
 
         <section className="ul-labor-teil" aria-labelledby="ul-pruefliste">

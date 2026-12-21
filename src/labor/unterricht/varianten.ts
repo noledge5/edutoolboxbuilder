@@ -1,4 +1,4 @@
-// Labor Unterricht: the two choices the teacher switches live (his way of working: variants side by side, his choice
+// Labor Unterricht: the choices the teacher switches live (his way of working: variants side by side, his choice
 // decides). Like the Lernquest lab (src/lernquest/labor/varianten.ts): the choice is `data-v-<regler>` on <html>, kept
 // on this device, read in components with useVariante. Both options are new, so there is no "heute"; the first is the
 // default.
@@ -12,11 +12,17 @@ export interface Regler {
   id: string;
   name: string;
   optionen: Fassung[];
+  /**
+   * Decided by the teacher (date): no longer offered in the lab's panel, so only new points are up for discussion.
+   * A choice kept on the device stays, and the report still names it.
+   */
+  entschieden?: string;
 }
 
 export const REGLER: Regler[] = [
   {
     id: 'anordnung',
+    entschieden: '18.12.2026',
     name: 'Anordnung',
     optionen: [
       { id: 'reihe', name: 'Reihe', text: 'Alle Seiten untereinander zum Scrollen, Miniaturen am Rand auf Abruf. Wie GoodNotes.' },
@@ -25,6 +31,7 @@ export const REGLER: Regler[] = [
   },
   {
     id: 'leiste',
+    entschieden: '18.12.2026',
     name: 'Leiste',
     optionen: [
       { id: 'schwebend', name: 'Schwebend', text: 'Eine kleine Leiste oben über dem Blatt; das Blatt bekommt die ganze Breite.' },
@@ -33,6 +40,7 @@ export const REGLER: Regler[] = [
   },
   {
     id: 'werkzeuge',
+    entschieden: '21.12.2026',
     name: 'Werkzeuge',
     optionen: [
       { id: 'einzeln', name: 'Alle in der Leiste', text: 'Jedes Werkzeug hat seinen eigenen Knopf: Stift, Marker, Radierer, Text, Laser und Abdeckband. Die Leiste wird breiter.' },
@@ -42,6 +50,7 @@ export const REGLER: Regler[] = [
   },
   {
     id: 'stabil',
+    entschieden: '21.12.2026',
     name: 'Stabilisierung',
     optionen: [
       { id: 'schnur', name: 'Schnur', text: 'Die Linie hängt an einer unsichtbaren Schnur: Sie bewegt sich erst, wenn der Stift weiter weg ist. Kleines Zittern kommt nie an.' },
@@ -50,6 +59,7 @@ export const REGLER: Regler[] = [
   },
   {
     id: 'tippen',
+    entschieden: '21.12.2026',
     name: 'Tippen',
     optionen: [
       { id: 'im-blatt', name: 'Im Blatt', text: 'Getippt wird direkt in der Lücke. Das Blatt rückt so, dass sie über der Tastatur bleibt.' },

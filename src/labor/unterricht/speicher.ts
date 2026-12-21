@@ -223,8 +223,16 @@ export function ohneFehlendePdfs(s: Stand, da: Set<string>): Stand {
   };
 }
 
+/**
+ * Answers to the items the teacher confirmed on 21.12.2026 (plan 1 to 23) leave the checklist; they are kept once under
+ * their own key, so a note not yet sent is not lost when the new list is saved over them.
+ */
+const ALTE_ANTWORTEN = 'antworten-bis-23';
+
 export async function ladeAntworten(): Promise<Antworten> {
-  return antwortenLesen(await get<unknown>('antworten', db));
+  const roh = await get<unknown>('antworten', db);
+  if (roh && typeof roh === 'object' && Object.keys(roh).some((k) => +k < 24) && !(await get(ALTE_ANTWORTEN, db))) await set(ALTE_ANTWORTEN, roh, db);
+  return antwortenLesen(roh);
 }
 export const speichereAntworten = (a: Antworten) => set('antworten', a, db);
 
@@ -252,11 +260,13 @@ export function ansichtLesen(): Ansicht | null {
   }
 }
 
-/** "Neu beginnen": ink, view, PDFs and settings go; the checklist stays. */
+/** "Neu beginnen": ink, view, PDFs and settings go; the checklist (and the answers kept from before) stays. */
 export async function neuBeginnen() {
   const antworten = await ladeAntworten();
+  const alt = await get<unknown>(ALTE_ANTWORTEN, db);
   await clear(db);
   await speichereAntworten(antworten);
+  if (alt) await set(ALTE_ANTWORTEN, alt, db);
   ansichtMerken(null);
 }
 

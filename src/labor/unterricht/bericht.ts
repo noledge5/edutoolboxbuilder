@@ -68,7 +68,7 @@ export function berichtText(d: BerichtDaten): string {
   const s = d.stift;
   const standTag = d.stand.date ? new Date(d.stand.date) : null;
   const zeilen = [
-    'Labor Unterricht, Etappe 3.2: Bericht',
+    'Labor Unterricht, Etappe 4: Bericht',
     `Datum: ${tag(d.datum)}, ${uhr(d.datum)}`,
     `Laborstand: ${d.stand.sha || 'unbekannt'}${standTag && !Number.isNaN(standTag.getTime()) ? ` vom ${tag(standTag)}` : ''}`,
     `Gewählt: ${wahlText(d.wahl)}`,
@@ -108,7 +108,7 @@ export function berichtText(d: BerichtDaten): string {
     `Text jetzt: ${farbName(e.textFarbe)}, ${Math.round(e.textGroesse)} %, Schrift ${(TEXT_SCHRIFTEN.find((f) => f.v === e.textSchrift) ?? TEXT_SCHRIFTEN[0]).l}${e.textFett ? ', fett' : ''}${e.textKursiv ? ', kursiv' : ''}, ${e.textMitte ? 'zentriert' : 'linksbündig'}, Autokorrektur ${e.textKorrektur ? 'an' : 'aus'}`,
     `Laser jetzt: ${e.laserArt === 'spot' ? 'Spotlight' : `Punkt, Spur ${e.laserSpur > 0 ? `${zahl(e.laserSpur / 1000)} s` : 'aus'}`}, ${farbName(e.laserFarbe, LASER_FARBEN)}, Größe ${Math.round((e.laserGroesse / 6) * 100)} %`,
     `Radierer jetzt: ${Math.round(e.radiererGroesse * 2)} px, ${e.radiererNur === 'alles' ? `alles, Bänder ${e.radiererBaender ? 'mit' : 'nicht'}` : e.radiererNur === 'stift' ? 'nur Stift' : 'nur Marker'}, ${d.leiste.geleert} Mal Seite geleert`,
-    `Formen gerade gezogen: ${d.leiste.formen.linie} Linien, ${d.leiste.formen.ellipse} Kreise oder Ellipsen, ${d.leiste.formen.rechteck} Rechtecke`,
+    `Formen gerade gezogen: ${d.leiste.formen.linie} Linien, ${d.leiste.formen.ellipse} Kreise oder Ellipsen, ${d.leiste.formen.rechteck} Rechtecke, ${d.leiste.formen.vieleck} Dreiecke, schräge Rechtecke oder Vielecke`,
     `Abdeckband: ${d.leiste.baender} gelegt, ${d.baender} auf den Seiten, ${d.leiste.bandAuf} Mal auf- oder zugedeckt, ${d.leiste.alleBaender} Mal alle auf einmal`,
     `Menüs der Leiste geöffnet: ${d.leiste.menue} Mal`,
     `Striche: ${d.striche}`,
