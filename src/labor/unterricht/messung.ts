@@ -20,7 +20,7 @@ export interface Tippdaten {
 
 /** What the bar of stage 3 showed: shapes held straight, tapes laid and tapped. */
 export interface Leistendaten {
-  formen: { linie: number; ellipse: number; rechteck: number; vieleck: number };
+  formen: { linie: number; ellipse: number; rechteck: number; vieleck: number; pfeil: number };
   baender: number;
   /** Tapes tapped open or shut. */
   bandAuf: number;
@@ -34,6 +34,8 @@ export interface Leistendaten {
   bilder: number;
   /** Times a menu of the bar was opened (the menu tools, the pens' choices). */
   menue: number;
+  /** The lasso (stage 7): loops that took something, moves and scales, pastes. */
+  lasso: { auswahlen: number; bewegt: number; eingefuegt: number };
 }
 
 export interface Stiftdaten {
@@ -73,7 +75,8 @@ export class Messung {
   private tastaturMax = 0;
   private hw = 0;
   private scr = 0;
-  private geformt = { linie: 0, ellipse: 0, rechteck: 0, vieleck: 0 };
+  private geformt = { linie: 0, ellipse: 0, rechteck: 0, vieleck: 0, pfeil: 0 };
+  private lasso = { auswahlen: 0, bewegt: 0, eingefuegt: 0 };
   private baender = 0;
   private aufZu = 0;
   private alle = 0;
@@ -143,8 +146,23 @@ export class Messung {
   }
 
   /** A stroke held into a clean shape. */
-  form(art: 'linie' | 'ellipse' | 'rechteck' | 'vieleck') {
+  form(art: 'linie' | 'ellipse' | 'rechteck' | 'vieleck' | 'pfeil') {
     this.geformt[art]++;
+  }
+
+  /** A loop of the lasso took something. */
+  lassoAuswahl() {
+    this.lasso.auswahlen++;
+  }
+
+  /** What the lasso took was moved or scaled. */
+  lassoBewegt() {
+    this.lasso.bewegt++;
+  }
+
+  /** What the lasso copied was pasted. */
+  lassoEingefuegt() {
+    this.lasso.eingefuegt++;
   }
 
   /** A text box put on a page. */
@@ -183,7 +201,7 @@ export class Messung {
   }
 
   leistendaten(): Leistendaten {
-    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, geleert: this.leer, textfelder: this.neueFelder, bilder: this.neueBilder, menue: this.menues };
+    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, geleert: this.leer, textfelder: this.neueFelder, bilder: this.neueBilder, menue: this.menues, lasso: { ...this.lasso } };
   }
 
   tippdaten(): Tippdaten {

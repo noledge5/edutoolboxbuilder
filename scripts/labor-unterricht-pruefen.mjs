@@ -622,10 +622,10 @@ async function lauf(browser, name, pdfBytes) {
     await foto(p, '16-labor');
     // only new points are asked (21.12.): no switch the teacher decided, no item confirmed before
     pruefe(p.__wo, (await p.locator('.ul-labor [data-regler]').count()) === 0, 'Labor zeigt noch entschiedene Regler');
-    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 2 && (await p.locator('.ul-punkt[data-plan="24"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 2 neuen`);
-    await p.click('.ul-punkt[data-plan="28"] .ul-segment-knopf:has-text("Ja")');
-    await p.fill('.ul-punkt[data-plan="28"] textarea', 'Fühlt sich gut an.');
-    await p.click('.ul-punkt[data-plan="29"] .ul-segment-knopf:has-text("Teils")');
+    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 3 && (await p.locator('.ul-punkt[data-plan="28"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 3 neuen`);
+    await p.click('.ul-punkt[data-plan="30"] .ul-segment-knopf:has-text("Ja")');
+    await p.fill('.ul-punkt[data-plan="30"] textarea', 'Fühlt sich gut an.');
+    await p.click('.ul-punkt[data-plan="31"] .ul-segment-knopf:has-text("Teils")');
     const vorTest = await p.evaluate(() => window.__striche());
     await p.click('.ul-hilfe:has-text("300 Teststriche")');
     await warte(p, 500);
@@ -645,7 +645,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 6: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Textfelder:', 'Bilder:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Bild wählen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 7: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Textfelder:', 'Bilder:', 'Lasso:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Lasso wählen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -665,7 +665,7 @@ async function lauf(browser, name, pdfBytes) {
     await laden(p);
     pruefe(p.__wo, (await p.locator('.ul-hinweis', { hasText: 'Weiter' }).count()) === 0, 'nach Neu beginnen trotzdem „Weiter, wo du warst.“');
     await p.click('.ul-labor-chip');
-    pruefe(p.__wo, (await p.locator('.ul-punkt[data-plan="28"] .ul-segment-knopf.is-an').textContent()) === 'Ja', 'Prüfliste nach Neu beginnen verloren');
+    pruefe(p.__wo, (await p.locator('.ul-punkt[data-plan="30"] .ul-segment-knopf.is-an').textContent()) === 'Ja', 'Prüfliste nach Neu beginnen verloren');
     pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
 
     // the manifest: own name, scope and start in the lab folder, icons there
@@ -1044,7 +1044,7 @@ async function etappe3(browser, name) {
     });
     await laden(p);
     // a new device has "Alle in der Leiste" (3.2); the steps of stage 3 first check the shared place
-    pruefe(p.__wo, (await p.locator('.ul-leiste .ul-werkzeug').count()) === 11, 'neues Gerät hat nicht alle Werkzeuge in der Leiste');
+    pruefe(p.__wo, (await p.locator('.ul-leiste .ul-werkzeug').count()) === 12, 'neues Gerät hat nicht alle Werkzeuge in der Leiste');
     await variante(p, 'werkzeuge', 'zuletzt');
     const touch = geraet !== 'mac';
     const f = await flaeche(p);
@@ -1080,7 +1080,7 @@ async function etappe3(browser, name) {
       return [cx + Math.cos(t) * r + Math.sin(i) * 1.5, cy + Math.sin(t) * r];
     });
 
-    pruefe(p.__wo, (await knoepfe()) === 8, `Leiste hat ${await knoepfe()} Knöpfe statt 8`);
+    pruefe(p.__wo, (await knoepfe()) === 9, `Leiste hat ${await knoepfe()} Knöpfe statt 9`);
     // the place shows the tool used last (text at first); one tap takes it, the next opens the menu
     pruefe(p.__wo, (await p.getAttribute('[data-werkzeug="platz"]', 'aria-label')) === 'Text tippen', 'Platz zeigt nicht „Text tippen“');
     await p.click('[data-werkzeug="platz"]');
@@ -1215,6 +1215,15 @@ async function etappe3(browser, name) {
     await zug(kreis(cx + 140, cy + 160, 40));
     s = await letzter();
     pruefe(p.__wo, s.glatt !== 0, 'Kreis ohne Halten wurde trotzdem gerade gezogen');
+    // an arrow in one go, held at the end: the shaft, the tip, one side, back to the tip, the other side (stage 7)
+    {
+      const ax = f.x + f.b * 0.45;
+      const ay = f.y + 600;
+      const L = 300;
+      await zug([...Array.from({ length: 12 }, (_, i) => [ax + (L * i) / 11, ay + Math.sin((i / 11) * Math.PI) * 3]), [ax + L + 4, ay], [ax + L - 40, ay - 26], [ax + L, ay], [ax + L - 40, ay + 26]], 800);
+      s = await letzter();
+      pruefe(p.__wo, s?.glatt === 0, `Pfeil nicht gerade gezogen: ${JSON.stringify(s && { glatt: s.glatt, n: punkte(s).length })}`);
+    }
     await foto(p, 'l3-formen');
 
     // the pen's choice: the whole palette and a colour of its own, smoothing, shapes on and off
@@ -1356,14 +1365,14 @@ async function etappe3(browser, name) {
 
     // "Mehr": the place says so until a tool from it is in the hand
     await variante(p, 'werkzeuge', 'mehr');
-    pruefe(p.__wo, (await p.getAttribute('[data-werkzeug="platz"]', 'aria-label')) === 'Mehr Werkzeuge' && (await knoepfe()) === 8, 'Mehr-Knopf fehlt oder Leiste nicht 8 Knöpfe');
+    pruefe(p.__wo, (await p.getAttribute('[data-werkzeug="platz"]', 'aria-label')) === 'Mehr Werkzeuge' && (await knoepfe()) === 9, 'Mehr-Knopf fehlt oder Leiste nicht 9 Knöpfe');
     await p.click('[data-werkzeug="platz"]');
     await p.waitForSelector('.ul-wahl.is-menue');
     await p.click('.ul-menue-eintrag[data-werkzeug="laser"]');
     pruefe(p.__wo, (await werkzeug()) === 'laser' && (await p.getAttribute('[data-werkzeug="platz"]', 'aria-pressed')) === 'true', 'Laser aus dem Mehr-Menü nicht in der Hand');
     await foto(p, 'l3-mehr-laser');
     await variante(p, 'leiste', 'seitenleiste');
-    pruefe(p.__wo, (await knoepfe()) === 8, `Seitenleiste hat ${await knoepfe()} Knöpfe statt 8`);
+    pruefe(p.__wo, (await knoepfe()) === 9, `Seitenleiste hat ${await knoepfe()} Knöpfe statt 9`);
     await p.click('[data-werkzeug="stift"]');
     await p.click('[data-werkzeug="stift"]');
     await p.waitForSelector('.ul-wahl.is-stift');
@@ -1379,7 +1388,7 @@ async function etappe3(browser, name) {
     // stage 3.2: the bar may be wider. Every tool has its own button, and every tool has its settings
     await variante(p, 'leiste', 'schwebend');
     await variante(p, 'werkzeuge', 'einzeln');
-    pruefe(p.__wo, (await knoepfe()) === 11, `Leiste hat ${await knoepfe()} Knöpfe statt 11`);
+    pruefe(p.__wo, (await knoepfe()) === 12, `Leiste hat ${await knoepfe()} Knöpfe statt 12`);
     const leisteBreite = await p.evaluate(() => document.querySelector('.ul-leiste').getBoundingClientRect().width);
     pruefe(p.__wo, leisteBreite < (await p.evaluate(() => innerWidth)) - 120, `Leiste zu breit: ${leisteBreite}`);
     await foto(p, 'l32-leiste');
@@ -1483,7 +1492,7 @@ async function etappe3(browser, name) {
     pruefe(p.__wo, (await p.locator('.ul-wahl.is-band .ul-muster-knopf').count()) === 4, 'Band-Knopf öffnet seine Einstellungen nicht');
     await p.keyboard.press('Escape');
     await variante(p, 'leiste', 'seitenleiste');
-    pruefe(p.__wo, (await knoepfe()) === 11, `Seitenleiste hat ${await knoepfe()} Knöpfe statt 11`);
+    pruefe(p.__wo, (await knoepfe()) === 12, `Seitenleiste hat ${await knoepfe()} Knöpfe statt 12`);
     await warte(p, 250);
     await foto(p, 'l32-seitenleiste');
     await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="text"]');
@@ -1759,12 +1768,96 @@ async function etappe3(browser, name) {
     await warte(p, 200);
     await foto(p, 'l6-fotoseite');
 
+    // stage 7: the lasso on the board. Two strokes looped, moved (one step to undo), recoloured, duplicated, copied onto
+    // the sheet, deleted there; a new board with squares, duplicated; an arrow drawn in one go and held
+    const streifenAuf7 = async () => {
+      if (!(await p.locator('.ul-streifen').count())) await p.click('[data-werkzeug="seiten"]');
+      await p.waitForSelector('.ul-streifen');
+    };
+    const tafelStriche7 = async (id = 'tafel') => (await stand()).tinte?.seiten?.[id] ?? [];
+    await streifenAuf7();
+    await p.click('[data-mini="tafel"]');
+    await warte(p, 700);
+    const tk7 = await p.locator('.ul-seite[data-seite="tafel"]').boundingBox();
+    const tx7 = tk7.x + tk7.width * 0.3;
+    const ty7 = Math.max(tk7.y, f.y) + 140;
+    await p.click('[data-werkzeug="stift"]');
+    await p.keyboard.press('Escape');
+    await zug([[tx7, ty7], [tx7 + 60, ty7 + 10], [tx7 + 120, ty7]]);
+    await zug([[tx7, ty7 + 50], [tx7 + 60, ty7 + 60], [tx7 + 120, ty7 + 50]]);
+    const vorLasso7 = await tafelStriche7();
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="lasso"]');
+    const loop7 = Array.from({ length: 24 }, (_, i) => {
+      const w = (i / 23) * Math.PI * 2;
+      return [tx7 + 60 + Math.cos(w) * 110, ty7 + 28 + Math.sin(w) * 75];
+    });
+    await zug(loop7);
+    await warte(p, 150);
+    pruefe(p.__wo, (await p.locator('.ul-lasso-rahmen').count()) === 1 && (await p.locator('.ul-lasso-leiste').count()) === 1, 'Lasso: keine Auswahl um die zwei Striche');
+    await foto(p, 'l7-lasso');
+    const lr7 = await p.locator('.ul-lasso-rahmen').boundingBox();
+    const zz7 = await p.evaluate(() => +document.querySelector('.ul-flaeche').dataset.zoom);
+    await ziehen(lr7.x + lr7.width / 2, lr7.y + lr7.height / 2, lr7.x + lr7.width / 2 + 80, lr7.y + lr7.height / 2 + 40);
+    await warte(p, 150);
+    let nachZug7 = await tafelStriche7();
+    const dx7 = nachZug7[0]?.punkte[0] - vorLasso7[0]?.punkte[0];
+    pruefe(p.__wo, nachZug7.length === vorLasso7.length && Math.abs(dx7 - 80 / zz7) < 4, `Lasso: nicht verschoben (${dx7} statt ${(80 / zz7).toFixed(1)})`);
+    await p.click('[data-werkzeug="zurueck"]');
+    pruefe(p.__wo, (await tafelStriche7())[0]?.punkte[0] === vorLasso7[0]?.punkte[0], 'Lasso: Rückgängig holt die Striche nicht zurück');
+    await p.click('[data-werkzeug="vor"]');
+    pruefe(p.__wo, Math.abs((await tafelStriche7())[0]?.punkte[0] - nachZug7[0]?.punkte[0]) < 0.01, 'Lasso: Wiederholen schiebt nicht wieder');
+    // the selection is still there after undo and redo
+    if (!(await p.locator('.ul-lasso-leiste').count())) await zug(loop7.map(([x, y]) => [x + 80, y + 40]));
+    await p.click('.ul-lasso-knopf.is-farbe');
+    const farbe7 = await p.locator('.ul-lasso-farben .ul-farbe').nth(4).getAttribute('data-farbe');
+    await p.locator('.ul-lasso-farben .ul-farbe').nth(4).click();
+    nachZug7 = await tafelStriche7();
+    pruefe(p.__wo, nachZug7.slice(-2).every((s) => s.farbe === farbe7), `Lasso: Farbe nicht gewechselt (${farbe7}): ${JSON.stringify(nachZug7.map((s) => s.farbe))}`);
+    await p.click('.ul-lasso-knopf.is-doppel');
+    pruefe(p.__wo, (await tafelStriche7()).length === vorLasso7.length + 2, 'Lasso: Duplizieren gibt keine zwei neuen Striche');
+    await p.click('.ul-lasso-knopf.is-kopieren');
+    // onto the sheet: the lasso tapped again shows "Einfügen"
+    await streifenAuf7();
+    await p.click('[data-mini="blatt-0"]');
+    await warte(p, 700);
+    const blattVor7 = striche(await stand()).length;
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="lasso"]');
+    await p.waitForSelector('.ul-wahl .ul-lasso-einfuegen');
+    await p.click('.ul-wahl .ul-lasso-einfuegen');
+    await warte(p, 150);
+    pruefe(p.__wo, striche(await stand()).length === blattVor7 + 2 && (await p.locator('.ul-seite[data-seite="blatt-0"] .ul-lasso-rahmen').count()) === 1, 'Lasso: Einfügen auf dem Blatt fehlt');
+    await p.click('.ul-lasso-knopf.is-weg');
+    await p.click('.ul-lasso-knopf.is-weg');
+    pruefe(p.__wo, striche(await stand()).length === blattVor7 && !(await p.locator('.ul-lasso-rahmen').count()), 'Lasso: zweimal Löschen nimmt die Auswahl nicht weg');
+    // a new board with squares, then a copy of it
+    await streifenAuf7();
+    await p.click('.ul-seiten-aktionen button:has-text("Neue Tafel")');
+    await p.click('.ul-vorlage[data-vorlage="kariert"]');
+    await warte(p, 900);
+    let tf7 = (await stand()).tafeln ?? [];
+    const neueTafel7 = tf7[0] ? `tafel-${tf7[0].id}` : 'tafel-?';
+    pruefe(p.__wo, tf7.length === 1 && tf7[0].vorlage === 'kariert' && (await p.locator(`.ul-seite[data-seite="${neueTafel7}"] .ul-vorlage-bild.is-kariert`).count()) === 1, `neue Tafel fehlt: ${JSON.stringify(tf7)}`);
+    await p.click('[data-werkzeug="stift"]');
+    await p.keyboard.press('Escape');
+    await streifenAuf7();
+    await p.click(`[data-mini="${neueTafel7}"]`);
+    await warte(p, 500);
+    await p.click('.ul-seite-doppel');
+    await warte(p, 900);
+    tf7 = (await stand()).tafeln ?? [];
+    const kopie7 = tf7[1] ? `tafel-${tf7[1].id}` : 'tafel-?';
+    pruefe(p.__wo, tf7.length === 2 && tf7[1].vorlage === 'kariert' && (await tafelStriche7(kopie7)).length === (await tafelStriche7(neueTafel7)).length, `Tafel nicht dupliziert: ${JSON.stringify(tf7)}`);
+    await foto(p, 'l7-tafel');
+    await p.click('[data-werkzeug="stift"]');
+    await p.keyboard.press('Escape');
+
     // a reload: the settings and the tape are back
     const vorLaden = striche(await stand()).length;
     await laden(p);
     const nach = await stand();
     pruefe(p.__wo, striche(nach).length === vorLaden && nach.stift.glaettung === 0 && nach.stift.stabil === 0 && nach.stift.bandMuster === 'karo' && nach.stift.formen === false && nach.stift.stiftFarbe === '#12ab34' && nach.stift.textSchrift === 'hand' && nach.stift.textGroesse === 130 && nach.stift.laserArt === 'spot' && nach.stift.radiererNur === 'alles' && nach.stift.radiererGroesse === 48, `nach dem Neuladen fehlt etwas: ${JSON.stringify(nach.stift)}`);
     pruefe(p.__wo, nach.bilder?.['blatt-0']?.length === 1 && nach.bilder['blatt-0'][0].id === kopie && nach.fotos?.length === 1, `Bild oder Fotoseite nach dem Neuladen weg: ${JSON.stringify([nach.bilder, nach.fotos])}`);
+    pruefe(p.__wo, nach.tafeln?.length === 2 && nach.tafeln[0].vorlage === 'kariert', `Tafeln nach dem Neuladen weg: ${JSON.stringify(nach.tafeln)}`);
     await p.waitForSelector('.ul-seite.is-foto .ul-foto img', { timeout: 10000 }).catch(() => finde(p.__wo, 'Fotoseite nach dem Neuladen nicht zu sehen'));
     // back to the first sheet through the strip: its picture is drawn from the device's storage
     await p.click('[data-werkzeug="seiten"]');

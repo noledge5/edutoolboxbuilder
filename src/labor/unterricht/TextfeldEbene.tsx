@@ -2,11 +2,12 @@
 // (keyboard, hardware keyboard, Scribble) with a small bar above it while it has the focus: a handle to move it, its
 // size, and delete (two taps). With the other tools the text only shows, and the pencil writes ink over it. The boxes
 // lie in the page in page units times the page's scale, so they move and zoom with it.
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type SyntheticEvent } from 'react';
 import { ALargeSmall, GripVertical, Trash2 } from 'lucide-react';
 import { Icon } from '../../icons';
 import { naechsteStufe, STUFEN, stufePx, type Stufe, type Textfeld } from './textfelder';
 import { FELDER_EREIGNIS, springe } from './Felder';
+import { farbWert } from './tinte';
 
 interface Props {
   seite: string;
@@ -122,7 +123,7 @@ function Box({ f, p }: { f: Textfeld; p: Props }) {
     requestAnimationFrame(leisteLegen);
   };
 
-  const stil = { left: x * m, top: y * m, fontSize: px * m, maxWidth: Math.max(px * 2.4, p.b - x) * m };
+  const stil = { left: x * m, top: y * m, fontSize: px * m, maxWidth: Math.max(px * 2.4, p.b - x) * m, ...(f.farbe ? { '--ul-getippt': farbWert('stift', f.farbe) } : {}) } as CSSProperties;
   const kurz = f.text.trim().replace(/\s+/g, ' ');
   const label = kurz ? `Textfeld: ${kurz.length > 30 ? kurz.slice(0, 30) + '…' : kurz}` : 'Neues Textfeld';
   const name = (STUFEN.find((s) => s.v === f.stufe) ?? STUFEN[1]).l;

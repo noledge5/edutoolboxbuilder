@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formErkennen, formPunkte, type Form } from './formen';
+import { formErkennen, formPunkte, pfeilSpitzen, type Form } from './formen';
 
 /** A seeded random number in (-0.5, 0.5). */
 function zufall(samen: number) {
@@ -295,5 +295,111 @@ describe('Punkte einer Form', () => {
     const punkte = Array.from({ length: v.length / 3 }, (_, i) => `${v[i * 3]},${v[i * 3 + 1]}`);
     for (const e of ['0,0', '100,0', '50,80']) expect(punkte).toContain(e);
     expect(punkte.at(-1)).not.toBe('0,0');
+  });
+});
+
+/**
+ * An arrow as a hand draws it in one go: the shaft, then the head like a V (out to one side, back to the tip, out to
+ * the other; or across from the end of the first side to the other's), with sides of their own length and angle, a
+ * tip that overshoots a little, and at the start or at the end.
+ */
+function handPfeil(o: { x?: number; y?: number; l?: number; w?: number; kopf?: number; w1?: number; w2?: number; k2?: number; quer?: boolean; vorn?: boolean; ueber?: number; bogen?: number } = {}): [number, number][] {
+  const { x = 120, y = 300, l = 300, w = 0.3, kopf = 0.25, w1 = 30, w2 = 30, k2 = 1, quer = false, vorn = false, ueber = 0.02, bogen = 0 } = o;
+  const u = [Math.cos(w), Math.sin(w)];
+  const n = [-u[1], u[0]];
+  const a: [number, number] = [x, y];
+  const t: [number, number] = [x + u[0] * l, y + u[1] * l];
+  // the shaft bows a little in its middle
+  const schaft: [number, number][] = Array.from({ length: 9 }, (_, i) => {
+    const s = i / 8;
+    const b = Math.sin(s * Math.PI) * bogen * l;
+    return [x + u[0] * l * s + n[0] * b, y + u[1] * l * s + n[1] * b];
+  });
+  const seite = (grad: number, s: number, laenge: number): [number, number] => {
+    const r = Math.atan2(-u[1], -u[0]) + (s * grad * Math.PI) / 180;
+    return [t[0] + Math.cos(r) * laenge, t[1] + Math.sin(r) * laenge];
+  };
+  const b1 = seite(w1, 1, kopf * l);
+  const b2 = seite(w2, -1, kopf * l * k2);
+  const spitze: [number, number] = [t[0] + u[0] * ueber * l, t[1] + u[1] * ueber * l];
+  const pfad: [number, number][] = quer ? [...schaft, spitze, b1, b2] : [...schaft, spitze, b1, t, b2];
+  if (!vorn) return pfad;
+  // the head first: from the end of one side to the tip, out to the other and back, then the shaft to its end
+  return [b1, spitze, b2, t, ...schaft.slice().reverse(), a];
+}
+
+describe('Pfeile (Etappe 7)', () => {
+  it('macht einen Pfeil in einem Zug zu einem sauberen geraden Pfeil mit Spitzen um 30°', () => {
+    const f = formErkennen(hand(handPfeil({ w: 0 }), 1.2, 5));
+    expect(f?.art).toBe('pfeil');
+    const p = f as Extract<Form, { art: 'pfeil' }>;
+    expect(Math.abs(p.x0 - 120)).toBeLessThan(4);
+    expect(Math.abs(p.x1 - 420)).toBeLessThan(10);
+    // nearly level: made level
+    expect(p.y1).toBe(p.y0);
+    expect(Math.abs(p.kopf - 75)).toBeLessThan(10);
+    const [s1, s2] = pfeilSpitzen(p);
+    const winkel = (s: [number, number]) => (Math.atan2(Math.abs(s[1] - p.y1), Math.abs(s[0] - p.x1)) * 180) / Math.PI;
+    expect(winkel(s1)).toBeCloseTo(30, 5);
+    expect(winkel(s2)).toBeCloseTo(30, 5);
+    // the points: one stroke from the end to the tip, round the head
+    const pts = formPunkte(p, 0.5);
+    expect(pts[0]).toBeCloseTo(p.x0, 1);
+    expect(pts[1]).toBeCloseTo(p.y0, 1);
+    expect(pts.slice(-3, -1).map(Math.round)).toEqual(s2.map(Math.round));
+  });
+
+  it('nimmt die Spitze auch quer gezogen und den Kopf am Anfang', () => {
+    expect(art(hand(handPfeil({ quer: true, w: 1.1 }), 1.2, 7))).toBe('pfeil');
+    const v = formErkennen(hand(handPfeil({ vorn: true, w: 2.5 }), 1.2, 9)) as Extract<Form, { art: 'pfeil' }>;
+    expect(v.art).toBe('pfeil');
+    // it points where the head was drawn: at the start of the stroke
+    const tip = [120 + Math.cos(2.5) * 300, 300 + Math.sin(2.5) * 300];
+    expect(Math.hypot(v.x1 - tip[0], v.y1 - tip[1])).toBeLessThan(12);
+  });
+
+  it('trifft bei 300 zufälligen Handpfeilen mindestens 95 von 100', () => {
+    const z = zufall(77);
+    let treffer = 0;
+    const N = 300;
+    for (let i = 0; i < N; i++) {
+      const pts = handPfeil({
+        x: 200 + z() * 100,
+        y: 300 + z() * 100,
+        l: 70 + (z() + 0.5) * 380,
+        w: z() * 2 * Math.PI,
+        kopf: 0.12 + (z() + 0.5) * 0.22,
+        w1: 30 + z() * 24,
+        w2: 30 + z() * 24,
+        k2: 0.75 + (z() + 0.5) * 0.5,
+        quer: z() > 0.3,
+        vorn: z() > 0.35,
+        ueber: (z() + 0.5) * 0.04,
+        bogen: z() * 0.03,
+      });
+      if (art(hand(pts, 0.6 + (z() + 0.5) * 1.8, i + 3)) === 'pfeil') treffer++;
+    }
+    expect(treffer / N).toBeGreaterThanOrEqual(0.95);
+  });
+
+  it('macht aus Linien, Haken, L, V und den anderen Formen keinen Pfeil', () => {
+    expect(art(hand([[100, 100], [300, 160]], 1.5))).toBe('linie');
+    // a line with a small flick to one side at its end stays as it is (or a line), never an arrow
+    expect(art(hand([[100, 100], [300, 100], [292, 92]], 1))).not.toBe('pfeil');
+    const z = zufall(5);
+    for (let i = 0; i < 100; i++) {
+      const s = 30 + (z() + 0.5) * 150;
+      const x = 200;
+      const y = 200;
+      const haken: [number, number][] = [[x, y], [x + s * 0.35, y + s * 0.4], [x + s, y - s * (0.6 + z() * 0.4)]];
+      const v: [number, number][] = [[x, y], [x + s * 0.5, y + s], [x + s, y]];
+      const ll: [number, number][] = [[x, y], [x, y + s], [x + s * (0.4 + (z() + 0.5) * 0.6), y + s]];
+      const umgedreht: [number, number][] = [[x + s, y], [x, y], [x, y + s]];
+      for (const [name, pts] of [['Haken', haken], ['V', v], ['L', ll], ['Γ', umgedreht]] as const) expect(art(hand(pts, 1.2, i + 1)), name).not.toBe('pfeil');
+    }
+    // the shapes keep what they were
+    expect(art(hand(handKreis(300, 300, 80, { umlauf: 1.25 }), 1.5, 13))).toBe('ellipse');
+    expect(art(hand(handEcken([[100, 100], [320, 96], [324, 230], [96, 236]]), 1.5, 17))).toBe('rechteck');
+    expect(art(hand(handEcken([[200, 100], [300, 260], [100, 262]], 0.08, 0.1), 1.5, 23))).toBe('vieleck');
   });
 });

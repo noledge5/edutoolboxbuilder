@@ -7,7 +7,7 @@ import { eingabenLesen, type Eingaben } from './eingaben';
 import { antwortenLesen, type Antworten } from './pruefliste';
 import { STUFEN, textfelderLesen, type Stufe, type Textfelder } from './textfelder';
 import { bildDateien, bilderLesen, type Bilder } from './bilder';
-import type { OffenesFoto, OffenesPdf } from './seiten';
+import { fotoDatei, VORLAGEN, type OffeneTafel, type OffenesFoto, type OffenesPdf, type Vorlage } from './seiten';
 import { ALTE_BREITEN, ALTE_GLAETTUNG, BAND_BREITE, BAND_FARBEN, BAND_MUSTER, eigeneFarbe, LASER_FARBEN, LASER_GROESSE, LASER_SPUR, MARKER_FARBEN, MARKER_SPANNE, RADIERER_GROESSE, STIFT_BREITE, STIFT_FARBEN, TEXT_GROESSE, TEXT_SCHRIFTEN, tinteLesen, tinteSpeichern, type BandMuster, type Spanne, type TextSchrift, type Tinte, type Werkzeug } from './tinte';
 
 const db = createStore('unterricht-labor', 'stand');
@@ -117,6 +117,8 @@ export interface Stand {
   bilder: Bilder;
   /** Photos taken as pages (stage 6). */
   fotos: OffenesFoto[];
+  /** Boards added after the first, with their template (stage 7). */
+  tafeln: OffeneTafel[];
   aufgedeckt: string[];
   pdfs: OffenesPdf[];
   ansicht: Ansicht | null;
@@ -126,9 +128,9 @@ export interface Stand {
   stiftGesehen: boolean;
 }
 
-export const LEERER_STAND: Stand = { tinte: {}, eingaben: {}, textfelder: {}, bilder: {}, fotos: [], aufgedeckt: [], pdfs: [], ansicht: null, stift: STIFT_STANDARD, finger: null, stiftGesehen: false };
+export const LEERER_STAND: Stand = { tinte: {}, eingaben: {}, textfelder: {}, bilder: {}, fotos: [], tafeln: [], aufgedeckt: [], pdfs: [], ansicht: null, stift: STIFT_STANDARD, finger: null, stiftGesehen: false };
 
-const WERKZEUGE: Werkzeug[] = ['stift', 'marker', 'radierer', 'laser', 'text', 'band', 'bild'];
+const WERKZEUGE: Werkzeug[] = ['stift', 'marker', 'radierer', 'laser', 'text', 'band', 'bild', 'lasso'];
 const IM_MENUE: StiftWahl['zuletzt'][] = ['text', 'laser', 'band', 'bild'];
 const istObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
@@ -153,6 +155,7 @@ export function standLesen(raw: unknown): Stand {
   const fotos = Array.isArray(raw.fotos)
     ? raw.fotos.filter((f): f is OffenesFoto => istObj(f) && typeof f.id === 'string' && !!f.id && typeof f.name === 'string' && [f.b, f.h].every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0))
     : [];
+  const tafeln = Array.isArray(raw.tafeln) ? raw.tafeln.filter((t): t is OffeneTafel => istObj(t) && typeof t.id === 'string' && /^[a-z0-9]+$/i.test(t.id)) : [];
   const a = raw.ansicht;
   const ansicht =
     istObj(a) && typeof a.seite === 'string' && Number.isFinite(a.y) && Number.isFinite(a.faktor) && (a.faktor as number) > 0
@@ -163,7 +166,8 @@ export function standLesen(raw: unknown): Stand {
     eingaben: eingabenLesen(raw.eingaben),
     textfelder: textfelderLesen(raw.textfelder),
     bilder: bilderLesen(raw.bilder),
-    fotos: fotos.filter((f, i) => fotos.findIndex((x) => x.id === f.id) === i).map((f) => ({ id: f.id, name: f.name, b: f.b, h: f.h })),
+    fotos: fotos.filter((f, i) => fotos.findIndex((x) => x.id === f.id) === i).map((f) => ({ id: f.id, name: f.name, b: f.b, h: f.h, ...(typeof f.datei === 'string' && f.datei && f.datei !== f.id ? { datei: f.datei } : {}) })),
+    tafeln: tafeln.filter((t, i) => tafeln.findIndex((x) => x.id === t.id) === i).map((t) => ({ id: t.id, vorlage: VORLAGEN.some((v) => v.v === t.vorlage) ? (t.vorlage as Vorlage) : 'leer' })),
     aufgedeckt: Array.isArray(raw.aufgedeckt) ? raw.aufgedeckt.filter((x): x is string => typeof x === 'string') : [],
     pdfs,
     ansicht,
@@ -280,7 +284,7 @@ export function ohneFehlendePdfs(s: Stand, da: Set<string>): Stand {
  * with everything on it.
  */
 export function ohneFehlendeBilder(s: Stand, da: Set<string>): Stand {
-  const fotoWeg = s.fotos.filter((f) => !da.has(f.id));
+  const fotoWeg = s.fotos.filter((f) => !da.has(fotoDatei(f)));
   const bildWeg = Object.values(s.bilder).some((l) => l.some((b) => !da.has(b.datei)));
   if (!fotoWeg.length && !bildWeg) return s;
   const r = fotoWeg.length ? ohneSeitenVon(s, fotoWeg.map((f) => `foto-${f.id}-`)) : s;
@@ -289,11 +293,11 @@ export function ohneFehlendeBilder(s: Stand, da: Set<string>): Stand {
       .map(([k, l]) => [k, l.filter((b) => da.has(b.datei))] as const)
       .filter(([, l]) => l.length),
   );
-  return { ...r, bilder, fotos: s.fotos.filter((f) => da.has(f.id)) };
+  return { ...r, bilder, fotos: s.fotos.filter((f) => da.has(fotoDatei(f))) };
 }
 
 /** The keys of picture bytes a state uses: its images' and its photo pages'. */
-export const benutzteBilder = (s: Stand) => new Set([...bildDateien(s.bilder), ...s.fotos.map((f) => f.id)]);
+export const benutzteBilder = (s: Stand) => new Set([...bildDateien(s.bilder), ...s.fotos.map(fotoDatei)]);
 
 /**
  * Answers to the items the teacher confirmed on 21.12.2026 (plan 1 to 23) leave the checklist; they are kept once under

@@ -10,12 +10,13 @@ export interface Punkt {
   plan: number;
   text: string;
   /** What helps to try it, if anything. */
-  hilfe?: 'teststriche' | 'pdf' | 'text' | 'band' | 'bild';
+  hilfe?: 'teststriche' | 'pdf' | 'text' | 'band' | 'bild' | 'lasso' | 'seiten' | 'stift';
 }
 
 export const PRUEFLISTE: Punkt[] = [
-  { plan: 28, text: 'Bild wählen und ein Bild einfügen (aus Dateien, mit „Foto aufnehmen“ und aus der Zwischenablage): Antippen, ziehen, an der Ecke größer machen, am Kreis drehen und zweimal auf Löschen tippen. Fühlt sich das besser an als in GoodNotes?', hilfe: 'bild' },
-  { plan: 29, text: 'Bild wählen, „Foto als neue Seite“ und mit der iPad-Kamera eine Schulbuchseite fotografieren: Kommt sie als eigene Seite, scharf genug, und kannst du mit dem Pencil darauf schreiben?', hilfe: 'bild' },
+  { plan: 30, text: 'Lasso wählen und Striche, ein Textfeld und ein Bild einkreisen: im Rahmen ziehen, an der Ecke größer machen, Farbe wechseln, Duplizieren, zweimal Löschen; Rückgängig holt die Striche zurück. Dann Kopieren, auf eine andere Seite gehen, das Lasso noch einmal antippen und Einfügen. Geht das schneller als in GoodNotes?', hilfe: 'lasso' },
+  { plan: 31, text: 'Seiten öffnen, „Neue Tafel“ mit einer Vorlage (kariert, liniert, Koordinatensystem, zwei Spalten, Venn-Diagramm) anlegen und darauf schreiben, dann „Duplizieren“ und die Kopie zweimal „Entfernen“: Passen die Vorlagen am Beamer, fehlt eine?', hilfe: 'seiten' },
+  { plan: 32, text: 'Einen Pfeil in einem Zug zeichnen (die Linie, dann die Spitze wie ein V) und den Stift kurz halten: Wird er ein sauberer gerader Pfeil? Bleiben Haken und Buchstaben wie L und V, wie sie sind?', hilfe: 'stift' },
 ];
 
 export const ANTWORTEN: { v: Antwort; l: string }[] = [

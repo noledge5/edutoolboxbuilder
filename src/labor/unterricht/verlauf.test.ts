@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anwenden, LEER, merken, rueckgaengig, TIEFE, umkehren, wegnehmen, wiederholen, type Aktion } from './verlauf';
+import { aendern, anwenden, LEER, merken, rueckgaengig, TIEFE, umkehren, wegnehmen, wiederholen, type Aktion } from './verlauf';
 import type { Strich, Tinte } from './tinte';
 
 const s = (id: string): Strich => ({ id, art: 'stift', farbe: 'schwarz', breite: 2, punkte: [0, 0, 0.5], druck: false });
@@ -49,6 +49,28 @@ describe('Rückgängig und Wiederholen', () => {
     for (let i = 0; i < TIEFE + 20; i++) v = merken(v, { art: 'dazu', seite: 'p', striche: [s(String(i))] });
     expect(v.zurueck).toHaveLength(TIEFE);
     expect((v.zurueck[0] as { striche: Strich[] }).striche[0].id).toBe('20');
+  });
+
+  it('nimmt Verschieben, Skalieren und Umfärben (Lasso) als einen Schritt zurück und bringt es wieder', () => {
+    const t: Tinte = { p: [s('a'), s('b'), s('c')], q: [s('x')] };
+    const neu = [{ ...t.p[0], punkte: [10, 10, 0.5] }, { ...t.p[2], farbe: 'rot', breite: 4 }];
+    const a = aendern(t, 'p', neu)!;
+    expect(a.art).toBe('aendern');
+    const n = anwenden(t, a);
+    expect(n.p.map((x) => [x.id, x.punkte[0], x.farbe])).toEqual([
+      ['a', 10, 'schwarz'],
+      ['b', 0, 'schwarz'],
+      ['c', 0, 'rot'],
+    ]);
+    expect(n.q).toBe(t.q);
+    const r = rueckgaengig(merken(LEER, a), n)!;
+    expect(r.t.p).toEqual(t.p);
+    expect(r.a).toBe(a);
+    const w = wiederholen(r.v, r.t)!;
+    expect(w.t.p[2].breite).toBe(4);
+    // nothing changed, or strokes that are not there: no step
+    expect(aendern(t, 'p', [t.p[0]])).toBeNull();
+    expect(aendern(t, 'p', [s('fremd')])).toBeNull();
   });
 
   it('arbeitet über Seiten hinweg und berührt andere Seiten nicht', () => {
