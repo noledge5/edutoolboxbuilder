@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEERER_STAND, ohneFehlendePdfs, standLesen, standSpeichern, type Stand } from './speicher';
+import { benutzteBilder, LEERER_STAND, ohneFehlendeBilder, ohneFehlendePdfs, standLesen, standSpeichern, type Stand } from './speicher';
 
 describe('Stand speichern und lesen', () => {
   it('kommt gleich zurück', () => {
@@ -7,6 +7,8 @@ describe('Stand speichern und lesen', () => {
       tinte: { 'blatt-0': [{ id: 'a', art: 'stift', farbe: 'rot', breite: 2.4, punkte: [1, 2, 0.5], druck: true }] },
       eingaben: { 'blatt-0': { 'b1:0': '21 °C', 'kopf:0': 'Ada' } },
       textfelder: { 'blatt-0': [{ id: 'tf1', x: 120.5, y: 300, stufe: 'gross', text: 'Treibhaus\nEffekt' }] },
+      bilder: { 'blatt-0': [{ id: 'b1', x: -20, y: 300.5, b: 476.4, h: 357.3, drehung: 90, datei: 'd1' }] },
+      fotos: [{ id: 'f1', name: 'image.jpg', b: 1536, h: 2048 }],
       aufgedeckt: ['loesung-0'],
       pdfs: [{ id: 'p', name: 'x.pdf', groessen: [[595, 842]] }],
       ansicht: { seite: 'blatt-0', y: 300, faktor: 2, eingepasst: false },
@@ -41,7 +43,7 @@ describe('Stand speichern und lesen', () => {
         radiererGroesse: 30,
         radiererNur: 'marker',
         radiererBaender: false,
-        zuletzt: 'band',
+        zuletzt: 'bild',
       },
       finger: false,
       stiftGesehen: true,
@@ -54,6 +56,8 @@ describe('Stand speichern und lesen', () => {
     const s = standLesen({ tinte: 'x', aufgedeckt: [1, 'a'], pdfs: [{ id: 'p', name: 'n', groessen: [[0, 1]] }], ansicht: { seite: 'a', y: 'x' }, stift: { werkzeug: 'kreide', stiftFarbe: 'violett', glaettung: 'extrem', formen: 'ja', bandFarbe: 'url(x)', zuletzt: 'stift' }, finger: 'ja' });
     expect(s.tinte).toEqual({});
     expect(s.eingaben).toEqual({});
+    expect(s.bilder).toEqual({});
+    expect(s.fotos).toEqual([]);
     expect(s.aufgedeckt).toEqual(['a']);
     expect(s.pdfs).toEqual([]);
     expect(s.ansicht).toBeNull();
@@ -99,5 +103,35 @@ describe('PDFs ohne gespeicherte Datei', () => {
 
   it('lassen den Stand gleich, wenn alle da sind', () => {
     expect(ohneFehlendePdfs(s, new Set(['p1', 'p2']))).toBe(s);
+  });
+});
+
+describe('Bilder ohne gespeicherte Bytes', () => {
+  const strich = (id: string) => ({ id, art: 'stift' as const, farbe: 'rot', breite: 2.4, punkte: [1, 2, 0.5], druck: true });
+  const bild = (id: string, datei: string) => ({ id, x: 10, y: 10, b: 100, h: 80, drehung: 0, datei });
+  const s: Stand = {
+    ...LEERER_STAND,
+    tinte: { 'blatt-0': [strich('a')], 'foto-f2': [strich('b')] },
+    textfelder: { 'foto-f2': [{ id: 't', x: 1, y: 1, stufe: 'mittel', text: 'x' }] },
+    bilder: { 'blatt-0': [bild('b1', 'da'), bild('b2', 'weg')], tafel: [bild('b3', 'weg')], 'foto-f1': [bild('b4', 'da')] },
+    fotos: [
+      { id: 'f1', name: 'a.jpg', b: 100, h: 200 },
+      { id: 'f2', name: 'b.jpg', b: 100, h: 200 },
+    ],
+    ansicht: { seite: 'foto-f2', y: 0, faktor: 1, eingepasst: true },
+  };
+
+  it('fallen weg, ein Foto als Seite mit allem darauf', () => {
+    const r = ohneFehlendeBilder(s, new Set(['da', 'f1']));
+    expect(r.fotos.map((f) => f.id)).toEqual(['f1']);
+    expect(r.bilder).toEqual({ 'blatt-0': [bild('b1', 'da')], 'foto-f1': [bild('b4', 'da')] });
+    expect(Object.keys(r.tinte)).toEqual(['blatt-0']);
+    expect(r.textfelder).toEqual({});
+    expect(r.ansicht).toBeNull();
+  });
+
+  it('lassen den Stand gleich, wenn alle da sind, und kennen die benutzten Bytes', () => {
+    expect(ohneFehlendeBilder(s, new Set(['da', 'weg', 'f1', 'f2']))).toBe(s);
+    expect([...benutzteBilder(s)].sort()).toEqual(['da', 'f1', 'f2', 'weg']);
   });
 });

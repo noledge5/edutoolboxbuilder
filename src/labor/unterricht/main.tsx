@@ -67,7 +67,7 @@ import '../../ui/controls.css';
 import './labor.css';
 import { watchModus } from '../../ui/modus';
 import { antwortenLesen } from './pruefliste';
-import { ansichtLesen, gespeichertePdfs, ladeAntworten, ladeStand, LEERER_STAND, ohneFehlendePdfs } from './speicher';
+import { ansichtLesen, bilderAufraeumen, gespeicherteBilder, gespeichertePdfs, ladeAntworten, ladeStand, LEERER_STAND, ohneFehlendeBilder, ohneFehlendePdfs } from './speicher';
 import { Unterricht } from './Unterricht';
 import { ladeWahl, wendeAn } from './varianten';
 import { wacheAnbringen } from './wache';
@@ -83,9 +83,12 @@ document.addEventListener('wheel', (e) => e.ctrlKey && e.preventDefault(), { pas
 
 async function starten() {
   // where the teacher was; a database that cannot be opened (private mode) starts empty
-  const [geladen, antworten, pdfDa] = await Promise.all([ladeStand().catch(() => null), ladeAntworten().catch(() => antwortenLesen(null)), gespeichertePdfs().catch(() => null)]);
-  // a PDF the device had no room for comes back without its pages, not as pages that cannot be shown
-  const stand = geladen && pdfDa ? ohneFehlendePdfs(geladen, pdfDa) : geladen;
+  const [geladen, antworten, pdfDa, bildDa] = await Promise.all([ladeStand().catch(() => null), ladeAntworten().catch(() => antwortenLesen(null)), gespeichertePdfs().catch(() => null), gespeicherteBilder().catch(() => null)]);
+  // a PDF or a picture the device had no room for comes back without its pages, not as pages that cannot be shown
+  const ohnePdfs = geladen && pdfDa ? ohneFehlendePdfs(geladen, pdfDa) : geladen;
+  const stand = ohnePdfs && bildDa ? ohneFehlendeBilder(ohnePdfs, bildDa) : ohnePdfs;
+  // bytes of pictures deleted before are given back (nothing uses them any more)
+  if (bildDa && stand) void bilderAufraeumen(stand, bildDa).catch(() => {});
   // the view from localStorage is never older than the stored one (written at once, the other after a pause)
   const ansicht = stand ? (ansichtLesen() ?? stand.ansicht) : null;
   createRoot(document.getElementById('root')!).render(

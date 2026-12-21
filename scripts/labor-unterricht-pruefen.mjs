@@ -7,7 +7,8 @@
 // bar), uses the bar of stage 3 (menus in both forms, the palette, smoothing, shapes held straight, tape tapped open
 // and shut) and of stage 3.2 (every tool in the bar with its settings: the typed text's look, the laser's spotlight,
 // an eraser for the marker only, a page cleared and brought back), shapes as hands draw them (stage 4), text boxes put
-// anywhere on a page, typed into, moved, resized, deleted (stage 5), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
+// anywhere on a page, typed into, moved, resized, deleted (stage 5), pictures inserted, moved, scaled, turned, deleted and
+// a photo taken as a page (stage 6), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
 //
 //   npm run build:labor && node scripts/labor-unterricht-pruefen.mjs [<ordner>]
 //   NUR=chromium node scripts/labor-unterricht-pruefen.mjs     one browser
@@ -579,7 +580,7 @@ async function lauf(browser, name, pdfBytes) {
     await warte(p, 600);
 
     // a PDF: opened, written on, zoomed to three times, kept over a reload
-    await p.setInputFiles('input[type=file]', { name: 'Test-PDF.pdf', mimeType: 'application/pdf', buffer: pdfBytes });
+    await p.setInputFiles('input[type=file][accept*="pdf"]', { name: 'Test-PDF.pdf', mimeType: 'application/pdf', buffer: pdfBytes });
     await p.waitForSelector('.ul-seite.is-pdf .ul-pdf-grund', { timeout: 20000 });
     await warte(p, 900);
     pruefe(p.__wo, (await p.locator('.ul-hinweis.is-fehler').count()) === 0, 'Fehler beim PDF: ' + (await p.locator('.ul-hinweis').allTextContents()).join(' '));
@@ -604,12 +605,12 @@ async function lauf(browser, name, pdfBytes) {
     await foto(p, '14-pdf-neu-geladen');
 
     // broken and password-protected PDFs: a calm message
-    await p.setInputFiles('input[type=file]', { name: 'kaputt.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Das ist kein PDF, nur Text.') });
+    await p.setInputFiles('input[type=file][accept*="pdf"]', { name: 'kaputt.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Das ist kein PDF, nur Text.') });
     await p.waitForSelector('.ul-hinweis.is-fehler', { timeout: 10000 }).catch(() => finde(p.__wo, 'keine Meldung bei kaputtem PDF'));
     pruefe(p.__wo, (await p.locator('.ul-hinweis').textContent())?.includes('nicht als PDF lesen'), 'falsche Meldung bei kaputtem PDF');
     await foto(p, '15-pdf-kaputt');
     await p.click('.ul-hinweis button');
-    await p.setInputFiles('input[type=file]', { name: 'geheim.pdf', mimeType: 'application/pdf', buffer: passwortPdf() });
+    await p.setInputFiles('input[type=file][accept*="pdf"]', { name: 'geheim.pdf', mimeType: 'application/pdf', buffer: passwortPdf() });
     await p.waitForSelector('.ul-hinweis.is-fehler', { timeout: 10000 }).catch(() => finde(p.__wo, 'keine Meldung bei PDF mit Passwort'));
     pruefe(p.__wo, (await p.locator('.ul-hinweis').textContent())?.includes('Passwort'), 'falsche Meldung bei PDF mit Passwort: ' + (await p.locator('.ul-hinweis').textContent()));
     await p.click('.ul-hinweis button');
@@ -621,10 +622,10 @@ async function lauf(browser, name, pdfBytes) {
     await foto(p, '16-labor');
     // only new points are asked (21.12.): no switch the teacher decided, no item confirmed before
     pruefe(p.__wo, (await p.locator('.ul-labor [data-regler]').count()) === 0, 'Labor zeigt noch entschiedene Regler');
-    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 4 && (await p.locator('.ul-punkt[data-plan="1"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 4 neuen`);
-    await p.click('.ul-punkt[data-plan="24"] .ul-segment-knopf:has-text("Ja")');
-    await p.fill('.ul-punkt[data-plan="24"] textarea', 'Fühlt sich gut an.');
-    await p.click('.ul-punkt[data-plan="25"] .ul-segment-knopf:has-text("Teils")');
+    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 2 && (await p.locator('.ul-punkt[data-plan="24"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 2 neuen`);
+    await p.click('.ul-punkt[data-plan="28"] .ul-segment-knopf:has-text("Ja")');
+    await p.fill('.ul-punkt[data-plan="28"] textarea', 'Fühlt sich gut an.');
+    await p.click('.ul-punkt[data-plan="29"] .ul-segment-knopf:has-text("Teils")');
     const vorTest = await p.evaluate(() => window.__striche());
     await p.click('.ul-hilfe:has-text("300 Teststriche")');
     await warte(p, 500);
@@ -644,7 +645,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 5: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Textfelder:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Kreise und Ellipsen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 6: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Textfelder:', 'Bilder:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Bild wählen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -664,7 +665,7 @@ async function lauf(browser, name, pdfBytes) {
     await laden(p);
     pruefe(p.__wo, (await p.locator('.ul-hinweis', { hasText: 'Weiter' }).count()) === 0, 'nach Neu beginnen trotzdem „Weiter, wo du warst.“');
     await p.click('.ul-labor-chip');
-    pruefe(p.__wo, (await p.locator('.ul-punkt[data-plan="24"] .ul-segment-knopf.is-an').textContent()) === 'Ja', 'Prüfliste nach Neu beginnen verloren');
+    pruefe(p.__wo, (await p.locator('.ul-punkt[data-plan="28"] .ul-segment-knopf.is-an').textContent()) === 'Ja', 'Prüfliste nach Neu beginnen verloren');
     pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
 
     // the manifest: own name, scope and start in the lab folder, icons there
@@ -1043,7 +1044,7 @@ async function etappe3(browser, name) {
     });
     await laden(p);
     // a new device has "Alle in der Leiste" (3.2); the steps of stage 3 first check the shared place
-    pruefe(p.__wo, (await p.locator('.ul-leiste .ul-werkzeug').count()) === 10, 'neues Gerät hat nicht alle Werkzeuge in der Leiste');
+    pruefe(p.__wo, (await p.locator('.ul-leiste .ul-werkzeug').count()) === 11, 'neues Gerät hat nicht alle Werkzeuge in der Leiste');
     await variante(p, 'werkzeuge', 'zuletzt');
     const touch = geraet !== 'mac';
     const f = await flaeche(p);
@@ -1378,7 +1379,7 @@ async function etappe3(browser, name) {
     // stage 3.2: the bar may be wider. Every tool has its own button, and every tool has its settings
     await variante(p, 'leiste', 'schwebend');
     await variante(p, 'werkzeuge', 'einzeln');
-    pruefe(p.__wo, (await knoepfe()) === 10, `Leiste hat ${await knoepfe()} Knöpfe statt 10`);
+    pruefe(p.__wo, (await knoepfe()) === 11, `Leiste hat ${await knoepfe()} Knöpfe statt 11`);
     const leisteBreite = await p.evaluate(() => document.querySelector('.ul-leiste').getBoundingClientRect().width);
     pruefe(p.__wo, leisteBreite < (await p.evaluate(() => innerWidth)) - 120, `Leiste zu breit: ${leisteBreite}`);
     await foto(p, 'l32-leiste');
@@ -1482,7 +1483,7 @@ async function etappe3(browser, name) {
     pruefe(p.__wo, (await p.locator('.ul-wahl.is-band .ul-muster-knopf').count()) === 4, 'Band-Knopf öffnet seine Einstellungen nicht');
     await p.keyboard.press('Escape');
     await variante(p, 'leiste', 'seitenleiste');
-    pruefe(p.__wo, (await knoepfe()) === 10, `Seitenleiste hat ${await knoepfe()} Knöpfe statt 10`);
+    pruefe(p.__wo, (await knoepfe()) === 11, `Seitenleiste hat ${await knoepfe()} Knöpfe statt 11`);
     await warte(p, 250);
     await foto(p, 'l32-seitenleiste');
     await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="text"]');
@@ -1572,13 +1573,214 @@ async function etappe3(browser, name) {
     pruefe(p.__wo, tf.length === 1 && tf[0].stufe === 'gross', `neues Textfeld nicht in der zuletzt gewählten Größe: ${JSON.stringify(tf)}`);
     await p.click('[data-werkzeug="stift"]');
 
+    // stage 6: pictures. Made in the page, put in through the hidden file field: taken at once, on the page in view
+    const bildBytes = async (b, h, typ) =>
+      Buffer.from(
+        await p.evaluate(
+          ({ b, h, typ }) => {
+            const c = document.createElement('canvas');
+            c.width = b;
+            c.height = h;
+            const x = c.getContext('2d');
+            x.fillStyle = '#eef3fb';
+            x.fillRect(0, 0, b, h);
+            x.fillStyle = '#2a63c8';
+            x.beginPath();
+            x.arc(b * 0.3, h * 0.55, Math.min(b, h) * 0.28, 0, Math.PI * 2);
+            x.fill();
+            x.fillStyle = '#e0533d';
+            x.fillRect(b * 0.58, h * 0.25, b * 0.32, h * 0.6);
+            x.fillStyle = '#1d2a24';
+            x.font = `bold ${Math.round(h > b ? h / 40 : h / 9)}px sans-serif`;
+            for (let i = 0; i < (h > b ? 14 : 1); i++) x.fillText(h > b ? 'Schulbuch Seite 42 · Zeile ' + (i + 1) : 'Bild', b * 0.06, h * 0.14 + i * h * 0.065);
+            return c.toDataURL(typ, 0.9).split(',')[1];
+          },
+          { b, h, typ },
+        ),
+        'base64',
+      );
+    const bilderAuf = async () => (await stand()).bilder?.['blatt-0'] ?? [];
+    const rahmen = () => p.locator('.ul-bild-rahmen').count();
+    const mitte = (r) => [r.x + r.width / 2, r.y + r.height / 2];
+    /** A drag from one point to another: with the mouse on the Mac, a finger (synthetic) on the iPad. */
+    const ziehen = async (x0, y0, x1, y1, typ = touch ? 'touch' : 'mouse') => {
+      if (typ === 'mouse') {
+        await p.mouse.move(x0, y0);
+        await p.mouse.down();
+        for (let i = 1; i <= 8; i++) await p.mouse.move(x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * i) / 8);
+        await p.mouse.up();
+        return;
+      }
+      await p.evaluate(
+        async ({ x0, y0, x1, y1, typ }) => {
+          const bild = () => new Promise((r) => requestAnimationFrame(() => r()));
+          window.__zeiger('pointerdown', { typ, id: 41, x: x0, y: y0 });
+          for (let i = 1; i <= 8; i++) {
+            await bild();
+            window.__zeiger('pointermove', { typ, id: 41, x: x0 + ((x1 - x0) * i) / 8, y: y0 + ((y1 - y0) * i) / 8 });
+          }
+          await bild();
+          window.__zeiger('pointerup', { typ, id: 41, x: x1, y: y1 });
+        },
+        { x0, y0, x1, y1, typ },
+      );
+    };
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="bild"]');
+    await p.waitForSelector('.ul-wahl.is-bild');
+    pruefe(p.__wo, (await werkzeug()) === 'bild' && (await p.locator('.ul-wahl.is-bild [data-bild-quelle="datei"], .ul-wahl.is-bild [data-bild-quelle="foto"], .ul-wahl.is-bild [data-bild-quelle="seite"]').count()) === 3, 'Bild: die Wahl mit Dateien, Foto und Fotoseite fehlt');
+    await warte(p, 250);
+    await foto(p, 'l6-bild-wahl');
+    await p.keyboard.press('Escape');
+    const seiteVor = await p.locator('.ul-seite[data-seite="blatt-0"]').boundingBox();
+    await p.setInputFiles('input[data-bild="datei"]', { name: 'Versuch.png', mimeType: 'image/png', buffer: await bildBytes(600, 400, 'image/png') });
+    await p.waitForSelector('.ul-bild img', { timeout: 10000 }).catch(() => finde(p.__wo, 'eingefügtes Bild nicht zu sehen'));
+    let bl = await bilderAuf();
+    pruefe(p.__wo, bl.length === 1 && Math.abs(bl[0].b / bl[0].h - 1.5) < 0.01 && bl[0].b <= 794 * 0.6 + 0.5 && (await werkzeug()) === 'bild' && (await rahmen()) === 1, `Bild nicht eingefügt oder nicht gewählt: ${JSON.stringify(bl)}`);
+    let bk = await p.locator('.ul-bild').first().boundingBox();
+    pruefe(p.__wo, bk && bk.y > f.y && bk.y + bk.height < f.y + f.h && bk.x > f.x, `neues Bild nicht im sichtbaren Teil: ${JSON.stringify(bk)}`);
+    // dragged: it moves, the view does not
+    const zb = await p.evaluate(() => +document.querySelector('.ul-flaeche').dataset.zoom);
+    let [mx, my] = mitte(await p.locator('.ul-bild-rahmen').boundingBox());
+    await ziehen(mx, my, mx + 120, my + 40);
+    await warte(p, 100);
+    const bx = bl[0].x;
+    bl = await bilderAuf();
+    const seiteNach = await p.locator('.ul-seite[data-seite="blatt-0"]').boundingBox();
+    pruefe(p.__wo, Math.abs(bl[0].x - bx - 120 / zb) < 3 && Math.abs(seiteNach.y - seiteVor.y) < 1, `Bild nicht verschoben (${bx} → ${bl[0].x}, erwartet +${(120 / zb).toFixed(1)}) oder die Seite ist mitgerollt (${seiteVor.y} → ${seiteNach.y})`);
+    // the corner scales it, the aspect stays
+    const b0 = bl[0].b;
+    [mx, my] = mitte(await p.locator('.ul-bild-ecke[data-ecke="ur"]').boundingBox());
+    await ziehen(mx, my, mx + 90, my + 60);
+    bl = await bilderAuf();
+    pruefe(p.__wo, bl[0].b > b0 + 40 && Math.abs(bl[0].b / bl[0].h - 1.5) < 0.01, `Ecke skaliert nicht mit gleichem Seitenverhältnis: ${b0} → ${JSON.stringify(bl[0])}`);
+    // the circle turns it, about its middle
+    const rk = await p.locator('.ul-bild-rahmen').boundingBox();
+    const [dmx, dmy] = mitte(rk);
+    const [hx, hy] = mitte(await p.locator('.ul-bild-dreh').boundingBox());
+    const rad = Math.hypot(hx - dmx, hy - dmy);
+    const w40 = (40 * Math.PI) / 180;
+    await ziehen(hx, hy, dmx + Math.sin(w40) * rad, dmy - Math.cos(w40) * rad, 'pen');
+    bl = await bilderAuf();
+    pruefe(p.__wo, Math.abs(bl[0].drehung - 40) < 3, `Bild nicht gedreht: ${bl[0].drehung}°`);
+    await warte(p, 200);
+    await foto(p, 'l6-bild');
+    await p.click('.ul-bild-knopf.is-drehen');
+    bl = await bilderAuf();
+    pruefe(p.__wo, bl[0].drehung === 90, `Drehen dreht nicht auf 90°: ${bl[0].drehung}`);
+    // duplicated: a second, taken; then both go with two taps each
+    await p.click('.ul-bild-knopf.is-doppel');
+    bl = await bilderAuf();
+    pruefe(p.__wo, bl.length === 2 && bl[1].datei === bl[0].datei && bl[1].x > bl[0].x, `Duplizieren: ${JSON.stringify(bl)}`);
+    for (let i = 0; i < 2; i++) {
+      await p.click('.ul-bild-knopf.is-weg');
+      pruefe(p.__wo, (await p.locator('.ul-bild-knopf.is-weg.is-sicher').count()) === 1, 'Bild löschen fragt nicht nach');
+      if (!i) await foto(p, 'l6-bild-loeschen');
+      await p.click('.ul-bild-knopf.is-weg');
+      await warte(p, 100);
+      // the other one is taken again for the next round
+      if (!i) {
+        pruefe(p.__wo, (await p.locator('.ul-bild').count()) === 1 && (await rahmen()) === 0, 'nach zweimal Löschen ist das Bild noch da oder gewählt');
+        [mx, my] = mitte(await p.locator('.ul-bild').first().boundingBox());
+        await tippAuf(mx, my, touch ? 'touch' : 'pen');
+        await warte(p, 100);
+        pruefe(p.__wo, (await rahmen()) === 1, 'Tipp auf ein Bild wählt es nicht');
+      }
+    }
+    pruefe(p.__wo, (await bilderAuf()).length === 0 && (await p.locator('.ul-bild').count()) === 0, 'Bilder nach dem Löschen noch da');
+    // one stays: a photo (the camera's field); a tap beside it lets go, the pen writes over it with another tool
+    await p.setInputFiles('input[data-bild="kamera"]', { name: 'image.jpg', mimeType: 'image/jpeg', buffer: await bildBytes(1600, 1200, 'image/jpeg') });
+    await p.waitForSelector('.ul-bild img', { timeout: 10000 }).catch(() => finde(p.__wo, 'Foto nicht eingefügt'));
+    bl = await bilderAuf();
+    pruefe(p.__wo, bl.length === 1 && (await rahmen()) === 1, `Foto aufnehmen: ${JSON.stringify(bl)}`);
+    bk = await p.locator('.ul-bild').first().boundingBox();
+    await tippAuf(f.x + 25, bk.y + bk.height / 2, touch ? 'touch' : 'pen');
+    await warte(p, 100);
+    pruefe(p.__wo, (await rahmen()) === 0, 'Tipp neben das Bild lässt es nicht los');
+    // pasted (⌘V): a second one, then taken away again
+    if (await p.evaluate(() => { try { const d = new DataTransfer(); d.items.add(new File(['x'], 'x.png', { type: 'image/png' })); return d.files.length === 1; } catch { return false; } })) {
+      const b64 = (await bildBytes(300, 300, 'image/png')).toString('base64');
+      await p.evaluate((b64) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const d = new DataTransfer();
+        d.items.add(new File([bytes], 'eingefuegt.png', { type: 'image/png' }));
+        document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+      }, b64);
+      await warte(p, 400);
+      bl = await bilderAuf();
+      pruefe(p.__wo, bl.length === 2 && (await rahmen()) === 1, `Einfügen mit ⌘V: ${bl.length} Bilder`);
+      await p.click('.ul-bild-knopf.is-weg');
+      await p.click('.ul-bild-knopf.is-weg');
+      await warte(p, 100);
+    }
+    await p.click('[data-werkzeug="stift"]');
+    pruefe(p.__wo, (await p.evaluate(() => getComputedStyle(document.querySelector('.ul-bild')).pointerEvents)) === 'none', 'Bild mit dem Stift nicht nur zu sehen');
+    const vorBild = striche(await stand()).length;
+    const bildVorStift = (await bilderAuf())[0];
+    await zug([[bk.x + 10, bk.y + bk.height / 2], [bk.x + bk.width / 2, bk.y + bk.height / 2 + 5], [bk.x + bk.width - 10, bk.y + bk.height / 2]]);
+    pruefe(p.__wo, striche(await stand()).length === vorBild + 1 && (await bilderAuf()).length === 1, 'Stift schreibt nicht über ein Bild (oder das Bild ging)');
+    const bildNachStift = (await bilderAuf())[0];
+    pruefe(p.__wo, bildNachStift && bildVorStift && bildNachStift.x === bildVorStift.x && bildNachStift.y === bildVorStift.y && bildNachStift.b === bildVorStift.b, `der Stift hat das Bild bewegt: ${JSON.stringify([bildVorStift, bildNachStift])}`);
+    // a copy, then the first one deleted: the copy keeps the bytes they share (checked after the reloads)
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="bild"]');
+    await p.waitForSelector('.ul-wahl.is-bild');
+    await p.keyboard.press('Escape');
+    await tippAuf(bk.x + bk.width / 2, bk.y + bk.height / 2, touch ? 'touch' : 'pen');
+    await warte(p, 100);
+    await p.click('.ul-bild-knopf.is-doppel');
+    bl = await bilderAuf();
+    const kopie = bl[1]?.id;
+    pruefe(p.__wo, bl.length === 2 && bl[1].datei === bl[0].datei && (await rahmen()) === 1, `Kopie für das Neuladen: ${JSON.stringify(bl)}`);
+    // the first one taken again at its top left corner (the copy lies further down and right), after a tap beside
+    await tippAuf(f.x + 25, bk.y + bk.height / 2, touch ? 'touch' : 'pen');
+    await warte(p, 100);
+    await tippAuf(bk.x + 6, bk.y + 6, touch ? 'touch' : 'pen');
+    await warte(p, 100);
+    await p.click('.ul-bild-knopf.is-weg');
+    await p.click('.ul-bild-knopf.is-weg');
+    await warte(p, 100);
+    bl = await bilderAuf();
+    pruefe(p.__wo, bl.length === 1 && bl[0].id === kopie, `erstes Bild statt der Kopie gelöscht: ${JSON.stringify(bl)} (Kopie ${kopie})`);
+    await p.click('[data-werkzeug="stift"]');
+    // a photo as a page of its own (in place of the document camera): made smaller, after the PDFs, the view goes there
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="bild"]');
+    await p.waitForSelector('.ul-wahl.is-bild');
+    await p.keyboard.press('Escape');
+    await p.setInputFiles('input[data-bild="seite"]', { name: 'Schulbuch.jpg', mimeType: 'image/jpeg', buffer: await bildBytes(2400, 3200, 'image/jpeg') });
+    await warte(p, 900);
+    const fs = (await stand()).fotos ?? [];
+    const fotoSeite = fs[0] ? `foto-${fs[0].id}` : 'foto-?';
+    pruefe(p.__wo, fs.length === 1 && fs[0].h === 2048 && fs[0].b === 1536, `Foto als Seite nicht gespeichert oder nicht verkleinert: ${JSON.stringify(fs)}`);
+    await p.waitForSelector(`.ul-seite[data-seite="${fotoSeite}"] .ul-foto img`, { timeout: 10000 }).catch(() => finde(p.__wo, 'Fotoseite fehlt'));
+    const fk = await p.locator(`.ul-seite[data-seite="${fotoSeite}"]`).boundingBox();
+    pruefe(p.__wo, fk && fk.y < f.y + f.h * 0.5 && fk.y + fk.height > f.y + f.h * 0.5, `nicht zur Fotoseite gesprungen: ${JSON.stringify(fk)}`);
+    await p.click('[data-werkzeug="stift"]');
+    await zug([[f.x + f.b * 0.3, f.y + f.h * 0.5], [f.x + f.b * 0.45, f.y + f.h * 0.55], [f.x + f.b * 0.6, f.y + f.h * 0.5]]);
+    pruefe(p.__wo, ((await stand()).tinte?.seiten?.[fotoSeite] ?? []).length === 1, 'auf der Fotoseite lässt sich nicht schreiben');
+    await warte(p, 200);
+    await foto(p, 'l6-fotoseite');
+
     // a reload: the settings and the tape are back
     const vorLaden = striche(await stand()).length;
     await laden(p);
     const nach = await stand();
     pruefe(p.__wo, striche(nach).length === vorLaden && nach.stift.glaettung === 0 && nach.stift.stabil === 0 && nach.stift.bandMuster === 'karo' && nach.stift.formen === false && nach.stift.stiftFarbe === '#12ab34' && nach.stift.textSchrift === 'hand' && nach.stift.textGroesse === 130 && nach.stift.laserArt === 'spot' && nach.stift.radiererNur === 'alles' && nach.stift.radiererGroesse === 48, `nach dem Neuladen fehlt etwas: ${JSON.stringify(nach.stift)}`);
+    pruefe(p.__wo, nach.bilder?.['blatt-0']?.length === 1 && nach.bilder['blatt-0'][0].id === kopie && nach.fotos?.length === 1, `Bild oder Fotoseite nach dem Neuladen weg: ${JSON.stringify([nach.bilder, nach.fotos])}`);
+    await p.waitForSelector('.ul-seite.is-foto .ul-foto img', { timeout: 10000 }).catch(() => finde(p.__wo, 'Fotoseite nach dem Neuladen nicht zu sehen'));
+    // back to the first sheet through the strip: its picture is drawn from the device's storage
+    await p.click('[data-werkzeug="seiten"]');
+    await p.click('[data-mini="blatt-0"]');
+    await p.waitForSelector('.ul-seite[data-seite="blatt-0"] .ul-bild img', { timeout: 10000 }).catch(() => {});
+    await warte(p, 500);
+    pruefe(p.__wo, await p.evaluate(() => [...document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-bild img')].some((i) => i.naturalWidth > 0)), 'Bild nach dem Neuladen nicht zu sehen');
+    await foto(p, 'l6-neugeladen');
     pruefe(p.__wo, nach.textfelder?.['blatt-0']?.[0]?.text === 'Bleibt' && (await p.locator('.ul-textfeld .ul-getippt.is-frei').textContent()) === 'Bleibt', 'Textfeld nach dem Neuladen weg');
     pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
+    // once more: the clean-up at the start must not have taken the bytes the copy still uses
+    await laden(p);
+    await p.waitForSelector('.ul-seite[data-seite="blatt-0"] .ul-bild img', { timeout: 10000 }).catch(() => {});
+    await warte(p, 500);
+    const nach2 = await stand();
+    pruefe(p.__wo, nach2.bilder?.['blatt-0']?.length === 1 && (await p.evaluate(() => [...document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-bild img')].some((i) => i.naturalWidth > 0))), `Bild nach dem zweiten Neuladen weg: ${JSON.stringify(nach2.bilder)}`);
     await ctx.close();
   }
 }

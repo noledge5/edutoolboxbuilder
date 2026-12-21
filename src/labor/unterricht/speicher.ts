@@ -1,11 +1,13 @@
 // Labor Unterricht: everything is kept on this device as it happens, in its own IndexedDB database
 // ("unterricht-labor"), never in the Baukasten's: the ink after every stroke, where the view stood, the opened PDFs
-// (their bytes), what was typed (also in text boxes) and the checklist. Reloading restores it ("Weiter, wo du warst"); "Neu beginnen" clears it.
+// (their bytes), what was typed (also in text boxes), the pictures and photo pages (their bytes as Blobs, under
+// `bild:<datei>`) and the checklist. Reloading restores it ("Weiter, wo du warst"); "Neu beginnen" clears it.
 import { clear, createStore, del, get, keys, set } from 'idb-keyval';
 import { eingabenLesen, type Eingaben } from './eingaben';
 import { antwortenLesen, type Antworten } from './pruefliste';
 import { STUFEN, textfelderLesen, type Stufe, type Textfelder } from './textfelder';
-import type { OffenesPdf } from './seiten';
+import { bildDateien, bilderLesen, type Bilder } from './bilder';
+import type { OffenesFoto, OffenesPdf } from './seiten';
 import { ALTE_BREITEN, ALTE_GLAETTUNG, BAND_BREITE, BAND_FARBEN, BAND_MUSTER, eigeneFarbe, LASER_FARBEN, LASER_GROESSE, LASER_SPUR, MARKER_FARBEN, MARKER_SPANNE, RADIERER_GROESSE, STIFT_BREITE, STIFT_FARBEN, TEXT_GROESSE, TEXT_SCHRIFTEN, tinteLesen, tinteSpeichern, type BandMuster, type Spanne, type TextSchrift, type Tinte, type Werkzeug } from './tinte';
 
 const db = createStore('unterricht-labor', 'stand');
@@ -58,8 +60,8 @@ export interface StiftWahl {
   radiererNur: 'alles' | 'stift' | 'marker';
   /** With "alles": shut tapes go too. */
   radiererBaender: boolean;
-  /** The tool last chosen from the menu (text, laser, tape): the bar shows it in its slot ("Werkzeuge: Zuletzt"). */
-  zuletzt: 'text' | 'laser' | 'band';
+  /** The tool last chosen from the menu (text, laser, tape, picture): the bar shows it in its slot ("Werkzeuge: Zuletzt"). */
+  zuletzt: 'text' | 'laser' | 'band' | 'bild';
 }
 
 export const STIFT_STANDARD: StiftWahl = {
@@ -111,6 +113,10 @@ export interface Stand {
   eingaben: Eingaben;
   /** Text boxes anywhere on a page (stage 5). */
   textfelder: Textfelder;
+  /** Pictures on the pages (stage 6). */
+  bilder: Bilder;
+  /** Photos taken as pages (stage 6). */
+  fotos: OffenesFoto[];
   aufgedeckt: string[];
   pdfs: OffenesPdf[];
   ansicht: Ansicht | null;
@@ -120,10 +126,10 @@ export interface Stand {
   stiftGesehen: boolean;
 }
 
-export const LEERER_STAND: Stand = { tinte: {}, eingaben: {}, textfelder: {}, aufgedeckt: [], pdfs: [], ansicht: null, stift: STIFT_STANDARD, finger: null, stiftGesehen: false };
+export const LEERER_STAND: Stand = { tinte: {}, eingaben: {}, textfelder: {}, bilder: {}, fotos: [], aufgedeckt: [], pdfs: [], ansicht: null, stift: STIFT_STANDARD, finger: null, stiftGesehen: false };
 
-const WERKZEUGE: Werkzeug[] = ['stift', 'marker', 'radierer', 'laser', 'text', 'band'];
-const IM_MENUE: StiftWahl['zuletzt'][] = ['text', 'laser', 'band'];
+const WERKZEUGE: Werkzeug[] = ['stift', 'marker', 'radierer', 'laser', 'text', 'band', 'bild'];
+const IM_MENUE: StiftWahl['zuletzt'][] = ['text', 'laser', 'band', 'bild'];
 const istObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
 /** A stored state read back leniently: what cannot be read takes its default. */
@@ -144,6 +150,9 @@ export function standLesen(raw: unknown): Stand {
           istObj(p) && typeof p.id === 'string' && typeof p.name === 'string' && Array.isArray(p.groessen) && p.groessen.length > 0 && p.groessen.every((g) => Array.isArray(g) && g.length === 2 && g.every((n) => Number.isFinite(n) && n > 0)),
       )
     : [];
+  const fotos = Array.isArray(raw.fotos)
+    ? raw.fotos.filter((f): f is OffenesFoto => istObj(f) && typeof f.id === 'string' && !!f.id && typeof f.name === 'string' && [f.b, f.h].every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0))
+    : [];
   const a = raw.ansicht;
   const ansicht =
     istObj(a) && typeof a.seite === 'string' && Number.isFinite(a.y) && Number.isFinite(a.faktor) && (a.faktor as number) > 0
@@ -153,6 +162,8 @@ export function standLesen(raw: unknown): Stand {
     tinte: tinteLesen(raw.tinte),
     eingaben: eingabenLesen(raw.eingaben),
     textfelder: textfelderLesen(raw.textfelder),
+    bilder: bilderLesen(raw.bilder),
+    fotos: fotos.filter((f, i) => fotos.findIndex((x) => x.id === f.id) === i).map((f) => ({ id: f.id, name: f.name, b: f.b, h: f.h })),
     aufgedeckt: Array.isArray(raw.aufgedeckt) ? raw.aufgedeckt.filter((x): x is string => typeof x === 'string') : [],
     pdfs,
     ansicht,
@@ -207,10 +218,51 @@ export const ladePdf = (id: string) => get<ArrayBuffer>(`pdf:${id}`, db);
 export const speicherePdf = (id: string, bytes: ArrayBuffer) => set(`pdf:${id}`, bytes, db);
 export const loeschePdf = (id: string) => del(`pdf:${id}`, db);
 
+// stored as bytes with their type, not as a Blob: WebKit lost Blobs in IndexedDB across a reload (labor check 21.12.)
+export async function ladeBild(datei: string): Promise<Blob | undefined> {
+  const v = await get<unknown>(`bild:${datei}`, db);
+  if (v instanceof Blob) return v;
+  if (v && typeof v === 'object' && (v as { daten?: unknown }).daten instanceof ArrayBuffer) {
+    const { typ, daten } = v as { typ?: unknown; daten: ArrayBuffer };
+    return new Blob([daten], { type: typeof typ === 'string' ? typ : 'image/jpeg' });
+  }
+  return undefined;
+}
+export const speichereBild = async (datei: string, blob: Blob) => set(`bild:${datei}`, { typ: blob.type, daten: await blob.arrayBuffer() }, db);
+export const loescheBild = (datei: string) => del(`bild:${datei}`, db);
+
+/** The pictures whose bytes are on this device. */
+export async function gespeicherteBilder(): Promise<Set<string>> {
+  const alle = await keys(db);
+  return new Set(alle.flatMap((k) => (typeof k === 'string' && k.startsWith('bild:') ? [k.slice(5)] : [])));
+}
+
+/** Bytes no image and no photo page uses any more (deleted, or left when the page went away) are given back. */
+export async function bilderAufraeumen(s: Stand, da: Set<string>) {
+  const benutzt = benutzteBilder(s);
+  for (const d of da) if (!benutzt.has(d)) await loescheBild(d).catch(() => {});
+}
+
 /** The PDFs whose bytes are on this device. */
 export async function gespeichertePdfs(): Promise<Set<string>> {
   const alle = await keys(db);
   return new Set(alle.flatMap((k) => (typeof k === 'string' && k.startsWith('pdf:') ? [k.slice(4)] : [])));
+}
+
+/** A stored state without the pages whose ids start with one of these: their ink, text, pictures and a view on them go. */
+function ohneSeitenVon(s: Stand, weg: string[]): Stand {
+  // each ends in '-': `pdf-x-` takes `pdf-x-0`, `foto-x-` takes `foto-x` (never `foto-xy`)
+  const fehlt = (seite: string) => weg.some((w) => (seite + '-').startsWith(w));
+  const ohne = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([k]) => !fehlt(k)));
+  return {
+    ...s,
+    tinte: ohne(s.tinte),
+    eingaben: ohne(s.eingaben),
+    textfelder: ohne(s.textfelder),
+    bilder: ohne(s.bilder),
+    aufgedeckt: s.aufgedeckt.filter((k) => !fehlt(k)),
+    ansicht: s.ansicht && fehlt(s.ansicht.seite) ? null : s.ansicht,
+  };
 }
 
 /**
@@ -220,17 +272,28 @@ export async function gespeichertePdfs(): Promise<Set<string>> {
 export function ohneFehlendePdfs(s: Stand, da: Set<string>): Stand {
   const weg = s.pdfs.filter((p) => !da.has(p.id)).map((p) => `pdf-${p.id}-`);
   if (!weg.length) return s;
-  const fehlt = (seite: string) => weg.some((w) => seite.startsWith(w));
-  return {
-    ...s,
-    pdfs: s.pdfs.filter((p) => da.has(p.id)),
-    tinte: Object.fromEntries(Object.entries(s.tinte).filter(([k]) => !fehlt(k))),
-    eingaben: Object.fromEntries(Object.entries(s.eingaben).filter(([k]) => !fehlt(k))),
-    textfelder: Object.fromEntries(Object.entries(s.textfelder).filter(([k]) => !fehlt(k))),
-    aufgedeckt: s.aufgedeckt.filter((k) => !fehlt(k)),
-    ansicht: s.ansicht && fehlt(s.ansicht.seite) ? null : s.ansicht,
-  };
+  return { ...ohneSeitenVon(s, weg), pdfs: s.pdfs.filter((p) => da.has(p.id)) };
 }
+
+/**
+ * The same for pictures (stage 6): an image whose bytes are missing is left out, a photo page without its photo goes
+ * with everything on it.
+ */
+export function ohneFehlendeBilder(s: Stand, da: Set<string>): Stand {
+  const fotoWeg = s.fotos.filter((f) => !da.has(f.id));
+  const bildWeg = Object.values(s.bilder).some((l) => l.some((b) => !da.has(b.datei)));
+  if (!fotoWeg.length && !bildWeg) return s;
+  const r = fotoWeg.length ? ohneSeitenVon(s, fotoWeg.map((f) => `foto-${f.id}-`)) : s;
+  const bilder = Object.fromEntries(
+    Object.entries(r.bilder)
+      .map(([k, l]) => [k, l.filter((b) => da.has(b.datei))] as const)
+      .filter(([, l]) => l.length),
+  );
+  return { ...r, bilder, fotos: s.fotos.filter((f) => da.has(f.id)) };
+}
+
+/** The keys of picture bytes a state uses: its images' and its photo pages'. */
+export const benutzteBilder = (s: Stand) => new Set([...bildDateien(s.bilder), ...s.fotos.map((f) => f.id)]);
 
 /**
  * Answers to the items the teacher confirmed on 21.12.2026 (plan 1 to 23) leave the checklist; they are kept once under
@@ -269,7 +332,7 @@ export function ansichtLesen(): Ansicht | null {
   }
 }
 
-/** "Neu beginnen": ink, view, PDFs and settings go; the checklist (and the answers kept from before) stays. */
+/** "Neu beginnen": ink, view, PDFs, pictures and settings go; the checklist (and the answers kept from before) stays. */
 export async function neuBeginnen() {
   const antworten = await ladeAntworten();
   const alt = await get<unknown>(ALTE_ANTWORTEN, db);

@@ -1,7 +1,7 @@
 // Labor Unterricht: the pages to write on. The worksheet of the demo lesson („Der Treibhauseffekt“, Geographie 9,
 // src/demo/demoLibrary.ts) as printed in the version "Alle Aufgaben", after each sheet page its solution page with ink of
-// its own, a blank Tafel, then the pages of every PDF the teacher opened. Teacher pages are never shown: the beamer
-// mirrors everything.
+// its own, a blank Tafel, then the pages of every PDF the teacher opened, then the photos taken as pages (stage 6, in
+// place of the document camera). Teacher pages are never shown: the beamer mirrors everything.
 import { demoLibrary } from '../../demo/demoLibrary';
 import { docForLesson } from '../../library/model';
 import { sheetNumbers } from '../../model/ops';
@@ -9,7 +9,7 @@ import type { Doc } from '../../model/types';
 import { PLAIN_VARIANT, variantDoc } from '../../model/variants';
 import { PAGE_H, PAGE_W } from '../../sheet/SheetPage';
 
-export type SeitenArt = 'blatt' | 'loesung' | 'tafel' | 'pdf';
+export type SeitenArt = 'blatt' | 'loesung' | 'tafel' | 'pdf' | 'foto';
 
 export interface Seite {
   id: string;
@@ -24,6 +24,8 @@ export interface Seite {
   blatt?: number;
   /** PDF pages: which file and which page (from 1). */
   pdf?: { id: string; seite: number };
+  /** Photo pages: the photo (its bytes are kept under its id). */
+  foto?: string;
 }
 
 export interface OffenesPdf {
@@ -31,6 +33,14 @@ export interface OffenesPdf {
   name: string;
   /** Size of each page in PDF points (width, height). */
   groessen: [number, number][];
+}
+
+/** A photo taken as a page (stage 6): its size in pixels as kept. */
+export interface OffenesFoto {
+  id: string;
+  name: string;
+  b: number;
+  h: number;
 }
 
 /** The blank board: as wide as a sheet, as tall as fits the iPad's screen in landscape. */
@@ -75,4 +85,17 @@ export function pdfSeiten(pdf: OffenesPdf): Seite[] {
   }));
 }
 
-export const alleSeiten = (doc: Doc, pdfs: OffenesPdf[]): Seite[] => [...blattSeiten(doc), TAFEL, ...pdfs.flatMap(pdfSeiten)];
+/** The photo pages, each as wide as a sheet, as tall as the photo is at that width. */
+export function fotoSeiten(fotos: OffenesFoto[]): Seite[] {
+  return fotos.map((f) => ({
+    id: `foto-${f.id}`,
+    art: 'foto',
+    b: PAGE_W,
+    h: Math.round(((PAGE_W * f.h) / Math.max(1, f.b)) * 100) / 100,
+    kurz: 'Foto',
+    titel: f.name.replace(/\.[a-z0-9]{2,5}$/i, ''),
+    foto: f.id,
+  }));
+}
+
+export const alleSeiten = (doc: Doc, pdfs: OffenesPdf[], fotos: OffenesFoto[] = []): Seite[] => [...blattSeiten(doc), TAFEL, ...pdfs.flatMap(pdfSeiten), ...fotoSeiten(fotos)];

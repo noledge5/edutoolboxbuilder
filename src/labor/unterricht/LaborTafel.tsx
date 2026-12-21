@@ -1,14 +1,14 @@
 // Labor Unterricht: the lab's own panel, behind a small button: the switches still open (decided ones leave it), finger
 // writing, the body-text readout, 300 test strokes, the checklist with a note per item, the report to copy, the opened
-// PDFs and "Neu beginnen". It slides in
+// PDFs and photo pages, and "Neu beginnen". It slides in
 // from the right and leaves the page visible, so a switch shows its effect at once.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Check, Copy, FileUp, Trash2, Type, X } from 'lucide-react';
+import { Check, Copy, FileUp, Image as BildIcon, Trash2, Type, X } from 'lucide-react';
 import { Klebeband } from './Leiste';
 import { Icon } from '../../icons';
 import { fliesstext, fliesstextText } from './messung';
 import { ANTWORTEN, PRUEFLISTE, beantwortet, type Antworten } from './pruefliste';
-import type { OffenesPdf } from './seiten';
+import type { OffenesFoto, OffenesPdf } from './seiten';
 import { REGLER, speichereWahl, type Wahl } from './varianten';
 import { useVariante } from './useVariante';
 
@@ -62,11 +62,13 @@ interface Props {
   onAntworten(a: Antworten): void;
   onTeststriche(): void;
   onPdf(): void;
-  /** Takes the text tool and closes the lab, to try typing. */
-  /** Takes up a tool from the menu (text, tape) and closes the lab. */
-  onWerkzeug(v: 'text' | 'band'): void;
+  /** Takes up a tool from the menu (text, tape, picture) and closes the lab. */
+  onWerkzeug(v: 'text' | 'band' | 'bild'): void;
   pdfs: OffenesPdf[];
   onPdfWeg(id: string): void;
+  /** Photos taken as pages (stage 6), taken away like a PDF. */
+  fotos: OffenesFoto[];
+  onFotoWeg(id: string): void;
   bericht(): Promise<string>;
   onNeu(): void;
   stand: string;
@@ -203,6 +205,12 @@ export function LaborTafel(p: Props) {
                       Abdeckband wählen
                     </button>
                   )}
+                  {punkt.hilfe === 'bild' && (
+                    <button type="button" className="ui-btn btn-secondary is-small ul-hilfe" onClick={() => p.onWerkzeug('bild')}>
+                      <Icon icon={BildIcon} size={16} />
+                      Bild wählen
+                    </button>
+                  )}
                   {punkt.hilfe === 'pdf' && (
                     <button type="button" className="ui-btn btn-secondary is-small ul-hilfe" onClick={p.onPdf}>
                       <Icon icon={FileUp} size={16} />
@@ -268,11 +276,43 @@ export function LaborTafel(p: Props) {
           </section>
         )}
 
+        {p.fotos.length > 0 && (
+          <section className="ul-labor-teil" aria-labelledby="ul-fotos">
+            <h3 id="ul-fotos">Fotoseiten</h3>
+            <ul className="ul-pdf-liste">
+              {p.fotos.map((d, i) => (
+                <li key={d.id} className={pdfFragen === d.id ? 'is-frage' : undefined}>
+                  <span className="ul-pdf-name">
+                    Foto {i + 1} <span className="ul-leise">{d.name}</span>
+                  </span>
+                  {pdfFragen === d.id ? (
+                    <div className="ul-frage-zeile">
+                      <p className="ul-leise">Was du darauf geschrieben und eingefügt hast, ist dann auch weg.</p>
+                      <span className="ul-frage">
+                        <button type="button" className="ui-btn is-small is-danger" onClick={() => (setPdfFragen(null), p.onFotoWeg(d.id))}>
+                          Entfernen
+                        </button>
+                        <button type="button" className="ui-btn btn-ghost is-small" onClick={() => setPdfFragen(null)}>
+                          Behalten
+                        </button>
+                      </span>
+                    </div>
+                  ) : (
+                    <button type="button" className="ul-rund is-klein" aria-label={`Foto ${i + 1} entfernen`} title="Entfernen" onClick={() => setPdfFragen(d.id)}>
+                      <Icon icon={Trash2} size={18} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="ul-labor-teil" aria-labelledby="ul-neu">
           <h3 id="ul-neu">Neu beginnen</h3>
           {neuFragen ? (
             <div className="ul-frage-block" role="group" aria-label="Neu beginnen bestätigen">
-              <p>Alle Striche, geöffneten PDFs und die Ansicht werden gelöscht. Die Prüfliste bleibt.</p>
+              <p>Alle Striche, Bilder, geöffneten PDFs, Fotoseiten und die Ansicht werden gelöscht. Die Prüfliste bleibt.</p>
               <div className="ul-frage">
                 <button type="button" className="ui-btn is-danger" onClick={() => (setNeuFragen(false), p.onNeu())}>
                   Alles löschen
@@ -284,7 +324,7 @@ export function LaborTafel(p: Props) {
             </div>
           ) : (
             <>
-              <p className="ul-leise">Striche, PDFs und Ansicht werden auf diesem Gerät gespeichert, nach jedem Strich.</p>
+              <p className="ul-leise">Striche, Bilder, PDFs und Ansicht werden auf diesem Gerät gespeichert, nach jedem Strich.</p>
               <button type="button" className="ui-btn btn-secondary" onClick={() => setNeuFragen(true)}>
                 Neu beginnen
               </button>

@@ -1,24 +1,27 @@
 // Labor Unterricht, stage 1: write on the worksheet with the pencil, as in GoodNotes, on the iPad and on the beamer.
-// Holds what is written (with undo), which solution pages are shown, the opened PDFs and the pen; keeps all of it on
-// the device after every stroke and comes back to it after a reload.
+// Holds what is written (with undo), which solution pages are shown, the opened PDFs, the pictures and photo pages
+// (stage 6) and the pen; keeps all of it on the device after every stroke and comes back to it after a reload.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight, EyeOff, FlaskConical } from 'lucide-react';
 import { Icon } from '../../icons';
 import { berichtText } from './bericht';
 import { anzahlEingaben, ohneSeiten, setzeEingabe, type Eingaben } from './eingaben';
 import { anzahlTextfelder, ohneLeere, textfeldAendern, textfeldDazu, textfelderOhne, textfeldWeg, type Stufe, type Textfeld, type Textfelder } from './textfelder';
+import { anzahlBilder, bildAendern, bildDazu, bildEinfangen, bilderOhne, bildWeg, MAX_BILDER, platzFuerBild, versetzt, type Bild, type Bilder } from './bilder';
+import { BildQuelle } from './BildEbene';
+import { bildVerkleinern, heic, istBild } from './bildverkleinern';
 import { Eingabeleiste, LEISTE_H } from './Eingabeleiste';
 import { FELDER_EREIGNIS } from './Felder';
 import { Flaeche, type FlaecheSteuer } from './Flaeche';
 import { bildschirmHoehe, LaborTafel, ZoomQuelle } from './LaborTafel';
-import { Leiste } from './Leiste';
+import { Leiste, type BildQuelleArt } from './Leiste';
 import { Messung, fliesstext } from './messung';
 import { Streifen, Uebersicht } from './Miniaturen';
 import { oeffnePdf, PdfFehler, seitenGroessen } from './pdf';
 import type { Antworten } from './pruefliste';
 import { PdfQuelle } from './SeitenInhalt';
-import { alleSeiten, demoDoc, type OffenesPdf } from './seiten';
-import { ansichtMerken, bitteDauerhaft, loeschePdf, neuBeginnen, speichereAntworten, speicherePdf, speichereStand, speicherLage, STIFT_STANDARD, type Ansicht, type Stand, type StiftWahl } from './speicher';
+import { alleSeiten, demoDoc, type OffenesFoto, type OffenesPdf } from './seiten';
+import { ansichtMerken, bitteDauerhaft, loescheBild, loeschePdf, neuBeginnen, speichereAntworten, speichereBild, speicherePdf, speichereStand, speicherLage, STIFT_STANDARD, type Ansicht, type Stand, type StiftWahl } from './speicher';
 import { anzahlStriche, eigeneFarbe, STIFT_FARBEN, teststriche, TEXT_SCHRIFTEN, type Strich, type Tinte } from './tinte';
 import { useVariante } from './useVariante';
 import { bandUmgeschaltet } from './zeichnen';
@@ -60,8 +63,9 @@ function tintenSchritt(s: TintenStand, x: TintenSchritt): TintenStand {
     case 'seitenWeg': {
       // a PDF taken away: its ink goes, and its steps leave the history (they would bring ink back onto pages that are
       // gone); the steps on the other pages stay, each page's ink stands on its own
-      const tinte = Object.fromEntries(Object.entries(s.tinte).filter(([k]) => !k.startsWith(x.praefix)));
-      const bleibt = (a: { seite: string }) => !a.seite.startsWith(x.praefix);
+      // the prefix ends in '-': `pdf-x-` takes `pdf-x-0`, `foto-x-` takes `foto-x` (never `foto-xy`)
+      const tinte = Object.fromEntries(Object.entries(s.tinte).filter(([k]) => !(k + '-').startsWith(x.praefix)));
+      const bleibt = (a: { seite: string }) => !(a.seite + '-').startsWith(x.praefix);
       return { tinte, verlauf: { zurueck: s.verlauf.zurueck.filter(bleibt), vor: s.verlauf.vor.filter(bleibt) } };
     }
     case 'leer':
@@ -174,11 +178,17 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const stabilArt = useVariante('stabil') === 'nachlauf' ? 'nachlauf' : 'schnur';
   const doc = useMemo(demoDoc, []);
   const [pdfs, setPdfs] = useState<OffenesPdf[]>(start.pdfs);
-  const seiten = useMemo(() => alleSeiten(doc, pdfs), [doc, pdfs]);
+  const [fotos, setFotos] = useState<OffenesFoto[]>(start.fotos);
+  const seiten = useMemo(() => alleSeiten(doc, pdfs, fotos), [doc, pdfs, fotos]);
+  const seitenRef = useRef(seiten);
+  seitenRef.current = seiten;
   const [{ tinte, verlauf }, tun] = useReducer(tintenSchritt, { tinte: start.tinte, verlauf: LEER });
   const [aufgedeckt, setAufgedeckt] = useState(() => new Set(start.aufgedeckt));
   const [eingaben, setEingaben] = useState<Eingaben>(start.eingaben);
   const [textfelder, setTextfelder] = useState<Textfelder>(start.textfelder);
+  const [bilder, setBilder] = useState<Bilder>(start.bilder);
+  /** The picture taken with the tool "Bild". */
+  const [bildWahl, setBildWahl] = useState<{ seite: string; id: string } | null>(null);
   const [stift, setStiftWahl] = useState<StiftWahl>(start.stift);
   const [fingerWahl, setFingerWahl] = useState<boolean | null>(start.finger);
   const [stiftGesehen, setStiftGesehen] = useState(start.stiftGesehen);
@@ -194,14 +204,18 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const [hinweis, setHinweis] = useState<Hinweis | null>(() => {
     const a = start.ansicht;
     const woanders = !!a && (a.seite !== seiten[0].id || a.y > 40 || !a.eingepasst);
-    return weiter && (anzahlStriche(start.tinte) > 0 || anzahlEingaben(start.eingaben) > 0 || anzahlTextfelder(start.textfelder) > 0 || start.pdfs.length > 0 || start.aufgedeckt.length > 0 || woanders) ? { text: 'Weiter, wo du warst.' } : null;
+    return weiter && (anzahlStriche(start.tinte) > 0 || anzahlEingaben(start.eingaben) > 0 || anzahlTextfelder(start.textfelder) > 0 || anzahlBilder(start.bilder) > 0 || start.fotos.length > 0 || start.pdfs.length > 0 || start.aufgedeckt.length > 0 || woanders) ? { text: 'Weiter, wo du warst.' } : null;
   });
   const [ziehen, setZiehen] = useState(false);
   const steuer = useRef<FlaecheSteuer | null>(null);
   const messung = useMemo(() => new Messung(), []);
   const quelle = useMemo(() => new PdfQuelle(), []);
+  const bildQuelle = useMemo(() => new BildQuelle(), []);
   const zoom = useMemo(() => new ZoomQuelle(), []);
   const datei = useRef<HTMLInputElement>(null);
+  const bildDatei = useRef<HTMLInputElement>(null);
+  const bildKamera = useRef<HTMLInputElement>(null);
+  const fotoSeite = useRef<HTMLInputElement>(null);
   const raender = useRaender();
   const tastatur = useTastatur();
   const tastaturRef = useRef(tastatur);
@@ -214,7 +228,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   // — saving —
 
   const stand = useRef<Stand>(start);
-  stand.current = { tinte, eingaben, textfelder, aufgedeckt: [...aufgedeckt], pdfs, ansicht: ansicht.current, stift, finger: fingerWahl, stiftGesehen };
+  stand.current = { tinte, eingaben, textfelder, bilder, fotos, aufgedeckt: [...aufgedeckt], pdfs, ansicht: ansicht.current, stift, finger: fingerWahl, stiftGesehen };
   const timer = useRef<number | null>(null);
   const fehlerGezeigt = useRef(false);
   const sichern = useCallback(() => {
@@ -260,7 +274,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       return;
     }
     spaeter();
-  }, [tinte, eingaben, textfelder, aufgedeckt, pdfs, stift, fingerWahl, stiftGesehen, spaeter]);
+  }, [tinte, eingaben, textfelder, bilder, fotos, aufgedeckt, pdfs, stift, fingerWahl, stiftGesehen, spaeter]);
 
   useEffect(() => {
     const weg = () => {
@@ -359,6 +373,25 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const onTextfeldAendern = useCallback((seite: string, id: string, teil: Partial<Omit<Textfeld, 'id'>>) => setTextfelder((t) => textfeldAendern(t, seite, id, teil)), []);
   const onTextfeldWeg = useCallback((seite: string, id: string) => setTextfelder((t) => textfeldWeg(t, seite, id)), []);
   const onTextfeldStufe = useCallback((s: Stufe) => setStiftWahl((alt) => ({ ...alt, textfeldStufe: s })), []);
+  const onBildWahl = useCallback((w: { seite: string; id: string } | null) => setBildWahl(w), []);
+  const onBildAendern = useCallback((seite: string, id: string, teil: Partial<Omit<Bild, 'id' | 'datei'>>) => setBilder((b) => bildAendern(b, seite, id, teil)), []);
+  const onBildWeg = useCallback((seite: string, id: string) => {
+    setBilder((b) => bildWeg(b, seite, id));
+    setBildWahl((w) => (w?.id === id ? null : w));
+  }, []);
+  const onBildDoppel = useCallback((seite: string, id: string) => {
+    const s = seitenRef.current.find((x) => x.id === seite);
+    if (!s) return;
+    const neu = 'b' + neueId();
+    const liste = stand.current.bilder[seite] ?? [];
+    // a full page takes no copy: nothing new to take then
+    if (liste.length >= MAX_BILDER || !liste.some((x) => x.id === id)) return;
+    setBilder((b) => {
+      const alt = b[seite]?.find((x) => x.id === id);
+      return alt ? bildDazu(b, seite, versetzt(alt, neu, s.b, s.h)) : b;
+    });
+    setBildWahl({ seite, id: neu });
+  }, []);
 
   // — typing —
 
@@ -409,6 +442,11 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     setFokus(null);
     // a text box left empty goes with the tool (it gets no blur when its field is taken away)
     setTextfelder(ohneLeere);
+  }, [stift.werkzeug]);
+
+  // another tool: the picture taken lets go
+  useEffect(() => {
+    if (stift.werkzeug !== 'bild') setBildWahl(null);
   }, [stift.werkzeug]);
 
   // the field stays in view: when it gets the focus and when the keyboard comes or goes (the app changed its height)
@@ -528,9 +566,148 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     tun({ typ: 'seitenWeg', praefix: `pdf-${id}-` });
     setEingaben((e) => ohneSeiten(e, `pdf-${id}-`));
     setTextfelder((t) => textfelderOhne(t, `pdf-${id}-`));
+    setBilder((b) => bilderOhne(b, `pdf-${id}-`));
+    setBildWahl((w) => (w?.seite.startsWith(`pdf-${id}-`) ? null : w));
     setPdfs((alt) => alt.filter((p) => p.id !== id));
     if (aktuell.startsWith(`pdf-${id}-`)) setAktuell(seiten[0].id);
   };
+
+  // — pictures and photo pages (stage 6) —
+
+  /** Where a new picture goes: the page in view; a covered solution page would hide it, so its sheet page takes it. */
+  const bildZiel = () => {
+    const s = seiten.find((x) => x.id === aktuell) ?? seiten[0];
+    const id = s.art === 'loesung' && !aufgedeckt.has(s.id) ? s.id.replace('loesung-', 'blatt-') : s.id;
+    return seiten.find((x) => x.id === id) ?? s;
+  };
+
+  /** A picture onto the page in view, in its visible part, taken with the tool "Bild" at once. */
+  const bildEinfuegen = async (f: Blob & { name?: string }, versatz = 0) => {
+    if (!istBild(f)) {
+      setHinweis({ text: `„${f.name || 'Die Datei'}“ ist kein Bild.`, fehler: true });
+      return;
+    }
+    const s = bildZiel();
+    if ((bilder[s.id]?.length ?? 0) >= MAX_BILDER) {
+      setHinweis({ text: `Auf ${s.kurz} ist kein Platz für weitere Bilder.`, fehler: true });
+      return;
+    }
+    setHinweis({ text: 'Bild wird eingefügt …', bleibt: true });
+    let v: { blob: Blob; b: number; h: number };
+    try {
+      v = await bildVerkleinern(f);
+    } catch {
+      setHinweis({ text: heic(f) ? 'Das Bild ließ sich nicht öffnen. Fotos im Format HEIC gehen nur in Safari.' : 'Das Bild ließ sich nicht öffnen.', fehler: true, bleibt: true });
+      return;
+    }
+    const dateiId = neueId();
+    bildQuelle.merke(dateiId, v.blob);
+    let gesichert = true;
+    try {
+      await speichereBild(dateiId, v.blob);
+    } catch {
+      gesichert = false;
+    }
+    const platz = platzFuerBild(v.b, v.h, s, steuer.current?.sichtAufSeite(s.id) ?? null);
+    const bild = bildEinfangen({ id: 'b' + neueId(), ...platz, x: platz.x + versatz * 24, y: platz.y + versatz * 24, drehung: 0, datei: dateiId }, s.b, s.h);
+    setBilder((b) => bildDazu(b, s.id, bild));
+    setBildWahl({ seite: s.id, id: bild.id });
+    setStiftWahl((alt) => ({ ...alt, werkzeug: 'bild', zuletzt: 'bild' }));
+    setSeitenOffen(false);
+    setLabor(false);
+    messung.bildEingefuegt();
+    setHinweis(gesichert ? null : { text: 'Das Bild ist eingefügt, wird aber nicht gespeichert: Auf diesem Gerät ist kein Platz mehr. Nach dem Neuladen fehlt es.', fehler: true, bleibt: true });
+  };
+
+  const bilderEinfuegen = async (liste: File[]) => {
+    for (let i = 0; i < liste.length; i++) await bildEinfuegen(liste[i], i);
+  };
+
+  /** A photo as a page of its own, after the PDFs (in place of the document camera); the view goes to it. */
+  const fotoSeiteNeu = async (f: File) => {
+    if (!istBild(f)) {
+      setHinweis({ text: `„${f.name}“ ist kein Bild.`, fehler: true });
+      return;
+    }
+    setHinweis({ text: 'Foto wird als Seite angelegt …', bleibt: true });
+    let v: { blob: Blob; b: number; h: number };
+    try {
+      v = await bildVerkleinern(f);
+    } catch {
+      setHinweis({ text: 'Das Foto ließ sich nicht öffnen.', fehler: true, bleibt: true });
+      return;
+    }
+    const id = neueId();
+    bildQuelle.merke(id, v.blob);
+    let gesichert = true;
+    try {
+      await speichereBild(id, v.blob);
+    } catch {
+      gesichert = false;
+    }
+    ziel.current = `foto-${id}`;
+    setFotos((alt) => [...alt, { id, name: f.name || 'Foto', b: v.b, h: v.h }]);
+    setSeitenOffen(false);
+    setLabor(false);
+    setHinweis(gesichert ? null : { text: 'Die Fotoseite ist da, wird aber nicht gespeichert: Auf diesem Gerät ist kein Platz mehr. Nach dem Neuladen fehlt sie.', fehler: true, bleibt: true });
+  };
+
+  const fotoWeg = (id: string) => {
+    const seite = `foto-${id}`;
+    const praefix = seite + '-';
+    bildQuelle.entferne(id);
+    void loescheBild(id).catch(() => {});
+    tun({ typ: 'seitenWeg', praefix });
+    setEingaben((e) => ohneSeiten(e, praefix));
+    setTextfelder((t) => textfelderOhne(t, praefix));
+    setBilder((b) => bilderOhne(b, praefix));
+    setBildWahl((w) => (w?.seite === seite ? null : w));
+    setFotos((alt) => alt.filter((f) => f.id !== id));
+    if (aktuell === seite) setAktuell(seiten[0].id);
+  };
+
+  /** The clipboard as Safari and Chrome give it (asked for with a tap; Safari shows its own "Einsetzen" first). */
+  const ausAblage = async () => {
+    try {
+      for (const teil of await navigator.clipboard.read()) {
+        const typ = teil.types.find((t) => t.startsWith('image/'));
+        if (!typ) continue;
+        const blob = await teil.getType(typ);
+        await bildEinfuegen(new File([blob], 'Zwischenablage', { type: typ }));
+        return;
+      }
+      setHinweis({ text: 'In der Zwischenablage ist kein Bild.' });
+    } catch {
+      setHinweis({ text: 'Die Zwischenablage ließ sich nicht lesen. Erlaube das Einsetzen, oder füge mit ⌘V ein.', fehler: true });
+    }
+  };
+
+  // the bar's choice: the file picker or the camera come from a hidden field, opened in the tap itself (iOS wants that)
+  const bildHolen = (art: BildQuelleArt) => {
+    if (art === 'ablage') {
+      void ausAblage();
+      return;
+    }
+    const el = art === 'datei' ? bildDatei.current : art === 'foto' ? bildKamera.current : fotoSeite.current;
+    if (!el) return;
+    el.value = '';
+    el.click();
+  };
+
+  // ⌘V (or the edit menu) with a picture on the clipboard, when nothing is being typed in
+  useEffect(() => {
+    const einfuegen = (e: ClipboardEvent) => {
+      const t = document.activeElement;
+      if (t instanceof HTMLElement && t.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const d = e.clipboardData;
+      const f = [...(d?.files ?? [])].find((x) => istBild(x)) ?? [...(d?.items ?? [])].find((i) => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile();
+      if (!f) return;
+      e.preventDefault();
+      void bildEinfuegenRef.current(f);
+    };
+    document.addEventListener('paste', einfuegen);
+    return () => document.removeEventListener('paste', einfuegen);
+  }, []);
 
   const waehlen = () => {
     const el = datei.current;
@@ -564,8 +741,11 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       e.preventDefault();
       tiefe = 0;
       setZiehen(false);
-      const f = [...(e.dataTransfer?.files ?? [])][0];
-      if (f) void pdfOeffnenRef.current(f);
+      // pictures onto the page in view, a PDF as pages of its own
+      const liste = [...(e.dataTransfer?.files ?? [])];
+      const bilderDa = liste.filter((f) => istBild(f));
+      if (bilderDa.length) void bilderEinfuegenRef.current(bilderDa);
+      else if (liste[0]) void pdfOeffnenRef.current(liste[0]);
     };
     window.addEventListener('dragenter', rein);
     window.addEventListener('dragover', drueber);
@@ -580,6 +760,10 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   }, []);
   const pdfOeffnenRef = useRef(pdfOeffnen);
   pdfOeffnenRef.current = pdfOeffnen;
+  const bildEinfuegenRef = useRef(bildEinfuegen);
+  bildEinfuegenRef.current = bildEinfuegen;
+  const bilderEinfuegenRef = useRef(bilderEinfuegen);
+  bilderEinfuegenRef.current = bilderEinfuegen;
 
   // — pages —
 
@@ -654,7 +838,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       if (t.closest('.ul-labor, [role="radiogroup"]')) return;
       if (t.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
       if (e.key === 'Escape') {
-        if (seitenOffen && anordnung === 'buehne') setSeitenOffen(false);
+        if (bildWahl) setBildWahl(null);
+        else if (seitenOffen && anordnung === 'buehne') setSeitenOffen(false);
         else steuer.current?.zurueck();
       } else if (mod || e.altKey) return;
       else if (anordnung === 'buehne' && (e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -679,7 +864,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     };
     window.addEventListener('keydown', taste);
     return () => window.removeEventListener('keydown', taste);
-  }, [anordnung, blaettern, labor, seitenOffen]);
+  }, [anordnung, blaettern, labor, seitenOffen, bildWahl]);
 
   // — the report —
 
@@ -706,6 +891,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       tippen: messung.tippdaten(),
       eingaben: anzahlEingaben(eingaben),
       textfelder: anzahlTextfelder(textfelder),
+      bilder: anzahlBilder(bilder),
+      fotoseiten: fotos.length,
       leiste: messung.leistendaten(),
       einstellung: stift,
       baender: baender.zu + baender.offen,
@@ -723,10 +910,14 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       return;
     }
     quelle.alleEntfernen();
+    bildQuelle.alleEntfernen();
     tun({ typ: 'leer' });
     setEingaben({});
     setTextfelder({});
+    setBilder({});
+    setBildWahl(null);
     setPdfs([]);
+    setFotos([]);
     setAufgedeckt(new Set());
     setStiftWahl(STIFT_STANDARD);
     setFingerWahl(null);
@@ -734,7 +925,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     gesehen.current = false;
     ansicht.current = null;
     setStartAnsicht(null);
-    setAktuell(alleSeiten(doc, [])[0].id);
+    setAktuell(alleSeiten(doc, [], [])[0].id);
     setRunde((r) => r + 1);
     setLabor(false);
     setSeitenOffen(false);
@@ -801,6 +992,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
             onEinpassen={() => steuer.current?.einpassen()}
             seitenOffen={seitenOffen}
             onSeiten={() => setSeitenOffen((o) => !o)}
+            onBild={bildHolen}
           />
           <button type="button" className="ul-werkzeug ul-labor-knopf" aria-label="Labor" title="Labor" aria-expanded={labor} onClick={() => setLabor((o) => !o)}>
             <span className="ul-werkzeug-zeichen">
@@ -810,7 +1002,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           </button>
         </div>
       )}
-      {streifen && <Streifen seiten={seiten} doc={doc} tinte={tinte} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} />}
+      {streifen && <Streifen seiten={seiten} doc={doc} tinte={tinte} bilder={bilder} bildQuelle={bildQuelle} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} />}
       <main className="ul-buehne">
         <Flaeche
           key={runde}
@@ -836,6 +1028,13 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           onTextfeldAendern={onTextfeldAendern}
           onTextfeldWeg={onTextfeldWeg}
           onTextfeldStufe={onTextfeldStufe}
+          bilder={bilder}
+          bildWahl={bildWahl}
+          onBildWahl={onBildWahl}
+          onBildAendern={onBildAendern}
+          onBildWeg={onBildWeg}
+          onBildDoppel={onBildDoppel}
+          bildQuelle={bildQuelle}
           messung={messung}
           quelle={quelle}
           rand={rand}
@@ -864,6 +1063,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
                 onEinpassen={() => steuer.current?.einpassen()}
                 seitenOffen={seitenOffen}
                 onSeiten={() => setSeitenOffen((o) => !o)}
+                onBild={bildHolen}
               />
             </div>
             <button type="button" className="ul-labor-chip" aria-label="Labor" title="Labor" aria-expanded={labor} onClick={() => setLabor((o) => !o)}>
@@ -899,7 +1099,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           </nav>
         )}
         {anordnung === 'buehne' && seitenOffen && (
-          <Uebersicht seiten={seiten} doc={doc} tinte={tinte} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} onZu={() => setSeitenOffen(false)} />
+          <Uebersicht seiten={seiten} doc={doc} tinte={tinte} bilder={bilder} bildQuelle={bildQuelle} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} onZu={() => setSeitenOffen(false)} />
         )}
         {hinweis && (
           <div className={'ul-hinweis' + (hinweis.fehler ? ' is-fehler' : '')} role={hinweis.fehler ? 'alert' : 'status'}>
@@ -913,7 +1113,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
         )}
         {ziehen && (
           <div className="ul-ablage" aria-hidden="true">
-            <p>PDF hier ablegen</p>
+            <p>PDF oder Bild hier ablegen</p>
           </div>
         )}
       </main>
@@ -933,6 +1133,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
         }}
         pdfs={pdfs}
         onPdfWeg={pdfWeg}
+        fotos={fotos}
+        onFotoWeg={fotoWeg}
         bericht={bericht}
         onNeu={() => void neu()}
         stand={`${__APP_VERSION__.sha || 'lokal'}`}
@@ -945,6 +1147,45 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) void pdfOeffnen(f);
+        }}
+      />
+      <input
+        ref={bildDatei}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        data-bild="datei"
+        onChange={(e) => {
+          const liste = [...(e.target.files ?? [])];
+          e.target.value = '';
+          if (liste.length) void bilderEinfuegen(liste);
+        }}
+      />
+      <input
+        ref={bildKamera}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        data-bild="kamera"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void bildEinfuegen(f);
+        }}
+      />
+      <input
+        ref={fotoSeite}
+        type="file"
+        accept="image/*"
+        hidden
+        data-bild="seite"
+        onChange={(e) => {
+          // no capture: the iPad offers the camera, the photo library and Files (a page photographed earlier)
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void fotoSeiteNeu(f);
         }}
       />
     </div>

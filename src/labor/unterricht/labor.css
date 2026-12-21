@@ -171,9 +171,9 @@ textarea {
   max-width: max(calc(50% - 232px), 64px);
 }
 
-/* every tool in the bar (3.2): the bar is about 530 px wide */
+/* every tool in the bar (3.2, with the picture 6): the bar is about 580 px wide */
 .ul-app.is-schwebend[data-werkzeuge='einzeln'] .ul-seiten-titel {
-  max-width: max(calc(50% - 284px), 64px);
+  max-width: max(calc(50% - 310px), 64px);
 }
 
 .ul-seiten-name b {
@@ -2187,4 +2187,246 @@ textarea {
 .ul-textfeld-knopf.is-weg.is-sicher:hover {
   background: oklch(55% 0.19 27);
   color: #fff;
+}
+
+/* — stage 6: pictures on the pages and photos as pages — */
+
+.ul-app[data-stift='bild'] .ul-flaeche {
+  cursor: default;
+}
+
+/* the pictures of a page, cut at its edge, below the text boxes (2) and below the ink (the canvases over the view) */
+.ul-bilder {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.ul-bild {
+  position: absolute;
+  box-sizing: border-box;
+  transform-origin: 50% 50%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.ul-bild.is-laedt {
+  background: oklch(94% 0.006 95);
+}
+
+.ul-bild img,
+.ul-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* with the tool "Bild" a picture can be taken */
+.ul-bild.is-greifbar {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.ul-bild.is-greifbar:hover:not(.is-gewaehlt) {
+  outline: 1.5px dashed var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* the frame round the picture taken, its corners and the circle to turn it; not cut at the page's edge */
+.ul-bild-auswahl {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.ul-bild-rahmen {
+  position: absolute;
+  box-sizing: border-box;
+  transform-origin: 50% 50%;
+  box-shadow: 0 0 0 2px var(--ui-accent), 0 0 0 3.5px oklch(100% 0 0 / 0.85);
+  pointer-events: auto;
+  cursor: grabbing;
+  touch-action: none;
+}
+
+.ul-bild-ecke,
+.ul-bild-dreh {
+  position: absolute;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--ui-accent), 0 1px 4px oklch(20% 0.02 60 / 0.3);
+  touch-action: none;
+}
+
+/* the touch targets reach 44 pt */
+.ul-bild-ecke::before,
+.ul-bild-dreh::before {
+  content: '';
+  position: absolute;
+  inset: -13px;
+  border-radius: 50%;
+}
+
+.ul-bild-ecke[data-ecke='ol'],
+.ul-bild-ecke[data-ecke='ur'] {
+  cursor: nwse-resize;
+}
+
+.ul-bild-ecke[data-ecke='or'],
+.ul-bild-ecke[data-ecke='ul'] {
+  cursor: nesw-resize;
+}
+
+.ul-bild-stiel {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 2px;
+  height: 26px;
+  margin-left: -1px;
+  background: var(--ui-accent);
+  pointer-events: none;
+}
+
+.ul-bild-dreh {
+  left: 50%;
+  top: -34px;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  display: grid;
+  place-items: center;
+  color: var(--ui-accent);
+  cursor: grab;
+}
+
+.ul-bild-dreh::before {
+  inset: -9px;
+}
+
+.ul-bild-auswahl.is-zieht .ul-bild-rahmen {
+  box-shadow: 0 0 0 1.5px var(--ui-accent);
+}
+
+/* the box round the picture as it is turned: the bar sits above it (above the circle) or below it */
+.ul-bild-umriss {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ul-bild-leiste {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 52px);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--ui-surface);
+  border-radius: 12px;
+  box-shadow: var(--ui-shadow-pop);
+  font: 500 13px/1 var(--ui-font);
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: auto;
+  animation: ul-auf var(--dur-micro) var(--ease-out);
+}
+
+.ul-bild-leiste.is-unten {
+  top: calc(100% + 14px);
+  bottom: auto;
+}
+
+/* larger than the view: inside the picture, near the top of the view (top set from the measure) */
+.ul-bild-leiste.is-innen {
+  bottom: auto;
+}
+
+.ul-bild-knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ui-ink, #1d2a24);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ul-bild-knopf:hover {
+  background: oklch(62% 0.02 160 / 0.1);
+}
+
+.ul-bild-knopf:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-bild-knopf.is-weg {
+  color: oklch(50% 0.17 27);
+}
+
+.ul-bild-knopf.is-weg.is-sicher,
+.ul-bild-knopf.is-weg.is-sicher:hover {
+  background: oklch(55% 0.19 27);
+  color: #fff;
+}
+
+/* a photo taken as a page: it is the page */
+.ul-seite.is-foto {
+  background: var(--ul-blatt);
+  border-radius: 4px;
+  box-shadow: var(--ul-blatt-schatten);
+}
+
+.ul-foto {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+/* the small pages show their pictures where they lie */
+.ul-mini img.ul-mini-bild {
+  right: auto;
+  bottom: auto;
+  transform-origin: 50% 50%;
+}
+
+/* the picture tool's choice: where a picture comes from */
+.ul-bild-quellen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ul-bild-quelle {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ul-bild-leiste {
+    animation: none;
+  }
 }

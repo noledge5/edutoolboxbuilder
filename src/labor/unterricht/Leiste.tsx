@@ -4,9 +4,10 @@
 // of 19.12. stay to compare, where text, laser and tape share one place (the tool chosen last, or "Mehr").
 // Every tool has its settings: tapped again when it is in the hand, it opens them, each with a picture of what they
 // give: the pens' colour, width, smoothing, stabilisation and shapes; the text's colour, face, style and size; the
-// laser's kind, colour, size and trail; the eraser's size, what it takes and "Seite leeren"; all about the tape.
+// laser's kind, colour, size and trail; the eraser's size, what it takes and "Seite leeren"; all about the tape. The
+// picture tool (stage 6) opens its choice at once: a picture from the files, a photo, a photo as a new page, the clipboard.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { AlignCenter, AlignLeft, Bold, Ellipsis, Eraser, Eye, EyeOff, Highlighter, Italic, Laser, LayoutGrid, MoveHorizontal, PanelLeft, PenLine, Redo2, Trash2, Type, Undo2, createLucideIcon, type LucideIcon } from 'lucide-react';
+import { AlignCenter, AlignLeft, Bold, Camera, ClipboardPaste, Ellipsis, FileImage, Image as BildIcon, ImagePlus, Eraser, Eye, EyeOff, Highlighter, Italic, Laser, LayoutGrid, MoveHorizontal, PanelLeft, PenLine, Redo2, Trash2, Type, Undo2, createLucideIcon, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../icons';
 import { useVariante } from './useVariante';
 import { BAND_BREITE, BAND_FARBEN, BAND_MUSTER, eigeneFarbe, farbWert, inMm, LASER_FARBEN, LASER_GROESSE, LASER_SPUR, laserFarbe, MARKER_FARBEN, MARKER_SPANNE, RADIERER_GROESSE, STIFT_BREITE, STIFT_FARBEN, TEXT_GROESSE, TEXT_SCHRIFTEN, type Werkzeug } from './tinte';
@@ -35,7 +36,11 @@ interface Props {
   seite: { name: string; striche: number };
   /** Takes them in one step (undone with Rückgängig). */
   onSeiteLeeren(): void;
+  /** A picture from the files, a photo, a photo as a new page, or the clipboard (stage 6). */
+  onBild?(art: BildQuelleArt): void;
 }
+
+export type BildQuelleArt = 'datei' | 'foto' | 'seite' | 'ablage';
 
 /** A strip of tape with torn ends, drawn like Lucide's signs. */
 export const Klebeband = createLucideIcon('klebeband', [
@@ -62,13 +67,14 @@ const MENUE: (WerkzeugInfo & { v: ImMenue; text: string })[] = [
   { v: 'text', l: 'Text tippen', kurz: 'Text', icon: Type, text: 'In Lücken, Zellen und Linien' },
   { v: 'laser', l: 'Laserpointer', kurz: 'Laser', icon: Laser, text: 'Zeigen, ohne zu schreiben' },
   { v: 'band', l: 'Abdeckband', kurz: 'Band', icon: Klebeband, text: 'Verdecken, antippen deckt auf' },
+  { v: 'bild', l: 'Bild', kurz: 'Bild', icon: BildIcon, text: 'Bilder und Fotos auf die Seite' },
 ];
 
 const imMenue = (v: Werkzeug): v is ImMenue => MENUE.some((m) => m.v === v);
 
 type Offen = Werkzeug | 'menue';
 
-const NAMEN: Record<Offen, string> = { stift: 'Stift', marker: 'Marker', radierer: 'Radierer', text: 'Text', laser: 'Laserpointer', band: 'Abdeckband', menue: 'Weitere Werkzeuge' };
+const NAMEN: Record<Offen, string> = { stift: 'Stift', marker: 'Marker', radierer: 'Radierer', text: 'Text', laser: 'Laserpointer', band: 'Abdeckband', bild: 'Bild', menue: 'Weitere Werkzeuge' };
 
 export function Leiste(p: Props) {
   const [offen, setOffen] = useState<Offen | null>(null);
@@ -141,6 +147,8 @@ export function Leiste(p: Props) {
     }
     setOffen(null);
     p.onStift(imMenue(v) ? { werkzeug: v, zuletzt: v } : { werkzeug: v });
+    // the picture tool does nothing without a picture: where they come from shows at once
+    if (v === 'bild') oeffnen('bild', el);
   };
 
   const knopf = (o: { key: string; l: string; kurz: string; icon: LucideIcon; an?: boolean; offen?: boolean; aus?: boolean; onClick(el: HTMLElement): void; farbe?: string; dicke?: number; menue?: boolean; gedrueckt?: boolean; mehr?: boolean }) => (
@@ -164,6 +172,15 @@ export function Leiste(p: Props) {
       {rail && <span className="ul-werkzeug-name">{o.kurz}</span>}
     </button>
   );
+
+  // a source of pictures chosen: the choice closes (the file picker or the camera comes over it)
+  const mitBild: Props = {
+    ...p,
+    onBild: (art) => {
+      setOffen(null);
+      p.onBild?.(art);
+    },
+  };
 
   // the place of text, laser and tape
   const imPlatz = imMenue(p.stift.werkzeug) ? MENUE.find((m) => m.v === p.stift.werkzeug)! : null;
@@ -238,7 +255,7 @@ export function Leiste(p: Props) {
       </div>
       {offen && (
         <div ref={pop} className={`ul-wahl is-${offen}`} role="group" aria-label={NAMEN[offen]} style={anker ? { left: anker.x, top: anker.y } : undefined}>
-          {offen === 'menue' ? <Menue p={p} /> : <Einstellungen p={p} v={offen} />}
+          {offen === 'menue' ? <Menue p={mitBild} /> : <Einstellungen p={mitBild} v={offen} />}
         </div>
       )}
     </div>
@@ -374,6 +391,7 @@ function Einstellungen({ p, v }: { p: Props; v: Werkzeug }) {
   if (v === 'radierer') return <RadiererWahl p={p} />;
   if (v === 'text') return <TextWahl p={p} />;
   if (v === 'laser') return <LaserWahl p={p} />;
+  if (v === 'bild') return <BildWahl p={p} />;
   return <BandWahl p={p} />;
 }
 
@@ -553,6 +571,35 @@ function RadiererWahl({ p }: { p: Props }) {
         </button>
         <small className="ul-wahl-hinweis">{s.radiererNur === 'alles' && s.radiererBaender ? 'Abdeckbänder gehen mit. ' : ''}Rückgängig holt alles zurück.</small>
       </div>
+    </>
+  );
+}
+
+/** Where a picture comes from (stage 6); the paste button only where the browser can read the clipboard. */
+function BildWahl({ p }: { p: Props }) {
+  const ablage = typeof navigator !== 'undefined' && typeof navigator.clipboard?.read === 'function';
+  const knopf = (art: BildQuelleArt, icon: LucideIcon, text: string) => (
+    <button type="button" className="ul-knopf-klein ul-bild-quelle" data-bild-quelle={art} onClick={() => p.onBild?.(art)}>
+      <Icon icon={icon} size={18} />
+      {text}
+    </button>
+  );
+  return (
+    <>
+      <div className="ul-wahl-abschnitt">
+        <div className="ul-wahl-titel">Bild einfügen</div>
+        <div className="ul-bild-quellen">
+          {knopf('datei', FileImage, 'Bild aus Dateien')}
+          {knopf('foto', Camera, 'Foto aufnehmen')}
+          {ablage && knopf('ablage', ClipboardPaste, 'Aus der Zwischenablage')}
+        </div>
+      </div>
+      <div className="ul-wahl-abschnitt">
+        <div className="ul-wahl-titel">Neue Seite</div>
+        {knopf('seite', ImagePlus, 'Foto als neue Seite')}
+        <small className="ul-wahl-hinweis">Die Schulbuchseite fotografieren und darauf schreiben, wie unter der Dokumentenkamera.</small>
+      </div>
+      <p className="ul-wahl-hinweis">Bild antippen: ziehen verschiebt, die Ecke macht es größer, der Kreis darüber dreht es. Einfügen geht auch mit ⌘V und durch Hineinziehen.</p>
     </>
   );
 }

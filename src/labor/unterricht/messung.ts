@@ -30,6 +30,8 @@ export interface Leistendaten {
   geleert: number;
   /** Text boxes put on a page (stage 5). */
   textfelder: number;
+  /** Pictures put on a page (stage 6: from the files, the camera, the clipboard, dropped). */
+  bilder: number;
   /** Times a menu of the bar was opened (the menu tools, the pens' choices). */
   menue: number;
 }
@@ -77,6 +79,7 @@ export class Messung {
   private alle = 0;
   private leer = 0;
   private neueFelder = 0;
+  private neueBilder = 0;
   private menues = 0;
   readonly vorhersage: boolean;
 
@@ -149,6 +152,11 @@ export class Messung {
     this.neueFelder++;
   }
 
+  /** A picture put on a page. */
+  bildEingefuegt() {
+    this.neueBilder++;
+  }
+
   /** A tape laid. */
   band() {
     this.baender++;
@@ -175,7 +183,7 @@ export class Messung {
   }
 
   leistendaten(): Leistendaten {
-    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, geleert: this.leer, textfelder: this.neueFelder, menue: this.menues };
+    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, geleert: this.leer, textfelder: this.neueFelder, bilder: this.neueBilder, menue: this.menues };
   }
 
   tippdaten(): Tippdaten {

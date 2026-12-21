@@ -52,7 +52,7 @@ export function setzeEingabe(e: Eingaben, seite: string, stelle: string, text: s
 export const anzahlEingaben = (e: Eingaben) => Object.values(e).reduce((n, s) => n + Object.values(s).filter((t) => t.trim()).length, 0);
 
 /** Without the pages whose ids start with one of these (a PDF taken away). */
-export const ohneSeiten = (e: Eingaben, praefix: string) => Object.fromEntries(Object.entries(e).filter(([k]) => !k.startsWith(praefix)));
+export const ohneSeiten = (e: Eingaben, praefix: string) => Object.fromEntries(Object.entries(e).filter(([k]) => !(k + '-').startsWith(praefix)));
 
 const kurz = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').replace(/:$/, '').trim();
 

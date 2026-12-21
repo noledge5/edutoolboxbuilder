@@ -36,6 +36,9 @@ export interface BerichtDaten {
   eingaben: number;
   /** Text boxes with text on the pages (stage 5). */
   textfelder: number;
+  /** Pictures on the pages and photo pages (stage 6). */
+  bilder: number;
+  fotoseiten: number;
   /** What the bar of stage 3 showed. */
   leiste: Leistendaten;
   /** The pen as it is set now. */
@@ -71,7 +74,7 @@ export function berichtText(d: BerichtDaten): string {
   const s = d.stift;
   const standTag = d.stand.date ? new Date(d.stand.date) : null;
   const zeilen = [
-    'Labor Unterricht, Etappe 5: Bericht',
+    'Labor Unterricht, Etappe 6: Bericht',
     `Datum: ${tag(d.datum)}, ${uhr(d.datum)}`,
     `Laborstand: ${d.stand.sha || 'unbekannt'}${standTag && !Number.isNaN(standTag.getTime()) ? ` vom ${tag(standTag)}` : ''}`,
     `Gewählt: ${wahlText(d.wahl)}`,
@@ -106,6 +109,7 @@ export function berichtText(d: BerichtDaten): string {
     `Mit dem Pencil in Felder geschrieben (Scribble): ${d.tippen.scribble} Mal`,
     `Felder mit getipptem Text: ${d.eingaben}`,
     `Textfelder: ${d.textfelder} auf den Seiten, ${d.leiste.textfelder} angelegt, neue ${(STUFEN.find((s) => s.v === d.einstellung.textfeldStufe) ?? STUFEN[1]).l}`,
+    `Bilder: ${d.bilder} auf den Seiten, ${d.leiste.bilder} eingefügt, ${d.fotoseiten} Fotoseiten`,
     `Stift jetzt: ${farbName(e.stiftFarbe)}, ${mm(e.stiftBreite)}, Glättung ${prozent(e.glaettung)}, Stabilisierung ${prozent(e.stabil)}, Formen gerade ziehen ${e.formen ? 'an' : 'aus'}`,
     `Marker jetzt: ${farbName(e.markerFarbe, MARKER_FARBEN)}, ${mm(e.markerBreite)}, Glättung ${prozent(e.markerGlaettung)}, Stabilisierung ${prozent(e.markerStabil)}`,
     `Band jetzt: ${e.bandForm === 'flaeche' ? 'Fläche' : `Streifen ${mm(e.bandBreite)}, einrasten ${e.bandEinrasten ? 'an' : 'aus'}`}, ${farbName(e.bandFarbe, BAND_FARBEN)}, ${(BAND_MUSTER.find((m) => m.v === e.bandMuster) ?? BAND_MUSTER[0]).l}`,
