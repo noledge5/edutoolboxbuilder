@@ -1,4 +1,4 @@
-# Handoff – 21.12.2026 (Labor Etappe 4 live: Formen wie von Hand, Labor fragt nur Neues)
+# Handoff – 21.12.2026 (Labor Etappe 5 live: Textfelder überall auf der Seite)
 
 ## Ziel
 Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
@@ -35,16 +35,23 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   - Laser: Punkt mit Spur oder Spotlight, Farbe, Größe, Spur.
   - Radierer: Größe, alles/nur Stift/nur Marker, Bänder, „Seite leeren“ (rückgängig machbar).
   Dazu Prüfpunkte 22 und 23 und Bericht „Etappe 3.2“. Details unter „Labor Etappe 3.2“ in `docs/plan-unterricht.md`.
-- Tests: vitest 1339 grün (Etappe 4), davor 1331, 1328, 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
+- Live seit 21.12.: **Labor Etappe 5** (#215). Werkzeug Text: Eine freie Stelle antippen bringt ein Textfeld mit Fokus
+  (`textfelder.ts`, `TextfeldEbene.tsx`). Leiste darüber: Griff, Größe Klein/Mittel/Groß, Löschen (zweimal). Ein leeres
+  Feld verschwindet; bei einem Tipp aufs Band, beim Stoppen eines Wischens und bei einem Tipp mit zwei Fingern entsteht keins.
+  `Stand.textfelder` je Seite, `textfeldStufe` in StiftWahl. Prüfpunkte 26 und 27 (24 und 25 stehen noch).
+- **Auftrag 21.12.:** „make it 100x better, it has to be way better than GoodNotes, OneNote or any competitor, + the
+  Baukasten“. Der Vorsprung kommt aus dem Baukasten: Das Blatt kennt seine Aufgaben, Lösungen und Felder.
+- Tests: vitest 1345 grün (Etappe 5), 1339 (Etappe 4), davor 1331, 1328, 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
   Eingabeleiste, Hand beim Scribble, Neuladen). Review durch zweiten Agenten: 5 Funde, alle behoben.
 
 ## Nächste Schritte (je einer pro Session)
-1. Weiterbauen (Auftrag 21.12.: „baue weiter“): schwebende Textfelder (S7, auch große Schrift fürs Gespräch), dann
-   Bilder und Fotos (S9), Pfeile. Jede Etappe nur mit neuen Prüfpunkten (ab 26). Bericht der Lehrkraft zu 24 und 25
-   abwarten.
-2. Etappe 4: Bilder und Fotos (S9: einfügen, verschieben, skalieren; Foto als Seite) und schwebende Textfelder (S7,
-   drei Größen), beides über das Menü in der Leiste. Varianten im Labor, die Lehrkraft wählt.
-3. B3/B4 mit zwei Geräten echt ausprobieren, dann Schalter für den Probelauf (Frage an die Lehrkraft); danach B5.
+1. Etappe 6, Bilder und Fotos (S9): einfügen (Datei, Kamera, Einfügen, Ziehen), verschieben, skalieren, drehen; Foto
+   als eigene Seite (Ersatz für die Dokumentenkamera). Nur neue Prüfpunkte (ab 28).
+2. Etappe 7, Lasso und Seiten: Tinte, Textfelder und Bilder auswählen, verschieben, skalieren, umfärben, kopieren;
+   Seite duplizieren, leere Tafelseite, Pfeile.
+3. Danach, was nur der Baukasten kann: Lösung je Aufgabe aufdecken (S8), Beamer-Ansicht ohne Leiste mit privater
+   Lehrkraft-Ansicht, Zeitraffer des Tafelbilds, Mitschrift als PDF an die Klasse.
+4. B3/B4 mit zwei Geräten echt ausprobieren, dann Schalter für den Probelauf (Frage an die Lehrkraft); danach B5.
 
 ## Wichtig zu wissen
 - Labor live: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/
@@ -61,6 +68,6 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   (nicht die rohe). Vorhergesagte Punkte nur ohne Stabilisierung.
 - Getippter Text: Stil über CSS-Variablen auf `.ul-app` (`--ul-text-*`); `.ul-seite` setzt `--ul-getippt` daraus. Nie
   `--ul-getippt` direkt auf `.ul-app` setzen, `.ul-seite` würde es überschreiben.
-- Worktrees `.claude/worktrees/labor-breit`, `labor-regler` und `labor-leiste` (Symlink `node_modules`) ist gemergt und kann weg; ebenso
-  `labor-link`, `labor-zoom`, `labor-tippen`, falls noch da.
+- Gemergte Worktrees (`labor-etappe4`, `labor-textfelder`, `labor-breit`, `labor-regler`, `labor-leiste`, …) können weg.
+- Labor-Prüfung danach: `npm run build` löscht `dist/labor`, also vor der Prüfung `npm run build:labor`.
 - Labor-Prüfung: `TEIL=3 node scripts/labor-unterricht-pruefen.mjs` prüft nur die Leiste (etwa 2 Minuten).
