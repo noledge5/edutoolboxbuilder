@@ -1,4 +1,4 @@
-# Handoff – 21.12.2026 (Labor Etappe 6 live: Bilder und Fotos)
+# Handoff – 21.12.2026 (Labor Etappe 7 live: Lasso, Tafeln, Pfeile)
 
 ## Ziel
 Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
@@ -44,14 +44,25 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   „Foto als neue Seite“ (Seitenart `foto`). Bytes als {typ, daten: ArrayBuffer} unter `bild:<datei>` (Blobs gingen in
   WebKit beim Neuladen verloren). Ein Finger auf einem nicht gewählten Bild scrollt. Prüfliste nur 28, 29; die
   Lehrkraft will **alte Prüfpunkte mit jeder Etappe raus** und **schneller**. Konkurrenzanalyse im Plan.
+- Live seit 21.12.: **Labor Etappe 7** (#217). Werkzeug Lasso (`lasso.ts`, `LassoEbene.tsx`): Schleife um Striche,
+  Textfelder, Bilder; ziehen, Ecke skaliert, Farbe, Kopieren/Ausschneiden/Einfügen (Ablage bis Neuladen), Duplizieren,
+  Löschen; für Striche ein Rückgängig-Schritt (Aktion `aendern`). Live-Vorschau beim Ziehen über `lassoLive` im
+  Bildlauf von `Flaeche.tsx`. „Neue Tafel“ mit Vorlage (`Stand.tafeln`, Seiten `tafel-<id>`, `TafelVorlage`),
+  Tafeln und Fotoseiten duplizieren/entfernen (`SeitenAktionen` in `Miniaturen.tsx`). Pfeile (`pfeilVon` in
+  `formen.ts`). Prüfliste nur 30–32.
+- **Weitere Wünsche 21.12. (offen):** Bildtools (Spezifikation vom Experten: Zuschneiden, Dokument-Scan mit Entzerren
+  aus `src/lernquest/karten/lesen.ts`, Hilfslinien, Spiegeln, Deckkraft, Ebenen, Ersetzen; vorher `bilder.ts`
+  Vergleich und `bilderLesen` auf alle Felder umstellen); Sticker und GIFs, Gezeichnetes (Lasso) als Sticker
+  speichern; Baukasten-Editor „100x smoother“ und Ladezeiten „100x schneller“ mit Experten-Agenten (Perf- und
+  UX-Audit scheiterten am Limit, Worktree `audit` liegt bereit).
 - **Auftrag 21.12.:** „make it 100x better, it has to be way better than GoodNotes, OneNote or any competitor, + the
   Baukasten“. Der Vorsprung kommt aus dem Baukasten: Das Blatt kennt seine Aufgaben, Lösungen und Felder.
-- Tests: vitest 1359 grün (Etappe 6), 1345 (Etappe 5), 1339 (Etappe 4), davor 1331, 1328, 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
+- Tests: vitest 1375 grün (Etappe 7), 1359 (Etappe 6), 1345 (Etappe 5), 1339 (Etappe 4), davor 1331, 1328, 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
   Eingabeleiste, Hand beim Scribble, Neuladen). Review durch zweiten Agenten: 5 Funde, alle behoben.
 
 ## Nächste Schritte (je einer pro Session)
-1. Etappe 7, Lasso und Seiten: Tinte, Textfelder und Bilder auswählen, verschieben, skalieren, umfärben, kopieren;
-   Seite duplizieren, leere Tafel mit Vorlagen, Pfeile. Prüfpunkte ab 30, 28 und 29 dann raus.
+1. Etappe 8, Bildtools (Spezifikation oben), danach Sticker und GIFs (Lasso-Auswahl als Sticker), dann der
+   Baukasten-Editor schneller und glatter (Audit zuerst). Prüfpunkte ab 33, 30 bis 32 dann raus.
 2. Echte Blätter aus dem Baukasten mit festen Kennungen, dann Aufgaben-Werkzeuge (Lösung je Aufgabe, Spotlight,
    Schritt für Schritt), Klasse aktiv (Prüfen, Ziehkarten, Kartenfrage), Zeitraffer, Beamer-Empfänger
    (Reihenfolge im Plan unter „Besser als GoodNotes“).
@@ -72,6 +83,6 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   (nicht die rohe). Vorhergesagte Punkte nur ohne Stabilisierung.
 - Getippter Text: Stil über CSS-Variablen auf `.ul-app` (`--ul-text-*`); `.ul-seite` setzt `--ul-getippt` daraus. Nie
   `--ul-getippt` direkt auf `.ul-app` setzen, `.ul-seite` würde es überschreiben.
-- Gemergte Worktrees (`labor-etappe4`, `labor-textfelder`, `labor-breit`, `labor-regler`, `labor-leiste`, …) können weg.
+- Gemergte Worktrees (`labor-lasso`, `labor-bilder`, `labor-etappe4`, `labor-textfelder`, `labor-breit`, `labor-regler`, `labor-leiste`, …) können weg.
 - Labor-Prüfung danach: `npm run build` löscht `dist/labor`, also vor der Prüfung `npm run build:labor`.
 - Labor-Prüfung: `TEIL=3 node scripts/labor-unterricht-pruefen.mjs` prüft nur die Leiste (etwa 2 Minuten).
