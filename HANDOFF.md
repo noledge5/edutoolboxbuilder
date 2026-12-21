@@ -1,4 +1,4 @@
-# Handoff – 20.12.2026 (Labor Etappe 3.1 live: Regler, Glättung, Stabilisierung, Abdeckband)
+# Handoff – 21.12.2026 (Labor Etappe 3.2 live: breitere Leiste, Einstellungen für jedes Werkzeug)
 
 ## Ziel
 Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
@@ -22,12 +22,21 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   Regler mit Vorschaubild, für Stift und Marker je eigene. Das Band hat Streifen oder Fläche, eine Breite als Regler,
   Einrasten, 10 Farben und eine eigene, 4 Muster, Abziehen und „Alle aufdecken/zudecken“. Prüfpunkte 17, 20, 21,
   Bericht „Etappe 3.1“. Details unter „Labor Etappe 3.1“ in `docs/plan-unterricht.md`.
-- Tests: vitest 1328 grün (Etappe 3.1), davor 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
+- Live seit 21.12.: **Labor Etappe 3.2** (#213). Die Lehrkraft fand 3.1 gut („alles Eingebaute passt“) und wollte
+  eine breitere Leiste und Untermenüs für Text usw. Jetzt ist „Werkzeuge: Alle in der Leiste“ der neue Standard (10 Knöpfe;
+  frühere Wahl einmal umgestellt). Jedes Werkzeug öffnet bei einem zweiten Tipp seine Einstellungen:
+  - Text: Farbe, Schrift Blatt/Handschrift/Maschine, fett, kursiv, zentriert, Größe, Autokorrektur. Das gilt für allen
+    getippten Text, nicht je Feld.
+  - Laser: Punkt mit Spur oder Spotlight, Farbe, Größe, Spur.
+  - Radierer: Größe, alles/nur Stift/nur Marker, Bänder, „Seite leeren“ (rückgängig machbar).
+  Dazu Prüfpunkte 22 und 23 und Bericht „Etappe 3.2“. Details unter „Labor Etappe 3.2“ in `docs/plan-unterricht.md`.
+- Tests: vitest 1331 grün (Etappe 3.2), davor 1328, 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
   Eingabeleiste, Hand beim Scribble, Neuladen). Review durch zweiten Agenten: 5 Funde, alle behoben.
 
 ## Nächste Schritte (je einer pro Session)
-1. Bericht der Lehrkraft zu Etappe 3/3.1 abwarten (Prüfpunkte 15–21 am iPad, Wahl unter „Werkzeuge“ und
-   „Stabilisierung“, Werte für Glättung und Stabilisierung in der Notiz). Danach Standardwerte setzen und nachbessern.
+1. Bericht der Lehrkraft zu Etappe 3 bis 3.2 abwarten (Prüfpunkte 15–23 am iPad, Wahl unter „Werkzeuge“ und
+   „Stabilisierung“, Werte in der Notiz). Danach Standardwerte setzen und nachbessern. Offen, falls gewünscht: Text je
+   Feld gestalten (jetzt für alle gleich), teilweises Radieren (jetzt ganze Striche).
 2. Etappe 4: Bilder und Fotos (S9: einfügen, verschieben, skalieren; Foto als Seite) und schwebende Textfelder (S7,
    drei Größen), beides über das Menü in der Leiste. Varianten im Labor, die Lehrkraft wählt.
 3. B3/B4 mit zwei Geräten echt ausprobieren, dann Schalter für den Probelauf (Frage an die Lehrkraft); danach B5.
@@ -45,6 +54,8 @@ Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
   `.hallmark/` und `supabase/.temp/` nie committen. Kein Prettier.
 - Stabilisierung rechnet in Bildschirm-Pixeln mit Zeitstempeln der Events; gespeichert wird die geglättete Linie
   (nicht die rohe). Vorhergesagte Punkte nur ohne Stabilisierung.
-- Worktrees `.claude/worktrees/labor-regler` und `.claude/worktrees/labor-leiste` (Symlink `node_modules`) ist gemergt und kann weg; ebenso
+- Getippter Text: Stil über CSS-Variablen auf `.ul-app` (`--ul-text-*`); `.ul-seite` setzt `--ul-getippt` daraus. Nie
+  `--ul-getippt` direkt auf `.ul-app` setzen, `.ul-seite` würde es überschreiben.
+- Worktrees `.claude/worktrees/labor-breit`, `labor-regler` und `labor-leiste` (Symlink `node_modules`) ist gemergt und kann weg; ebenso
   `labor-link`, `labor-zoom`, `labor-tippen`, falls noch da.
 - Labor-Prüfung: `TEIL=3 node scripts/labor-unterricht-pruefen.mjs` prüft nur die Leiste (etwa 2 Minuten).
