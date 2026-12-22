@@ -6,7 +6,7 @@
 import { Advent } from './Advent';
 import { clipFuerWoche } from './clips';
 import { WochenVideo } from './WochenVideo';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { QrScanner } from '../../sync/QrScanner';
 import { beamerAusHash, codeAus, faecherVon, fuchsHinweis, MEILENSTEIN_GROESSE, MEILENSTEIN_GUT, waechterBesiegt, waechterLeben, namensFarbe, regionenVon, regionName, vorname, wochenTage, type Region, type Station } from '../karte';
 import {
@@ -54,8 +54,8 @@ import {
 } from '../rules';
 import { abmelden, anmelden, bossOffen, dorf as dorfLaden, klasseOeffnen, LqError, lqText, meinStand, rundeMelden, trainingMelden, waechterMelden, willkommen, type BossOffen, type KlasseOffen } from '../server';
 import { BOSSE } from '../boss';
-import { BossBeamer, BossBild, BossKind, useLangsam } from './Boss';
-import { readPaket } from '../paket';
+import { BossBild, useLangsam } from './BossBild';
+import { readPaket } from '../paketLesen';
 import { SELTENHEITEN, bonusVon, HERZEN } from '../teile';
 import type { Paket, Stand, Uebung } from '../types';
 import { HeldSeite, KlasseIcon, KlasseSeite, LadenSeite, Meldung as MeldungText, Muenzen, SeitenKopf, TruheIcon, TruheSeite, type Aktion, type Fach, type LadenSlot } from './Held';
@@ -72,7 +72,6 @@ import { HakenIcon, KreuzIcon, Runde } from './Runde';
 import { useZurueck } from './zurueck';
 import { DorfBox } from './Dorf';
 import { GutscheineSeite, TicketIcon } from './Gutscheine';
-import { ProbeApp } from './Probe';
 import { gemischterTest, probeAusUrl } from '../probe';
 import { AUSSCHNITT_KOPF, AvatarBild } from './avatar';
 import { useVariante } from '../labor/useVariante';
@@ -92,6 +91,9 @@ import { ZELT_RUNDE } from '../zelt';
 import { SymbolAufgaben, SymbolHeld, SymbolKarte, SymbolKlasse, SymbolMuenze, SymbolOffline, SymbolStufe, SymbolWiederholen, SymbolZahnrad } from '../figuren/symbole';
 import { MenueBlatt } from './Menue';
 import { flushSync } from 'react-dom';
+import { auftritt, spiele } from './feder';
+import { FUCHS_ZUEGE, HELD_ZUEGE, Kitzeln } from './Kitzeln';
+import { salveAus } from './konfetti';
 import { Zaehler } from './Zaehler';
 import type { Wegpunkt } from './Landkarte';
 
@@ -190,7 +192,60 @@ const codeFromUrl = () => {
 
 const beamerFromUrl = () => beamerAusHash(location.hash);
 
+/** While a part of the app is on its way. */
+const Moment = () => (
+  <main className="lq-app lq-login">
+    <p className="lq-meldung" aria-busy>
+      Lädt …
+    </p>
+  </main>
+);
+
+/** A page that is fetched when it is opened. The wait is bounded right here: a boundary further out would hide the whole app
+ *  meanwhile, and the back key's bookkeeping (zurueck.ts) with it. */
+function spaeter<P extends object>(holen: () => Promise<ComponentType<P>>) {
+  const Seite = lazy(async () => ({ default: await holen() })) as unknown as ComponentType<P>;
+  return (p: P) => (
+    <Suspense fallback={<Moment />}>
+      <Seite {...p} />
+    </Suspense>
+  );
+}
+
+// Not needed by a child who opens the map, so they come only when they are (22.12.2026): the boss fight with the projector,
+// and the open exercises of a public link. A running fight fetches its part before the child taps the band.
+const bossHolen = () => import('./Boss');
+const BossKind = spaeter(async () => (await bossHolen()).BossKind);
+const BossBeamer = spaeter(async () => (await bossHolen()).BossBeamer);
+const ProbeApp = spaeter(async () => (await import('./Probe')).ProbeApp);
+
 export function LernquestApp() {
+  return (
+    <Suspense fallback={<Moment />}>
+      <Start />
+    </Suspense>
+  );
+}
+
+/** Where the child touched last, for the circle a round opens from. */
+const letzterTipp = { x: 0, y: 0 };
+if (typeof window !== 'undefined')
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      letzterTipp.x = e.clientX;
+      letzterTipp.y = e.clientY;
+    },
+    { passive: true },
+  );
+
+/** The parts of the result come in one after the other; the buttons are there at once. */
+function ErgebnisAuftritt() {
+  useEffect(() => auftritt(document.querySelectorAll('.lq-ergebnis > :not(.lq-ergebnis-paar, .lq-sterne, .lq-ergebnis-knoepfe, .lq-platz, .lq-video-grund)'), 60, 120), []);
+  return null;
+}
+
+function Start() {
   // Open exercises from a public link: no sign-in, no server (`probe.ts`).
   const probe = probeAusUrl();
   if (probe) return <ProbeApp id={probe} />;
@@ -710,10 +765,18 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const huete = useVariante('wochen-meilenstein', 'hut');
   /** Where a station's own page was: with the ring the map (there is no station page then). */
   const zurStation = (stunde: string): Screen => (stationRing === 'seite' ? { kind: 'station', stunde } : { kind: 'karte' });
-  const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' = 'vor') => {
+  const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' | 'hinein' = 'vor') => {
     if (typeof document.startViewTransition !== 'function' || ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setScreen(s);
     document.documentElement.dataset.lqRichtung = richtung;
     document.startViewTransition(() => flushSync(() => setScreen(s)));
+  };
+
+  /** Into a round: it opens as a circle out of the place the child tapped (22.12.2026). */
+  const hinein = (s: Screen) => {
+    const w = document.documentElement;
+    w.style.setProperty('--tipp-x', `${letzterTipp.x}px`);
+    w.style.setProperty('--tipp-y', `${letzterTipp.y}px`);
+    wechseln(s, 'hinein');
   };
 
   // A new page starts at its top, the map at the current station (not where the page before was scrolled to).
@@ -746,6 +809,9 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   }, [neuesKind, screen.kind]);
   const [willkommenMsg, setWillkommenMsg] = useState('');
 
+  useEffect(() => {
+    if (boss) void bossHolen().catch(() => {});
+  }, [boss]);
   const langsam = useLangsam(!daten && !offline);
   if (!daten || !stand) {
     return (
@@ -789,8 +855,6 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     ton('fertig');
     // A new hero level rings its own run of bells after the fanfare (27.11.2026).
     if (heldenstufe(r.stand.xp).stufe > heldenstufe(stand.xp).stufe) window.setTimeout(() => ton('aufstieg'), 1300);
-    // A new star rings once more after the fanfare.
-    if (paket && sterneVon(r.stand, paket) > vorher) window.setTimeout(() => ton('stern'), 800);
     // Paket 1: the device's records against oneself (kept whatever the lab shows), and the fox's sentence after the round.
     const altRekorde = ladeRekorde(sitzung.kind);
     const jetzt = { serie: laengsteSerie(ergebnisse), neuSitzt: neuSitzend(r.stand.leitner) };
@@ -834,7 +898,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     const karten = new Map<string, { u: Uebung; stunde: string }>();
     for (const p of pakete) for (const u of p.uebungen) karten.set(karteKey(p.stunde, u.id), { u, stunde: p.stunde });
     const due = (nur ?? heuteDran(stand.leitner, [...karten.keys()], daten?.extra, heute(), wiederholtHeute(heute()))).filter((k) => karten.has(k)).slice(0, WDH_RUNDE);
-    setScreen({
+    hinein({
       kind: 'runde',
       nr: Date.now(),
       stunde: '',
@@ -848,7 +912,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     const karten = new Map<string, { u: Uebung; stunde: string }>();
     for (const p of pakete) for (const u of p.uebungen) karten.set(karteKey(p.stunde, u.id), { u, stunde: p.stunde });
     const auswahl = trainingKarten(stand.leitner, new Set(karten.keys()), String(Date.now()));
-    setScreen({ kind: 'runde', nr: Date.now(), stunde: '', runde: 0, uebungen: auswahl.map((k) => karten.get(k)!), training: true });
+    hinein({ kind: 'runde', nr: Date.now(), stunde: '', runde: 0, uebungen: auswahl.map((k) => karten.get(k)!), training: true });
   };
 
   /** A training round is done: only the learning time counts, here and on the server. */
@@ -886,7 +950,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
 
   const meilensteinStarten = (r: Region) => {
     const stationen = r.stationen.flatMap((s) => (s.stunde && daten.pakete[s.stunde] ? [daten.pakete[s.stunde]] : []));
-    setScreen({ kind: 'runde', nr: Date.now(), stunde: '', runde: 0, uebungen: gemischterTest(stationen, `${r.id}:${Date.now()}`, MEILENSTEIN_GROESSE), meilenstein: { id: r.id, titel: r.titel, welt: weltVon(r.id, r.nummer).id } });
+    hinein({ kind: 'runde', nr: Date.now(), stunde: '', runde: 0, uebungen: gemischterTest(stationen, `${r.id}:${Date.now()}`, MEILENSTEIN_GROESSE), meilenstein: { id: r.id, titel: r.titel, welt: weltVon(r.id, r.nummer).id } });
   };
 
   if (screen.kind === 'runde') {
@@ -1016,7 +1080,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     }
     rundeStarten(p, r);
   };
-  const rundeStarten = (p: Paket, r: number) => setScreen({ kind: 'runde', nr: Date.now(), stunde: p.stunde, runde: r, uebungen: rundeVon(p.uebungen, r).map((u) => ({ u, stunde: p.stunde })) });
+  const rundeStarten = (p: Paket, r: number) => hinein({ kind: 'runde', nr: Date.now(), stunde: p.stunde, runde: r, uebungen: rundeVon(p.uebungen, r).map((u) => ({ u, stunde: p.stunde })) });
 
   const karten = pakete.flatMap((p) => p.uebungen.map((u) => karteKey(p.stunde, u.id)));
   // At most WDH_TAG a day (less what was repeated today), so it never piles up; everything on the page counts from this.
@@ -1053,20 +1117,27 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             : null;
     return (
       <main className="lq-app lq-ergebnis">
+        <ErgebnisAuftritt />
         {((!schwach && !(ms && !msGut) && (screen.sterneJetzt > screen.sterneVorher || fazit === 'perfekt' || msGut)) || !!screen.aufstieg) && <Jubel stark={fazit === 'perfekt' || msGut || !!screen.aufstieg} />}
         {/* Hero and fox together: they cheer, or after a weak round the fox comforts (27.11.2026). */}
         <div className="lq-ergebnis-paar">
-          <AvatarBild avatar={{ ...stand.avatar, hintergrund: '' }} pose={schwach || (ms && !msGut) ? 'denken' : 'jubeln'} animation={schwach || (ms && !msGut) ? 'seufzen' : 'jubeln'} className="lq-ergebnis-held" lebendig />
+          <Kitzeln zuege={HELD_ZUEGE}>
+            {(zug, nr) => (
+              <AvatarBild key={nr} avatar={{ ...stand.avatar, hintergrund: '' }} pose={schwach || (ms && !msGut) ? 'denken' : 'jubeln'} animation={zug ?? (schwach || (ms && !msGut) ? 'seufzen' : 'jubeln')} className="lq-ergebnis-held" lebendig />
+            )}
+          </Kitzeln>
           {/* After the Meilenstein the region's guard stands beside the hero instead of the fox: beaten, or still smug. */}
           {ms ? (
             <span className="lq-ergebnis-fuchs lq-ergebnis-waechter">
               <WaechterBild welt={ms.welt} breite={92} besiegt={msGut} />
             </span>
           ) : (
-            <Fuchs pose={schwach || (ms && !msGut) ? 'troesten' : 'jubeln'} groesse={92} className="lq-ergebnis-fuchs" />
+            <Kitzeln zuege={FUCHS_ZUEGE} className="lq-ergebnis-fuchs">
+              {(zug, nr) => <Fuchs key={nr} pose={schwach || (ms && !msGut) ? 'troesten' : 'jubeln'} groesse={92} animation={zug} />}
+            </Kitzeln>
           )}
         </div>
-        {screen.stunde && <Sterne n={screen.sterneJetzt} neu={screen.sterneJetzt > screen.sterneVorher} gross />}
+        {screen.stunde && <Sterne n={screen.sterneJetzt} vorher={Math.min(screen.sterneVorher, screen.sterneJetzt)} gross />}
         <h1>{titelText}</h1>
         <p className="lq-untertitel">
           {p ? `${p.titel} · ` : ms ? `${ms.titel} · ` : ''}
@@ -1816,9 +1887,27 @@ function TruhenFortschritt({ rest, truhen, onOeffnen }: { rest: number; truhen: 
   );
 }
 
-export function Sterne({ n, neu = false, gross = false }: { n: number; neu?: boolean; gross?: boolean }) {
+/** `vorher`: the stars before this round. Each star won since flies in by itself, rings a step higher than the one before
+ *  and bursts (22.12.2026); without it all stars just stand there. */
+export function Sterne({ n, vorher = n, gross = false }: { n: number; vorher?: number; gross?: boolean }) {
+  const reihe = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const uhren: number[] = [];
+    for (let i = vorher; i < n; i++) {
+      const stern = reihe.current?.children[i];
+      const ab = 420 + (i - vorher) * 340;
+      spiele(stern, [{ opacity: 0, transform: 'translateY(-60px) scale(2.6) rotate(-50deg)' }, { opacity: 1, transform: 'none' }], { steif: 360, daempfung: 21 }, { delay: ab });
+      uhren.push(
+        window.setTimeout(() => {
+          ton('stern', i - vorher);
+          salveAus(stern ?? null, 22, true);
+        }, ab + 130),
+      );
+    }
+    return () => uhren.forEach((t) => window.clearTimeout(t));
+  }, [n, vorher]);
   return (
-    <span className={`lq-sterne ${gross ? 'gross' : ''} ${neu ? 'neu' : ''}`} aria-label={`${n} von 3 Sternen`}>
+    <span ref={reihe} className={`lq-sterne ${gross ? 'gross' : ''}`} aria-label={`${n} von 3 Sternen`}>
       {[0, 1, 2].map((i) => (
         <span key={i} className={i < n ? 'an' : ''} aria-hidden>
           <SternIcon />

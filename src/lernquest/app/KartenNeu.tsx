@@ -2,10 +2,12 @@
 // and when another station became the current one, the hero hops over to it. Remembered on this device only
 // (`lernquest:karte-gesehen`), written a moment after showing, so a remount (React's double mount in development) does
 // not swallow the moment.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Avatar } from '../teile';
 import { AvatarBild } from './avatar';
+import { HELD_ZUEGE, Kitzeln } from './Kitzeln';
+import { salveAus } from './konfetti';
 import { ton } from './ton';
 
 const SCHLUESSEL = 'lernquest:karte-gesehen';
@@ -45,9 +47,13 @@ function useMerken(f: (g: Gesehen) => void, abh: unknown[]) {
 export function StationsSterne({ stunde, sterne, icon }: { stunde?: string; sterne: number; icon: ReactNode }) {
   const [vorher] = useState(() => (stunde ? gesehen()?.sterne[stunde] : undefined));
   const neu = vorher === undefined ? 0 : Math.max(0, sterne - vorher);
+  const reihe = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!neu) return;
-    const t = window.setTimeout(() => ton('stern'), 450);
+    const t = window.setTimeout(() => {
+      ton('stern');
+      salveAus(reihe.current, 16, true);
+    }, 450);
     return () => window.clearTimeout(t);
   }, [neu]);
   useMerken(
@@ -57,7 +63,7 @@ export function StationsSterne({ stunde, sterne, icon }: { stunde?: string; ster
     [stunde, sterne],
   );
   return (
-    <span className="lq-stufen" aria-hidden>
+    <span ref={reihe} className="lq-stufen" aria-hidden>
       {[0, 1, 2].map((i) => {
         const frisch = i < sterne && i >= sterne - neu;
         return (
@@ -120,5 +126,9 @@ export function PfadHeld({ stunde, avatar }: { stunde?: string; avatar: Avatar }
     },
     [stunde],
   );
-  return <AvatarBild avatar={{ ...avatar, hintergrund: '' }} className={`lq-pfad-held${kommt ? ' kommt' : ''}`} lebendig animation={kommt ? 'huepfen' : undefined} />;
+  return (
+    <Kitzeln zuege={HELD_ZUEGE} className={`lq-pfad-held${kommt ? ' kommt' : ''}`}>
+      {(zug, nr) => <AvatarBild key={nr} avatar={{ ...avatar, hintergrund: '' }} lebendig animation={zug ?? (kommt ? 'huepfen' : undefined)} />}
+    </Kitzeln>
+  );
 }

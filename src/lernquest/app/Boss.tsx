@@ -5,13 +5,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BOSSE, FORMEN } from '../boss';
 import { anteilRichtig, frageMerken, prozent, rueckblickWeiter, schwersteFragen, type GemerkteFrage, type RueckblickSchritt } from '../bossRueckblick';
-import { GOLEM, RAETSELDRACHE, TINTENKRAKE, type Figur } from '../figuren';
-import { FigurBild } from '../figuren/Figur';
 import { beitrittsLink } from '../karte';
 import { loadLehrkraft } from '../lehrkraft';
 import { BOSS_HERZEN, BOSS_ZEIT_MS, PUNKTE_BOSS } from '../rules';
 import { musikAn, musikStarten, musikStoppen, setzeMusik, wecken } from './musik';
 import { bossAntworten, bossBeamer, bossBeenden, bossStand, bossWeiter, LqError, lqText, type BossBeamerStand, type BossKindStand, type BossStand } from '../server';
+import { BossBild, useLangsam } from './BossBild';
 import { QrBild } from './QrBild';
 import { ton } from './ton';
 import { Rich } from './Uebungen';
@@ -22,8 +21,6 @@ import type { Avatar } from '../teile';
 
 /** How often the projector and the phones ask the server. */
 const TAKT_MS = 1000;
-/** After this long without an answer the page offers „Nochmal“ (design rules, „Lädt“). */
-export const LANGSAM_MS = 10_000;
 
 /** Calls `f` again `ms` after each answer (not on a fixed clock, so slow answers never pile up). */
 function useTakt(f: () => Promise<void>, ms: number, an: boolean) {
@@ -43,18 +40,6 @@ function useTakt(f: () => Promise<void>, ms: number, an: boolean) {
       window.clearTimeout(timer);
     };
   }, [ms, an]);
-}
-
-/** True when `busy` has lasted 10 s. */
-export function useLangsam(busy: boolean): boolean {
-  const [langsam, setLangsam] = useState(false);
-  useEffect(() => {
-    setLangsam(false);
-    if (!busy) return;
-    const t = window.setTimeout(() => setLangsam(true), LANGSAM_MS);
-    return () => window.clearTimeout(t);
-  }, [busy]);
-  return langsam;
 }
 
 /** Seconds left of the question, counted on this device from the server's `rest`. */
@@ -144,47 +129,6 @@ function KlassenHerzen({ n }: { n: number }) {
         </svg>
       ))}
     </div>
-  );
-}
-
-/** The boss's last move and a count that starts it again: hit when its life points drop, attack when the class loses a
- *  heart (the class got less than half right; 27.11.2026, shown on the projector). */
-function useZug(lp: number | undefined, herzen: number | undefined): { art: 'treffer' | 'angriff' | null; n: number } {
-  const vorher = useRef({ lp, herzen });
-  const [zug, setZug] = useState<{ art: 'treffer' | 'angriff' | null; n: number }>({ art: null, n: 0 });
-  useEffect(() => {
-    const v = vorher.current;
-    if (herzen !== undefined && v.herzen !== undefined && herzen < v.herzen) setZug((z) => ({ art: 'angriff', n: z.n + 1 }));
-    else if (lp !== undefined && v.lp !== undefined && lp < v.lp) setZug((z) => ({ art: 'treffer', n: z.n + 1 }));
-    vorher.current = { lp, herzen };
-  }, [lp, herzen]);
-  return zug;
-}
-
-/** The bosses as moving figures (figuren/), in the order of BOSSE, and what each does while it waits. */
-const BOSS_FIGUR: { figur: Figur; ruhe: string }[] = [
-  { figur: GOLEM, ruhe: 'stampfen' },
-  { figur: TINTENKRAKE, ruhe: 'schweben' },
-  { figur: RAETSELDRACHE, ruhe: 'flattern' },
-];
-
-/** A boss. From 100 px on it moves: it idles, flinches when `lp` drops (a hit) and falls when beaten. */
-export function BossBild({ boss, size = 320, gefallen = false, lp, herzen }: { boss: number; size?: number; gefallen?: boolean; lp?: number; herzen?: number }) {
-  const zug = useZug(lp, herzen);
-  const bewegt = size >= 100;
-  const { figur, ruhe } = BOSS_FIGUR[boss] ?? BOSS_FIGUR[0];
-  return (
-    <FigurBild
-      key={zug.n}
-      figur={figur}
-      titel={BOSSE[boss]?.name ?? 'Boss'}
-      className={`lq-boss-bild ${gefallen ? 'gefallen' : ''}`}
-      breite={size}
-      lebendig={bewegt}
-      pose={gefallen ? 'besiegt' : 'lauern'}
-      animation={!bewegt ? undefined : gefallen ? 'treffer' : (zug.art ?? ruhe)}
-      danach={bewegt && !gefallen ? ruhe : undefined}
-    />
   );
 }
 

@@ -91,7 +91,7 @@ export function ProbeApp({ id }: { id: string }) {
     const fertig = rundenGeschafft(stand.bestwerte[pk.stunde], runden(pk)) >= runden(pk);
     return (
       <main className="lq-app lq-ergebnis">
-        <Sterne n={screen.jetzt} neu={screen.jetzt > screen.vorher} gross />
+        <Sterne n={screen.jetzt} vorher={Math.min(screen.vorher, screen.jetzt)} gross />
         <h1>{schwach ? 'Fast!' : screen.richtig === screen.gesamt ? 'Perfekt!' : fertig && screen.vorher === 0 ? 'Station geschafft!' : 'Runde geschafft!'}</h1>
         <p className="lq-untertitel">
           {pk.titel} · {screen.richtig} von {screen.gesamt} beim ersten Versuch richtig

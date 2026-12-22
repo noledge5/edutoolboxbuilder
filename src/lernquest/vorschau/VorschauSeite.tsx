@@ -2,7 +2,7 @@
 // readPaket) and plays it in the real round – one question („frage“: all exercises given, in their order) or a station
 // („station“: round by round as the children get it, the first one with every tip open).
 import { useEffect, useState } from 'react';
-import { readPaket } from '../paket';
+import { readPaket } from '../paketLesen';
 import { rundenZahl, rundeVon } from '../rules';
 import { LEERER_STAND, type Paket } from '../types';
 import { Runde } from '../app/Runde';

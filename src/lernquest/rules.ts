@@ -1,8 +1,8 @@
 // The rules of Lernquest: rounds of a station, checking answers, experience and hero level, stars, the weekly goal
 // and spaced repetition (Leitner boxes). Pure, so it is tested without a browser. The server applies the same reward
 // rules in `lq_runde_melden` (supabase/migrations/20261106_lernquest.sql); change both together.
-import { normalize } from '../share/grade';
-import { seeded, shuffle } from '../model/language';
+import { normalize } from '../share/normalize';
+import { seeded, shuffle } from '../model/zufall';
 import type { KlassenAufgabe, Niveau, Stand, TagesStand, Uebung, Zaehler } from './types';
 
 // — Rounds —

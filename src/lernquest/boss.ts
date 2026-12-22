@@ -2,7 +2,7 @@
 // Only what can be answered with one tap on the phone becomes a question: one right answer of up to four, true/false,
 // one pair of a pairs exercise, a single gap with its tiles. The solutions go to the server with the fight; the
 // children's phones only ever get the options (lq_boss_stand).
-import { seeded, shuffle } from '../model/language';
+import { seeded, shuffle } from '../model/zufall';
 import { BOSS_FRAGEN } from './rules';
 import type { Paket, Uebung } from './types';
 

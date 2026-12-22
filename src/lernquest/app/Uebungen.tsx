@@ -1,12 +1,20 @@
 // The exercises on screen: tap, listen and tap, true/false, pairs, gap with tiles, word order, sort into groups, pick
 // the picture, tap the places on a picture. Each reports its answer to the round (`onChange`), which checks it when the child taps „Prüfen“ (pairs
 // and places check themselves when all are done). In English packages a speaker reads statements and words aloud.
-import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { richParts } from '../../model/text';
 import { gemischt, gleich, gleicheAntwort, nurZahlen, punktTrifft, satz, type Antwort } from '../rules';
 import type { Uebung } from '../types';
-import { ton } from './ton';
+import { auftritt, brumm, useFlug } from './feder';
+import { tonAn } from './speicher';
+import { ton as klang } from './ton';
 import { kannVorlesen, tonVorladen, vorlesen } from './vorlesen';
+
+/** Every tap sounds and is felt (Android). */
+const ton = (art: Parameters<typeof klang>[0]) => {
+  klang(art);
+  brumm(art === 'falsch' ? [24, 50, 24] : 8, tonAn());
+};
 
 /** Text with **bold** and {{marked}}, like on the sheet. */
 export function Rich({ text }: { text: string }) {
@@ -80,8 +88,13 @@ function Aussage({ text, lang }: { text: string; lang?: 'de' | 'en' }) {
 
 export function UebungView(props: Props) {
   const { u } = props;
+  // The answers come in one after the other, once per exercise (22.12.2026).
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (el.current) auftritt(el.current.querySelectorAll(':is(.lq-optionen, .lq-bilder, .lq-rf, .lq-paare > div, .lq-kacheln, .lq-gruppen) > *'));
+  }, []);
   return (
-    <div className="lq-uebung">
+    <div className="lq-uebung" ref={el}>
       <p className="lq-frage">
         <Rich text={u.frage} />
       </p>
@@ -274,8 +287,9 @@ function Luecke({ u, seed, locked, onChange }: P<'luecke'>) {
   const tiles = useMemo(() => gemischt(u.kacheln, seed), [u, seed]);
   const gaps = (u.teile.length - 1) / 2;
   const { gelegt, put, take } = useTiles(tiles, gaps, locked, (w) => onChange(w ? { art: 'luecke', gelegt: w } : null));
+  const feld = useFlug<HTMLDivElement>();
   return (
-    <>
+    <div className="lq-flugfeld" ref={feld}>
       <p className="lq-satz">
         {u.teile.map((t, i) =>
           i % 2 === 0 ? (
@@ -291,19 +305,25 @@ function Luecke({ u, seed, locked, onChange }: P<'luecke'>) {
               aria-label={gelegt[(i - 1) / 2] === null ? `Lücke ${(i + 1) / 2}, leer` : `Lücke ${(i + 1) / 2}: ${tiles[gelegt[(i - 1) / 2]!]}`}
               onClick={() => take((i - 1) / 2)}
             >
-              {gelegt[(i - 1) / 2] !== null ? tiles[gelegt[(i - 1) / 2]!] : ' '}
+              {gelegt[(i - 1) / 2] !== null ? (
+                <span className="lq-luecke-wort" data-flug={gelegt[(i - 1) / 2]!}>
+                  {tiles[gelegt[(i - 1) / 2]!]}
+                </span>
+              ) : (
+                ' '
+              )}
             </button>
           ),
         )}
       </p>
       <div className="lq-kacheln">
         {tiles.map((t, k) => (
-          <button key={k} type="button" className={`lq-kachel ${gelegt.includes(k) ? 'weg' : ''}`} disabled={gelegt.includes(k)} onClick={() => put(k)}>
+          <button key={k} type="button" data-flug={gelegt.includes(k) ? undefined : k} aria-hidden={gelegt.includes(k) || undefined} className={`lq-kachel ${gelegt.includes(k) ? 'weg' : ''}`} disabled={gelegt.includes(k)} onClick={() => put(k)}>
             {t}
           </button>
         ))}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -311,8 +331,9 @@ function Reihenfolge({ u, seed, locked, onChange }: P<'reihenfolge'>) {
   // The tiles come already mixed from the package; mixed again per try, so a second try looks different.
   const tiles = useMemo(() => gemischt(u.kacheln, seed), [u, seed]);
   const { gelegt, put, take } = useTiles(tiles, null, locked, (w) => onChange(w ? { art: 'reihenfolge', gelegt: w } : null));
+  const feld = useFlug<HTMLDivElement>();
   return (
-    <>
+    <div className="lq-flugfeld" ref={feld}>
       {u.hinweis && (
         <p className="lq-aussage">
           <Rich text={u.hinweis} />
@@ -320,19 +341,19 @@ function Reihenfolge({ u, seed, locked, onChange }: P<'reihenfolge'>) {
       )}
       <div className={`lq-zeile ${locked ? (gleich(satz(gelegt.map((k) => tiles[k!])), u.loesung) ? 'ok' : 'nein') : ''}`} role="group" aria-label="Dein Satz">
         {gelegt.map((k, pos) => (
-          <button key={pos} type="button" className="lq-kachel" onClick={() => take(pos)}>
+          <button key={k} type="button" className="lq-kachel" data-flug={k!} onClick={() => take(pos)}>
             {tiles[k!]}
           </button>
         ))}
       </div>
       <div className="lq-kacheln">
         {tiles.map((t, k) => (
-          <button key={k} type="button" className={`lq-kachel ${gelegt.includes(k) ? 'weg' : ''}`} disabled={gelegt.includes(k)} onClick={() => put(k)}>
+          <button key={k} type="button" data-flug={gelegt.includes(k) ? undefined : k} aria-hidden={gelegt.includes(k) || undefined} className={`lq-kachel ${gelegt.includes(k) ? 'weg' : ''}`} disabled={gelegt.includes(k)} onClick={() => put(k)}>
             {t}
           </button>
         ))}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -362,11 +383,14 @@ function Gruppen({ u, seed, locked, onChange }: P<'gruppen'>) {
     ton('tipp');
     update(wo.map((x, k) => (k === i ? null : x)));
   };
+  const feld = useFlug<HTMLDivElement>();
   return (
-    <>
+    <div className="lq-flugfeld" ref={feld}>
       {naechste !== undefined ? (
         <div className="lq-sortkarte" aria-live="polite">
-          <Rich text={u.karten[naechste][0]} />
+          <span key={naechste} className="lq-sortkarte-text" data-flug={naechste}>
+            <Rich text={u.karten[naechste][0]} />
+          </span>
         </div>
       ) : (
         !locked && <p className="lq-hinweis">Alle Karten liegen. Tippe eine Karte an, um sie zurückzuholen.</p>
@@ -380,14 +404,14 @@ function Gruppen({ u, seed, locked, onChange }: P<'gruppen'>) {
             {order
               .filter((i) => wo[i] === gi)
               .map((i) => (
-                <button key={i} type="button" className={`lq-option lq-gruppe-karte ${locked ? (u.karten[i][1] === gi ? 'ok' : 'nein') : ''}`} onClick={() => zurueck(i)} disabled={locked}>
+                <button key={i} type="button" data-flug={i} className={`lq-option lq-gruppe-karte ${locked ? (u.karten[i][1] === gi ? 'ok' : 'nein') : ''}`} onClick={() => zurueck(i)} disabled={locked}>
                   <Rich text={u.karten[i][0]} />
                 </button>
               ))}
           </div>
         ))}
       </div>
-    </>
+    </div>
   );
 }
 

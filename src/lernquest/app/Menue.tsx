@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import { SymbolStufe } from '../figuren/symbole';
 import { heldenstufe, titel, woche } from '../rules';
 import { AUSSCHNITT_KOPF, AvatarBild } from './avatar';
+import { useBlatt } from './blatt';
+import { RUHIG, spiele } from './feder';
 import type { Daten } from './speicher';
 
 /** An on/off switch with a title and one line of explanation; the whole row is the target. */
@@ -34,6 +36,9 @@ export interface MenueBlattProps {
 
 export function MenueBlatt({ daten, tonAn, setTon, ruhigAn, setRuhig, onSignOut, onClose }: MenueBlattProps) {
   const zu = useRef<HTMLButtonElement>(null);
+  const blatt = useRef<HTMLDivElement>(null);
+  const { zu: schliessen, griff } = useBlatt(blatt, onClose);
+  useEffect(() => void spiele(blatt.current, [{ transform: 'translateY(100%)' }, { transform: 'none' }], RUHIG), []);
   const h = heldenstufe(daten.stand.xp);
   const w = woche(daten.stand.tage);
   useEffect(() => {
@@ -48,9 +53,9 @@ export function MenueBlatt({ daten, tonAn, setTon, ruhigAn, setRuhig, onSignOut,
     };
   }, [onClose]);
   return createPortal(
-    <div className="lq-dialog-grund lq-blatt-grund" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="lq-dialog lq-blatt" role="dialog" aria-modal="true" aria-labelledby="lq-blatt-titel">
-        <div className="lq-blatt-kopf">
+    <div className="lq-dialog-grund lq-blatt-grund" onClick={(e) => e.target === e.currentTarget && schliessen()}>
+      <div ref={blatt} className="lq-dialog lq-blatt" role="dialog" aria-modal="true" aria-labelledby="lq-blatt-titel">
+        <div className="lq-blatt-kopf" {...griff}>
           <span className="lq-blatt-bild" aria-hidden>
             <AvatarBild avatar={daten.stand.avatar} ausschnitt={AUSSCHNITT_KOPF} />
           </span>
@@ -58,7 +63,7 @@ export function MenueBlatt({ daten, tonAn, setTon, ruhigAn, setRuhig, onSignOut,
             <h2 id="lq-blatt-titel">{daten.name}</h2>
             <p className="lq-klein">Klasse {daten.klasse}</p>
           </div>
-          <button ref={zu} type="button" className="lq-x" aria-label="Schließen" onClick={onClose}>
+          <button ref={zu} type="button" className="lq-x" aria-label="Schließen" onClick={() => schliessen()}>
             ×
           </button>
         </div>

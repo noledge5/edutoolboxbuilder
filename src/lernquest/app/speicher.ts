@@ -1,7 +1,7 @@
 // What Lernquest keeps in the child's browser: the session, the Lernpakete and the last Spielstand (so it also opens
 // without internet), and rounds played offline, sent later. All in localStorage; a private window simply starts empty.
 import { readEvent, type KlassenEvent } from '../event';
-import { readPaket } from '../paket';
+import { readPaket } from '../paketLesen';
 import { readExtra, type ExtraWiederholen } from '../rules';
 import type { Rekorde, Zusage } from '../selbst';
 import { LEERER_STAND, type Paket, type Stand } from '../types';

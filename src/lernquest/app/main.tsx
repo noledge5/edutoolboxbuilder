@@ -35,6 +35,21 @@ if (import.meta.env.DEV || import.meta.env.VITE_LABOR === '1') {
   });
 } else zeigen();
 
+// The app on the device: opens at once the next time, also without internet (public/lernquest/sw.js).
+if (import.meta.env.PROD && import.meta.env.VITE_LABOR !== '1' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`./sw.js?v=${__BUILD_ID__}`).catch(() => {});
+  });
+}
+// A part that loads later is gone from the server after an update: start over once with the new version.
+window.addEventListener('vite:preloadError', (e) => {
+  const zuletzt = Number(sessionStorage.getItem('lernquest:neu-geladen') ?? 0);
+  if (Date.now() - zuletzt < 60_000) return;
+  sessionStorage.setItem('lernquest:neu-geladen', String(Date.now()));
+  e.preventDefault();
+  location.reload();
+});
+
 // A new link in the same tab (another class code, `#probe=…`) only changes the hash: start over with it, or the page
 // would stay on what it showed before.
 window.addEventListener('hashchange', () => location.reload());
