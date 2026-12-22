@@ -3,10 +3,11 @@
 // it (the aspect stays), the circle above turns it (snapping level and upright), two fingers pinch and turn it. A small
 // bar above it turns it by 90°, duplicates it and deletes it (two taps). What a drag does is kept when the pointer
 // lifts, from a ref (the last rendered state may lag a move behind). With the other tools the pictures only show.
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type SyntheticEvent } from 'react';
-import { Copy, RotateCw, Trash2 } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type SyntheticEvent } from 'react';
+import { BringToFront, Check, Copy, Crop, Ellipsis, FlipHorizontal2, FlipVertical2, Replace, RotateCw, SendToBack, Trash2, Undo2 } from 'lucide-react';
 import { Icon } from '../../icons';
-import { bildEinfangen, drehungEinrasten, drehungNormal, MIN_KANTE, skaliert, umriss, type Bild } from './bilder';
+import { bildEinfangen, drehungEinrasten, drehungNormal, einrasten, MIN_DECKKRAFT, MIN_KANTE, RAHMEN, schnittVerhaeltnis, schnittZiehen, sichtSchnitt, skaliert, umriss, zugeschnitten, type Bild, type Fuehrung, type Zuschnitt } from './bilder';
+import { Deckel } from './Deckel';
 import { HANDBALLEN_GROESSE } from './schiedsrichter';
 import { ladeBild } from './speicher';
 
@@ -162,6 +163,22 @@ async function verkleinert(b: Blob, max: number): Promise<Blob> {
   }
 }
 
+/**
+ * How a picture looks inside its box (stage 8), the same on the page and in the thumbnails: the part cut out fills the
+ * box, mirrored and faded as set; the frame's class goes on the box. `m`: CSS pixels per page unit (frame widths).
+ */
+export function bildDarstellung(b: Bild, m: number): { klasse: string; box: CSSProperties; inhalt: CSSProperties; bild: CSSProperties } {
+  const z = b.zuschnitt;
+  const sx = b.spiegelH ? -1 : 1;
+  const sy = b.spiegelV ? -1 : 1;
+  return {
+    klasse: b.rahmen ? ` is-rahmen-${b.rahmen}` : '',
+    box: { ['--ul-bm' as string]: m },
+    inhalt: { opacity: b.deckkraft ?? undefined, transform: sx < 0 || sy < 0 ? `scale(${sx}, ${sy})` : undefined },
+    bild: z ? { position: 'absolute', maxWidth: 'none', width: `${100 / z.b}%`, height: `${100 / z.h}%`, left: `${(-z.x / z.b) * 100}%`, top: `${(-z.y / z.h) * 100}%` } : {},
+  };
+}
+
 /** The small copy of a picture for a thumbnail; null until it is made (or when its bytes are missing). */
 export function useKleinesBild(quelle: BildQuelle, datei: string | undefined): string | null {
   const [url, setUrl] = useState<string | null>(null);
@@ -227,6 +244,9 @@ interface Props {
   onAendern(seite: string, id: string, teil: Partial<Omit<Bild, 'id' | 'datei'>>): void;
   onWeg(seite: string, id: string): void;
   onDoppel(seite: string, id: string): void;
+  /** Stage 8: to the front or the back, and a new picture in its place (the file is chosen outside). */
+  onEbene(seite: string, id: string, wohin: 'vorn' | 'hinten'): void;
+  onErsetzen(seite: string, id: string): void;
 }
 
 type Art = 'schieben' | 'ecke' | 'drehen';
@@ -263,18 +283,51 @@ function BildBox({ bild, live, p, onRunter, griffe }: { bild: Bild; live: Bild |
   const url = useBildUrl(p.quelle, bild.datei);
   const b = live ?? bild;
   const m = p.massstab;
+  const d = bildDarstellung(b, m);
   return (
     <div
-      className={'ul-bild' + (p.greifbar ? ' is-greifbar' : '') + (p.gewaehlt === bild.id ? ' is-gewaehlt' : '') + (url ? '' : ' is-laedt')}
+      className={'ul-bild' + d.klasse + (p.greifbar ? ' is-greifbar' : '') + (p.gewaehlt === bild.id ? ' is-gewaehlt' : '') + (url ? '' : ' is-laedt')}
       data-bild={bild.id}
       data-bild-griff={p.greifbar ? '' : undefined}
-      style={{ left: b.x * m, top: b.y * m, width: b.b * m, height: b.h * m, transform: b.drehung ? `rotate(${b.drehung}deg)` : undefined }}
+      style={{ ...d.box, left: b.x * m, top: b.y * m, width: b.b * m, height: b.h * m, transform: b.drehung ? `rotate(${b.drehung}deg)` : undefined }}
       onPointerDown={p.greifbar ? (e) => onRunter(e, 'schieben', bild) : undefined}
       {...(p.greifbar ? griffe : {})}
     >
-      {url && <img src={url} alt="" draggable={false} decoding="async" />}
+      <div className="ul-bild-inhalt" style={d.inhalt}>
+        {url && <img src={url} alt="" draggable={false} decoding="async" style={d.bild} />}
+      </div>
     </div>
   );
+}
+
+/** Aspects offered while cutting (null: free; 0: the picture's own). */
+const VERHAELTNISSE: { l: string; v: number | null }[] = [
+  { l: 'Frei', v: null },
+  { l: 'Original', v: 0 },
+  { l: '1:1', v: 1 },
+  { l: '4:3', v: 4 / 3 },
+  { l: '3:4', v: 3 / 4 },
+  { l: '16:9', v: 16 / 9 },
+];
+
+const SCHNITT_GRIFFE: [number, number][] = [
+  [-1, -1],
+  [0, -1],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, 1],
+  [-1, 1],
+  [-1, 0],
+];
+
+interface Schnitt {
+  id: string;
+  /** The part shown, as the eye sees it (shares of the whole picture). */
+  d: Zuschnitt;
+  verh: number | null;
+  /** Which chip is on (its label). */
+  wahl: string;
 }
 
 interface GriffHandler {
@@ -290,6 +343,11 @@ export function BildEbene(p: Props) {
   const jetzt = useRef<Bild | null>(null);
   const [live, setLive] = useState<Bild | null>(null);
   const [loeschen, setLoeschen] = useState(false);
+  /** Stage 8: the menu "Mehr", the cut being made, the guides a moved picture snapped to. */
+  const [mehr, setMehr] = useState(false);
+  const [schnitt, setSchnitt] = useState<Schnitt | null>(null);
+  const [fuehrung, setFuehrung] = useState<Fuehrung | null>(null);
+  const schnittZug = useRef<{ zeiger: number; kante: [number, number] | 'mitte'; x0: number; y0: number; d0: Zuschnitt; s: number; gb: number; gh: number } | null>(null);
   /** Where the bar is: above the picture, below it, or (a picture larger than the view) inside it at the top of the view. */
   const [lage, setLage] = useState<{ art: 'oben' | 'unten' | 'innen'; y: number; dx: number }>({ art: 'oben', y: 0, dx: 0 });
   const umrissRef = useRef<HTMLDivElement>(null);
@@ -298,8 +356,13 @@ export function BildEbene(p: Props) {
 
   const gewaehlt = p.gewaehlt ? (p.bilder?.find((b) => b.id === p.gewaehlt) ?? null) : null;
 
-  // another picture, or none: the question to delete goes
-  useEffect(() => setLoeschen(false), [p.gewaehlt]);
+  // another picture, or none (or another tool): the question to delete, the menu and a cut not finished go
+  useEffect(() => {
+    setLoeschen(false);
+    setMehr(false);
+    setSchnitt(null);
+  }, [p.gewaehlt, p.greifbar]);
+  const schnittUrl = useBildUrl(p.quelle, schnitt ? gewaehlt?.datei : undefined);
   useEffect(() => {
     if (!loeschen) return;
     const t = setTimeout(() => setLoeschen(false), 3000);
@@ -312,10 +375,15 @@ export function BildEbene(p: Props) {
     const r = umrissRef.current?.getBoundingClientRect();
     const v = umrissRef.current?.closest('.ul-flaeche')?.getBoundingClientRect();
     if (!r || !v) return;
-    const art = r.top - v.top >= 190 ? 'oben' : v.bottom - r.bottom >= 90 ? 'unten' : 'innen';
-    const y = art === 'innen' ? Math.min(Math.max(0, v.top + 100 - r.top), Math.max(0, r.height - 60)) : 0;
+    // the menu "Mehr" and the cut's bar are taller than the bar alone: measured; inside a large picture they go to the
+    // bottom of the view, clear of the top where the hand is
+    const gross = mehr || !!schnitt;
+    const hoch = umrissRef.current?.querySelector('.ul-bild-leiste')?.getBoundingClientRect().height || (gross ? 200 : 56);
+    const art = r.top - v.top >= hoch + 134 ? 'oben' : v.bottom - r.bottom >= hoch + 34 ? 'unten' : 'innen';
+    const y = art !== 'innen' ? 0 : gross ? Math.max(0, v.bottom - 16 - hoch - r.top) : Math.min(Math.max(0, v.top + 100 - r.top), Math.max(0, r.height - 60));
     const mitte = r.left + r.width / 2;
-    const dx = Math.min(Math.max(mitte, v.left + 190), v.right - 190) - mitte;
+    const halb = Math.min(300, v.width / 2 - 8);
+    const dx = Math.min(Math.max(mitte, v.left + halb), v.right - halb) - mitte;
     setLage((alt) => (alt.art === art && Math.abs(alt.y - y) < 1 && Math.abs(alt.dx - dx) < 1 ? alt : { art, y, dx }));
   });
 
@@ -326,6 +394,7 @@ export function BildEbene(p: Props) {
     zug.current = null;
     jetzt.current = null;
     setLive(null);
+    setFuehrung(null);
     if (behalten && z && j) aktuell.current.onAendern(aktuell.current.seite, z.id, { x: r1(j.x), y: r1(j.y), b: r1(j.b), h: r1(j.h), drehung: j.drehung });
   };
   const fertigRef = useRef(fertig);
@@ -439,6 +508,11 @@ export function BildEbene(p: Props) {
       if (!z.bewegt && Math.hypot(dx, dy) < 3) return;
       z.bewegt = true;
       neu = { ...st, x: st.x + dx / z.s, y: st.y + dy / z.s };
+      // guides: the page's middle and edges, the other pictures (within 7 screen pixels)
+      const andere = (aktuell.current.bilder ?? []).filter((b) => b.id !== z.id).map(umriss);
+      const f = einrasten(umriss(neu), andere, B, H, 7 / z.s);
+      neu = { ...neu, x: neu.x + f.dx, y: neu.y + f.dy };
+      setFuehrung(f.x.length || f.y.length ? f : null);
     } else if (z.art === 'ecke') {
       neu = { ...st, ...skaliert(st, z.ecke[0], z.ecke[1], aufSeite(z, q.x, q.y), 3 * B) };
     } else {
@@ -476,10 +550,66 @@ export function BildEbene(p: Props) {
 
   const griffe: GriffHandler = { onPointerMove: weiter, onPointerUp: ende, onPointerCancel: ende, onLostPointerCapture: ende };
 
+  // — the cut (stage 8): in the picture's frame, as the eye sees it; the box changes only with "Fertig" —
+  const GANZ: Zuschnitt = { x: 0, y: 0, b: 1, h: 1 };
+  const ganzMass = (b: Bild) => {
+    const z = b.zuschnitt ?? GANZ;
+    return { gb: b.b / z.b, gh: b.h / z.h, zs: sichtSchnitt(b, z) };
+  };
+  const verhWert = (s: Schnitt, gb: number, gh: number) => (s.verh === 0 ? gb / gh : s.verh);
+  const schnittRunter = (e: ReactPointerEvent<HTMLElement>, kante: [number, number] | 'mitte', b: Bild) => {
+    if (!schnitt || !nimmtBild(e.nativeEvent)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const r = e.currentTarget.closest('.ul-seite')?.getBoundingClientRect();
+    const s = r && r.width ? r.width / p.b : p.massstab;
+    const { gb, gh } = ganzMass(b);
+    schnittZug.current = { zeiger: e.pointerId, kante, x0: e.clientX, y0: e.clientY, d0: schnitt.d, s: s || 1, gb, gh };
+    fangen(e);
+  };
+  const schnittWeiter = (e: ReactPointerEvent<HTMLElement>) => {
+    const sz = schnittZug.current;
+    if (!sz || sz.zeiger !== e.pointerId || !schnitt || !gewaehlt) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const w = (gewaehlt.drehung * Math.PI) / 180;
+    const ddx = e.clientX - sz.x0;
+    const ddy = e.clientY - sz.y0;
+    // the move in the picture's own (turned) frame, in page units
+    const lx = (ddx * Math.cos(w) + ddy * Math.sin(w)) / sz.s;
+    const ly = (-ddx * Math.sin(w) + ddy * Math.cos(w)) / sz.s;
+    const d = schnittZiehen(sz.d0, sz.kante, lx / sz.gb, ly / sz.gh, { b: Math.min(1, MIN_KANTE / sz.gb), h: Math.min(1, MIN_KANTE / sz.gh) }, verhWert(schnitt, sz.gb, sz.gh), sz.gb, sz.gh);
+    setSchnitt((alt) => (alt ? { ...alt, d } : alt));
+  };
+  const schnittEnde = (e: ReactPointerEvent<HTMLElement>) => {
+    if (schnittZug.current?.zeiger === e.pointerId) schnittZug.current = null;
+  };
+  const schnittGriffe: GriffHandler = { onPointerMove: schnittWeiter, onPointerUp: schnittEnde, onPointerCancel: schnittEnde, onLostPointerCapture: schnittEnde };
+  const schnittFertig = (b: Bild) => {
+    if (!schnitt) return;
+    const n = bildEinfangen(zugeschnitten(b, schnitt.d), p.b, p.h);
+    p.onAendern(p.seite, b.id, { x: n.x, y: n.y, b: n.b, h: n.h, zuschnitt: n.zuschnitt });
+    setSchnitt(null);
+  };
+
   if (!p.bilder?.length) return null;
   const m = p.massstab;
   const sel = gewaehlt && p.greifbar ? (live && live.id === gewaehlt.id ? live : gewaehlt) : null;
-  const u = sel ? umriss(sel) : null;
+  const sn = sel && schnitt?.id === sel.id ? schnitt : null;
+  const gm = sel ? ganzMass(sel) : null;
+  // while cutting, the bar goes by the whole picture's box (turned), else by the picture's
+  let u = sel ? umriss(sel) : null;
+  if (sel && sn && gm) {
+    const w = (sel.drehung * Math.PI) / 180;
+    const cx = -sel.b / 2 - gm.zs.x * gm.gb + gm.gb / 2;
+    const cy = -sel.h / 2 - gm.zs.y * gm.gh + gm.gh / 2;
+    const mx = sel.x + sel.b / 2 + cx * Math.cos(w) - cy * Math.sin(w);
+    const my = sel.y + sel.h / 2 + cx * Math.sin(w) + cy * Math.cos(w);
+    u = umriss({ x: mx - gm.gb / 2, y: my - gm.gh / 2, b: gm.gb, h: gm.gh, drehung: sel.drehung });
+  }
+  const pct = (d: Zuschnitt): CSSProperties => ({ left: `${d.x * 100}%`, top: `${d.y * 100}%`, width: `${d.b * 100}%`, height: `${d.h * 100}%` });
+  const aendern = (teil: Partial<Omit<Bild, 'id'>>) => sel && p.onAendern(p.seite, sel.id, teil);
+  const deck = Math.round((sel?.deckkraft ?? 1) * 100);
   return (
     <>
       <div className="ul-bilder">
@@ -487,61 +617,175 @@ export function BildEbene(p: Props) {
           <BildBox key={b.id} bild={b} live={live && live.id === b.id ? live : null} p={p} onRunter={runter} griffe={griffe} />
         ))}
       </div>
+      {fuehrung && (
+        <div className="ul-fuehrungen" aria-hidden="true">
+          {fuehrung.x.map((x) => (
+            <i key={'x' + x} className="ul-fuehrung is-senkrecht" style={{ left: x * m }} />
+          ))}
+          {fuehrung.y.map((y) => (
+            <i key={'y' + y} className="ul-fuehrung is-waagerecht" style={{ top: y * m }} />
+          ))}
+        </div>
+      )}
       {sel && u && (
-        <div className={'ul-bild-auswahl' + (live ? ' is-zieht' : '')}>
-          <div
-            className="ul-bild-rahmen"
-            data-bild-griff=""
-            style={{ left: sel.x * m, top: sel.y * m, width: sel.b * m, height: sel.h * m, transform: sel.drehung ? `rotate(${sel.drehung}deg)` : undefined }}
-            onPointerDown={(e) => runter(e, 'schieben', sel)}
-            {...griffe}
-          >
-            {ECKEN.map(([sx, sy]) => (
-              <div key={`${sx}${sy}`} className="ul-bild-ecke" data-ecke={`${sy < 0 ? 'o' : 'u'}${sx < 0 ? 'l' : 'r'}`} data-bild-griff="" style={{ left: sx < 0 ? 0 : '100%', top: sy < 0 ? 0 : '100%' }} onPointerDown={(e) => runter(e, 'ecke', sel, [sx, sy])} {...griffe} />
-            ))}
-            <div className="ul-bild-stiel" aria-hidden="true" />
-            <div className="ul-bild-dreh" data-bild-griff="" title="Drehen: ziehen" onPointerDown={(e) => runter(e, 'drehen', sel)} {...griffe}>
-              <Icon icon={RotateCw} size={14} />
+        <div className={'ul-bild-auswahl' + (live ? ' is-zieht' : '') + (sn ? ' is-schnitt' : '')}>
+          {sn && gm ? (
+            <div className="ul-schnitt" style={{ left: sel.x * m, top: sel.y * m, width: sel.b * m, height: sel.h * m, transform: sel.drehung ? `rotate(${sel.drehung}deg)` : undefined }}>
+              <div className="ul-schnitt-ganz" style={{ left: -gm.zs.x * gm.gb * m, top: -gm.zs.y * gm.gh * m, width: gm.gb * m, height: gm.gh * m }}>
+                {schnittUrl && <img src={schnittUrl} alt="" draggable={false} style={{ transform: sel.spiegelH || sel.spiegelV ? `scale(${sel.spiegelH ? -1 : 1}, ${sel.spiegelV ? -1 : 1})` : undefined }} />}
+                <div className="ul-schnitt-fenster" style={pct(sn.d)} />
+              </div>
+              <div className="ul-schnitt-griffe" style={{ left: -gm.zs.x * gm.gb * m, top: -gm.zs.y * gm.gh * m, width: gm.gb * m, height: gm.gh * m }}>
+                <div className={'ul-schnitt-rahmen' + (schnittZug.current ? ' is-zieht' : '')} data-bild-griff="" style={pct(sn.d)} onPointerDown={(e) => schnittRunter(e, 'mitte', sel)} {...schnittGriffe}>
+                  {SCHNITT_GRIFFE.filter(([sx, sy]) => sn.verh === null || (sx && sy)).map(([sx, sy]) => (
+                    <div
+                      key={`${sx}${sy}`}
+                      className={'ul-schnitt-griff' + (sx && sy ? ' is-ecke' : sx ? ' is-seite' : ' is-kante')}
+                      data-schnitt={`${sx}${sy}`}
+                      data-bild-griff=""
+                      style={{ left: `${(sx + 1) * 50}%`, top: `${(sy + 1) * 50}%` }}
+                      onPointerDown={(e) => schnittRunter(e, [sx, sy], sel)}
+                      {...schnittGriffe}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div
+              className="ul-bild-rahmen"
+              data-bild-griff=""
+              style={{ left: sel.x * m, top: sel.y * m, width: sel.b * m, height: sel.h * m, transform: sel.drehung ? `rotate(${sel.drehung}deg)` : undefined, borderRadius: sel.rahmen === 'kreis' ? '50%' : undefined }}
+              onPointerDown={(e) => runter(e, 'schieben', sel)}
+              {...griffe}
+            >
+              {ECKEN.map(([sx, sy]) => (
+                <div key={`${sx}${sy}`} className="ul-bild-ecke" data-ecke={`${sy < 0 ? 'o' : 'u'}${sx < 0 ? 'l' : 'r'}`} data-bild-griff="" style={{ left: sx < 0 ? 0 : '100%', top: sy < 0 ? 0 : '100%' }} onPointerDown={(e) => runter(e, 'ecke', sel, [sx, sy])} {...griffe} />
+              ))}
+              <div className="ul-bild-stiel" aria-hidden="true" />
+              <div className="ul-bild-dreh" data-bild-griff="" title="Drehen: ziehen" onPointerDown={(e) => runter(e, 'drehen', sel)} {...griffe}>
+                <Icon icon={RotateCw} size={14} />
+              </div>
+            </div>
+          )}
+          <Deckel seite={p.seite}>
           <div ref={umrissRef} className="ul-bild-umriss" style={{ left: u.x * m, top: u.y * m, width: u.b * m, height: u.h * m }}>
-            {!live && (
+            {!live && sn && gm && (
+              <div className={`ul-bild-leiste is-schnitt is-${lage.art}`} role="toolbar" aria-label="Bild zuschneiden" style={{ translate: `calc(-50% + ${Math.round(lage.dx)}px) 0`, ...(lage.art === 'innen' ? { top: Math.round(lage.y) } : {}) }}>
+                <div className="ul-bild-verhaeltnisse" role="radiogroup" aria-label="Seitenverhältnis">
+                  {VERHAELTNISSE.map((v) => (
+                    <button
+                      key={v.l}
+                      type="button"
+                      role="radio"
+                      aria-checked={sn.wahl === v.l}
+                      className={'ul-bild-chip' + (sn.wahl === v.l ? ' is-an' : '')}
+                      onPointerDown={halten}
+                      onMouseDown={halten}
+                      onClick={() => setSchnitt((s) => (s ? { ...s, verh: v.v, wahl: v.l, d: v.v === null ? s.d : schnittVerhaeltnis(s.d, v.v === 0 ? gm.gb / gm.gh : v.v, gm.gb, gm.gh) } : s))}
+                    >
+                      {v.l}
+                    </button>
+                  ))}
+                </div>
+                <div className="ul-bild-knoepfe">
+                  <button type="button" className="ul-bild-knopf is-zurueck" aria-label="Zuschnitt zurücksetzen" onPointerDown={halten} onMouseDown={halten} onClick={() => setSchnitt((s) => (s ? { ...s, d: GANZ, verh: null, wahl: 'Frei' } : s))}>
+                    <Icon icon={Undo2} size={18} />
+                    <span>Ganzes Bild</span>
+                  </button>
+                  <button type="button" className="ul-bild-knopf is-abbrechen" aria-label="Abbrechen" onPointerDown={halten} onMouseDown={halten} onClick={() => setSchnitt(null)}>
+                    <Icon icon={Crop} size={18} />
+                    <span>Abbrechen</span>
+                  </button>
+                  <button type="button" className="ul-bild-knopf is-fertig" aria-label="Zuschneiden fertig" onPointerDown={halten} onMouseDown={halten} onClick={() => schnittFertig(sel)}>
+                    <Icon icon={Check} size={18} />
+                    <span>Fertig</span>
+                  </button>
+                </div>
+              </div>
+            )}
+            {!live && !sn && (
               <div className={`ul-bild-leiste is-${lage.art}`} role="toolbar" aria-label="Bild bearbeiten" style={{ translate: `calc(-50% + ${Math.round(lage.dx)}px) 0`, ...(lage.art === 'innen' ? { top: Math.round(lage.y) } : {}) }}>
-                <button
-                  type="button"
-                  className="ul-bild-knopf is-drehen"
-                  aria-label="Um 90° drehen"
-                  onPointerDown={halten}
-                  onMouseDown={halten}
-                  onClick={() => {
+                <div className="ul-bild-knoepfe">
+                  <button type="button" className="ul-bild-knopf is-schneiden" aria-label="Zuschneiden" onPointerDown={halten} onMouseDown={halten} onClick={() => {
+                    setMehr(false);
+                    setSchnitt({ id: sel.id, d: sichtSchnitt(sel, sel.zuschnitt ?? GANZ), verh: null, wahl: 'Frei' });
+                  }}>
+                    <Icon icon={Crop} size={18} />
+                    <span>Zuschneiden</span>
+                  </button>
+                  <button type="button" className="ul-bild-knopf is-drehen" aria-label="Um 90° drehen" onPointerDown={halten} onMouseDown={halten} onClick={() => {
                     const n = bildEinfangen({ ...sel, drehung: drehungNormal(Math.round(sel.drehung / 90) * 90 + 90) }, p.b, p.h);
                     p.onAendern(p.seite, sel.id, { x: n.x, y: n.y, drehung: n.drehung });
-                  }}
-                >
-                  <Icon icon={RotateCw} size={18} />
-                  <span>Drehen</span>
-                </button>
-                <button type="button" className="ul-bild-knopf is-doppel" aria-label="Duplizieren" onPointerDown={halten} onMouseDown={halten} onClick={() => p.onDoppel(p.seite, sel.id)}>
-                  <Icon icon={Copy} size={18} />
-                  <span>Duplizieren</span>
-                </button>
-                <button
-                  type="button"
-                  className={'ul-bild-knopf is-weg' + (loeschen ? ' is-sicher' : '')}
-                  aria-label={loeschen ? 'Wirklich löschen?' : 'Bild löschen'}
-                  onPointerDown={halten}
-                  onMouseDown={halten}
-                  onClick={() => {
-                    if (!loeschen) return setLoeschen(true);
-                    p.onWeg(p.seite, sel.id);
-                  }}
-                >
-                  <Icon icon={Trash2} size={18} />
-                  <span>{loeschen ? 'Löschen?' : 'Löschen'}</span>
-                </button>
+                  }}>
+                    <Icon icon={RotateCw} size={18} />
+                    <span>Drehen</span>
+                  </button>
+                  <button type="button" className="ul-bild-knopf is-doppel" aria-label="Duplizieren" onPointerDown={halten} onMouseDown={halten} onClick={() => p.onDoppel(p.seite, sel.id)}>
+                    <Icon icon={Copy} size={18} />
+                    <span>Duplizieren</span>
+                  </button>
+                  <button type="button" className={'ul-bild-knopf is-mehr' + (mehr ? ' is-an' : '')} aria-expanded={mehr} aria-label="Mehr für das Bild" onPointerDown={halten} onMouseDown={halten} onClick={() => setMehr((x) => !x)}>
+                    <Icon icon={Ellipsis} size={18} />
+                    <span>Mehr</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={'ul-bild-knopf is-weg' + (loeschen ? ' is-sicher' : '')}
+                    aria-label={loeschen ? 'Wirklich löschen?' : 'Bild löschen'}
+                    onPointerDown={halten}
+                    onMouseDown={halten}
+                    onClick={() => {
+                      if (!loeschen) return setLoeschen(true);
+                      p.onWeg(p.seite, sel.id);
+                    }}
+                  >
+                    <Icon icon={Trash2} size={18} />
+                    <span>{loeschen ? 'Löschen?' : 'Löschen'}</span>
+                  </button>
+                </div>
+                {mehr && (
+                  <div className="ul-bild-mehr">
+                    <div className="ul-bild-knoepfe">
+                  <button type="button" className={'ul-bild-knopf is-spiegel-h' + (sel.spiegelH ? ' is-an' : '')} aria-pressed={!!sel.spiegelH} aria-label="Waagerecht spiegeln" onPointerDown={halten} onMouseDown={halten} onClick={() => aendern({ spiegelH: !sel.spiegelH })}>
+                    <Icon icon={FlipVertical2} size={18} />
+                    <span>Spiegeln</span>
+                  </button>
+                  <button type="button" className={'ul-bild-knopf is-spiegel-v' + (sel.spiegelV ? ' is-an' : '')} aria-pressed={!!sel.spiegelV} aria-label="Senkrecht spiegeln" onPointerDown={halten} onMouseDown={halten} onClick={() => aendern({ spiegelV: !sel.spiegelV })}>
+                    <Icon icon={FlipHorizontal2} size={18} />
+                    <span>Kopfüber</span>
+                  </button>
+                  <button type="button" className="ul-bild-knopf is-vorn" aria-label="Nach vorn" onPointerDown={halten} onMouseDown={halten} onClick={() => p.onEbene(p.seite, sel.id, 'vorn')}>
+                    <Icon icon={BringToFront} size={18} />
+                    <span>Nach vorn</span>
+                  </button>
+                  <button type="button" className="ul-bild-knopf is-hinten" aria-label="Nach hinten" onPointerDown={halten} onMouseDown={halten} onClick={() => p.onEbene(p.seite, sel.id, 'hinten')}>
+                    <Icon icon={SendToBack} size={18} />
+                    <span>Nach hinten</span>
+                  </button>
+                  <button type="button" className="ul-bild-knopf is-ersetzen" aria-label="Bild ersetzen" onPointerDown={halten} onMouseDown={halten} onClick={() => p.onErsetzen(p.seite, sel.id)}>
+                    <Icon icon={Replace} size={18} />
+                    <span>Ersetzen</span>
+                  </button>
+                    </div>
+                    <label className="ul-bild-deckkraft">
+                      <span>Deckkraft</span>
+                      <input type="range" min={MIN_DECKKRAFT * 100} max={100} step={5} value={deck} onChange={(e) => aendern({ deckkraft: Math.max(MIN_DECKKRAFT, +e.target.value / 100) })} />
+                      <output>{deck} %</output>
+                    </label>
+                    <div className="ul-bild-rahmenwahl" role="radiogroup" aria-label="Rahmen">
+                      {RAHMEN.map((r) => (
+                        <button key={r.l} type="button" role="radio" aria-checked={(sel.rahmen ?? null) === r.v} data-rahmen={r.v ?? 'ohne'} className={'ul-bild-chip' + ((sel.rahmen ?? null) === r.v ? ' is-an' : '')} onPointerDown={halten} onMouseDown={halten} onClick={() => aendern({ rahmen: r.v ?? undefined })}>
+                          {r.l}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
+          </Deckel>
         </div>
       )}
     </>

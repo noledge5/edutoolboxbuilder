@@ -2,6 +2,9 @@
 // for the report (no server: it stays on the device until he copies the report).
 
 /** The value below which a share p (0 … 1) of the values lie (nearest rank). */
+/** The picture tools counted for the report (stage 8). */
+export type Bildtool = 'zuschnitt' | 'spiegeln' | 'deckkraft' | 'rahmen' | 'ebene' | 'ersetzt';
+
 export function perzentil(werte: number[], p: number): number | null {
   if (!werte.length) return null;
   const s = [...werte].sort((a, b) => a - b);
@@ -36,6 +39,8 @@ export interface Leistendaten {
   menue: number;
   /** The lasso (stage 7): loops that took something, moves and scales, pastes. */
   lasso: { auswahlen: number; bewegt: number; eingefuegt: number };
+  /** The picture tools (stage 8). */
+  bildtools: Record<Bildtool, number>;
 }
 
 export interface Stiftdaten {
@@ -77,6 +82,7 @@ export class Messung {
   private scr = 0;
   private geformt = { linie: 0, ellipse: 0, rechteck: 0, vieleck: 0, pfeil: 0 };
   private lasso = { auswahlen: 0, bewegt: 0, eingefuegt: 0 };
+  private bildtools: Record<Bildtool, number> = { zuschnitt: 0, spiegeln: 0, deckkraft: 0, rahmen: 0, ebene: 0, ersetzt: 0 };
   private baender = 0;
   private aufZu = 0;
   private alle = 0;
@@ -150,6 +156,11 @@ export class Messung {
     this.geformt[art]++;
   }
 
+  /** A picture tool was used (stage 8). */
+  bildtool(art: Bildtool) {
+    this.bildtools[art]++;
+  }
+
   /** A loop of the lasso took something. */
   lassoAuswahl() {
     this.lasso.auswahlen++;
@@ -201,7 +212,7 @@ export class Messung {
   }
 
   leistendaten(): Leistendaten {
-    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, geleert: this.leer, textfelder: this.neueFelder, bilder: this.neueBilder, menue: this.menues, lasso: { ...this.lasso } };
+    return { formen: { ...this.geformt }, baender: this.baender, bandAuf: this.aufZu, alleBaender: this.alle, geleert: this.leer, textfelder: this.neueFelder, bilder: this.neueBilder, menue: this.menues, lasso: { ...this.lasso }, bildtools: { ...this.bildtools } };
   }
 
   tippdaten(): Tippdaten {

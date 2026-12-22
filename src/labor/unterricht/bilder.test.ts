@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anzahlBilder, bildAendern, bildDateien, bildDazu, bildEinfangen, bilderLesen, bilderOhne, bildWeg, drehungEinrasten, drehungNormal, MAX_BILDER, MIN_KANTE, platzFuerBild, skaliert, umriss, versetzt, type Bild, type Bilder } from './bilder';
+import { anzahlBilder, bildAendern, bildDateien, bildDazu, bildEbene, bildEinfangen, bilderLesen, bilderOhne, bildWeg, drehungEinrasten, drehungNormal, einrasten, MAX_BILDER, MIN_KANTE, platzFuerBild, schnittVerhaeltnis, schnittZiehen, sichtSchnitt, skaliert, umriss, versetzt, zugeschnitten, type Bild, type Bilder } from './bilder';
 import { istBild, verkleinertMass, zielTyp } from './bildverkleinern';
 
 const bild = (id: string, x = 100, y = 200): Bild => ({ id, x, y, b: 300, h: 200, drehung: 0, datei: 'd-' + id });
@@ -160,5 +160,106 @@ describe('Bilder verkleinern', () => {
     expect(istBild({ type: 'application/pdf', name: 'a.pdf' })).toBe(false);
     expect(istBild({ type: '', name: 'IMG_0001.HEIC' })).toBe(true);
     expect(istBild({ type: '', name: 'notiz.txt' })).toBe(false);
+  });
+});
+
+describe('Bildtools (Etappe 8)', () => {
+  const nah = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(0.11);
+
+  it('liest Zuschnitt, Spiegeln, Deckkraft und Rahmen nachsichtig und lässt Unsinn weg', () => {
+    const t = bilderLesen({
+      s: [
+        { ...bild('a'), zuschnitt: { x: 0.1, y: 0.2, b: 0.5, h: 0.5 }, spiegelH: true, spiegelV: 'ja', deckkraft: 0.5, rahmen: 'kreis' },
+        { ...bild('b'), zuschnitt: { x: 0, y: 0, b: 1, h: 1 }, deckkraft: 0.01, rahmen: 'gold' },
+        { ...bild('c'), zuschnitt: { x: -1, y: 0.5, b: 9, h: 'x' }, deckkraft: 1 },
+      ],
+    });
+    expect(t.s[0]).toMatchObject({ zuschnitt: { x: 0.1, y: 0.2, b: 0.5, h: 0.5 }, spiegelH: true, deckkraft: 0.5, rahmen: 'kreis' });
+    expect(t.s[0].spiegelV).toBeUndefined();
+    // the whole picture is no cut; opacity at least 0.1; an unknown frame goes
+    expect(t.s[1].zuschnitt).toBeUndefined();
+    expect(t.s[1].deckkraft).toBe(0.1);
+    expect(t.s[1].rahmen).toBeUndefined();
+    expect(t.s[2]).toEqual(bild('c'));
+  });
+
+  it('ändert neue Felder, nimmt sie mit undefined wieder weg und erkennt Gleiches', () => {
+    let t: Bilder = { s: [bild('a')] };
+    const t1 = bildAendern(t, 's', 'a', { spiegelH: true, deckkraft: 0.4, rahmen: 'linie' });
+    expect(t1.s[0]).toMatchObject({ spiegelH: true, deckkraft: 0.4, rahmen: 'linie' });
+    expect(bildAendern(t1, 's', 'a', { deckkraft: 0.4 })).toBe(t1);
+    const t2 = bildAendern(t1, 's', 'a', { spiegelH: false, deckkraft: 1, rahmen: undefined });
+    expect(t2.s[0]).toEqual(bild('a'));
+    t = bildAendern(t, 's', 'a', { zuschnitt: { x: 0, y: 0, b: 1, h: 1 } });
+    expect(t.s[0]).toEqual(bild('a'));
+    expect(bildAendern(t2, 's', 'a', { datei: 'neu' }).s[0].datei).toBe('neu');
+  });
+
+  it('legt Bilder nach vorn und nach hinten', () => {
+    const t: Bilder = { s: [bild('a'), bild('b'), bild('c')] };
+    expect(bildEbene(t, 's', 'a', 'vorn').s.map((b) => b.id)).toEqual(['b', 'c', 'a']);
+    expect(bildEbene(t, 's', 'c', 'hinten').s.map((b) => b.id)).toEqual(['c', 'a', 'b']);
+    expect(bildEbene(t, 's', 'c', 'vorn')).toBe(t);
+    expect(bildEbene(t, 's', 'x', 'vorn')).toBe(t);
+  });
+
+  it('schneidet zu: die Box geht dorthin, wo der Teil liegt, und zurück zum ganzen Bild', () => {
+    const b = bild('a', 100, 200); // 300 × 200
+    const z = zugeschnitten(b, { x: 0.5, y: 0, b: 0.5, h: 0.5 });
+    expect(z).toMatchObject({ x: 250, y: 200, b: 150, h: 100, zuschnitt: { x: 0.5, y: 0, b: 0.5, h: 0.5 } });
+    // the whole picture again from the cut one
+    const g = zugeschnitten(z, { x: 0, y: 0, b: 1, h: 1 });
+    expect(g).toEqual(b);
+  });
+
+  it('schneidet gedrehte und gespiegelte Bilder richtig zu', () => {
+    const b: Bild = { ...bild('a', 100, 200), drehung: 90 };
+    // the right half as the eye sees it: turned by 90°, the picture's right lies below its middle
+    const z = zugeschnitten(b, { x: 0.5, y: 0, b: 0.5, h: 1 });
+    nah(z.x + z.b / 2, 250);
+    nah(z.y + z.h / 2, 300 + 75);
+    expect(z.b).toBe(150);
+    // mirrored: what the eye sees on the right is the picture's left
+    const s: Bild = { ...bild('s'), spiegelH: true };
+    expect(zugeschnitten(s, { x: 0.5, y: 0, b: 0.5, h: 1 }).zuschnitt).toEqual({ x: 0, y: 0, b: 0.5, h: 1 });
+    expect(sichtSchnitt(s, { x: 0, y: 0, b: 0.5, h: 1 })).toEqual({ x: 0.5, y: 0, b: 0.5, h: 1 });
+  });
+
+  it('hält ein Seitenverhältnis und zieht an Ecken, Kanten und in der Mitte', () => {
+    // whole picture 400 × 200 page units, square wanted: 200 × 200 in the middle
+    const q = schnittVerhaeltnis({ x: 0, y: 0, b: 1, h: 1 }, 1, 400, 200);
+    expect(q).toEqual({ x: 0.25, y: 0, b: 0.5, h: 1 });
+    const min = { b: 0.1, h: 0.1 };
+    const d = { x: 0.2, y: 0.2, b: 0.5, h: 0.5 };
+    const e = schnittZiehen(d, [1, 0], 0.1, 0.3, min, null, 400, 200);
+    [e.x, e.y, e.h].forEach((v, i) => nah(v, [0.2, 0.2, 0.5][i]));
+    nah(e.b, 0.6);
+    nah(schnittZiehen(d, 'mitte', 0.5, -0.5, min, null, 400, 200).x, 0.5);
+    expect(schnittZiehen(d, 'mitte', 0.5, -0.5, min, null, 400, 200).y).toBe(0);
+    // never smaller than the least, never outside
+    const k = schnittZiehen(d, [-1, -1], 0.9, 0.9, min, null, 400, 200);
+    nah(k.b, 0.1);
+    nah(k.h, 0.1);
+    const g = schnittZiehen(d, [1, 1], 5, 5, min, null, 400, 200);
+    nah(g.b, 0.8);
+    nah(g.h, 0.8);
+    // a corner with an aspect of 2 (page units): width : height stays 2
+    const r = schnittZiehen({ x: 0, y: 0, b: 0.5, h: 0.5 }, [1, 1], 0.2, 0, min, 2, 400, 200);
+    nah((r.b * 400) / (r.h * 200), 2);
+    expect(r.x).toBe(0);
+    expect(r.y).toBe(0);
+  });
+
+  it('rastet beim Verschieben an Seitenmitte, Rand und anderen Bildern ein', () => {
+    const f = einrasten({ x: 297, y: 50, b: 200, h: 100 }, [], 794, 1123, 6);
+    expect(f.dx).toBeCloseTo(0);
+    const m = einrasten({ x: 294, y: 50, b: 200, h: 100 }, [], 794, 1123, 6);
+    expect(m.dx).toBe(3); // the middle 394 to the page's middle 397
+    expect(m.x).toEqual([397]);
+    expect(m.dy).toBe(0);
+    const a = einrasten({ x: 10, y: 403, b: 100, h: 50 }, [{ x: 300, y: 400, b: 100, h: 100 }], 794, 1123, 6);
+    expect(a.dy).toBe(-3);
+    expect(a.y).toContain(400);
+    expect(einrasten({ x: 100, y: 100, b: 100, h: 100 }, [], 794, 1123, 6)).toEqual({ dx: 0, dy: 0, x: [], y: [] });
   });
 });

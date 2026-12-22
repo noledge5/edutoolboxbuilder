@@ -106,6 +106,8 @@ interface Props {
   onBildAendern(seite: string, id: string, teil: Partial<Omit<Bild, 'id' | 'datei'>>): void;
   onBildWeg(seite: string, id: string): void;
   onBildDoppel(seite: string, id: string): void;
+  onBildEbene(seite: string, id: string, wohin: 'vorn' | 'hinten'): void;
+  onBildErsetzen(seite: string, id: string): void;
   /** What the lasso took (stage 7), and what it can do with it. */
   lassoWahl: { seite: string; wahl: Auswahl } | null;
   onLassoWahl(w: { seite: string; wahl: Auswahl } | null): void;
@@ -211,6 +213,7 @@ export function Flaeche(p: Props) {
   stabilArt.current = useVariante('stabil') === 'nachlauf' ? 'nachlauf' : 'schnur';
   const huelle = useRef<HTMLDivElement>(null);
   const inhalt = useRef<HTMLDivElement>(null);
+  const deckel = useRef<HTMLDivElement>(null);
   const cMarker = useRef<HTMLCanvasElement>(null);
   const cStift = useRef<HTMLCanvasElement>(null);
   const cNass = useRef<HTMLCanvasElement>(null);
@@ -287,6 +290,7 @@ export function Flaeche(p: Props) {
     const x = ruhig ? Math.round(kam.x * d) / d : kam.x;
     const y = ruhig ? Math.round(kam.y * d) / d : kam.y;
     if (inhalt.current) inhalt.current.style.transform = `translate(${x}px, ${y}px)${ruhig ? '' : ` scale(${s})`}`;
+    if (deckel.current) deckel.current.style.transform = `translate(${x}px, ${y}px)${ruhig ? '' : ` scale(${s})`}`;
     const kk = { z: kam.z, x, y };
     const l = lagenRef.current;
     // pages in view and one on each side are drawn, the rest let go
@@ -1037,7 +1041,7 @@ export function Flaeche(p: Props) {
         props.current.onStiftGesehen();
         return;
       }
-      if (!feld && ziel.closest('button, a, input, textarea, select')) return;
+      if (!feld && ziel.closest('button, a, input, textarea, select, [role="toolbar"]')) return;
       // not on a field: the browser would not focus it then (no compatibility mouse events)
       if (!feld) e.preventDefault();
       const typ = pageTyp(e.pointerType);
@@ -1582,6 +1586,8 @@ export function Flaeche(p: Props) {
                   onAendern={p.onBildAendern}
                   onWeg={p.onBildWeg}
                   onDoppel={p.onBildDoppel}
+                  onEbene={p.onBildEbene}
+                  onErsetzen={p.onBildErsetzen}
                 />
               )}
               {!zu && (
@@ -1625,6 +1631,12 @@ export function Flaeche(p: Props) {
       <canvas ref={cStift} className="ul-tinte" aria-hidden="true" />
       <canvas ref={cNass} className="ul-tinte is-nass" aria-hidden="true" />
       <canvas ref={cLaser} className="ul-tinte" aria-hidden="true" />
+      {/* the bars of the pages, over the ink (Deckel.tsx) */}
+      <div ref={deckel} className="ul-inhalt is-deckel">
+        {zeigen.map((lg) => (
+          <div key={lg.id} className="ul-seite-deckel" data-deckel={lg.id} style={{ left: lg.r.x * zc, top: lg.r.y * zc, width: lg.r.b * zc, height: lg.r.h * zc }} />
+        ))}
+      </div>
     </div>
   );
 }

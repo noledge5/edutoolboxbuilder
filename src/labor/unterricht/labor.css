@@ -2333,6 +2333,7 @@ textarea {
   left: 50%;
   bottom: calc(100% + 52px);
   display: flex;
+  flex-direction: column;
   gap: 2px;
   padding: 3px;
   background: var(--ui-surface);
@@ -2405,10 +2406,9 @@ textarea {
   border-radius: inherit;
 }
 
-/* the small pages show their pictures where they lie */
-.ul-mini img.ul-mini-bild {
-  right: auto;
-  bottom: auto;
+/* the small pages show their pictures where they lie (cut, mirrored and framed as on the page) */
+.ul-mini .ul-mini-bild {
+  position: absolute;
   transform-origin: 50% 50%;
 }
 
@@ -2704,4 +2704,280 @@ textarea {
   .ul-vorlagen {
     animation: none;
   }
+}
+
+/* — stage 8: the picture tools — */
+
+/* what fills a picture's box: the part cut out, mirrored and faded as set */
+.ul-bild-inhalt {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+:is(.ul-bild, .ul-mini-bild).is-rahmen-linie::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: calc(var(--ul-bm, 1) * 3px) solid #1d2a24;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+:is(.ul-bild, .ul-mini-bild).is-rahmen-schatten {
+  box-shadow: 0 calc(var(--ul-bm, 1) * 4px) calc(var(--ul-bm, 1) * 16px) oklch(22% 0.02 160 / 0.38);
+}
+
+:is(.ul-bild, .ul-mini-bild).is-rahmen-rund {
+  border-radius: calc(var(--ul-bm, 1) * 18px);
+}
+
+:is(.ul-bild, .ul-mini-bild).is-rahmen-kreis {
+  border-radius: 50%;
+}
+
+.ul-bild-knoepfe {
+  display: flex;
+  gap: 2px;
+}
+
+.ul-bild-knopf.is-an {
+  background: oklch(62% 0.02 160 / 0.16);
+}
+
+.ul-bild-knopf.is-fertig {
+  background: var(--ui-accent);
+  color: #fff;
+}
+
+.ul-bild-knopf.is-fertig:hover {
+  background: var(--ui-accent);
+  filter: brightness(1.08);
+}
+
+/* the menu "Mehr": mirror, layers, replace; opacity; frame */
+.ul-bild-mehr {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 2px 2px;
+  border-top: 1px solid oklch(62% 0.02 160 / 0.18);
+  animation: ul-auf var(--dur-micro) var(--ease-out);
+}
+
+.ul-bild-deckkraft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.ul-bild-deckkraft input {
+  flex: 1;
+  min-width: 120px;
+  accent-color: var(--ui-accent);
+}
+
+.ul-bild-deckkraft output {
+  min-width: 3.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ul-bild-rahmenwahl,
+.ul-bild-verhaeltnisse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 4px;
+}
+
+.ul-bild-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid oklch(62% 0.02 160 / 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-ink, #1d2a24);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ul-bild-chip:hover {
+  border-color: var(--ui-accent);
+}
+
+.ul-bild-chip.is-an {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: #fff;
+}
+
+.ul-bild-chip:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.ul-bild-leiste.is-schnitt {
+  gap: 6px;
+}
+
+.ul-bild-leiste.is-schnitt .ul-bild-knoepfe {
+  justify-content: flex-end;
+}
+
+.ul-bild-leiste.is-schnitt .ul-bild-verhaeltnisse {
+  flex-wrap: nowrap;
+}
+
+/* guides a moved picture snapped to */
+.ul-fuehrungen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.ul-fuehrung {
+  position: absolute;
+  background: oklch(60% 0.2 255);
+}
+
+.ul-fuehrung.is-senkrecht {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+}
+
+.ul-fuehrung.is-waagerecht {
+  left: 0;
+  right: 0;
+  height: 1px;
+  margin-top: -0.5px;
+}
+
+/* cutting: the whole picture dimmed, the part kept bright in a frame with handles */
+.ul-schnitt {
+  position: absolute;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+.ul-schnitt-ganz,
+.ul-schnitt-griffe {
+  position: absolute;
+}
+
+.ul-schnitt-ganz {
+  overflow: hidden;
+}
+
+.ul-schnitt-ganz img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.ul-schnitt-fenster {
+  position: absolute;
+  box-shadow: 0 0 0 100vmax oklch(18% 0.01 160 / 0.55);
+}
+
+.ul-schnitt-rahmen {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px oklch(20% 0.01 160 / 0.4);
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+
+/* thirds, as in a camera */
+.ul-schnitt-rahmen::before,
+.ul-schnitt-rahmen::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border-color: oklch(100% 0 0 / 0.55);
+  border-style: solid;
+}
+
+.ul-schnitt-rahmen::before {
+  inset: 0 33.333%;
+  border-width: 0 1px;
+}
+
+.ul-schnitt-rahmen::after {
+  inset: 33.333% 0;
+  border-width: 1px 0;
+}
+
+.ul-schnitt-griff {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px oklch(20% 0.01 160 / 0.35), 0 1px 4px oklch(20% 0.02 60 / 0.3);
+  touch-action: none;
+}
+
+.ul-schnitt-griff.is-ecke {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+}
+
+.ul-schnitt-griff.is-seite {
+  width: 7px;
+  height: 30px;
+  margin: -15px 0 0 -3.5px;
+  cursor: ew-resize;
+}
+
+.ul-schnitt-griff.is-kante {
+  width: 30px;
+  height: 7px;
+  margin: -3.5px 0 0 -15px;
+  cursor: ns-resize;
+}
+
+.ul-schnitt-griff[data-schnitt='-1-1'],
+.ul-schnitt-griff[data-schnitt='11'] {
+  cursor: nwse-resize;
+}
+
+.ul-schnitt-griff[data-schnitt='1-1'],
+.ul-schnitt-griff[data-schnitt='-11'] {
+  cursor: nesw-resize;
+}
+
+/* the touch targets reach 44 pt */
+.ul-schnitt-griff::before {
+  content: '';
+  position: absolute;
+  inset: -13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ul-bild-mehr {
+    animation: none;
+  }
+}
+
+/* the bars of the pages, over the ink: a layer moved with the pages (Deckel.tsx) */
+.ul-inhalt.is-deckel {
+  pointer-events: none;
+}
+
+.ul-seite-deckel {
+  position: absolute;
+  pointer-events: none;
 }

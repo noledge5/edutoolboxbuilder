@@ -7,7 +7,7 @@ import { Icon } from '../../icons';
 import { berichtText } from './bericht';
 import { anzahlEingaben, ohneSeiten, setzeEingabe, type Eingaben } from './eingaben';
 import { anzahlTextfelder, ohneLeere, textfeldAendern, textfeldDazu, textfelderOhne, textfeldWeg, type Stufe, type Textfeld, type Textfelder } from './textfelder';
-import { anzahlBilder, bildAendern, bildDazu, bildEinfangen, bilderOhne, bildWeg, MAX_BILDER, platzFuerBild, versetzt, type Bild, type Bilder } from './bilder';
+import { anzahlBilder, bildAendern, bildDazu, bildEbene, bildEinfangen, bilderOhne, bildWeg, MAX_BILDER, platzFuerBild, versetzt, type Bild, type Bilder } from './bilder';
 import { BildQuelle } from './BildEbene';
 import { bildVerkleinern, heic, istBild } from './bildverkleinern';
 import { Eingabeleiste, LEISTE_H } from './Eingabeleiste';
@@ -386,7 +386,29 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const onTextfeldWeg = useCallback((seite: string, id: string) => setTextfelder((t) => textfeldWeg(t, seite, id)), []);
   const onTextfeldStufe = useCallback((s: Stufe) => setStiftWahl((alt) => ({ ...alt, textfeldStufe: s })), []);
   const onBildWahl = useCallback((w: { seite: string; id: string } | null) => setBildWahl(w), []);
-  const onBildAendern = useCallback((seite: string, id: string, teil: Partial<Omit<Bild, 'id' | 'datei'>>) => setBilder((b) => bildAendern(b, seite, id, teil)), []);
+  /** When the opacity was last counted (a slider sends many changes). */
+  const deckGezaehlt = useRef(0);
+  const onBildAendern = useCallback((seite: string, id: string, teil: Partial<Omit<Bild, 'id' | 'datei'>>) => {
+    setBilder((b) => bildAendern(b, seite, id, teil));
+    if ('zuschnitt' in teil) messung.bildtool('zuschnitt');
+    if ('spiegelH' in teil || 'spiegelV' in teil) messung.bildtool('spiegeln');
+    if ('rahmen' in teil) messung.bildtool('rahmen');
+    if ('deckkraft' in teil && performance.now() - deckGezaehlt.current > 1500) {
+      deckGezaehlt.current = performance.now();
+      messung.bildtool('deckkraft');
+    }
+  }, []);
+  const onBildEbene = useCallback((seite: string, id: string, wohin: 'vorn' | 'hinten') => {
+    setBilder((b) => bildEbene(b, seite, id, wohin));
+    messung.bildtool('ebene');
+  }, []);
+  /** The picture a new file is to replace (the hidden file field opens for it). */
+  const ersetzenZiel = useRef<{ seite: string; id: string } | null>(null);
+  const bildErsetzenFeld = useRef<HTMLInputElement>(null);
+  const onBildErsetzen = useCallback((seite: string, id: string) => {
+    ersetzenZiel.current = { seite, id };
+    bildErsetzenFeld.current?.click();
+  }, []);
   const onBildWeg = useCallback((seite: string, id: string) => {
     setBilder((b) => bildWeg(b, seite, id));
     setBildWahl((w) => (w?.id === id ? null : w));
@@ -806,6 +828,48 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     setLabor(false);
     messung.bildEingefuegt();
     setHinweis(gesichert ? null : { text: 'Das Bild ist eingefügt, wird aber nicht gespeichert: Auf diesem Gerät ist kein Platz mehr. Nach dem Neuladen fehlt es.', fehler: true, bleibt: true });
+  };
+
+  /** A new picture in the place of one: as wide as it was, about its middle, turned, mirrored and framed as it was; not cut. */
+  const bildErsetzen = async (f: File) => {
+    const z = ersetzenZiel.current;
+    ersetzenZiel.current = null;
+    if (!z) return;
+    if (!istBild(f)) {
+      setHinweis({ text: `„${f.name}“ ist kein Bild.`, fehler: true });
+      return;
+    }
+    setHinweis({ text: 'Bild wird ersetzt …', bleibt: true });
+    let v: { blob: Blob; b: number; h: number };
+    try {
+      v = await bildVerkleinern(f);
+    } catch {
+      setHinweis({ text: heic(f) ? 'Das Bild ließ sich nicht öffnen. Fotos im Format HEIC gehen nur in Safari.' : 'Das Bild ließ sich nicht öffnen.', fehler: true, bleibt: true });
+      return;
+    }
+    const dateiId = neueId();
+    bildQuelle.merke(dateiId, v.blob);
+    let gesichert = true;
+    try {
+      await speichereBild(dateiId, v.blob);
+    } catch {
+      gesichert = false;
+    }
+    const s = seitenRef.current.find((x) => x.id === z.seite);
+    setBilder((alle) => {
+      const alt = alle[z.seite]?.find((x) => x.id === z.id);
+      if (!alt || !s) return alle;
+      let b = alt.b;
+      let h = (alt.b * v.h) / Math.max(1, v.b);
+      // a tall picture in place of a wide one: no taller than the page allows
+      const k = Math.min(1, (s.h * 0.85) / h);
+      b *= k;
+      h *= k;
+      const n = bildEinfangen({ ...alt, x: alt.x + alt.b / 2 - b / 2, y: alt.y + alt.h / 2 - h / 2, b, h }, s.b, s.h);
+      return bildAendern(alle, z.seite, z.id, { x: Math.round(n.x * 10) / 10, y: Math.round(n.y * 10) / 10, b: Math.round(b * 10) / 10, h: Math.round(h * 10) / 10, datei: dateiId, zuschnitt: undefined });
+    });
+    messung.bildtool('ersetzt');
+    setHinweis(gesichert ? null : { text: 'Das Bild ist ersetzt, wird aber nicht gespeichert: Auf diesem Gerät ist kein Platz mehr. Nach dem Neuladen fehlt es.', fehler: true, bleibt: true });
   };
 
   const bilderEinfuegen = async (liste: File[]) => {
@@ -1260,6 +1324,8 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           onBildAendern={onBildAendern}
           onBildWeg={onBildWeg}
           onBildDoppel={onBildDoppel}
+          onBildEbene={onBildEbene}
+          onBildErsetzen={onBildErsetzen}
           lassoWahl={lassoWahl}
           onLassoWahl={onLassoWahl}
           lassoAktionen={lassoAktionen}
@@ -1391,6 +1457,19 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           const liste = [...(e.target.files ?? [])];
           e.target.value = '';
           if (liste.length) void bilderEinfuegen(liste);
+        }}
+      />
+      <input
+        ref={bildErsetzenFeld}
+        type="file"
+        accept="image/*"
+        hidden
+        data-bild="ersetzen"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void bildErsetzen(f);
+          else ersetzenZiel.current = null;
         }}
       />
       <input

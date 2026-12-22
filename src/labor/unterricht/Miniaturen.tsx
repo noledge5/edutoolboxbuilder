@@ -8,7 +8,7 @@ import { Icon } from '../../icons';
 import type { Doc } from '../../model/types';
 import { BlattInhalt, TafelVorlage, type PdfQuelle } from './SeitenInhalt';
 import type { Bild, Bilder } from './bilder';
-import { useKleinesBild, type BildQuelle } from './BildEbene';
+import { bildDarstellung, useKleinesBild, type BildQuelle } from './BildEbene';
 import { VORLAGEN, type Seite, type Vorlage } from './seiten';
 import type { Strich } from './tinte';
 import { zeichneMiniatur } from './zeichnen';
@@ -17,7 +17,14 @@ import { zeichneMiniatur } from './zeichnen';
 function MiniBild({ bild, m, quelle }: { bild: Bild; m: number; quelle: BildQuelle }) {
   const url = useKleinesBild(quelle, bild.datei);
   if (!url) return null;
-  return <img className="ul-mini-bild" src={url} alt="" draggable={false} style={{ left: bild.x * m, top: bild.y * m, width: bild.b * m, height: bild.h * m, transform: bild.drehung ? `rotate(${bild.drehung}deg)` : undefined }} />;
+  const d = bildDarstellung(bild, m);
+  return (
+    <div className={'ul-mini-bild' + d.klasse} style={{ ...d.box, left: bild.x * m, top: bild.y * m, width: bild.b * m, height: bild.h * m, transform: bild.drehung ? `rotate(${bild.drehung}deg)` : undefined }}>
+      <div className="ul-bild-inhalt" style={d.inhalt}>
+        <img src={url} alt="" draggable={false} style={d.bild} />
+      </div>
+    </div>
+  );
 }
 
 function MiniFoto({ datei, quelle }: { datei: string; quelle: BildQuelle }) {
