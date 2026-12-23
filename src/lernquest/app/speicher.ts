@@ -42,6 +42,8 @@ export interface Meldung {
   gemeldet?: boolean;
   /** A training round (28.11.2026): only its learning time is sent (lq_training_melden). */
   training?: boolean;
+  /** A finished story chapter (quests.ts, 23.12.2026): reported after its round for the reward. */
+  quest?: string;
 }
 
 const K_SITZUNG = 'lernquest:sitzung';

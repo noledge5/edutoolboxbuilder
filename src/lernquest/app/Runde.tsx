@@ -3,7 +3,7 @@
 // round that has answers asks first, so a slip of the finger (or the phone's back key) does not throw them away.
 import { naechsterSatz, SATZ_FALSCH, SATZ_RICHTIG } from '../selbst';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { fastRichtig, fehlgriffHinweis, heute, istRichtig, karteKey, karteNach, loesungText, nachAntwort, serieMeilenstein, tagNummer, type Antwort } from '../rules';
+import { fastRichtig, fehlgriffHinweis, heute, istRichtig, karteKey, karteNach, loesungText, nachAntwort, serieMeilenstein, tagesLast, tagNummer, type Antwort } from '../rules';
 import type { Avatar } from '../teile';
 import type { Paket, Stand, Uebung } from '../types';
 import { KopfBild } from './avatar';
@@ -153,7 +153,7 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
     setSerie(right ? serie + 1 : 0);
     setErgebnisse([...ergebnisse, right]);
     const key = karteKey(item.stunde, item.u.id);
-    setLeitner({ ...leitner, [key]: karteNach(leitner[key] ?? stand.leitner[key], right, tagNummer(heute())) });
+    setLeitner({ ...leitner, [key]: karteNach(leitner[key] ?? stand.leitner[key], right, tagNummer(heute()), tagesLast({ ...stand.leitner, ...leitner })) });
   };
 
   // Keyboard (27.11.2026, iPads with a keyboard and the teacher's Mac): 1–9 picks the n-th answer, Enter checks or goes on.

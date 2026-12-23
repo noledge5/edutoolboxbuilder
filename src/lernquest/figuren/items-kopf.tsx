@@ -591,4 +591,32 @@ export const KOPF_ITEMS: Item[] = [
       </g>
     ),
   },
+  // 23.12.2026 (20261214_lernquest_dorf_zwei.sql): the reward of the last chapter of „Der Nebel des Vergessens“
+  {
+    id: 'lichtkrone',
+    name: 'Lichtkrone',
+    platz: 'hut',
+    seltenheit: 5,
+    bewegt: true,
+    rahmen: [-50, -76, 100, 86],
+    weite: 68,
+    zeichnung: (zeit) => (
+      <g>
+        {/* rays of light behind the crown, turning slowly to and fro */}
+        <g transform={`translate(0 -34) rotate(${(Math.sin(zeit * 1.2) * 6).toFixed(2)})`}>
+          {[-60, -30, 0, 30, 60].map((w) => (
+            <path key={w} d="M-4 -14 L0 -38 L4 -14 Z" fill={P.gelbHell} transform={`rotate(${w})`} />
+          ))}
+        </g>
+        <path d="M-33 6 L-36 -22 L-19 -12 L0 -38 L19 -12 L36 -22 L33 6 Q0 12 -33 6 Z" {...flaeche(P.gold)} />
+        <Tief d="M19 -12 L36 -22 L33 6 Q24 9 14 9 Q20 -2 19 -12 Z" farbe={P.goldTief} />
+        <Hell d="M-27 -2 L-28 -10" farbe={P.goldHell} />
+        <path d="M0 -26 l9 12 -9 12 -9 -12 Z" {...flaeche(P.tuerkisHell, 2)} />
+        <path d="M0 -26 l9 12 -9 12 Z" fill={P.tuerkis} />
+        {[-36, 0, 36].map((x) => (
+          <circle key={x} cx={x} cy={x ? -25 : -42} r={x ? 5 : 6.5} fill={P.gelbHell} />
+        ))}
+      </g>
+    ),
+  },
 ];

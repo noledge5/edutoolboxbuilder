@@ -590,4 +590,39 @@ export const WERKZEUG_ITEMS: Item[] = [
       </g>
     ),
   },
+  // 23.12.2026 (20261214_lernquest_dorf_zwei.sql): rewards of „Der Nebel des Vergessens“ (quests.ts)
+  {
+    id: 'nebellaterne',
+    name: 'Nebellaterne',
+    platz: 'hand-rechts',
+    seltenheit: 3,
+    rahmen: [-14, -84, 62, 98],
+    zeichnung: () => (
+      <g transform="rotate(10)">
+        {stiel(12, -72, 7, P.holz)}
+        {rohr('M0 -72 H22 V-64', 5, P.metallTief)}
+        <path d="M10 -56 L22 -66 L34 -56 Z" {...flaeche(P.tinte, 2)} />
+        <rect x="11" y="-56" width="22" height="28" rx="4" {...flaeche(P.gelb, 2)} />
+        <path d="M26 -56 h3 a4 4 0 0 1 4 4 v20 a4 4 0 0 1 -4 4 h-5 Q30 -42 26 -56 Z" fill={P.goldTief} opacity={0.5} />
+        <path d="M22 -32 Q13 -38 20 -51 Q31 -40 22 -32 Z" fill={P.weiss} />
+        <rect x="9" y="-30" width="26" height="7" rx="3" {...flaeche(P.tinte, 2)} />
+      </g>
+    ),
+  },
+  {
+    id: 'goldfeder',
+    name: 'Goldene Feder',
+    platz: 'hand-rechts',
+    seltenheit: 3,
+    rahmen: [-16, -86, 60, 102],
+    zeichnung: () => (
+      <g transform="rotate(24)">
+        <path d="M0 16 L-4 2 H4 Z" {...flaeche(P.tinteTief, 1.5)} />
+        <path d="M0 0 Q-20 -22 -13 -52 Q-8 -72 6 -80 Q20 -58 15 -34 Q12 -14 0 0 Z" {...flaeche(P.gold)} />
+        <path d="M0 0 Q4 -40 6 -80 Q20 -58 15 -34 Q12 -14 0 0 Z" fill={P.goldTief} opacity={0.55} />
+        <path d="M-13 -40 L-4 -36 L-14 -30 Z M14 -40 L6 -33 L13 -27 Z" fill={P.goldHell} />
+        {rohr('M0 2 Q3 -36 5 -70', 3.5, P.creme)}
+      </g>
+    ),
+  },
 ];

@@ -5,8 +5,9 @@
 // grows with the class (dorfplan.ts) and with the finished buildings from Weiler to Stadt (DORF_STUFEN): sandy road →
 // paved road and lanterns → market stalls → city wall with gate. In the evening it darkens and lights come on
 // (nacht.tsx), in winter it snows. Built from the parts of iso.tsx; every building draws into one 100 × 100 cell.
-import type { CSSProperties, ReactNode } from "react";
-import { aussehenVon, dorfStufe, type HausPlatz } from "../dorf";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { aussehenVon, DORF_GEBAEUDE, dorfStufe, type HausPlatz } from "../dorf";
+import { readAussen } from "../moebel";
 import {
   anzahl,
   deko,
@@ -17,6 +18,7 @@ import {
   insel,
   laternen,
   MAUER,
+  ORTE,
   plaetzchen,
   rahmen,
   STAENDE,
@@ -28,6 +30,7 @@ import {
   wasser,
   type Pt,
 } from "../dorfplan";
+import { questbrett, ruft, schmetterling, schmiede, wolke } from "./dorfneu";
 import { baum, blume, boot, busch, ente, glitzer, huhn, laterne, rauch, stein, wimpel } from "./dorfdeko";
 import type { GelaendeTeil } from "./gelaende";
 import { HAUS_GESTALTET, HAUS_HOEHE, HAUS_TEILE, hausMitGarten } from "./haeuser";
@@ -657,8 +660,8 @@ function marktRand(einzug: number): Pt[] {
 }
 
 /** Two ducks and a boat on the water: the first spots of open water left and right of the island, always the same. */
-function wasserLeben(n: number): { p: Pt; boot?: boolean }[] {
-  const punkte = wasser(n);
+function wasserLeben(n: number, tief: boolean): { p: Pt; boot?: boolean }[] {
+  const punkte = wasser(n, tief);
   // From the bottom (the square, seen first), left two ducks, right the boat a little higher up.
   const links = punkte.filter((p) => p[0] < -130).sort((a, b) => b[1] - a[1]);
   const rechts = punkte.filter((p) => p[0] > 130).sort((a, b) => b[1] - a[1]);
@@ -712,6 +715,9 @@ export function DorfKarte({
   held,
   wanderer = [],
   onIch,
+  orte,
+  onPlatz,
+  onGebaeude,
 }: {
   fertig: string[];
   baustelle?: string | null;
@@ -733,12 +739,27 @@ export function DorfKarte({
   onIch?: () => void;
   /** Classmates' heroes (SVGs on 240 × 240, no names) walking up and down the road. */
   wanderer?: ReactNode[];
+  /** Dorf 2.0: the smithy and the notice board of the stories below the square, each a button; `ruft`: a chapter waits. */
+  orte?: { onSchmiede: () => void; onQuest: () => void; ruft: boolean };
+  /** Tapping a classmate's house: visit it. */
+  onPlatz?: (platz: number) => void;
+  /** Tapping a community building. */
+  onGebaeude?: (id: string) => void;
 }) {
+  const tief = !!orte;
+  /** What was tapped last hops once: a building or an animal. */
+  const [hops, setHops] = useState<{ was: string; mal: number } | null>(null);
+  const tippen = (was: string) => setHops((h) => ({ was, mal: (h?.mal ?? 0) + 1 }));
+  const huepf = (was: string, node: ReactNode, mitte: Pt) => (
+    <g key={hops?.was === was ? hops.mal : 0} className={hops?.was === was ? "lq-hopst" : undefined} style={{ transformOrigin: `${mitte[0]}px ${mitte[1]}px` }}>
+      {node}
+    </g>
+  );
   const n = anzahl(Math.max(plaetze, haeuser?.length ?? 0));
   const stufe = dorfStufe(new Set(fertig).size);
   const s = isoStift(0, 0, { schnee: winter, nacht: abend });
-  const [vx, vy, vw, vh] = rahmen(n);
-  const ins = insel(n);
+  const [vx, vy, vw, vh] = rahmen(n, tief);
+  const ins = insel(n, tief);
   const plots = grundstuecke(n);
   const ende = wegEnde(n);
   const boden = winter
@@ -765,16 +786,21 @@ export function DorfKarte({
   for (let y = ins.unten; y >= platzOben; y -= 6) platzFlaeche.push([ins.mitte(y) - ins.halb(y) + 6, y]);
   const weg = wegPunkte(n);
   // The road runs on to the bottom of the square (up to Marktflecken) or under the paved square (Stadt).
-  const strasse: Pt[] = [[0, 244], ...weg];
+  const strasse: Pt[] = [[0, tief ? 344 : 244], ...weg];
   const markt = stufe === 1 || stufe === 2 ? { rand: marktRand(0), mitte: marktRand(22) } : null;
   const ellipse = (c: Pt, rx: number, fill: string, dy = 0) => <ellipse cx={c[0]} cy={c[1] + dy} rx={rx} ry={rx * 0.58} fill={fill} />;
   const grund = (
     <g>
       <rect x={vx} y={vy} width={vw} height={vh} fill={winter ? P.wasserTief : P.wasser} />
-      {wasser(n).map((p, i) => (
+      {wasser(n, tief).map((p, i) => (
         <g key={i}>{glitzer(p, i, winter ? P.eisHell : P.wasserHell)}</g>
       ))}
-      {!winter && wasserLeben(n).map((w, i) => <g key={`w${i}`}>{w.boot ? boot(w.p) : ente(w.p, i % 2 === 1)}</g>)}
+      {!winter &&
+        wasserLeben(n, tief).map((w, i) => (
+          <g key={`w${i}`} className="lq-tippbar" onClick={() => tippen(`wasser${i}`)}>
+            {huepf(`wasser${i}`, w.boot ? boot(w.p) : ente(w.p, i % 2 === 1), w.p)}
+          </g>
+        ))}
       {/* Dorf 4 (27.11.2026): shallow water and broken foam round the shore, a cliff of earth in three layers instead
           of a board edge, a few rocks in the water. */}
       <polygon points={punkte(runter(ins.umriss, 16))} fill="none" stroke={winter ? P.eis : P.wasserHell} strokeWidth={34} strokeLinejoin="round" opacity={0.55} />
@@ -838,13 +864,51 @@ export function DorfKarte({
       k: o.sy,
       node: (
         <g data-bau={id} transform={m === 1 ? undefined : `translate(${o.sx} ${o.sy}) scale(${m}) translate(${-o.sx} ${-o.sy})`}>
-          {node}
+          {huepf(id, node, [o.sx, o.sy + 40])}
         </g>
       ),
       neu: !!bau && !!neu?.gebaeude?.includes(id),
     });
   }
   const schilder: ReactNode[] = [];
+  /** Invisible buttons over what can be entered, on top of everything (a tree in front never hides them). */
+  const knoepfe: { key: string; x: number; y: number; hoehe: number; name: string; tun: () => void }[] = [];
+  if (onGebaeude)
+    for (const id of fertig) {
+      const o = GEBAEUDE_ORT[id as keyof typeof GEBAEUDE_ORT];
+      const name = DORF_GEBAEUDE.find((g) => g.id === id)?.name;
+      if (o && name)
+        knoepfe.push({
+          key: id,
+          x: o.sx,
+          y: o.sy,
+          hoehe: 56,
+          name,
+          tun: () => {
+            tippen(id);
+            onGebaeude(id);
+          },
+        });
+    }
+  if (orte)
+    for (const [id, bild, name, tun] of [
+      ["schmiede", schmiede, "Schmiede", orte.onSchmiede],
+      ["quest", questbrett, "Geschichten", orte.onQuest],
+    ] as const) {
+      const o = ORTE[id];
+      const m = id === "schmiede" ? 0.72 : 0.8;
+      dinge.push({
+        k: o.sy,
+        node: (
+          <g data-ort={id} transform={`translate(${o.sx} ${o.sy}) scale(${m}) translate(${-o.sx} ${-o.sy})`}>
+            {bild(s, o.x, o.y)}
+          </g>
+        ),
+      });
+      schilder.push(schild([o.sx, o.sy + 52], name, false, id === "schmiede" ? 9001 : 9002));
+      if (id === "quest" && orte.ruft) schilder.push(<g key="ruft">{ruft([o.sx, o.sy - 66])}</g>);
+      knoepfe.push({ key: id, x: o.sx, y: o.sy + 26, hoehe: 74, name, tun });
+    }
   let meinKnopf: { x: number; y: number; hoehe: number } | null = null;
   plots.forEach((p, i) => {
     const h = haeuser?.[i];
@@ -854,11 +918,12 @@ export function DorfKarte({
       k: p.sy,
       node: (
         <g data-platz={i}>
-          {st === null ? grundstueck(s, p.x, p.y) : hausMitGarten(s, p.x, p.y, st, aussehenVon(h?.aussehen, i, st), neuesHaus)}
+          {st === null ? grundstueck(s, p.x, p.y) : hausMitGarten(s, p.x, p.y, st, aussehenVon(h?.aussehen, i, st), neuesHaus, readAussen(h?.aussen))}
         </g>
       ),
       neu: neuesHaus,
     });
+    if (onPlatz && st !== null && i !== ich) knoepfe.push({ key: `p${i}`, x: p.sx, y: p.sy, hoehe: HAUS_HOEHE[st], name: h?.name ? `Haus von ${h.name}` : `Haus ${i + 1}: besuchen`, tun: () => onPlatz(i) });
     if (i === ich) meinKnopf = { x: p.sx, y: p.sy, hoehe: st === null ? 24 : HAUS_HOEHE[st] };
     const text = i === ich ? "Du" : h?.name;
     if (text) schilder.push(schild([p.sx, p.sy - (st === null ? 24 : HAUS_HOEHE[st])], text, i === ich, i));
@@ -876,7 +941,16 @@ export function DorfKarte({
   if (stufe > 0) for (const l of laternen(n)) dinge.push({ k: l[1], node: laterne(l, abend) });
   if (stufe > 1) STAENDE.forEach((p, i) => dinge.push({ k: p[1], node: stand(s, p, i ? P.blau : P.rot) }));
   if (stufe > 2) dinge.push(...mauerTeile(s));
-  HUEHNER.forEach((p, i) => dinge.push({ k: p[1], node: huhn(p, i % 2 === 1) }));
+  HUEHNER.forEach((p, i) => dinge.push({
+      k: p[1],
+      node: (
+        <g className="lq-tippbar" onClick={() => tippen(`huhn${i}`)}>
+          <circle cx={p[0]} cy={p[1] - 8} r={16} fill="transparent" />
+          {huepf(`huhn${i}`, huhn(p, i % 2 === 1), p)}
+        </g>
+      ),
+    }));
+  if (!winter && !abend) deko(n).filter((d) => d.art === "blume" || d.art === "busch").filter((_, i) => i % 5 === 0).slice(0, 7).forEach((d, i) => dinge.push({ k: d.p[1] + 40, node: schmetterling([d.p[0], d.p[1] - 14], i) }));
   // The own hero in front of the own plot (Dorf 4): only the child's own, so no name of another child shows.
   const meins = ich !== null && ich !== undefined ? plots[ich] : undefined;
   if (held && meins) {
@@ -946,7 +1020,7 @@ export function DorfKarte({
   return (
     <svg
       viewBox={`${vx} ${vy} ${vw} ${vh}`}
-      role={onIch && knopf ? "group" : "img"}
+      role={(onIch && knopf) || knoepfe.length ? "group" : "img"}
       aria-label={titel}
       className="lq-dorf-karte"
       data-stufe={stufe}
@@ -959,7 +1033,26 @@ export function DorfKarte({
             {abend ? imDunkeln(d.node, P.nachtTief, NACHT_DECKUNG) : d.node}
           </g>
         ))}
+      {orte && [0.16, 0.45, 0.78].map((t, i) => wolke([vx - 20, vy + vh * t], 0.9 + (i % 2) * 0.3, i))}
       {schilder}
+      {knoepfe.map((b) => (
+        <g
+          key={b.key}
+          className="lq-mein-haus-knopf"
+          role="button"
+          tabIndex={0}
+          aria-label={b.name}
+          onClick={b.tun}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              b.tun();
+            }
+          }}
+        >
+          <rect x={b.x - 44} y={b.y - b.hoehe} width={88} height={b.hoehe + 24} rx={16} fill="transparent" />
+        </g>
+      ))}
       {onIch && knopf && (
         // The own house and its „Du“ sign as one button, on top of everything (a tree in front never hides it).
         <g

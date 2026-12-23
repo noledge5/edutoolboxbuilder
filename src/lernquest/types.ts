@@ -158,6 +158,13 @@ export interface Stand {
   zeit?: { tag: string; sekunden: number; limit: number | null };
   /** Regions (module ids) whose guard the child has beaten (Solo-Boss; from the server since 20261212, on every device). */
   waechter?: string[];
+  /** Dorf 2.0 (20261214_lernquest_dorf_zwei.sql; all missing before, then the app shows none of it): furniture owned (ids from
+   *  moebel.ts), the highest hero level whose reward was fetched, talents, story chapters done and the day of the last. */
+  moebel?: string[];
+  pfad?: number;
+  talente?: { fleiss?: number; mut?: number; kraft?: number; glueck?: number };
+  quests?: string[];
+  questTag?: string | null;
   /** The class is in Umbau: the app shows the Umbau page (20261202_lernquest_umbau.sql; missing before, see `imUmbau`). */
   umbau?: boolean;
 }

@@ -93,6 +93,16 @@ export const GEBAEUDE_ORT = Object.fromEntries(
     return [id, { sx, sy, x: cx - ZELLE / 2, y: cy - ZELLE / 2 }];
   }),
 ) as Record<GebaeudeId, { sx: number; sy: number; x: number; y: number }>;
+/** Dorf 2.0 (23.12.2026): the smithy and the notice board of the stories, a fourth row below the square. They are places
+ *  to go to, not class goals, so they are always built; a map without them (`tief` false) ends where it did. */
+export const ORTE = Object.fromEntries(
+  (['schmiede', 'quest'] as const).map((id, i) => {
+    const sx = (i ? 1 : -1) * ZELLE_X;
+    const sy = 3 * ZELLE;
+    const [cx, cy] = welt(sx, sy);
+    return [id, { sx, sy, x: cx - ZELLE / 2, y: cy - ZELLE / 2 }];
+  }),
+) as Record<'schmiede' | 'quest', { sx: number; sy: number; x: number; y: number }>;
 /** Market stalls between the rows (from Marktflecken on), chickens at the front edge. */
 export const STAENDE: Pt[] = [
   [-40, 102],
@@ -158,9 +168,9 @@ const hash = (a: number, b: number) => {
 };
 
 /** The island: top and bottom (screen y), its centre and half width at a height (rounded ends). */
-export function insel(n: number) {
+export function insel(n: number, tief = false) {
   const oben = wegEnde(n) - 90;
-  const unten = PLATZ_UNTEN + 40;
+  const unten = PLATZ_UNTEN + 40 + (tief ? ZELLE : 0);
   const R = 70;
   const halb = (sy: number) => {
     const d = Math.min(sy - oben, unten - sy);
@@ -177,8 +187,8 @@ export function insel(n: number) {
 }
 
 /** The visible part of the map (viewBox): the full width, from above the island to below it. */
-export function rahmen(n: number): [number, number, number, number] {
-  const i = insel(n);
+export function rahmen(n: number, tief = false): [number, number, number, number] {
+  const i = insel(n, tief);
   const y = Math.floor(i.oben - 40);
   // Dorf 4: room below the island for its cliff, the shallow water with foam, the ducks and the boat.
   return [-KARTE_BREITE / 2, y, KARTE_BREITE, Math.ceil(i.unten + 64 - y)];
@@ -218,9 +228,9 @@ export function deko(n: number): { art: DekoArt; p: Pt; k: number }[] {
 }
 
 /** Glints on the water around the island. */
-export function wasser(n: number): Pt[] {
-  const [x0, y0, w, h] = rahmen(n);
-  const i = insel(n);
+export function wasser(n: number, tief = false): Pt[] {
+  const [x0, y0, w, h] = rahmen(n, tief);
+  const i = insel(n, tief);
   const out: Pt[] = [];
   for (let k = 0; k < (w * h) / 2600; k++) {
     const p: Pt = [x0 + hash(k, 3) * w, y0 + hash(k, 11) * h];

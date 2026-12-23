@@ -32,6 +32,7 @@ import {
   rundenGeschafft,
   WDH_RUNDE,
   heuteDran,
+  wdhPortion,
   imUmbau,
   morgenDran,
   readExtra,
@@ -52,11 +53,13 @@ import {
   TRAINING_AB,
   type Abzeichen,
 } from '../rules';
-import { abmelden, anmelden, bossOffen, dorf as dorfLaden, klasseOeffnen, LqError, lqText, meinStand, rundeMelden, trainingMelden, waechterMelden, willkommen, type BossOffen, type KlasseOffen } from '../server';
+import { abmelden, anmelden, bossOffen, dorf as dorfLaden, klasseOeffnen, LqError, lqText, meinStand, questMelden, rundeMelden, trainingMelden, waechterMelden, willkommen, type BossOffen, type KlasseOffen } from '../server';
 import { BOSSE } from '../boss';
 import { BossBild, useLangsam } from './BossBild';
 import { readPaket } from '../paketLesen';
-import { SELTENHEITEN, bonusVon, HERZEN } from '../teile';
+import { SELTENHEITEN, HERZEN } from '../teile';
+import { bonusMit } from '../talente';
+import type { Quest } from '../quests';
 import type { Paket, Stand, Uebung } from '../types';
 import { HeldSeite, KlasseIcon, KlasseSeite, LadenSeite, Meldung as MeldungText, Muenzen, SeitenKopf, TruheIcon, TruheSeite, type Aktion, type Fach, type LadenSlot } from './Held';
 import { ladeRekorde, merkeRekorde, ladeSaetze, merkeSatz } from './speicher';
@@ -70,7 +73,7 @@ import { PfadHeld, StationsRing, StationsSterne } from './KartenNeu';
 import { GluehbirneIcon, HilfeSeite } from './Hilfe';
 import { HakenIcon, KreuzIcon, Runde } from './Runde';
 import { useZurueck } from './zurueck';
-import { DorfBox } from './Dorf';
+import type { DorfBox as DorfBoxArt } from './Dorf';
 import { GutscheineSeite, TicketIcon } from './Gutscheine';
 import { gemischterTest, probeAusUrl } from '../probe';
 import { AUSSCHNITT_KOPF, AvatarBild } from './avatar';
@@ -115,6 +118,13 @@ export type Screen =
   | { kind: 'gutscheine' }
   | { kind: 'truhe'; zurueck: 'held' | 'karte' }
   | { kind: 'klasse'; zelt?: boolean; haus?: boolean }
+  /** Dorf 2.0 (23.12.2026): inside the house on this plot (the own one or a classmate's). */
+  | { kind: 'zimmer'; platz: number }
+  /** `platz`: the own plot, whose room must not be melted down. */
+  | { kind: 'schmiede'; platz: number | null; zurueck: 'held' | 'klasse' }
+  | { kind: 'pfad'; zurueck: 'held' | 'karte' }
+  /** A chapter of the story; `nr` as for a round. */
+  | { kind: 'geschichte'; quest: Quest; nr: number }
   /** The day's learning time is over (teacher 17.11.2026). */
   | { kind: 'zeitAus' }
   /** Stufe E, Teil 5: today's tasks and the week (week goal, class task). */
@@ -203,10 +213,10 @@ const Moment = () => (
 
 /** A page that is fetched when it is opened. The wait is bounded right here: a boundary further out would hide the whole app
  *  meanwhile, and the back key's bookkeeping (zurueck.ts) with it. */
-function spaeter<P extends object>(holen: () => Promise<ComponentType<P>>) {
+function spaeter<P extends object>(holen: () => Promise<ComponentType<P>>, warten: React.ReactNode = <Moment />) {
   const Seite = lazy(async () => ({ default: await holen() })) as unknown as ComponentType<P>;
   return (p: P) => (
-    <Suspense fallback={<Moment />}>
+    <Suspense fallback={warten}>
       <Seite {...p} />
     </Suspense>
   );
@@ -218,6 +228,14 @@ const bossHolen = () => import('./Boss');
 const BossKind = spaeter(async () => (await bossHolen()).BossKind);
 const BossBeamer = spaeter(async () => (await bossHolen()).BossBeamer);
 const ProbeApp = spaeter(async () => (await import('./Probe')).ProbeApp);
+/** The village with its drawings (23.12.2026: with quests and furniture it would weigh on the start). */
+const DorfBox = spaeter<Parameters<typeof DorfBoxArt>[0]>(async () => (await import('./Dorf')).DorfBox, null);
+const HausInnenSeite = spaeter(async () => (await import('./HausInnen')).HausInnenSeite);
+const SchmiedeSeite = spaeter(async () => (await import('./Schmiede')).SchmiedeSeite);
+const HeldenpfadSeite = spaeter(async () => (await import('./Heldenpfad')).HeldenpfadSeite);
+const Geschichte = spaeter(async () => (await import('./Geschichte')).Geschichte);
+/** The cards on the map come quietly: no „Lädt …“ in the middle of the page. */
+const AbenteuerKarten = spaeter(async () => (await import('./Abenteuer')).AbenteuerKarten, null);
 
 export function LernquestApp() {
   return (
@@ -547,7 +565,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   /** Every new round passes here: after the day's learning time none starts (the welcome round always does). */
   const setScreen = useCallback((s: Screen) => {
     const d = datenRef.current;
-    setScreenRoh(s.kind === 'runde' && !s.willkommen && d && zeitUebrig(d.stand, heute()) === 0 ? { kind: 'zeitAus' } : s);
+    setScreenRoh(((s.kind === 'runde' && !s.willkommen) || s.kind === 'geschichte') && d && zeitUebrig(d.stand, heute()) === 0 ? { kind: 'zeitAus' } : s);
   }, []);
 
   const store = useCallback(
@@ -602,6 +620,15 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
           if (!queue.length && d && s) store({ ...d, stand: s });
           continue;
         }
+        if (m.gemeldet && m.quest) {
+          // The chapter's round is in; now its reward (once per chapter, the server decides).
+          const q = await questMelden(sitzung.token, m.quest, m.richtig, m.gesamt);
+          queue = queue.slice(1);
+          speichereWarteschlange(queue);
+          const d = datenRef.current;
+          if (!queue.length && d) store({ ...d, stand: q.stand });
+          continue;
+        }
         if (m.gemeldet && m.waechter) {
           // The round is in; now the guard's chest (first win per region). Refusals come back as no chest.
           const w = await waechterMelden(sitzung.token, m.waechter, m.richtig, m.gesamt);
@@ -613,8 +640,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
           continue;
         }
         const r = await rundeMelden(sitzung.token, m.stunde, m.runde, m.richtig, m.gesamt, m.leitner, m.sekunden);
-        // A won Meilenstein stays in the queue, marked as sent, until the guard's chest is asked for.
-        queue = m.waechter ? [{ ...m, gemeldet: true }, ...queue.slice(1)] : queue.slice(1);
+        // A won Meilenstein or a story chapter stays in the queue, marked as sent, until its reward is asked for.
+        queue = m.waechter || m.quest ? [{ ...m, gemeldet: true }, ...queue.slice(1)] : queue.slice(1);
         speichereWarteschlange(queue);
         const d = datenRef.current;
         if (!queue.length && d) store({ ...d, stand: r.stand });
@@ -714,7 +741,9 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   /** Presses of the phone's back key during a round (the round asks before it goes). */
   const [zurueckTaste, setZurueckTaste] = useState(0);
   useZurueck(screen.kind !== 'karte', () => {
-    if (screen.kind === 'runde') setZurueckTaste((t) => t + 1);
+    if (screen.kind === 'runde' || screen.kind === 'geschichte') setZurueckTaste((t) => t + 1);
+    else if (screen.kind === 'zimmer') setScreen({ kind: 'klasse' });
+    else if (screen.kind === 'schmiede' || screen.kind === 'pfad') setScreen({ kind: screen.zurueck });
     else if (screen.kind === 'laden' || screen.kind === 'gutscheine') setScreen({ kind: 'held' });
     else if (screen.kind === 'truhe') setScreen({ kind: screen.zurueck });
     else setScreen({ kind: 'karte' });
@@ -846,7 +875,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     };
     const paket = daten.pakete[stunde];
     const vorher = paket ? sterneVon(stand, paket) : 0;
-    const bonus = bonusVon(stand.avatar);
+    const bonus = bonusMit(stand.avatar, stand.talente);
     const r = rundeAnwenden(stand, m, heute(), { herzen: HERZEN + bonus.herz, bonusProzent: bonus.muenzen, stufen: paket ? rundenStufen(paket.uebungen) : [] });
     store({ ...daten, stand: r.stand });
     if (meilenstein) speichereMeilenstein(meilenstein.id, Math.round((100 * m.richtig) / m.gesamt));
@@ -897,7 +926,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const wiederholen = (nur?: string[]) => {
     const karten = new Map<string, { u: Uebung; stunde: string }>();
     for (const p of pakete) for (const u of p.uebungen) karten.set(karteKey(p.stunde, u.id), { u, stunde: p.stunde });
-    const due = (nur ?? heuteDran(stand.leitner, [...karten.keys()], daten?.extra, heute(), wiederholtHeute(heute()))).filter((k) => karten.has(k)).slice(0, WDH_RUNDE);
+    const due = (nur ?? heuteDran(stand.leitner, [...karten.keys()], daten?.extra, heute(), wiederholtHeute(heute()), wdhPortion(stand.tage, heute()))).filter((k) => karten.has(k)).slice(0, WDH_RUNDE);
     hinein({
       kind: 'runde',
       nr: Date.now(),
@@ -963,7 +992,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         held={stand.avatar}
         zurueck={zurueckTaste}
         stand={stand}
-        herzen={HERZEN + bonusVon(stand.avatar).herz}
+        herzen={HERZEN + bonusMit(stand.avatar, stand.talente).herz}
         titel={screen.willkommen ? 'Deine erste Runde' : screen.stunde && daten.pakete[screen.stunde] ? `Station ${daten.pakete[screen.stunde].nummer} · ${daten.pakete[screen.stunde].titel}` : screen.meilenstein ? `Wächter · ${screen.meilenstein.titel}` : screen.training ? 'Training · ohne Belohnung' : 'Wiederholen'}
         onAbbruch={() => setScreen(screen.stunde ? zurStation(screen.stunde) : { kind: 'karte' })}
         onFertig={(st, r, e, l) => {
@@ -976,6 +1005,42 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         paketVon={(st) => daten.pakete[st]}
         gefuehrt={!!screen.stunde && screen.runde === 0 && !screen.meilenstein && !screen.willkommen}
         gegner={screen.meilenstein?.welt}
+      />
+    );
+  }
+
+  if (screen.kind === 'geschichte') {
+    return (
+      <Geschichte
+        key={screen.nr}
+        quest={screen.quest}
+        stand={stand}
+        pakete={pakete}
+        extra={daten.extra}
+        tag={heute()}
+        herzen={HERZEN + bonusMit(stand.avatar, stand.talente).herz}
+        zurueck={zurueckTaste}
+        onAbbruch={() => setScreen({ kind: 'karte' })}
+        onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'karte' })}
+        onMelden={(e, l, fertigErzaehlt) => {
+          merkeWiederholt(heute(), Object.keys(l).length);
+          const m: Meldung = {
+            stunde: '',
+            runde: 0,
+            richtig: e.filter(Boolean).length,
+            gesamt: e.length,
+            leitner: l,
+            sekunden: (Date.now() - screen.nr) / 1000,
+            ...(fertigErzaehlt ? { quest: screen.quest.id } : {}),
+          };
+          const bonus = bonusMit(stand.avatar, stand.talente);
+          const r = rundeAnwenden(stand, m, heute(), { herzen: HERZEN + bonus.herz, bonusProzent: bonus.muenzen, stufen: [] });
+          // The reward itself comes from the server; until then the board already says „morgen“.
+          store({ ...daten, stand: fertigErzaehlt ? { ...r.stand, questTag: heute() } : r.stand });
+          speichereWarteschlange([...ladeWarteschlange(), m]);
+          void flush();
+          if (!fertigErzaehlt) setScreen({ kind: 'karte' });
+        }}
       />
     );
   }
@@ -1085,7 +1150,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const karten = pakete.flatMap((p) => p.uebungen.map((u) => karteKey(p.stunde, u.id)));
   // At most WDH_TAG a day (less what was repeated today), so it never piles up; everything on the page counts from this.
   const schonHeute = wiederholtHeute(heute());
-  const dran = heuteDran(stand.leitner, karten, daten.extra, heute(), schonHeute);
+  const dran = heuteDran(stand.leitner, karten, daten.extra, heute(), schonHeute, wdhPortion(stand.tage, heute()));
   const dueCount = dran.length;
   const morgen = morgenDran(stand.leitner, karten, daten.extra, heute());
   // „Wiederholen sofort“ from the teacher today: said so on the page.
@@ -1334,7 +1399,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     );
   }
 
-  const tab = screen.kind === 'wiederholen' ? 'wiederholen' : screen.kind === 'held' || screen.kind === 'laden' || screen.kind === 'gutscheine' ? 'held' : screen.kind === 'klasse' ? 'klasse' : screen.kind === 'aufgaben' ? 'aufgaben' : 'karte';
+  const tab = screen.kind === 'wiederholen' ? 'wiederholen' : screen.kind === 'held' || screen.kind === 'laden' || screen.kind === 'gutscheine' || screen.kind === 'pfad' || (screen.kind === 'schmiede' && screen.zurueck === 'held') ? 'held' : screen.kind === 'klasse' || screen.kind === 'zimmer' || screen.kind === 'schmiede' ? 'klasse' : screen.kind === 'aufgaben' ? 'aufgaben' : 'karte';
   /** To a tab of the bar: the page slides from the side the tab lies on. */
   const zuTab = (s: Screen, ziel: string) => wechseln(s, TAB_REIHE.indexOf(ziel) < TAB_REIHE.indexOf(tab) ? 'zurueck' : 'vor');
   /** Sign out after asking; rounds not sent yet would be lost, so that is said. */
@@ -1425,7 +1490,16 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         </main>
       );
     }
-    return rahmen(<HeldSeite key={screen.fach ?? ''} startFach={screen.fach} daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={(wo) => wechseln({ kind: 'laden', ...wo })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} />);
+    return rahmen(<HeldSeite key={screen.fach ?? ''} startFach={screen.fach} daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={(wo) => wechseln({ kind: 'laden', ...wo })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} onPfad={() => wechseln({ kind: 'pfad', zurueck: 'held' })} onSchmiede={() => wechseln({ kind: 'schmiede', platz: dorfInfo?.haeuser?.ich ?? null, zurueck: 'held' })} />);
+  }
+  if (screen.kind === 'pfad') {
+    return rahmen(<HeldenpfadSeite stand={stand} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: screen.zurueck }, 'zurueck')} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} />);
+  }
+  if (screen.kind === 'schmiede') {
+    return rahmen(<SchmiedeSeite stand={stand} aktion={aktion} setStand={setStand} platz={screen.platz} zurueck={screen.zurueck === 'held' ? 'Zum Helden' : 'Zum Dorf'} onZurueck={() => wechseln({ kind: screen.zurueck }, 'zurueck')} />);
+  }
+  if (screen.kind === 'zimmer') {
+    return rahmen(<HausInnenSeite key={screen.platz} platz={screen.platz} stand={stand} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'klasse' }, 'zurueck')} />);
   }
   if (screen.kind === 'gutscheine') {
     return rahmen(<GutscheineSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held' }, 'zurueck')} />);
@@ -1483,7 +1557,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         dorfAn={!!dorfInfo?.an}
         aufgabe={<KlassenAufgabeBox stand={stand} />}
         dorf={(mitschueler) => (
-          <DorfBox aktion={aktion} stand={stand} setStand={setStand} mitschueler={mitschueler} zeltStart={!!screen.zelt} hausStart={!!screen.haus} onDorf={setDorfInfo} />
+          <DorfBox aktion={aktion} stand={stand} setStand={setStand} mitschueler={mitschueler} zeltStart={!!screen.zelt} hausStart={!!screen.haus} onDorf={setDorfInfo} onZimmer={(platz) => hinein({ kind: 'zimmer', platz })} onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse' })} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} />
         )}
       />,
     );
@@ -1646,6 +1720,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         {(truhePlatz !== 'aufgaben' || stand.truhen > 0) && (
           <TruhenFortschritt rest={stand.sterneRest} truhen={stand.truhen} onOeffnen={() => setScreen({ kind: 'truhe', zurueck: 'karte' })} />
         )}
+        {stand.quests && <AbenteuerKarten stand={stand} tag={heuteTag} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} onPfad={() => wechseln({ kind: 'pfad', zurueck: 'karte' })} />}
       </aside>
       <div className="lq-karte-haupt">
         {faecher.length > 1 && (

@@ -4,8 +4,9 @@
 // Häuser gestalten (25.11.2026): „Haus gestalten“ opens the house large with one row of choices per part (AUSSEHEN);
 // free and changeable any time, locked choices show from which stage they come.
 import { useState } from 'react';
-import { AUSSEHEN, AUSSEHEN_TEILE, aussehenVon, HAUS_MIT_ARTIKEL, HAUS_STUFEN, hausAusbau, hausName, type Aussehen, type AussehenTeil, type Dorf } from '../dorf';
+import { AUSSEHEN, AUSSEHEN_ALT_ANZAHL, AUSSEHEN_TEILE, aussehenVon, HAUS_MIT_ARTIKEL, HAUS_STUFEN, hausAusbau, hausName, type Aussehen, type AussehenTeil, type Dorf } from '../dorf';
 import { FARBMUSTER, GRUND, HausEinzeln } from '../figuren/haeuser';
+import { readAussen, type Aussen } from '../moebel';
 import { heldenstufe } from '../rules';
 import { hausBauen, hausGestalten, lqText } from '../server';
 import type { Stand } from '../types';
@@ -24,9 +25,11 @@ interface Props {
   zeltStart?: boolean;
   /** Id of the heading, for a dialog that names itself by it. */
   titelId?: string;
+  /** Dorf 2.0: into the own room. */
+  onZimmer?: (platz: number) => void;
 }
 
-export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = false, titelId }: Props) {
+export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = false, titelId, onZimmer }: Props) {
   const h = dorf.haeuser;
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,6 +43,9 @@ export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = f
   const aussehen = h.plaetze[platz]?.aussehen ?? null;
   // The server sends `aussehen` (maybe null) once 20261204_lernquest_haus_aussehen.sql is in; before that no button.
   const kannGestalten = stufe !== null && stufe >= 1 && !!h.plaetze[platz] && 'aussehen' in h.plaetze[platz];
+  // Dorf 2.0: `aussen` comes with 20261214_lernquest_dorf_zwei.sql; before it the server only takes the older choices.
+  const alt = !h.plaetze[platz] || !('aussen' in h.plaetze[platz]);
+  const aussen = readAussen(h.plaetze[platz]?.aussen);
   const held = heldenstufe(stand.xp).stufe;
   const next = hausAusbau(stufe, { muenzen: stand.muenzen, heldenstufe: held });
 
@@ -73,6 +79,8 @@ export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = f
           stufe={stufe}
           start={aussehenVon(aussehen, platz, stufe)}
           platz={platz}
+          aussen={aussen}
+          alt={alt}
           speichern={async (a) => {
             setMsg('');
             try {
@@ -105,12 +113,17 @@ export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = f
         )
       ) : (
         <div className="lq-haus-zeile">
-          <HausBild stufe={stufe} aussehen={aussehen} platz={platz} />
+          <HausBild stufe={stufe} aussehen={aussehen} platz={platz} aussen={aussen} />
           <div className="lq-haus-text">
             {freude && (
               <p className="lq-klein" role="status">
                 {freude}
               </p>
+            )}
+            {onZimmer && (
+              <button type="button" className="lq-knopf lq-gold" onClick={() => onZimmer(platz)}>
+                Hineingehen
+              </button>
             )}
             {next.geht || next.grund !== 'fertig' ? (
               <>
@@ -175,10 +188,10 @@ export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = f
 }
 
 /** The own house alone on its plot (an empty staked plot before the tent). */
-function HausBild({ stufe, aussehen, platz }: { stufe: number | null; aussehen?: Aussehen | null; platz?: number }) {
+function HausBild({ stufe, aussehen, platz, aussen }: { stufe: number | null; aussehen?: Partial<Aussehen> | null; platz?: number; aussen?: Aussen }) {
   return (
     <svg className="lq-haus-bild" viewBox="-62 -126 124 164" role="img" aria-label={stufe === null ? 'Dein leeres Grundstück' : `Dein Haus: ${hausName(stufe)}`}>
-      {stufe === null ? <LeererPlatz /> : <HausEinzeln stufe={stufe} aussehen={aussehen} platz={platz ?? 0} />}
+      {stufe === null ? <LeererPlatz /> : <HausEinzeln stufe={stufe} aussehen={aussehen} platz={platz ?? 0} aussen={aussen} />}
     </svg>
   );
 }
@@ -191,28 +204,34 @@ function HausGestalten({
   stufe,
   start,
   platz,
+  aussen,
+  alt,
   speichern,
   abbrechen,
 }: {
   stufe: number;
   start: Aussehen;
   platz: number;
+  aussen: Aussen;
+  /** A server before Dorf 2.0: only the parts and choices it knows. */
+  alt: boolean;
   speichern: (a: Aussehen) => Promise<void>;
   abbrechen: () => void;
 }) {
   const [a, setA] = useState<Aussehen>(start);
   const [busy, setBusy] = useState(false);
   // Only parts with something to choose (the tent: its flag).
-  const teile = AUSSEHEN_TEILE.filter((t) => AUSSEHEN[t].wahl.filter((w) => w.ab <= stufe).length > 1);
+  const zahl = (t: AussehenTeil) => (alt ? ((AUSSEHEN_ALT_ANZAHL as Partial<Record<AussehenTeil, number>>)[t] ?? 0) : AUSSEHEN[t].wahl.length);
+  const teile = AUSSEHEN_TEILE.filter((t) => AUSSEHEN[t].wahl.slice(0, zahl(t)).filter((w) => w.ab <= stufe).length > 1);
   const mehr = HAUS_STUFEN[stufe + 1];
   return (
     <div className="lq-gestalten">
-      <HausBild stufe={stufe} aussehen={a} platz={platz} />
+      <HausBild stufe={stufe} aussehen={a} platz={platz} aussen={aussen} />
       {teile.map((t) => (
         <fieldset key={t} className="lq-gestalten-teil">
           <legend>{AUSSEHEN[t].name}</legend>
           <div className="lq-gestalten-wahl">
-            {AUSSEHEN[t].wahl.map((w, k) => {
+            {AUSSEHEN[t].wahl.slice(0, zahl(t)).map((w, k) => {
               const frei = w.ab <= stufe;
               return (
                 <button
@@ -240,7 +259,7 @@ function HausGestalten({
           disabled={busy}
           onClick={async () => {
             setBusy(true);
-            await speichern(a);
+            await speichern(alt ? (Object.fromEntries(Object.keys(AUSSEHEN_ALT_ANZAHL).map((t) => [t, a[t as AussehenTeil]])) as unknown as Aussehen) : a);
             setBusy(false);
           }}
         >

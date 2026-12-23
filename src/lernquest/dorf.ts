@@ -127,7 +127,9 @@ export interface HausPlatz {
   stufe: number | null;
   name?: string;
   /** The chosen look (20261204_lernquest_haus_aussehen.sql); null or missing = not chosen yet. */
-  aussehen?: Aussehen | null;
+  aussehen?: Partial<Aussehen> | null;
+  /** The two pieces outside (moebel.ts); sent since 20261214_lernquest_dorf_zwei.sql, `[null, null]` when empty. */
+  aussen?: unknown;
 }
 
 export interface Haeuser {
@@ -137,6 +139,8 @@ export interface Haeuser {
   plaetze: HausPlatz[];
   /** The own plot (children only). */
   ich: number | null;
+  /** Greetings other children left at the own house in the last 7 days (since 20261214). */
+  gruesse?: number;
 }
 
 // — Richtung A „Schlängelweg“ (decided 25.11.2026, docs/plan-klassendorf-haeuser.md) —
@@ -180,7 +184,7 @@ export const istWinter = (d: Date) => d.getMonth() === 11 || d.getMonth() <= 1;
 // decoration. A choice is free and can be changed at any time; more choices unlock with a higher house stage (`ab`).
 // Stored by index; the same lists are on the server (20261204_lernquest_haus_aussehen.sql, lq_aussehen_ok); change both.
 
-export type AussehenTeil = 'dach' | 'wand' | 'tuer' | 'fahne' | 'zaun' | 'garten' | 'deko';
+export type AussehenTeil = 'dach' | 'wand' | 'tuer' | 'fahne' | 'zaun' | 'garten' | 'deko' | 'fenster' | 'weg' | 'licht' | 'first';
 export interface AussehenWahl {
   name: string;
   /** House stage needed (HAUS_STUFEN index). */
@@ -196,6 +200,10 @@ export const AUSSEHEN: Record<AussehenTeil, { name: string; wahl: AussehenWahl[]
       { name: 'Moos', ab: 2 },
       { name: 'Pflaume', ab: 3 },
       { name: 'Gold', ab: 4 },
+      { name: 'Himmelblau', ab: 2 },
+      { name: 'Rosenrot', ab: 3 },
+      { name: 'Nachtblau', ab: 3 },
+      { name: 'Türkis', ab: 4 },
     ],
   },
   wand: {
@@ -207,6 +215,10 @@ export const AUSSEHEN: Record<AussehenTeil, { name: string; wahl: AussehenWahl[]
       { name: 'Grün', ab: 2 },
       { name: 'Gelb', ab: 2 },
       { name: 'Lila', ab: 3 },
+      { name: 'Rosa', ab: 2 },
+      { name: 'Türkis', ab: 2 },
+      { name: 'Weiß', ab: 3 },
+      { name: 'Nachtblau', ab: 4 },
     ],
   },
   tuer: {
@@ -218,6 +230,10 @@ export const AUSSEHEN: Record<AussehenTeil, { name: string; wahl: AussehenWahl[]
       { name: 'Grün', ab: 2 },
       { name: 'Gelb', ab: 2 },
       { name: 'Lila', ab: 3 },
+      { name: 'Rosa', ab: 1 },
+      { name: 'Türkis', ab: 2 },
+      { name: 'Weiß', ab: 2 },
+      { name: 'Nachtblau', ab: 3 },
     ],
   },
   fahne: {
@@ -229,6 +245,10 @@ export const AUSSEHEN: Record<AussehenTeil, { name: string; wahl: AussehenWahl[]
       { name: 'Grün', ab: 0 },
       { name: 'Lila', ab: 2 },
       { name: 'Rosa', ab: 2 },
+      { name: 'Türkis', ab: 0 },
+      { name: 'Orange', ab: 0 },
+      { name: 'Weiß', ab: 2 },
+      { name: 'Nachtblau', ab: 3 },
     ],
   },
   zaun: {
@@ -239,6 +259,8 @@ export const AUSSEHEN: Record<AussehenTeil, { name: string; wahl: AussehenWahl[]
       { name: 'Hecke', ab: 2 },
       { name: 'Lattenzaun', ab: 2 },
       { name: 'Steinmauer', ab: 3 },
+      { name: 'Rosenhecke', ab: 3 },
+      { name: 'Goldzaun', ab: 4 },
     ],
   },
   garten: {
@@ -249,6 +271,9 @@ export const AUSSEHEN: Record<AussehenTeil, { name: string; wahl: AussehenWahl[]
       { name: 'Gemüsebeet', ab: 1 },
       { name: 'Apfelbaum', ab: 2 },
       { name: 'Teich', ab: 3 },
+      { name: 'Sonnenblumen', ab: 2 },
+      { name: 'Kürbisse', ab: 2 },
+      { name: 'Kirschblüte', ab: 3 },
     ],
   },
   deko: {
@@ -260,9 +285,62 @@ export const AUSSEHEN: Record<AussehenTeil, { name: string; wahl: AussehenWahl[]
       { name: 'Fässer', ab: 2 },
       { name: 'Katze', ab: 3 },
       { name: 'Brunnen', ab: 4 },
+      { name: 'Briefkasten', ab: 1 },
+      { name: 'Hund', ab: 2 },
+      { name: 'Gartenzwerg', ab: 3 },
+      { name: 'Fuchs', ab: 4 },
+    ],
+  },
+  // Dorf 2.0 (23.12.2026)
+  fenster: {
+    name: 'Fenster',
+    wahl: [
+      { name: 'Schlicht', ab: 0 },
+      { name: 'Rote Läden', ab: 1 },
+      { name: 'Blaue Läden', ab: 1 },
+      { name: 'Grüne Läden', ab: 2 },
+      { name: 'Blumenkästen', ab: 2 },
+      { name: 'Goldrahmen', ab: 4 },
+    ],
+  },
+  weg: {
+    name: 'Weg',
+    wahl: [
+      { name: 'Pflaster', ab: 0 },
+      { name: 'Holzbretter', ab: 1 },
+      { name: 'Sand', ab: 1 },
+      { name: 'Trittsteine', ab: 2 },
+      { name: 'Blütenweg', ab: 3 },
+      { name: 'Goldweg', ab: 4 },
+    ],
+  },
+  licht: {
+    name: 'Lichter',
+    wahl: [
+      { name: 'Keine', ab: 0 },
+      { name: 'Lichterkette', ab: 1 },
+      { name: 'Lampions', ab: 2 },
+      { name: 'Wimpel', ab: 2 },
+      { name: 'Sterne', ab: 4 },
+    ],
+  },
+  first: {
+    name: 'Auf dem Dach',
+    wahl: [
+      { name: 'Nichts', ab: 0 },
+      { name: 'Wetterhahn', ab: 1 },
+      { name: 'Storchennest', ab: 2 },
+      { name: 'Stern', ab: 2 },
+      { name: 'Mond', ab: 3 },
+      { name: 'Kleiner Drache', ab: 4 },
     ],
   },
 };
+/** The seven parts every server knows; the four of Dorf 2.0 (23.12.2026) only travel to a server that knows them. */
+export const AUSSEHEN_ALT: AussehenTeil[] = ['dach', 'wand', 'tuer', 'fahne', 'zaun', 'garten', 'deko'];
+/** How many choices each of them had before; an older server refuses the later ones, and the automatic look keeps to them, so
+ *  no house changed by itself. New choices only go to the end of a list: the server stores the position. */
+export const AUSSEHEN_ALT_ANZAHL: Partial<Record<AussehenTeil, number>> = { dach: 6, wand: 6, tuer: 6, fahne: 6, zaun: 5, garten: 5, deko: 6 };
 export const AUSSEHEN_TEILE = Object.keys(AUSSEHEN) as AussehenTeil[];
 export type Aussehen = Record<AussehenTeil, number>;
 
@@ -270,7 +348,7 @@ export type Aussehen = Record<AussehenTeil, number>;
 export const aussehenErlaubt = (teil: AussehenTeil, wahl: number, stufe: number) =>
   Number.isInteger(wahl) && wahl >= 0 && wahl < AUSSEHEN[teil].wahl.length && AUSSEHEN[teil].wahl[wahl].ab <= stufe;
 
-/** The server's check: an object with exactly the seven parts, each an allowed choice for `stufe`. Null otherwise. */
+/** The server's check: an object with exactly these parts, each an allowed choice for `stufe`. Null otherwise. */
 export function aussehenGueltig(a: unknown, stufe: number): Aussehen | null {
   if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
   const o = a as Record<string, unknown>;
@@ -294,7 +372,7 @@ const mischen = (a: number, b: number) => {
 export function aussehenAuto(platz: number, stufe: number): Aussehen {
   const out = {} as Aussehen;
   AUSSEHEN_TEILE.forEach((t, i) => {
-    const frei = AUSSEHEN[t].wahl.map((w, k) => (w.ab <= stufe ? k : -1)).filter((k) => k >= 0);
+    const frei = AUSSEHEN[t].wahl.slice(0, AUSSEHEN_ALT_ANZAHL[t] ?? 1).map((w, k) => (w.ab <= stufe ? k : -1)).filter((k) => k >= 0);
     out[t] = frei.length ? frei[Math.floor(mischen(platz, i) * frei.length)] : 0;
   });
   return out;
