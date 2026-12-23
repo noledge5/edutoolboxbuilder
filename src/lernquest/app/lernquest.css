@@ -6960,3 +6960,171 @@ button.lq-teil:active {
 .lq-truhen-leiste.lq-eine-zeile {
   flex-wrap: nowrap;
 }
+
+/* — Three more formats (23.12.2026): number line, words in a sentence, letter tiles. — */
+.lq-strahl {
+  padding: var(--lq-a-6) var(--lq-a-5) 0;
+}
+.lq-strahl-flaeche {
+  position: relative;
+  height: 116px;
+  touch-action: none;
+  cursor: pointer;
+  border-radius: var(--lq-r-klein);
+}
+.lq-strahl-linie {
+  position: absolute;
+  inset: 64px calc(-1 * var(--lq-a-4)) auto;
+  height: 4px;
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-schrift);
+}
+.lq-strahl-strich {
+  position: absolute;
+  top: 56px;
+  width: 2px;
+  height: 20px;
+  margin-left: -1px;
+  background: var(--lq-gedaempft);
+}
+.lq-strahl-strich.gross {
+  top: 50px;
+  width: 4px;
+  height: 32px;
+  margin-left: -2px;
+  background: var(--lq-schrift);
+}
+.lq-strahl-strich b {
+  position: absolute;
+  top: 38px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--lq-t-text);
+}
+.lq-nadel {
+  position: absolute;
+  top: 12px;
+  width: 40px;
+  margin-left: -20px;
+  color: var(--lq-primary);
+  transition: left var(--lq-dauer-kurz) ease-out;
+  pointer-events: none;
+  animation: lq-nadel-faellt 0.25s ease-out;
+}
+.lq-nadel svg {
+  display: block;
+  transform-origin: 50% 100%;
+  transition: transform var(--lq-dauer-kurz) ease-out;
+}
+.lq-strahl-flaeche.zieht .lq-nadel svg {
+  transform: scale(1.2);
+}
+.lq-nadel-auge {
+  fill: var(--lq-karte);
+}
+.lq-nadel.ok {
+  color: var(--lq-ok);
+}
+.lq-nadel.nein {
+  color: var(--lq-fehler);
+  opacity: 0.75;
+}
+@keyframes lq-nadel-faellt {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+.lq-strahl-knoepfe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lq-a-3);
+  text-align: center;
+}
+.lq-strahl-knoepfe .lq-option {
+  flex: none;
+  width: 60px;
+  text-align: center;
+  font-size: var(--lq-t-gross);
+}
+
+.lq-wortsatz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lq-a-1);
+  margin: 0;
+}
+.lq-wortteil {
+  min-height: 44px;
+  min-width: 44px;
+  padding: var(--lq-a-1) var(--lq-a-2);
+  border: 0;
+  border-radius: var(--lq-r-klein);
+  background: none;
+  color: var(--lq-schrift);
+  font: inherit;
+  font-size: var(--lq-t-gross);
+  box-shadow: inset 0 -2px 0 var(--lq-linie);
+  cursor: pointer;
+  transition:
+    transform var(--lq-dauer-feder) var(--lq-feder-echt),
+    background-color var(--lq-dauer-kurz) ease-out;
+}
+.lq-wortteil:active {
+  transform: scale(0.94);
+}
+.lq-wortteil.an {
+  background: var(--lq-primary-flaeche);
+  box-shadow: inset 0 0 0 2px var(--lq-primary);
+}
+.lq-wortteil.ok {
+  background: var(--lq-ok-flaeche);
+  color: var(--lq-ok);
+  box-shadow: inset 0 0 0 2px var(--lq-ok);
+}
+.lq-wortteil.ok[aria-pressed='true'] {
+  animation: lq-stimmt 0.5s ease-out;
+}
+.lq-wortteil.nein {
+  background: var(--lq-fehler-flaeche);
+  color: var(--lq-fehler);
+  box-shadow: inset 0 0 0 2px var(--lq-fehler);
+}
+
+.lq-wortfeld {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--lq-a-2);
+}
+.lq-luecke.lq-stelle {
+  flex: 0 1 44px;
+  min-width: 44px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--lq-t-gross);
+  background: var(--lq-karte);
+}
+.lq-luecke.lq-stelle.voll:not(.ok, .nein) {
+  background: var(--lq-primary-flaeche);
+}
+.lq-luecke.lq-stelle.ok {
+  background: var(--lq-ok-flaeche);
+}
+.lq-luecke.lq-stelle.nein {
+  background: var(--lq-fehler-flaeche);
+}
+.lq-buchstaben {
+  justify-content: center;
+}
+.lq-buchstaben .lq-kachel {
+  min-width: 48px;
+  min-height: 48px;
+  padding: var(--lq-a-2);
+}
+.lq-kacheln.lq-buchstaben {
+  gap: var(--lq-a-2);
+}

@@ -10,6 +10,7 @@ import type { Lesson, Module } from '../library/types';
 import { BLOCK_TYPES } from '../model/blockTypes';
 import { seeded, shuffle } from '../model/zufall';
 import { isObj, str } from '../model/text';
+import { BUCHSTABEN, istWort, markierenAus, markiertText, schritte, STRICHE, strichVon, zahlText } from './formate';
 import { BILD_KEY, inStunden, KARTE_KEY, readLernkarte, sentenceTiles, shuffledTiles } from './paket';
 import type { Lernkarte, Niveau, PoolEintrag, Uebung } from './types';
 
@@ -38,6 +39,13 @@ const BILD_ID = /^[\w-]{1,64}$/;
 const ABLENKER_MAX = 3;
 /** Spellings that count for a typed answer. */
 const LOESUNGEN = [1, 4] as const;
+/** Largest number on a number line. */
+const ZAHL_MAX = 1e6;
+/** Words of a sentence to mark in, and how many of them can be right. */
+const WOERTER = [3, 20] as const;
+const TREFFER = [1, 5] as const;
+/** Letters too many when spelling with tiles. */
+const EXTRA_MAX = 4;
 export const NIVEAUS: Record<Niveau, string> = { 1: 'leicht', 2: 'mittel', 3: 'schwer' };
 const SOURCE_MAX = 16000;
 
@@ -148,6 +156,27 @@ function liesUebung(x: unknown): Uebung | null {
       const loesungen = texts(x.loesungen, LOESUNGEN)?.map((l) => l.trim());
       const aussage = x.aussage === undefined || x.aussage === '' ? '' : text(x.aussage);
       return loesungen && aussage !== null ? { art: 'schreiben', id, frage, ...(aussage ? { aussage } : {}), loesungen } : null;
+    }
+    case 'zahlenstrahl': {
+      const { von, bis, schritt, richtig } = x;
+      if (![von, bis, schritt, richtig].every((n) => typeof n === 'number' && Math.abs(n) <= ZAHL_MAX)) return null;
+      const strahl = { von: von as number, bis: bis as number, schritt: schritt as number };
+      const aussage = x.aussage === undefined || x.aussage === '' ? '' : text(x.aussage);
+      if (schritte(strahl.von, strahl.bis, strahl.schritt) === null || strichVon(strahl, richtig as number) === null || aussage === null) return null;
+      return { art: 'zahlenstrahl', id, frage, ...(aussage ? { aussage } : {}), ...strahl, richtig: richtig as number };
+    }
+    case 'markieren': {
+      const woerter = texts(x.woerter, WOERTER, 40);
+      if (!woerter || !Array.isArray(x.richtig) || x.richtig.length < TREFFER[0] || x.richtig.length > TREFFER[1]) return null;
+      const richtig = x.richtig.map((i) => index(i, woerter.length));
+      if (richtig.some((i) => i === null) || new Set(richtig).size !== richtig.length) return null;
+      return { art: 'markieren', id, frage, woerter, richtig: richtig as number[] };
+    }
+    case 'buchstaben': {
+      const aussage = x.aussage === undefined || x.aussage === '' ? '' : text(x.aussage);
+      if (typeof x.wort !== 'string' || !istWort(x.wort) || aussage === null) return null;
+      if (typeof x.extra !== 'string' || !/^\p{L}*$/u.test(x.extra) || [...x.extra].length > EXTRA_MAX) return null;
+      return { art: 'buchstaben', id, frage, ...(aussage ? { aussage } : {}), wort: x.wort, extra: x.extra };
     }
     default:
       return null;
@@ -388,6 +417,12 @@ export function kurzText(u: Uebung): string {
       return `Stellen im Bild: ${u.punkte.map(([, , n]) => n).join(', ')}`;
     case 'schreiben':
       return [u.aussage, u.loesungen[0]].filter(Boolean).join(' – ');
+    case 'zahlenstrahl':
+      return [u.aussage || u.frage, `${zahlText(u.richtig)} auf dem Zahlenstrahl ${zahlText(u.von)} bis ${zahlText(u.bis)}`].join(' – ');
+    case 'markieren':
+      return markiertText(u);
+    case 'buchstaben':
+      return [u.aussage, u.wort].filter(Boolean).join(' – ');
   }
 }
 
@@ -433,10 +468,13 @@ export function poolSystem(): string {
     '- gruppen: {"art":"gruppen","frage":"Sortiere.","gruppen":["…","…"],"karten":[["…",0],["…",1]]} – 2 bis 3 Gruppen, 4 bis 8 Karten, jede Gruppe mindestens eine Karte.',
     '- schreiben: {"art":"schreiben","frage":"Schreib das Wort auf Englisch.","aussage":"die Schwester","loesungen":["sister","the sister"]} – das Kind tippt ein Wort oder einen ganz kurzen Satz. Nur wenn die Lösung eindeutig ist (Vokabeln, Fachbegriffe, Zahlen); alle richtigen Schreibweisen angeben (höchstens 4). Groß- und Kleinschreibung und der Punkt am Ende zählen nicht.',
     '- bild: {"art":"bild","frage":"Welches Bild passt?","wort":"dog","bilder":["🐶","🐱","🐦"],"richtig":0} – 2 bis 4 Bilder, jedes ein Emoji oder "img:<kennung>" aus „Bilder der Stunde“, keine Wörter. Nur, wenn jedes Bild eindeutig ist.',
+    `- markieren: {"art":"markieren","frage":"Tippe die Verben an.","satz":"The dog [runs] and the cat [sleeps]."} – das Kind tippt Wörter in einem Satz an; die richtigen (1 bis 5) in eckigen Klammern, höchstens ${WOERTER[1]} Wörter. Gut für Wortarten, Signalwörter, Fachbegriffe in einem Satz oder den Fehler in einem Satz. Alle passenden Wörter markieren, kein anderes darf auch stimmen.`,
+    `- buchstaben: {"art":"buchstaben","frage":"Leg das Wort auf Englisch.","aussage":"die Schwester","wort":"sister","extra":"ae"} – das Kind legt ein Wort aus Buchstaben. Ein einzelnes Wort (${BUCHSTABEN[0]} bis ${BUCHSTABEN[1]} Buchstaben, ohne Leerzeichen und Bindestrich), "extra" sind 1 bis 3 Buchstaben zu viel, die Kinder hier verwechseln.`,
+    `- zahlenstrahl (nur, wenn es um Zahlen, Größen oder Jahre geht): {"art":"zahlenstrahl","frage":"Wo liegt die Zahl?","aussage":"350","von":0,"bis":1000,"schritt":50,"richtig":350} – das Kind setzt eine Nadel auf den richtigen Strich. (bis − von) ÷ schritt muss eine ganze Zahl von ${STRICHE[0]} bis ${STRICHE[1]} sein und „richtig“ auf einem Strich liegen; Dezimalzahlen mit Punkt schreiben.`,
     '',
     '## Antwort',
-    `Nur ein JSON-Block: {"format":"${POOL_FORMAT}","hilfe":[{"titel":"…","text":"…","beispiele":["…"]}],"uebungen":[{"art":"…","niveau":1,"tipp":"…","erklaerung":"…",…}]}. Etwa ${POOL_ZIEL} Übungen, je ein Drittel leicht, mittel und schwer, jedes Format mindestens einmal (hoeren nur in Englisch-Stunden, bild nur, wenn es passt).`,
-    'Leicht sind vor allem waehlen, richtigfalsch, paare und bild; mittel vor allem luecke, reihenfolge, gruppen und hoeren; schwer vor allem schreiben, Lücken mit mehreren Wörtern und Fragen, die das Gelernte auf einen neuen Fall übertragen.',
+    `Nur ein JSON-Block: {"format":"${POOL_FORMAT}","hilfe":[{"titel":"…","text":"…","beispiele":["…"]}],"uebungen":[{"art":"…","niveau":1,"tipp":"…","erklaerung":"…",…}]}. Etwa ${POOL_ZIEL} Übungen, je ein Drittel leicht, mittel und schwer, jedes Format mindestens einmal (hoeren nur in Englisch-Stunden, bild und zahlenstrahl nur, wenn es passt).`,
+    'Leicht sind vor allem waehlen, richtigfalsch, paare und bild; mittel vor allem luecke, reihenfolge, gruppen, markieren, buchstaben, zahlenstrahl und hoeren; schwer vor allem schreiben, Lücken mit mehreren Wörtern und Fragen, die das Gelernte auf einen neuen Fall übertragen.',
   ].join('\n');
 }
 
@@ -543,6 +581,14 @@ function ohneZusatz(x: unknown, id: string, en: boolean, erlaubt: Set<string>): 
       });
     case 'schreiben':
       return readUebung({ art: 'schreiben', id, frage: frage || 'Schreib die Antwort.', aussage: s(x.aussage), loesungen: strs(x.loesungen) });
+    case 'zahlenstrahl':
+      return readUebung({ art: 'zahlenstrahl', id, frage: frage || 'Wo liegt die Zahl?', aussage: s(x.aussage), von: Number(x.von), bis: Number(x.bis), schritt: Number(x.schritt), richtig: Number(x.richtig) });
+    case 'markieren': {
+      const u = markierenAus(id, frage || 'Tippe die richtigen Wörter an.', s(x.satz));
+      return u && readUebung(u);
+    }
+    case 'buchstaben':
+      return readUebung({ art: 'buchstaben', id, frage: frage || 'Leg das Wort.', aussage: s(x.aussage), wort: s(x.wort), extra: s(x.extra) });
     case 'bild': {
       // Only pictures the child really sees: emoji, or a picture of the lesson's sheets (not any id of the library).
       const bilder = strs(x.bilder);

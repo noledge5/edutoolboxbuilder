@@ -71,12 +71,18 @@ type UebungArt =
    */
   | { art: 'punkt'; id: string; frage: string; bild: string; punkte: [number, number, string][] }
   /** Type the answer (a word or a short sentence); every spelling in `loesungen` counts, the first one is shown. */
-  | { art: 'schreiben'; id: string; frage: string; aussage?: string; loesungen: string[] };
+  | { art: 'schreiben'; id: string; frage: string; aussage?: string; loesungen: string[] }
+  /** Put the pin on the right mark of a number line from `von` to `bis` with a mark every `schritt` (23.12.2026). */
+  | { art: 'zahlenstrahl'; id: string; frage: string; aussage?: string; von: number; bis: number; schritt: number; richtig: number }
+  /** Tap the words asked for in a sentence („Tippe die Verben an“); `richtig` are their places in `woerter`. */
+  | { art: 'markieren'; id: string; frage: string; woerter: string[]; richtig: number[] }
+  /** Spell a word with letter tiles; `extra` are letters too many. */
+  | { art: 'buchstaben'; id: string; frage: string; aussage?: string; wort: string; extra: string };
 
 export type UebungsArt = Uebung['art'];
 
 /** The kinds this version can show; a package from a newer Baukasten may hold others, which are left out. */
-export const UEBUNGS_ARTEN: readonly UebungsArt[] = ['waehlen', 'richtigfalsch', 'paare', 'luecke', 'reihenfolge', 'gruppen', 'bild', 'punkt', 'schreiben'];
+export const UEBUNGS_ARTEN: readonly UebungsArt[] = ['waehlen', 'richtigfalsch', 'paare', 'luecke', 'reihenfolge', 'gruppen', 'bild', 'punkt', 'schreiben', 'zahlenstrahl', 'markieren', 'buchstaben'];
 
 /** One exercise of a lesson's KI-Fragenpool: shown to the class only once the teacher released it (`frei`). */
 export interface PoolEintrag {

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import helferUrl from '../../../scripts/spieltest-helfer.js?url';
 import { Runde } from '../app/Runde';
-import { loesungText } from '../rules';
+import { karteKey, loesungText } from '../rules';
 import { LEERER_STAND, PAKET_FORMAT, UEBUNGS_ARTEN, type Paket, type UebungsArt } from '../types';
 import { BEISPIELE, FORMATE, type Beispiel } from './beispiele';
 import { einlesen, ladeEigene, speichereEigene } from './eigene';
@@ -78,7 +78,8 @@ export function Spiel({ id }: { id: string }) {
       uebungen={[{ u: b.u, stunde: 'werkstatt' }]}
       stunde="werkstatt"
       runde={0}
-      stand={LEERER_STAND}
+      // already met once, so „Schreiben“ is typed here (a new word would be laid with letters, formate.ts)
+      stand={{ ...LEERER_STAND, leitner: { [karteKey('werkstatt', b.u.id)]: [1, 0] } }}
       herzen={3}
       titel={`${FORMATE[b.u.art].name} · ${b.titel}`}
       held={{}}

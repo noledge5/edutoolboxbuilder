@@ -76,6 +76,9 @@ export function fragenAus(u: Uebung, seed = u.id): BossFrage[] {
     case 'bild':
     case 'punkt':
     case 'schreiben':
+    case 'zahlenstrahl':
+    case 'markieren':
+    case 'buchstaben':
       return [];
   }
 }

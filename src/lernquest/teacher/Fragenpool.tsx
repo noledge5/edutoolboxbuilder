@@ -16,6 +16,7 @@ import { useAiSettings } from '../../ai/useAi';
 import type { Lesson, Module, Settings } from '../../library/types';
 import { imageForClaude, useImageUrl } from '../../storage/images';
 import { RUNDE_MAX, RUNDEN_MAX } from '../rules';
+import { markierenAus, markiertText, zahlText } from '../formate';
 import { ablenkerVon, bilderDerStunde, bilderFuerClaude, frueherVon, lueckeAus, lueckeText, mitZusatz, neueEintraege, neueId, NIVEAUS, POOL_MAX, poolAnfrage, poolAusAntwort, poolPrompt, poolSystem, POOL_ZIEL, PUNKTE, punktAufgabe, readUebung, reihenfolgeAus } from '../fragenpool';
 import { BILD_KEY, buildPaket, KARTE_KEY, mitBildern } from '../paket';
 import { AlsKind } from './AlsKind';
@@ -33,6 +34,9 @@ const ARTEN: Record<UebungsArt, string> = {
   bild: 'Bild wählen',
   punkt: 'Punkte im Bild',
   schreiben: 'Selbst schreiben',
+  zahlenstrahl: 'Zahlenstrahl',
+  markieren: 'Wörter markieren',
+  buchstaben: 'Buchstaben legen',
 };
 /** Exercises the rounds of one station show at most (3 rounds × 10). */
 const RUNDEN_PLATZ = RUNDEN_MAX * RUNDE_MAX;
@@ -424,6 +428,24 @@ function Vorschau({ u }: { u: Uebung }) {
           {u.loesungen.length > 1 && <span className="lqt-pool-neben"> · auch richtig: {u.loesungen.slice(1).join(', ')}</span>}
         </p>
       )}
+      {u.art === 'zahlenstrahl' && (
+        <p>
+          {u.aussage && `${u.aussage} → `}
+          <b>{zahlText(u.richtig)}</b>
+          <span className="lqt-pool-neben">
+            {' '}
+            · Zahlenstrahl von {zahlText(u.von)} bis {zahlText(u.bis)}, ein Strich ist {zahlText(u.schritt)}
+          </span>
+        </p>
+      )}
+      {u.art === 'markieren' && <p>{markiertText(u)}</p>}
+      {u.art === 'buchstaben' && (
+        <p>
+          {u.aussage && `${u.aussage} → `}
+          <b>{u.wort}</b>
+          {u.extra && <span className="lqt-pool-neben"> · Buchstaben zu viel: {[...u.extra].join(', ')}</span>}
+        </p>
+      )}
       {u.tipp && <p className="lqt-pool-neben">Tipp: {u.tipp}</p>}
       {u.erklaerung && <p className="lqt-pool-neben">Erklärung: {u.erklaerung}</p>}
     </div>
@@ -433,7 +455,9 @@ function Vorschau({ u }: { u: Uebung }) {
 /** Text changes of one exercise; the right answers can be changed too, the number of options cannot. */
 function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): void; onCancel(): void }) {
   const [d, setD] = useState<Uebung>(u);
-  const [satz, setSatz] = useState(u.art === 'luecke' ? lueckeText(u) : '');
+  const [satz, setSatz] = useState(u.art === 'luecke' ? lueckeText(u) : u.art === 'markieren' ? markiertText(u) : '');
+  /** The four numbers of a number line as typed (von, bis, schritt, richtig); a comma is fine. */
+  const [zahlen, setZahlen] = useState(() => (u.art === 'zahlenstrahl' ? [u.von, u.bis, u.schritt, u.richtig].map(zahlText) : []));
   const [ablenker, setAblenker] = useState(u.art === 'luecke' ? ablenkerVon(u).join(', ') : '');
   const [loesungen, setLoesungen] = useState(u.art === 'schreiben' ? u.loesungen.join(' / ') : '');
   // Kept apart from the exercise: gap and word order are built anew on saving and would lose them.
@@ -448,6 +472,11 @@ function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): voi
     if (d.art === 'luecke') next = lueckeAus(d.id, d.frage, satz, ablenker.split(','));
     if (d.art === 'reihenfolge') next = reihenfolgeAus(d.id, d.frage, d.loesung, d.hinweis.trim());
     if (d.art === 'schreiben') next = { ...d, loesungen: loesungen.split(/\s+\/\s+/).map((l) => l.trim()).filter(Boolean) };
+    if (d.art === 'markieren') next = markierenAus(d.id, d.frage, satz);
+    if (d.art === 'zahlenstrahl') {
+      const [von, bis, schritt, richtig] = zahlen.map((z) => (z.trim() ? Number(z.trim().replace(',', '.').replace('−', '-')) : NaN));
+      next = { ...d, von, bis, schritt, richtig };
+    }
     const ok = next && tipp.length <= 200 && mitZusatz(next, erklaerung, niveau, tipp);
     if (!ok) {
       setFehler(
@@ -455,6 +484,12 @@ function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): voi
           ? 'Der Tipp darf höchstens 200 Zeichen haben.'
           : erklaerung.length > 240
           ? 'Die Erklärung darf höchstens 240 Zeichen haben.'
+          : d.art === 'zahlenstrahl'
+            ? 'So geht der Zahlenstrahl nicht: Er braucht 4 bis 20 gleiche Schritte, und die Lösung muss auf einem Strich liegen.'
+            : d.art === 'markieren'
+            ? 'Schreib die richtigen Wörter (1 bis 5) in eckige Klammern, z. B. „The dog [runs].“'
+            : d.art === 'buchstaben'
+            ? 'Das Wort braucht 2 bis 12 Buchstaben ohne Leerzeichen, dazu höchstens 4 Buchstaben zu viel.'
           : d.art === 'schreiben'
             ? 'Schreib 1 bis 4 richtige Schreibweisen, mit Leerzeichen und Schrägstrich getrennt, z. B. „sister / the sister“.'
             : d.art === 'luecke'
@@ -548,6 +583,20 @@ function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): voi
         <>
           {feld('Was übersetzt oder beantwortet wird (freiwillig)', d.aussage ?? '', (aussage) => set({ aussage }))}
           {feld('Richtige Schreibweisen, mit „ / “ getrennt (die erste wird gezeigt)', loesungen, setLoesungen)}
+        </>
+      )}
+      {d.art === 'zahlenstrahl' && (
+        <>
+          {feld('Zahl oder Aufgabe (freiwillig)', d.aussage ?? '', (aussage) => set({ aussage }))}
+          {['Anfang des Strahls', 'Ende des Strahls', 'Ein Strich ist', 'Richtige Zahl'].map((name, i) => feld(name, zahlen[i], (v) => setZahlen(zahlen.map((z, k) => (k === i ? v : z))), name))}
+        </>
+      )}
+      {d.art === 'markieren' && feld('Satz, richtige Wörter in [eckigen Klammern]', satz, setSatz)}
+      {d.art === 'buchstaben' && (
+        <>
+          {feld('Was gesucht wird (freiwillig)', d.aussage ?? '', (aussage) => set({ aussage }))}
+          {feld('Wort', d.wort, (wort) => set({ wort: wort.trim() }))}
+          {feld('Buchstaben zu viel (höchstens 4)', d.extra, (extra) => set({ extra: extra.replace(/[\s,]/g, '') }))}
         </>
       )}
       {feld('Tipp vor dem Antworten (verrät nicht die Lösung)', tipp, setTipp)}

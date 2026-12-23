@@ -39,7 +39,10 @@ window.T = {
         : u.art === 'reihenfolge' ? u.kacheln.every((k) => body.includes(k))
         : u.art === 'gruppen' ? u.gruppen.every((g) => body.includes(g))
         : u.art === 'bild' ? body.includes(u.wort)
-        : u.art === 'schreiben' ? !!document.querySelector('.lq-eingabe')
+        : u.art === 'schreiben' ? !!document.querySelector('.lq-eingabe, .lq-wortfeld')
+        : u.art === 'zahlenstrahl' ? !!document.querySelector('.lq-strahl') && (!u.aussage || body.includes(clean(u.aussage)))
+        : u.art === 'markieren' ? T.q('.lq-wortteil').map((b) => b.innerText).join(' ') === u.woerter.join(' ')
+        : u.art === 'buchstaben' ? !!document.querySelector('.lq-wortfeld') && (!u.aussage || body.includes(clean(u.aussage)))
         : true,
       );
   },
@@ -105,6 +108,26 @@ window.T = {
       const bild = (b) => (window.__bilder ? b.querySelector('img')?.getAttribute('src') === window.__bilder[want] : !!b.querySelector('img'));
       const hit = bs.find((b) => b.querySelector('.lq-emoji')?.innerText === want || (want.startsWith('img:') && bild(b)));
       (right ? hit : bs.find((b) => b !== hit)).click();
+    } else if (u.art === 'buchstaben' || (u.art === 'schreiben' && document.querySelector('.lq-wortfeld'))) {
+      // a word to write that is new to the child is laid with letters (zumLegen)
+      const wort = [...(u.wort ?? u.loesungen[0])];
+      for (const b of right ? wort : [...wort].reverse()) {
+        tile(b).click();
+        await T.sleep(40);
+      }
+    } else if (u.art === 'zahlenstrahl') {
+      const fl = document.querySelector('.lq-strahl-flaeche');
+      const r = fl.getBoundingClientRect();
+      const wert = right ? u.richtig : u.richtig === u.von ? u.bis : u.von;
+      const an = { bubbles: true, pointerId: 1, clientX: r.left + (r.width * (wert - u.von)) / (u.bis - u.von), clientY: r.top + r.height / 2 };
+      fl.dispatchEvent(new PointerEvent('pointerdown', an));
+      fl.dispatchEvent(new PointerEvent('pointerup', an));
+    } else if (u.art === 'markieren') {
+      const wahl = right ? u.richtig : [u.woerter.findIndex((_, i) => !u.richtig.includes(i)), ...u.richtig.slice(1)];
+      for (const i of wahl) {
+        T.q('.lq-wortteil')[i].click();
+        await T.sleep(40);
+      }
     } else if (u.art === 'schreiben') {
       // React listens to `input`; the value must go in through the native setter.
       const el = document.querySelector('.lq-eingabe');

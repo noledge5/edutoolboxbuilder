@@ -4,6 +4,7 @@
 // is not checked again here.
 import { normalize } from '../share/normalize';
 import { kurzText, ablenkerVon } from './fragenpool';
+import { beschriftet, ohneZeichen, strichVon } from './formate';
 import type { Uebung } from './types';
 
 export interface Befund {
@@ -59,7 +60,12 @@ function alleTexte(u: Uebung): string[] {
     case 'punkt':
       t.push(...u.punkte.map(([, , n]) => n));
       break;
+    case 'markieren':
+      t.push(u.woerter.join(' '));
+      break;
     case 'schreiben':
+    case 'zahlenstrahl':
+    case 'buchstaben':
       t.push(u.aussage);
       break;
   }
@@ -101,6 +107,10 @@ function loesungsWoerter(u: Uebung): string[] {
       return u.teile.filter((_, i) => i % 2 === 1);
     case 'schreiben':
       return u.loesungen;
+    case 'buchstaben':
+      return [u.wort];
+    case 'markieren':
+      return u.richtig.map((i) => ohneZeichen(u.woerter[i]));
     case 'reihenfolge':
       return [u.loesung];
     case 'bild':
@@ -182,6 +192,14 @@ export function pruefeFrage(u: Uebung, kontext: { lang: 'de' | 'en'; andere: Ueb
   // Too little to choose from (readUebung already refuses fewer than two).
   if (u.art === 'waehlen' && u.optionen.length === 2 && !u.hoeren) add('wenig', 'Nur zwei Optionen – die Kinder raten zu leicht.', 'hinweis');
   if (u.art === 'paare' && u.paare.length < 3) add('wenig', 'Weniger als drei Paare – zu leicht zu raten.', 'hinweis');
+
+  if (u.art === 'markieren') {
+    // The same word twice, only one of them right: the child cannot know which one is meant.
+    const doppelt = u.richtig.find((i) => u.woerter.some((w, k) => !u.richtig.includes(k) && normalize(ohneZeichen(w)) === normalize(ohneZeichen(u.woerter[i]))));
+    if (doppelt !== undefined) add('ablenker', `„${ohneZeichen(u.woerter[doppelt])}“ steht noch einmal im Satz, zählt dort aber nicht.`, 'hinweis');
+    if (u.richtig.length === u.woerter.length) add('wenig', 'Alle Wörter sind richtig – es gibt nichts zu entscheiden.', 'fehler');
+  }
+  if (u.art === 'zahlenstrahl' && beschriftet(u).includes(strichVon(u, u.richtig) ?? -1)) add('wenig', 'Die Lösung steht schon als Zahl am Strahl.', 'hinweis');
 
   // The instructions are German (poolSystem).
   if (kontext.lang === 'de' && ENGLISCH_START.test(u.frage.trim())) add('sprache', 'Die Anweisung ist auf Englisch, sie soll deutsch sein.', 'hinweis');

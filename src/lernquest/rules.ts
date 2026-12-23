@@ -1,6 +1,7 @@
 // The rules of Lernquest: rounds of a station, checking answers, experience and hero level, stars, the weekly goal
 // and spaced repetition (Leitner boxes). Pure, so it is tested without a browser. The server applies the same reward
 // rules in `lq_runde_melden` (supabase/migrations/20261106_lernquest.sql); change both together.
+import { ohneZeichen, zahlText } from './formate';
 import { normalize } from '../share/normalize';
 import { seeded, shuffle } from '../model/zufall';
 import type { KlassenAufgabe, Niveau, Stand, TagesStand, Uebung, Zaehler } from './types';
@@ -91,7 +92,10 @@ export type Antwort =
   | { art: 'bild'; gewaehlt: number }
   /** One tap per point: which point was asked for and where the child tapped (percent of the picture). */
   | { art: 'punkt'; getippt: { ziel: number; x: number; y: number }[] }
-  | { art: 'schreiben'; text: string };
+  | { art: 'schreiben'; text: string }
+  | { art: 'zahlenstrahl'; wert: number }
+  | { art: 'markieren'; gewaehlt: number[] }
+  | { art: 'buchstaben'; text: string };
 
 /** How far from a point a tap may land, in percent of the picture. */
 export const PUNKT_RADIUS = 12;
@@ -226,6 +230,12 @@ export function istRichtig(u: Uebung, a: Antwort): boolean {
     }
     case 'schreiben':
       return a.art === 'schreiben' && u.loesungen.some((l) => gleicheAntwort(l, a.text));
+    case 'zahlenstrahl':
+      return a.art === 'zahlenstrahl' && Math.abs(a.wert - u.richtig) < 1e-6;
+    case 'markieren':
+      return a.art === 'markieren' && a.gewaehlt.length === u.richtig.length && u.richtig.every((i) => a.gewaehlt.includes(i));
+    case 'buchstaben':
+      return a.art === 'buchstaben' && gleich(a.text, u.wort);
   }
 }
 
@@ -250,6 +260,12 @@ export function richtigeAntwort(u: Uebung): Antwort {
       return { art: 'punkt', getippt: u.punkte.map(([x, y], ziel) => ({ ziel, x, y })) };
     case 'schreiben':
       return { art: 'schreiben', text: u.loesungen[0] };
+    case 'zahlenstrahl':
+      return { art: 'zahlenstrahl', wert: u.richtig };
+    case 'markieren':
+      return { art: 'markieren', gewaehlt: u.richtig };
+    case 'buchstaben':
+      return { art: 'buchstaben', text: u.wort };
   }
 }
 
@@ -282,6 +298,12 @@ export function loesungText(u: Uebung): string {
       return 'die grünen Punkte im Bild';
     case 'schreiben':
       return u.loesungen[0];
+    case 'zahlenstrahl':
+      return zahlText(u.richtig);
+    case 'markieren':
+      return u.richtig.map((i) => ohneZeichen(u.woerter[i])).join(', ');
+    case 'buchstaben':
+      return u.wort;
   }
 }
 
@@ -304,8 +326,12 @@ export function merksatz(u: Uebung): { frage: string; antwort: string } | null {
       const b = u.bilder[u.richtig] ?? '';
       return b.startsWith('img:') ? null : { frage: u.wort, antwort: b };
     }
+    case 'markieren':
+      return { frage: `${u.frage} ${u.woerter.join(' ')}`, antwort: loesungText(u) };
     case 'schreiben':
-      return { frage: u.aussage ? `${u.frage} ${u.aussage}` : u.frage, antwort: u.loesungen[0] };
+    case 'zahlenstrahl':
+    case 'buchstaben':
+      return { frage: u.aussage ? `${u.frage} ${u.aussage}` : u.frage, antwort: loesungText(u) };
     case 'punkt':
       return null;
   }

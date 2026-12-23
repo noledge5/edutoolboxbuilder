@@ -4,6 +4,7 @@
 import { naechsterSatz, SATZ_FALSCH, SATZ_RICHTIG } from '../selbst';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { fastRichtig, fehlgriffHinweis, heute, istRichtig, karteKey, karteNach, loesungText, nachAntwort, serieMeilenstein, tagesLast, tagNummer, type Antwort } from '../rules';
+import { zumLegen } from '../formate';
 import type { Avatar } from '../teile';
 import type { Paket, Stand, Uebung } from '../types';
 import { KopfBild } from './avatar';
@@ -70,7 +71,10 @@ const prueftSelbst = (u: Uebung) => u.art === 'paare' || u.art === 'punkt';
 /** Formats that show the solution on the exercise itself once it is checked; the others get „Richtig wäre: …“. */
 const loesungSichtbar = (u: Uebung) => prueftSelbst(u) || u.art === 'bild';
 
-export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, held, wieder = true, zurueck = 0, onAbbruch, onFertig, paketVon, gefuehrt = false, gegner }: RundeProps) {
+export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel: kicker, held, wieder = true, zurueck = 0, onAbbruch, onFertig, paketVon, gefuehrt = false, gegner }: RundeProps) {
+  /** A new word is laid with letters, a known one typed (formate.ts); a test always asks it typed. Decided once, so the
+   *  round does not change under the child when its answers arrive. */
+  const [uebungen] = useState(() => gestellt.map((x) => (wieder && !stand.leitner[karteKey(x.stunde, x.u.id)] ? { ...x, u: zumLegen(x.u) } : x)));
   /** Exercise indexes in the order played; a missed one is appended. */
   const [reihe, setReihe] = useState(() => uebungen.map((_, i) => i));
   const [pos, setPos] = useState(0);
@@ -87,7 +91,7 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
   const nochmal = pos >= n;
   const paket = item && paketVon?.(item.stunde);
   const englisch = paket?.lang === 'en';
-  const hoerSatz = englisch && item ? nachDemPruefen(item.u) : '';
+  const hoerSatz = englisch && item ? nachDemPruefen(gestellt[reihe[pos]]?.u ?? item.u) : '';
   // The recordings of the whole round load at the start, so every speaker and the sentence after „Prüfen“ play at once.
   useEffect(() => {
     konfettiHolen();
@@ -175,7 +179,7 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
         return;
       }
       if (ok === null && /^[1-9]$/.test(e.key)) {
-        const knoepfe = [...document.querySelectorAll<HTMLButtonElement>('.lq-uebung :is(.lq-option, .lq-bild, .lq-rf button, .lq-kacheln .lq-kachel, .lq-gruppe-kopf)')].filter(
+        const knoepfe = [...document.querySelectorAll<HTMLButtonElement>('.lq-uebung :is(.lq-option, .lq-bild, .lq-rf button, .lq-kacheln .lq-kachel, .lq-gruppe-kopf, .lq-wortteil)')].filter(
           (k) => !k.disabled && !k.classList.contains('weg'),
         );
         const k = knoepfe[Number(e.key) - 1];
