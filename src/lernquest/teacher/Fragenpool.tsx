@@ -17,7 +17,7 @@ import type { Lesson, Module, Settings } from '../../library/types';
 import { imageForClaude, useImageUrl } from '../../storage/images';
 import { RUNDE_MAX, RUNDEN_MAX } from '../rules';
 import { markierenAus, markiertText, zahlText } from '../formate';
-import { ablenkerVon, bilderDerStunde, bilderFuerClaude, frueherVon, lueckeAus, lueckeText, mitZusatz, neueEintraege, neueId, NIVEAUS, POOL_MAX, poolAnfrage, poolAusAntwort, poolPrompt, poolSystem, POOL_ZIEL, PUNKTE, punktAufgabe, readUebung, reihenfolgeAus } from '../fragenpool';
+import { ablenkerVon, denkfehlerAus, denkfehlerText, mitDenkfehler, bilderDerStunde, bilderFuerClaude, frueherVon, lueckeAus, lueckeText, mitZusatz, neueEintraege, neueId, NIVEAUS, POOL_MAX, poolAnfrage, poolAusAntwort, poolPrompt, poolSystem, POOL_ZIEL, PUNKTE, punktAufgabe, readUebung, reihenfolgeAus } from '../fragenpool';
 import { BILD_KEY, buildPaket, KARTE_KEY, mitBildern } from '../paket';
 import { AlsKind } from './AlsKind';
 import { bildVorschau } from './senden';
@@ -448,6 +448,11 @@ function Vorschau({ u }: { u: Uebung }) {
       )}
       {u.tipp && <p className="lqt-pool-neben">Tipp: {u.tipp}</p>}
       {u.erklaerung && <p className="lqt-pool-neben">Erklärung: {u.erklaerung}</p>}
+      {u.denkfehler?.map((d) => (
+        <p key={d.antwort} className="lqt-pool-neben">
+          Bei „{d.antwort}“: {d.satz}
+        </p>
+      ))}
     </div>
   );
 }
@@ -463,6 +468,7 @@ function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): voi
   // Kept apart from the exercise: gap and word order are built anew on saving and would lose them.
   const [erklaerung, setErklaerung] = useState(u.erklaerung ?? '');
   const [tipp, setTipp] = useState(u.tipp ?? '');
+  const [denkfehler, setDenkfehler] = useState(denkfehlerText(u));
   const [niveau, setNiveau] = useState<Niveau | undefined>(u.niveau);
   const [fehler, setFehler] = useState('');
   const set = (patch: Partial<Uebung>) => setD((x) => ({ ...x, ...patch }) as Uebung);
@@ -477,7 +483,7 @@ function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): voi
       const [von, bis, schritt, richtig] = zahlen.map((z) => (z.trim() ? Number(z.trim().replace(',', '.').replace('−', '-')) : NaN));
       next = { ...d, von, bis, schritt, richtig };
     }
-    const ok = next && tipp.length <= 200 && mitZusatz(next, erklaerung, niveau, tipp);
+    const ok = next && tipp.length <= 200 && mitZusatz(next, erklaerung, niveau, tipp, denkfehlerAus(denkfehler));
     if (!ok) {
       setFehler(
         tipp.length > 200
@@ -498,6 +504,11 @@ function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): voi
               ? 'Der Satz braucht 2 bis 14 Wörter.'
               : 'So geht die Aufgabe nicht: Kein Feld darf leer sein, Texte höchstens 240 Zeichen, jede Gruppe braucht eine Karte.',
       );
+      return;
+    }
+    // A sentence for an answer the exercise does not have would be dropped without a word.
+    if (mitDenkfehler(ok) && denkfehler.split('\n').filter((z) => z.trim()).length !== (ok.denkfehler?.length ?? 0)) {
+      setFehler('Bei den Sätzen zu falschen Antworten passt etwas nicht: höchstens 5 Zeilen, jede „falsche Antwort = Satz“, die Antwort genau wie in der Aufgabe, der Satz höchstens 160 Zeichen.');
       return;
     }
     onSave(ok);
@@ -601,6 +612,12 @@ function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): voi
       )}
       {feld('Tipp vor dem Antworten (verrät nicht die Lösung)', tipp, setTipp)}
       {feld('Erklärung nach einem Fehler (freiwillig)', erklaerung, setErklaerung)}
+      {mitDenkfehler(d) && (
+        <label className="lqt-pool-feld">
+          <span>Satz zu einer bestimmten falschen Antwort (freiwillig, je Zeile „falsche Antwort = Satz“)</span>
+          <textarea className="input" rows={3} value={denkfehler} placeholder="am = am passt nur zu I." onChange={(e) => setDenkfehler(e.target.value)} />
+        </label>
+      )}
       <label className="lqt-pool-feld">
         <span>Schwierigkeit</span>
         <select className="input" value={niveau ?? ''} onChange={(e) => setNiveau(e.target.value ? (Number(e.target.value) as Niveau) : undefined)}>

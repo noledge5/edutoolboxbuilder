@@ -9,6 +9,7 @@ import '@fontsource/nunito/latin-ext-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-ext-800.css';
 import './lernquest.css';
+import './karte.css';
 import { LernquestApp } from './LernquestApp';
 import { BilderRahmen } from './hochgeladen';
 import { ruhigAn, setzeRuhig } from './speicher';

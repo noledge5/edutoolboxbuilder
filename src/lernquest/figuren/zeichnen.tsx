@@ -11,10 +11,14 @@ export const stern = (x: number, y: number, r: number, zacken = 5) => {
   return `M${pts.join(' L')} Z`;
 };
 
+/** The time for a picture that never moves (shop, chest, wardrobe): everything as at 0, but without sparkles. A white
+ *  sparkle standing still on a white card looked like a bite out of the crown (23.12.2026). */
+export const STILL = -0.001;
+
 /** A four-point sparkle that grows and fades in a loop (for rare items). */
 export function Funkeln({ x, y, r, zeit, versatz = 0 }: { x: number; y: number; r: number; zeit: number; versatz?: number }): ReactNode {
   const k = (Math.sin(zeit * 3 + versatz) + 1) / 2;
-  if (k < 0.15) return null;
+  if (zeit < 0 || k < 0.15) return null;
   const s = r * k;
   return <path d={`M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z`} fill={P.weiss} opacity={0.4 + k * 0.6} />;
 }

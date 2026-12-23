@@ -43,7 +43,8 @@ function Auge({ x, gesicht, augenZu }: { x: number } & Stand) {
   return (
     <g>
       <clipPath id={clip}>
-        <ellipse cx={x} cy={110} rx={21} ry={24} />
+        {/* a hair larger than the white, so no white line shows above the lid */}
+        <ellipse cx={x} cy={110} rx={22.6} ry={25.6} />
       </clipPath>
       <ellipse cx={x} cy={110} rx={21} ry={24} {...flaeche(P.weiss, 2.5)} />
       <g clipPath={`url(#${clip})`}>

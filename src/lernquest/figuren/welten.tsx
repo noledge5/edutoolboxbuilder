@@ -513,7 +513,7 @@ export const WELT_TEILE: GelaendeTeil[] = [
   { id: 'baumhaus', name: 'Baumhaus (Wortschatz-Wald)', rahmen: [-91, -207, 198, 225], zeichnung: Baumhaus },
   { id: 'zauberturm', name: 'Zauberturm (Grammatik-Turm)', rahmen: [-68, -197, 140, 222], zeichnung: Zauberturm },
   { id: 'palme', name: 'Palme', rahmen: [-41, -76, 79, 84], zeichnung: Palme },
-  { id: 'kaktus', name: 'Kaktus', rahmen: [-17, -50, 38, 58], zeichnung: Kaktus },
+  { id: 'kaktus', name: 'Kaktus', rahmen: [-28, -58, 56, 64], zeichnung: Kaktus },
   { id: 'kaktusklein', name: 'Kleiner Kaktus', rahmen: [-14, -26, 30, 33], zeichnung: KaktusKlein },
   { id: 'duerrbusch', name: 'Dürrer Busch', rahmen: [-14, -20, 29, 24], zeichnung: Duerrbusch },
   { id: 'sandstein', name: 'Sandstein', rahmen: [-18, -20, 37, 24], zeichnung: SandStein },

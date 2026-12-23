@@ -5,6 +5,7 @@ import { AUGEN_ARTEN, FigurBild, FRISUR_ARTEN, held, heldRaum, HINTERGRUENDE, IT
 import type { Aussehen, Item } from '../figuren';
 import { alleFrisuren, angelegt, frisurVon, haarfarbeVon, mundVon, SLOTS } from '../teile';
 import type { Avatar, Teil } from '../teile';
+import { STILL } from '../figuren/zeichnen';
 
 /** The look of a saved avatar (old saves included: `figur`, missing places, unknown ids fall back). */
 export function aussehenVon(a: Avatar): Aussehen {
@@ -105,7 +106,7 @@ export function HeldTeilBild({ teil, avatar = {}, className }: { teil: Teil; ava
     const s = Math.max(w, h) * 1.08;
     return (
       <svg className={className} viewBox={`${x + w / 2 - s / 2} ${y + h / 2 - s / 2} ${s} ${s}`} aria-hidden focusable="false" data-held="vektor">
-        {item.zeichnung(0)}
+        {item.zeichnung(STILL)}
       </svg>
     );
   }

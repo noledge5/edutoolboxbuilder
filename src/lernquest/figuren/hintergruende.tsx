@@ -140,8 +140,9 @@ function wald(): ReactNode {
     <g>
       <R y={0} h={240} f={P.himmel} />
       <Wolke x={74} y={46} s={0.7} />
+      <R y={146} h={24} f={P.blattTief} />
       {rand.map(([x, s]) => (
-        <Am key={x} x={x} y={158} s={s} kinder={<Fl d={TANNE_FLACH} f={P.blattTief} b={2} />} />
+        <Am key={x} x={x} y={166} s={s * 1.1} kinder={<Fl d={TANNE_FLACH} f={P.blattTief} b={2} />} />
       ))}
       <Land d="M0 152 Q60 146 120 152 Q180 146 240 152 V240 H0 Z" f={P.wieseTief} />
       <Land d="M0 178 Q60 168 120 176 Q190 166 240 178 V240 H0 Z" f={P.wiese} />
@@ -169,9 +170,9 @@ function berge(): ReactNode {
     <g>
       <R y={0} h={240} f={P.himmel} />
       <Wolke x={170} y={46} s={0.8} />
-      {berg(120, 158, 66, 62, P.grauHell, P.grau)}
-      {berg(44, 162, 62, 92, P.grau, P.grauTief)}
-      {berg(204, 162, 56, 80, P.grau, P.grauTief)}
+      {berg(120, 170, 78, 74, P.grauHell, P.grau)}
+      {berg(44, 172, 69, 102, P.grau, P.grauTief)}
+      {berg(204, 172, 63, 90, P.grau, P.grauTief)}
       <Land d="M0 166 Q60 154 120 166 Q190 154 240 166 V240 H0 Z" f={P.wieseTief} />
       <Land d="M0 184 Q70 172 130 184 Q190 174 240 184 V240 H0 Z" f={P.wiese} />
       <Am x={22} y={210} s={1.4} kinder={<Tanne />} />
@@ -209,6 +210,16 @@ function winterwald(): ReactNode {
 
 /** Sternennacht (review 19.11.2026: was weak): the sky gets lighter towards the horizon in three flat bands, so the dark
  *  hills, firs and the house stand out; a big crescent moon, twinkling stars, fireflies. */
+/** A fir at night: a dark silhouette, the half towards the moon one step lighter; the trunk melts into the dark meadow. */
+const Nachttanne = ({ mond }: { mond: 'l' | 'r' }) => (
+  <g>
+    <Fl d={TANNE_FLACH} f={P.dunkelTief} b={2} />
+    <g transform={mond === 'l' ? 'scale(-1 1)' : undefined}>
+      <Fl d="M1 -60 L15 -34.5 H7 L20 -13 H1 Z" f={P.dunkel} b={1} />
+    </g>
+  </g>
+);
+
 function nacht(zeit: number): ReactNode {
   const sterne: [number, number, number][] = [[24, 30, 8], [84, 22, 6], [136, 48, 6], [56, 76, 5], [150, 92, 4], [222, 104, 5]];
   return (
@@ -231,8 +242,9 @@ function nacht(zeit: number): ReactNode {
         <rect x={-3.5} y={-12} width={7} height={8} rx={1} fill={P.gelb} />
       </g>
       <Land d="M0 178 Q70 166 130 178 Q190 168 240 178 V240 H0 Z" f={P.dunkelTief} />
-      <Am x={24} y={206} s={1.5} kinder={<Flaeche d={TANNE_FLACH} farbe={P.dunkelTief} hell={P.dunkelHell} />} />
-      <Am x={216} y={204} s={1.6} kinder={<Flaeche d={TANNE_FLACH} farbe={P.dunkelTief} hell={P.dunkelHell} />} />
+      {/* near firs: their moonlit side is the half towards the moon, one step lighter */}
+      <Am x={24} y={214} s={1.6} kinder={<Nachttanne mond="r" />} />
+      <Am x={216} y={212} s={1.7} kinder={<Nachttanne mond="l" />} />
       {[[52, 222], [196, 232], [226, 150]].map(([x, y], i) => {
         const k = (Math.sin(zeit * 2 + i * 2) + 1) / 2;
         return <circle key={i} cx={x} cy={y} r={3.5} fill={P.gelb} opacity={0.35 + 0.65 * k} />;
@@ -354,10 +366,13 @@ function hoellenfeuer(zeit: number): ReactNode {
       <R y={150} h={90} f={P.dunkelTief} />
       <Land d="M0 178 Q60 162 120 176 Q180 190 240 172 V240 H0 Z" f={P.lavaTief} />
       <path d="M0 192 Q60 178 120 190 Q180 202 240 186" fill="none" stroke={P.lava} strokeWidth={6} strokeLinecap="round" opacity={0.6 + ((Math.sin(zeit * 2) + 1) / 2) * 0.4} />
-      {flamme(24, 1, 0, true)}
-      {flamme(218, 1.1, 2, true)}
       {flamme(56, 0.6, 4, false)}
       {flamme(190, 0.6, 1, false)}
+      {flamme(24, 1, 0, true)}
+      {flamme(218, 1.1, 2, true)}
+      {/* the lava in front covers the foot of the flames */}
+      <Land d="M0 200 Q30 192 62 200 Q120 212 176 201 Q210 192 240 199 V240 H0 Z" f={P.lavaTief} />
+      <path d="M22 220 H70 M150 226 H206" stroke={P.lava} strokeWidth={5} strokeLinecap="round" />
       {[30, 210].map((x, i) => {
         const k = (zeit * 0.3 + i / 2) % 1;
         return <circle key={x} cx={x + Math.sin(k * 8) * 6} cy={150 - k * 110} r={3} fill={P.lavaHell} opacity={1 - k} />;
@@ -522,24 +537,38 @@ function dschungel(zeit: number): ReactNode {
       <Fl d="M0 0 Q20 -30 0 -70 Q-20 -30 0 0 Z" f={f} b={2.5} />
     </g>
   );
-  const fall = (zeit * 30) % 40;
+  const fall = (zeit * 30) % 44;
   return (
     <g>
-      <R y={0} h={240} f={P.blattHell} />
-      <Fl d="M108 22 H132 V150 H108 Z" f={P.wasserHell} b={2.5} />
-      {[0, 1, 2].map((i) => (
-        <path key={i} d={`M120 ${22 + ((i * 44 + fall) % 120)} v14`} stroke={P.wasser} strokeWidth={4} strokeLinecap="round" />
+      <R y={0} h={240} f={P.himmel} />
+      {/* far treetops, then the rock with the waterfall between two steps of stone */}
+      {[[14, 66, 34], [58, 46, 30], [182, 44, 32], [226, 64, 36]].map(([x, y, r]) => (
+        <Kr key={x} x={x} y={y} r={r} f={P.blattHell} />
       ))}
-      <ellipse cx={120} cy={152} rx={36} ry={7} {...flaeche(P.wasser, 2.5)} />
-      <Land d="M0 164 Q60 154 120 164 T240 164 V240 H0 Z" f={P.wiese} />
+      <Fl d="M52 176 L62 96 Q66 76 84 74 L92 54 Q96 42 110 42 H132 Q146 42 150 56 L156 76 Q174 78 178 98 L190 176 Z" f={P.grau} />
+      <Fl d="M148 48 L156 76 Q174 78 178 98 L190 176 H150 Z" f={P.grauTief} />
+      <Fl d="M88 78 L96 56 Q98 48 106 46" f={P.grauHell} b={4} />
+      <Fl d="M66 104 Q70 84 84 82" f={P.grauHell} b={4} />
+      <Fl d="M106 42 H134 L138 172 H102 Z" f={P.wasserHell} b={2.5} />
+      {[0, 1, 2].map((i) => (
+        <path key={i} d={`M${113 + i * 7} ${50 + ((i * 17 + fall) % 44) + (i % 2) * 44} v16`} stroke={P.wasser} strokeWidth={4} strokeLinecap="round" />
+      ))}
+      <Kr x={24} y={126} r={42} f={P.blattTief} />
+      <Kr x={216} y={126} r={44} f={P.blattTief} />
+      <Kr x={14} y={118} r={36} f={P.blatt} />
+      <Kr x={226} y={116} r={36} f={P.blatt} />
+      <Land d="M0 160 Q60 152 120 160 T240 160 V240 H0 Z" f={P.wieseTief} />
+      <ellipse cx={120} cy={176} rx={62} ry={13} {...flaeche(P.wasser, 2.5)} />
+      <ellipse cx={120} cy={171} rx={24} ry={5} fill={P.wasserHell} />
+      <Land d="M0 182 Q50 178 84 188 Q120 196 160 188 Q200 178 240 184 V240 H0 Z" f={P.wiese} />
       {blatt(10, 240, 20, 1.6, P.blatt)}
-      {blatt(-6, 204, 50, 1.4, P.blattTief)}
+      {blatt(-6, 214, 50, 1.4, P.blattTief)}
       {blatt(230, 240, -20, 1.6, P.blatt)}
-      {blatt(246, 204, -50, 1.4, P.blattTief)}
+      {blatt(246, 214, -50, 1.4, P.blattTief)}
       {[34, 206].map((x, i) => (
         <path key={x} d={`M${x} 0 Q${x + (i ? 8 : -8)} 40 ${x} ${80 + i * 10}`} fill="none" stroke={P.blattTief} strokeWidth={6} strokeLinecap="round" />
       ))}
-      {[[58, 214, P.rosa], [188, 208, P.orange]].map(([x, y, f]) => (
+      {[[58, 218, P.rosa], [188, 214, P.orange]].map(([x, y, f]) => (
         <g key={x as number}>
           <Kr x={x as number} y={y as number} r={8} f={f as string} />
           <Kr x={x as number} y={y as number} r={3.5} f={P.gelbHell} b={2} />
@@ -699,7 +728,7 @@ function eisburg(zeit: number): ReactNode {
 /** Leuchtturm: evening at the coast, the lighthouse on rocks to the right, its beam sweeping over the sky. */
 function leuchtturm(zeit: number): ReactNode {
   const k = Math.cos(zeit * 1.2);
-  const lang = 210 * Math.abs(k);
+  const lang = 330 * Math.abs(k);
   const s = k >= 0 ? -1 : 1;
   const glanz = (0.35 + Math.abs(k) * 0.35).toFixed(2);
   const strahl = (0.15 + Math.abs(k) * 0.2).toFixed(2);

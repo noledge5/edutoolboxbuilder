@@ -144,6 +144,7 @@ const GRUND: Item[] = [
     platz: 'hand-rechts',
     seltenheit: 2,
     bewegt: true,
+    imGriff: 'rotate(26)',
     rahmen: [-18, -66, 36, 80],
     zeichnung: (zeit) => {
       const f = (k: number) => Math.sin(zeit * 9 + k) * 0.08;
@@ -200,6 +201,7 @@ const GRUND: Item[] = [
     name: 'Rundschild',
     platz: 'hand-links',
     seltenheit: 2,
+    offen: true,
     rahmen: [-34, -33, 63, 65],
     zeichnung: () => (
       <g transform="scale(1.25)">
@@ -216,6 +218,7 @@ const GRUND: Item[] = [
     platz: 'hand-links',
     seltenheit: 3,
     bewegt: true,
+    imGriff: 'translate(0 14)',
     rahmen: [-21, -40, 43, 58],
     zeichnung: (zeit) => (
       <g transform="scale(1.25)">

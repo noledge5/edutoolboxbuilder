@@ -2,9 +2,10 @@
 // exercise counts for the result, hearts and the repetition boxes; the second meeting is there to learn it. Leaving a
 // round that has answers asks first, so a slip of the finger (or the phone's back key) does not throw them away.
 import { naechsterSatz, SATZ_FALSCH, SATZ_RICHTIG } from '../selbst';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { fastRichtig, fehlgriffHinweis, heute, istRichtig, karteKey, karteNach, loesungText, nachAntwort, serieMeilenstein, tagesLast, tagNummer, type Antwort } from '../rules';
 import { zumLegen } from '../formate';
+import { mitStuetze, verwechslung } from '../lehren';
 import type { Avatar } from '../teile';
 import type { Paket, Stand, Uebung } from '../types';
 import { KopfBild } from './avatar';
@@ -20,27 +21,23 @@ import { abgang, brumm, LEBENDIG, spiele } from './feder';
 import { HeldBild, nurAlsBild } from './heldVektor';
 import { konfettiHolen } from './konfetti';
 import { Herzen } from './Held';
+import { KreuzIcon } from './icons';
 import { ruhigAn, tonAn } from './speicher';
 import { ton } from './ton';
 import { Rich, UebungView, Vorlesen } from './Uebungen';
 import { nachDemPruefen, vorleseTexteVon } from '../stimme';
 import { tonVorladen, vorlesen } from './vorlesen';
 
-const svg = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 3.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
-export const HakenIcon = () => (
-  <svg {...svg} width={34} height={34} strokeWidth={3.2}>
-    <path d="m5 12.5 4.5 4.5L19 7.5" />
-  </svg>
-);
-export const KreuzIcon = () => (
-  <svg {...svg}>
-    <path d="M6 6l12 12M18 6 6 18" />
-  </svg>
-);
+export interface RundenUebung {
+  u: Uebung;
+  stunde: string;
+  alt?: boolean;
+}
 
 export interface RundeProps {
-  /** The exercises with the lesson each one is from (a round of „Wiederholen“ mixes lessons). */
-  uebungen: { u: Uebung; stunde: string }[];
+  /** The exercises with the lesson each one is from (a round of „Wiederholen“ mixes lessons). `alt`: one of an earlier
+   *  station mixed into this station's round (lehren.ts); it costs no heart and does not count for the round. */
+  uebungen: RundenUebung[];
   stunde: string;
   runde: number;
   stand: Stand;
@@ -55,7 +52,7 @@ export interface RundeProps {
   /** Counts up when the phone's back key is pressed: the round then asks before it goes. */
   zurueck?: number;
   onAbbruch: () => void;
-  /** `ergebnisse` are the first tries, in the order of `uebungen`. */
+  /** `ergebnisse` are the first tries, in the order of `uebungen` without those marked `alt`; `leitner` holds all. */
   onFertig: (stunde: string, runde: number, ergebnisse: boolean[], leitner: Stand['leitner']) => void;
   /** The package of an exercise (its language and pictures). */
   paketVon?: (stunde: string) => Paket | undefined;
@@ -80,15 +77,22 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
   const [pos, setPos] = useState(0);
   const [antwort, setAntwort] = useState<Antwort | null>(null);
   const [ok, setOk] = useState<boolean | null>(null);
+  /** The first tries in the order of `uebungen`, the mixed-in ones too. */
   const [ergebnisse, setErgebnisse] = useState<boolean[]>([]);
+  /** The last wrong answer to each exercise, for the help at the third try. */
+  const [daneben, setDaneben] = useState<Record<number, Antwort>>({});
+  const [warum, setWarum] = useState(false);
   const [leitner, setLeitner] = useState<Stand['leitner']>({});
   const [serie, setSerie] = useState(0);
   const [frage, setFrage] = useState(false);
   const [hilfeAuf, setHilfeAuf] = useState(false);
   const [versuch] = useState(() => Date.now().toString(36));
   const n = uebungen.length;
-  const item = uebungen[reihe[pos]];
+  const roh = uebungen[reihe[pos]];
   const nochmal = pos >= n;
+  // Missed twice: the third time comes with help (fewer answers to choose from, letters to lay, the tip open).
+  const dritte = reihe.slice(0, pos).filter((i) => i === reihe[pos]).length >= 2;
+  const item = useMemo(() => (roh && dritte ? { ...roh, u: mitStuetze(roh.u, daneben[reihe[pos]] ?? null) } : roh), [roh, dritte, daneben, reihe, pos]);
   const paket = item && paketVon?.(item.stunde);
   const englisch = paket?.lang === 'en';
   const hoerSatz = englisch && item ? nachDemPruefen(gestellt[reihe[pos]]?.u ?? item.u) : '';
@@ -152,6 +156,7 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
     // Right in the tap, not later: an iPad lets a page speak only then.
     if (hoerSatz && tonAn()) vorlesen(hoerSatz);
     setOk(right);
+    if (!right) setDaneben({ ...daneben, [reihe[pos]]: a });
     if (wieder) setReihe(nachAntwort(reihe, pos, right));
     if (nochmal) return;
     setSerie(right ? serie + 1 : 0);
@@ -194,11 +199,12 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
   });
 
   const weiter = () => {
-    if (pos + 1 >= reihe.length) return onFertig(stunde, runde, ergebnisse, leitner);
+    if (pos + 1 >= reihe.length) return onFertig(stunde, runde, ergebnisse.filter((_, i) => !uebungen[i].alt), leitner);
     abgang(document.querySelector<HTMLElement>('.lq-spiel > .lq-uebung:not(.lq-abgang)'));
     setPos(pos + 1);
     setAntwort(null);
     setOk(null);
+    setWarum(false);
   };
 
   if (!item) {
@@ -215,7 +221,8 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
   // The bar fills with what is done for good: right answers, and missed exercises that will not come again.
   const kommtWieder = ok === false && reihe.length > pos + 1 && reihe.indexOf(reihe[pos], pos + 1) > 0;
   const offen = new Set(reihe.slice(pos + (ok === null || kommtWieder ? 0 : 1))).size;
-  const fehler = ergebnisse.filter((x) => !x).length;
+  const fehler = ergebnisse.filter((x, i) => !x && !uebungen[i].alt).length;
+  const verwechselt = ok === false ? verwechslung(item.u, antwort, paket?.uebungen ?? uebungen.map((x) => x.u)) : null;
   const feiern = ok === true && !nochmal && serieMeilenstein(serie);
   return (
     <main className="lq-app lq-spiel">
@@ -245,7 +252,7 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
         <Herzen voll={Math.max(0, herzen - fehler)} von={herzen} />
       </div>
       {gegner && <WaechterLeiste welt={gegner} leben={waechterLeben(n)} treffer={ergebnisse.length - fehler} fehler={fehler} />}
-      <span className="lq-kicker">{nochmal ? 'Nochmal: das war vorhin falsch' : kicker}</span>
+      <span className="lq-kicker">{dritte ? 'Noch einmal, mit Hilfe' : nochmal ? 'Noch einmal: das war vorhin falsch' : item.alt ? 'Kennst du das noch?' : kicker}</span>
       <UebungView
         key={pos}
         u={item.u}
@@ -259,7 +266,7 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
           if (a && prueftSelbst(item.u)) pruefen(a);
         }}
       />
-      {item.u.tipp && ok === null && <Tipp key={`tipp-${pos}`} text={item.u.tipp} offen={gefuehrt && !nochmal} />}
+      {item.u.tipp && ok === null && <Tipp key={`tipp-${pos}`} text={item.u.tipp} offen={dritte || (gefuehrt && !nochmal && !item.alt)} />}
       <footer ref={fussRef} className={`lq-fuss ${ok === true ? 'ok' : ok === false ? 'nein' : prueftSelbst(item.u) ? 'leer' : ''}`} aria-live="polite">
         {ok === true && funken === 'sterne' && (
           <span className="lq-funken" aria-hidden>
@@ -297,10 +304,21 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
                   Richtig wäre: <Rich text={loesungText(item.u)} />
                 </span>
               )}
-              {!ok && item.u.erklaerung && (
+              {verwechselt && (
+                <span className="lq-verwechselt">
+                  <Rich text={verwechselt} />
+                </span>
+              )}
+              {(!ok || warum) && item.u.erklaerung && (
                 <span className="lq-erklaerung">
                   <Rich text={item.u.erklaerung} />
                 </span>
+              )}
+              {/* A right answer can be a lucky one: the reason is one tap away, never in the way. */}
+              {ok && !warum && item.u.erklaerung && (
+                <button type="button" className="lq-warum" onClick={() => setWarum(true)}>
+                  Warum stimmt das?
+                </button>
               )}
               {kommtWieder && <span className="lq-klein">Die Aufgabe kommt am Ende nochmal.</span>}
               {hoerSatz && <Vorlesen text={hoerSatz} />}

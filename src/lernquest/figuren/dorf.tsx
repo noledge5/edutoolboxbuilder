@@ -118,7 +118,7 @@ const bruecke: Bau = (s, x, y) => (
       <g key={yy}>
         {[30, 42, 54, 66].map((xx) => (
           <g key={xx}>
-            {s.linie(s.P3(xx, y + yy, 12), s.P3(xx, y + yy, 24), P.balken, 3.5)}
+            {s.linie(s.P3(x + xx, y + yy, 12), s.P3(x + xx, y + yy, 24), P.balken, 3.5)}
           </g>
         ))}
         {s.linie(
@@ -287,7 +287,7 @@ const festwiese: Bau = (s, x, y) => {
     });
   return (
     <g>
-      {s.flaeche(x + 8, y + 8, 84, 84, P.wieseHell)}
+      {s.flaeche(x + 8, y + 8, 84, 84, s.wetter.schnee ? P.wolkeHell : P.wieseHell)}
       {s.poly(
         [
           mast,
@@ -406,7 +406,7 @@ const grundstueck = (s: IsoStift, x: number, y: number) => {
     <g>
       {s.flaeche(x, y, w, w, s.wetter.schnee ? P.wolkeHell : P.wieseHell)}
       {s.poly([...ecken.map(([a, b]) => s.P3(a, b, 6)), s.P3(x, y, 6)], "none", {
-        stroke: P.weiss,
+        stroke: s.wetter.schnee ? P.wolkeTief : P.weiss,
         strokeWidth: 1.5,
         strokeDasharray: "4 4",
         opacity: 0.8,
@@ -423,7 +423,7 @@ const grundstueck = (s: IsoStift, x: number, y: number) => {
 /** An empty building place on the square. */
 const platz = (s: IsoStift, x: number, y: number) => (
   <g>
-    {s.flaeche(x + 18, y + 18, 64, 64, P.wiese)}
+    {s.flaeche(x + 18, y + 18, 64, 64, s.wetter.schnee ? P.wolkeHell : P.wiese)}
     {s.poly(
       [
         s.P3(x + 18, y + 18, 0),
@@ -433,7 +433,7 @@ const platz = (s: IsoStift, x: number, y: number) => (
         s.P3(x + 18, y + 18, 0),
       ],
       "none",
-      { stroke: P.wieseTief, strokeWidth: 2, strokeDasharray: "5 5" },
+      { stroke: s.wetter.schnee ? P.wolkeTief : P.wieseTief, strokeWidth: 2, strokeDasharray: "5 5" },
     )}
   </g>
 );
@@ -780,10 +780,16 @@ export function DorfKarte({
       const rx = 26 + hash(gx, gy + 9) * 30;
       flecken.push(<ellipse key={`${gx}/${gy}`} cx={c[0]} cy={c[1]} rx={rx} ry={rx * 0.5} fill={r > 0.75 ? boden.tief : boden.hell} />);
     }
+  // The paved square of the Stadt ends at the foot of the wall (23.12.2026): its upper edge follows the wall's line, so no
+  // straight cut runs through the grass behind it.
+  const rechts = (y: number) => ins.mitte(y) + ins.halb(y) - 6;
+  const links = (y: number) => ins.mitte(y) - ins.halb(y) + 6;
   const platzOben = -34;
-  const platzFlaeche: Pt[] = [];
-  for (let y = platzOben; y <= ins.unten; y += 6) platzFlaeche.push([ins.mitte(y) + ins.halb(y) - 6, y]);
-  for (let y = ins.unten; y >= platzOben; y -= 6) platzFlaeche.push([ins.mitte(y) - ins.halb(y) + 6, y]);
+  const amFuss = (x: number, [ex, ey]: Pt): number => ey + Math.abs(x - ex) * 0.577;
+  const platzFlaeche: Pt[] = [[rechts(platzOben), amFuss(rechts(platzOben), MAUER.eckeR)]];
+  for (let y = platzOben + 6; y <= ins.unten; y += 6) platzFlaeche.push([rechts(y), y]);
+  for (let y = ins.unten; y > platzOben; y -= 6) platzFlaeche.push([links(y), y]);
+  platzFlaeche.push([links(platzOben), amFuss(links(platzOben), MAUER.eckeL)], MAUER.eckeL, MAUER.torL, MAUER.torR, MAUER.eckeR);
   const weg = wegPunkte(n);
   // The road runs on to the bottom of the square (up to Marktflecken) or under the paved square (Stadt).
   const strasse: Pt[] = [[0, tief ? 344 : 244], ...weg];
@@ -837,8 +843,8 @@ export function DorfKarte({
           {ellipse(q, 44, wegHell)}
           {ellipse(q, 30, wegLicht)}
           {/* a round flower bed in the middle */}
-          {ellipse(q, 15, P.wieseTief, 2)}
-          {ellipse(q, 15, P.wiese)}
+          {ellipse(q, 15, boden.tief, 2)}
+          {ellipse(q, 15, winter ? boden.hell : P.wiese)}
           {!winter &&
             [
               [-6, -2, P.rosa],

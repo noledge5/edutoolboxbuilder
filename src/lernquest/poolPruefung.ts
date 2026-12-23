@@ -34,7 +34,7 @@ const ENGLISCH_START = /^(choose|fill in|match|write|put|sort|listen|complete|fi
 
 /** Every text a child can read in an exercise (not the picture keys). */
 function alleTexte(u: Uebung): string[] {
-  const t: (string | undefined)[] = [u.frage, u.tipp, u.erklaerung];
+  const t: (string | undefined)[] = [u.frage, u.tipp, u.erklaerung, ...(u.denkfehler ?? []).map((d) => d.satz)];
   switch (u.art) {
     case 'waehlen':
       t.push(u.aussage, u.hoeren, ...u.optionen);
@@ -74,7 +74,7 @@ function alleTexte(u: Uebung): string[] {
 
 /** The running texts (not the short answers). */
 function langeTexte(u: Uebung): string[] {
-  const t: (string | undefined)[] = [u.frage, u.tipp, u.erklaerung];
+  const t: (string | undefined)[] = [u.frage, u.tipp, u.erklaerung, ...(u.denkfehler ?? []).map((d) => d.satz)];
   if ('aussage' in u) t.push(u.aussage);
   if (u.art === 'waehlen') t.push(u.hoeren);
   if (u.art === 'reihenfolge') t.push(u.hinweis, u.loesung);

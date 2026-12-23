@@ -8,7 +8,13 @@ export const PAKET_FORMAT = 'lernquest-paket';
  * a child reads after a mistake (why the answer is what it is); most exercises have none. `niveau` is how hard it is
  * (1 know it, 2 use it, 3 make it yourself); the KI-Fragenpool sets it, the lesson's own exercises have none.
  */
-export type Uebung = UebungArt & { erklaerung?: string; niveau?: Niveau; tipp?: string };
+export type Uebung = UebungArt & { erklaerung?: string; niveau?: Niveau; tipp?: string; denkfehler?: Denkfehler[] };
+
+/** What to tell a child that gave just this wrong answer („Du hast die Nenner addiert.“), 23.12.2026. */
+export interface Denkfehler {
+  antwort: string;
+  satz: string;
+}
 /* `tipp` (Stufe E, 12.11.2026): a short help a child can open before answering (it never gives the answer away); in
  * the first round of a station it is open from the start, so weaker children are led through the introduction. */
 

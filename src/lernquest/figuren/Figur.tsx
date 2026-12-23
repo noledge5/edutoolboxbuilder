@@ -108,7 +108,7 @@ function lageVon(teil: Teil, platz: string, anker: Punkt, i: Item): string {
   const l = teil.ankerLage?.(i);
   const [x, y] = l?.p ?? anker;
   const s = l?.s ?? teil.ankerSkala?.[platz];
-  return `translate(${x} ${y})${s && s !== 1 ? ` scale(${Math.round(s * 1000) / 1000})` : ''}`;
+  return `translate(${x} ${y})${s && s !== 1 ? ` scale(${Math.round(s * 1000) / 1000})` : ''}${i.imGriff ? ` ${i.imGriff}` : ''}`;
 }
 
 /** A part with its children. `oben`: the second pass, only the transforms and the items held in front. */
@@ -132,6 +132,7 @@ function TeilG({ teil, k, oben = false }: { teil: Teil; k: Kontext; oben?: boole
           <TeilG key={c.id} teil={c} k={k} oben />
         ))}
         {amAnker(false)}
+        {teil.griff && k.items.some((i) => ganzVorne(i) && !i.offen && teil.anker?.[i.platz]) && teil.griff()}
       </g>
     );
   return (

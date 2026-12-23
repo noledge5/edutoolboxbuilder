@@ -6,7 +6,6 @@ import { createPortal } from 'react-dom';
 import { ADVENT_TUEREN, adventTag, offeneTueren, tuerZustand } from '../advent';
 import { BEGLEITER_ITEMS } from '../figuren/begleiter';
 import { ItemBild } from '../figuren/Figur';
-import { SymbolStern } from '../figuren/symbole';
 import { useVariante } from '../labor/useVariante';
 import { gemischt } from '../rules';
 import { ton } from './ton';
@@ -42,47 +41,26 @@ function useAdvent(tage: string[], tag: string, kind: string) {
   return { heute, offen, ausgepackt, auspacken, neu, nachholen };
 }
 
-/** The calendar on the map: `knopf` a small door in the top bar (always in sight), `band` a band above the chest.
- *  Both are placed; the lab switch „advent-platz“ says which one shows. */
-export function Advent({ art, tage, tag, kind, onRunde }: { art: 'knopf' | 'band'; tage: string[]; tag: string; kind: string; onRunde: () => void }) {
-  const platz = useVariante('advent-platz', 'kopf');
+/** The calendar's small door in the top bar, always in sight in December. */
+export function Advent({ tage, tag, kind, onRunde }: { tage: string[]; tag: string; kind: string; onRunde: () => void }) {
   const a = useAdvent(tage, tag, kind);
   const [auf, setAuf] = useState(false);
-  if (a.heute === null || (art === 'knopf') !== (platz === 'kopf')) return null;
-  const fenster = auf && <AdventFenster {...a} tag={tag} onRunde={() => (setAuf(false), onRunde())} onClose={() => setAuf(false)} />;
+  if (a.heute === null) return null;
   const zustand = a.neu > 0 ? (a.neu === 1 ? 'Ein Türchen wartet auf dich!' : `${a.neu} Türchen warten auf dich!`) : a.offen.has(a.heute) ? 'Heute schon offen – bis morgen!' : 'Spiel heute eine Runde, dann geht dein Türchen auf.';
-  if (art === 'knopf')
-    return (
-      <>
-        <button type="button" className={`lq-advent-knopf${a.neu > 0 ? ' wartet' : ''}`} aria-label={`Adventskalender, ${a.offen.size} von ${ADVENT_TUEREN} offen. ${zustand}`} title="Adventskalender" onClick={() => setAuf(true)}>
-          <span className="lq-advent-tuerchen" aria-hidden>
-            {a.heute}
-          </span>
-          {a.neu > 0 && (
-            <span className="lq-advent-punkt" aria-hidden>
-              {a.neu}
-            </span>
-          )}
-        </button>
-        {fenster}
-      </>
-    );
   return (
-    <section className="lq-box lq-advent">
-      <button type="button" className="lq-advent-band" onClick={() => setAuf(true)}>
-        <span className="lq-advent-stern" aria-hidden>
-          <SymbolStern groesse={30} />
+    <>
+      <button type="button" className={`lq-advent-knopf${a.neu > 0 ? ' wartet' : ''}`} aria-label={`Adventskalender, ${a.offen.size} von ${ADVENT_TUEREN} offen. ${zustand}`} title="Adventskalender" onClick={() => setAuf(true)}>
+        <span className="lq-advent-tuerchen" aria-hidden>
+          {a.heute}
         </span>
-        <span className="lq-advent-text">
-          <strong>Adventskalender</strong>
-          <span>{zustand}</span>
-        </span>
-        <b className="lq-advent-zahl">
-          {a.offen.size}/{ADVENT_TUEREN}
-        </b>
+        {a.neu > 0 && (
+          <span className="lq-advent-punkt" aria-hidden>
+            {a.neu}
+          </span>
+        )}
       </button>
-      {fenster}
-    </section>
+      {auf && <AdventFenster {...a} tag={tag} onRunde={() => (setAuf(false), onRunde())} onClose={() => setAuf(false)} />}
+    </>
   );
 }
 

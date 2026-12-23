@@ -88,7 +88,7 @@ const BODEN_BILD: Record<string, Boden> = {
       {s.box(x + 3, y + 6, 0, 18, 12, 9, DUNKEL)}
       {s.box(x + 2.4, y + 5.4, 9, 19.2, 13.2, 3.4, EICHE)}
       {[7, 16].map((a) => (
-        <g key={a}>{s.linie(s.P3(x + a, y + 18.4, 0), s.P3(x + a, y + 18.8, 12), P.metallTief, 2)}</g>
+        <g key={a}>{s.linie(s.P3(x + a, y + 18.2, 1.6), s.P3(x + a, y + 18.8, 12), P.metallTief, 2)}</g>
       ))}
       {kreis(s.P3(x + 12, y + 18.6, 8.6), 1.8, P.gold)}
     </g>
@@ -746,10 +746,10 @@ export function MoebelBild({ id, titel }: { id: string; titel?: string }) {
   let rahmen: [number, number, number];
   if (m.platz === "aussen") {
     inhalt = AUSSEN_BILD[id]?.(s, 0, 0);
-    rahmen = [-26, -45, 52];
+    rahmen = id === "m-goldbaum" ? [-31, -53, 62] : [-28, -47, 57];
   } else if (m.platz === "wand") {
     inhalt = WAND_BILD[id]?.(s, (u, z) => [(u - 12) * 1.1, -z]);
-    rahmen = [-22, -57, 44];
+    rahmen = id === "m-kuckucksuhr" ? [-25, -58, 50] : [-22, -57, 44];
   } else {
     const [w, d] = m.groesse;
     inhalt = (BODEN_BILD[id] ?? TEPPICH_BILD[id])?.(s, 0, 0);

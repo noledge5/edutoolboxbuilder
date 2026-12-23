@@ -193,3 +193,27 @@ export const SymbolZahnrad = (p: Props) => (
     <circle cx={16} cy={16} r={3.6} fill={P.grauTief} />
   </Rahmen>
 );
+
+/** The own house in the class village (23.12.2026): a gable wall, a red roof with its shaded side, a door. */
+export const SymbolHaus = (p: Props) => (
+  <Rahmen {...p}>
+    <path d="M22 6.4 H26 V13 H22 Z" {...flaeche(P.steinTief, 1.4)} />
+    <path d="M6.4 14.6 H25.6 V28 H6.4 Z" {...flaeche(P.sandHell, 2)} />
+    <path d="M18.6 14.6 H25.6 V28 H18.6 Z" fill={P.sandTief} opacity={0.45} />
+    <path d="M3 16.2 L16 4 L29 16.2 Z" {...flaeche(P.rot, 2.6)} />
+    <path d="M16 4 L29 16.2 H19.4 Z" fill={P.rotTief} opacity={0.55} />
+    <path d="M12.6 28.6 V22.4 Q15.8 18.8 19 22.4 V28.6 Z" {...flaeche(P.holzTief, 1.4)} />
+    <path d="M7 14 L14.6 6.8" stroke={P.orangeHell} strokeWidth={2} strokeLinecap="round" />
+  </Rahmen>
+);
+
+/** The story (23.12.2026): an open book, its ribbon hanging out. */
+export const SymbolBuch = (p: Props) => (
+  <Rahmen {...p}>
+    <path d="M3 9.4 Q9.6 6.2 16 9.6 Q22.4 6.2 29 9.4 V26.6 Q22.4 23.6 16 27 Q9.6 23.6 3 26.6 Z" {...flaeche(P.lilaTief, 2.4)} />
+    <path d="M4.6 7.6 Q10.4 4.8 16 8 V24.6 Q10.4 21.6 4.6 24.2 Z" {...flaeche(P.wolke, 1.6)} />
+    <path d="M27.4 7.6 Q21.6 4.8 16 8 V24.6 Q21.6 21.6 27.4 24.2 Z" {...flaeche(P.sandHell, 1.6)} />
+    <path d="M7.6 11.2 Q10.4 10.2 13 11.4 M7.6 15.6 Q10.4 14.6 13 15.8 M19 11.4 Q21.6 10.2 24.4 11.2" fill="none" stroke={P.lila} strokeWidth={2} strokeLinecap="round" />
+    <path d="M20.6 23 V29.4 L22.4 27.8 L24.2 29.4 V22.8 Z" {...flaeche(P.rot, 1)} />
+  </Rahmen>
+);

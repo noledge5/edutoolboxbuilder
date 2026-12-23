@@ -12,7 +12,8 @@ import { seeded, shuffle } from '../model/zufall';
 import { isObj, str } from '../model/text';
 import { BUCHSTABEN, istWort, markierenAus, markiertText, schritte, STRICHE, strichVon, zahlText } from './formate';
 import { BILD_KEY, inStunden, KARTE_KEY, readLernkarte, sentenceTiles, shuffledTiles } from './paket';
-import type { Lernkarte, Niveau, PoolEintrag, Uebung } from './types';
+import { gleich } from './rules';
+import type { Denkfehler, Lernkarte, Niveau, PoolEintrag, Uebung } from './types';
 
 export const POOL_FORMAT = 'lernquest-fragenpool';
 /** Exercises one request asks for. */
@@ -37,6 +38,9 @@ const TIPP_MAX = 200;
 /** Image ids a task with places can name (the key travels in the package and is checked strictly). */
 const BILD_ID = /^[\w-]{1,64}$/;
 const ABLENKER_MAX = 3;
+/** Sentences for single wrong answers, and how long one may be. */
+const DENKFEHLER_MAX = 5;
+export const DENKFEHLER_SATZ_MAX = 160;
 /** Spellings that count for a typed answer. */
 const LOESUNGEN = [1, 4] as const;
 /** Largest number on a number line. */
@@ -66,11 +70,41 @@ export function readUebung(x: unknown): Uebung | null {
   const erklaerung = text(x.erklaerung, ERKLAERUNG_MAX)?.trim();
   const tipp = text(x.tipp, TIPP_MAX)?.trim();
   const niveau = x.niveau === 1 || x.niveau === 2 || x.niveau === 3 ? x.niveau : null;
-  return { ...u, ...(erklaerung ? { erklaerung } : {}), ...(tipp ? { tipp } : {}), ...(niveau ? { niveau } : {}) };
+  const denkfehler = liesDenkfehler(x.denkfehler, u);
+  return { ...u, ...(erklaerung ? { erklaerung } : {}), ...(tipp ? { tipp } : {}), ...(niveau ? { niveau } : {}), ...(denkfehler.length ? { denkfehler } : {}) };
+}
+
+/** The formats where one wrong answer is one text the child gave (`falscheAntwort`, lehren.ts). */
+export const mitDenkfehler = (u: Uebung): boolean => u.art === 'waehlen' || u.art === 'luecke' || u.art === 'schreiben' || u.art === 'buchstaben' || (u.art === 'bild' && u.bilder.length > 1);
+
+/** Sentences for wrong answers; one for a right answer, or for an option the exercise does not have, is dropped. */
+function liesDenkfehler(x: unknown, u: Uebung): Denkfehler[] {
+  if (!Array.isArray(x) || !mitDenkfehler(u)) return [];
+  const angebot = u.art === 'waehlen' ? u.optionen.filter((_, i) => !u.richtig.includes(i)) : u.art === 'bild' ? u.bilder.filter((_, i) => i !== u.richtig) : u.art === 'luecke' ? u.kacheln : null;
+  const richtig = u.art === 'schreiben' ? u.loesungen : u.art === 'buchstaben' ? [u.wort] : u.art === 'luecke' && u.teile.length === 3 ? [u.teile[1]] : [];
+  const out: Denkfehler[] = [];
+  for (const d of x) {
+    if (!isObj(d)) continue;
+    const antwort = text(d.antwort, OPTION_MAX)?.trim();
+    const satz = text(d.satz, DENKFEHLER_SATZ_MAX)?.trim();
+    if (!antwort || !satz || out.some((o) => gleich(o.antwort, antwort)) || richtig.some((r) => gleich(r, antwort))) continue;
+    if (angebot && !angebot.some((o) => gleich(o, antwort))) continue;
+    out.push({ antwort, satz });
+  }
+  return out.slice(0, DENKFEHLER_MAX);
 }
 
 /** An exercise with the explanation and level the teacher (or Claude) gave it; an empty explanation is none. */
-export const mitZusatz = (u: Uebung, erklaerung: string, niveau: Niveau | undefined, tipp = ''): Uebung | null => readUebung({ ...u, erklaerung: erklaerung.trim(), tipp: tipp.trim(), niveau });
+export const mitZusatz = (u: Uebung, erklaerung: string, niveau: Niveau | undefined, tipp = '', denkfehler = u.denkfehler): Uebung | null =>
+  readUebung({ ...u, erklaerung: erklaerung.trim(), tipp: tipp.trim(), niveau, denkfehler });
+
+/** The sentences for wrong answers as the teacher edits them, one per line: „am = am passt nur zu I.“ */
+export const denkfehlerText = (u: Uebung) => (u.denkfehler ?? []).map((d) => `${d.antwort} = ${d.satz}`).join('\n');
+export const denkfehlerAus = (t: string): Denkfehler[] =>
+  t.split('\n').flatMap((zeile) => {
+    const i = zeile.indexOf(' = ');
+    return i > 0 ? [{ antwort: zeile.slice(0, i).trim(), satz: zeile.slice(i + 3).trim() }] : [];
+  });
 
 function liesUebung(x: unknown): Uebung | null {
   if (!isObj(x) || typeof x.id !== 'string' || !x.id || x.id.length > 80) return null;
@@ -446,6 +480,7 @@ export function poolSystem(): string {
     '- Kurz und eindeutig: genau eine richtige Lösung (bei „waehlen“ höchstens zwei richtige Antworten), keine Fangfragen, keine doppelte Verneinung.',
     '- Falsche Antworten sind typische Denkfehler der Klassenstufe (was Kinder wirklich verwechseln), aber eindeutig falsch.',
     '- Jede Übung bekommt "niveau" (1 leicht: wiedererkennen; 2 mittel: anwenden; 3 schwer: selbst erzeugen oder übertragen) und "erklaerung": ein kurzer Satz in Kindersprache, warum die Lösung stimmt (höchstens 200 Zeichen, auf Deutsch, verrät nichts über andere Übungen).',
+    `- Dazu "denkfehler" bei waehlen, hoeren, bild, luecke, schreiben und buchstaben: zu jeder falschen Antwort, hinter der ein typischer Irrtum steckt, ein kurzer Satz genau dazu: [{"antwort":"am","satz":"am passt nur zu I. Hier ist es she."}]. „antwort“ ist die falsche Antwort Wort für Wort (bei schreiben und buchstaben, was Kinder oft falsch schreiben). Der Satz (höchstens ${DENKFEHLER_SATZ_MAX} Zeichen, Kindersprache, freundlich) sagt, was daran nicht passt oder was das Wort wirklich heißt. Kein Tadel.`,
     '- Jede Übung bekommt "kompetenz": den Namen der Zeile im Kompetenzraster, die sie übt, Wort für Wort wie im Raster (nur der Name, ohne „(diese Stunde)“ und ohne die Niveaus); am besten eine Zeile dieser Stunde. Ohne Raster lässt du das Feld weg.',
     '- Jede Übung bekommt auch "tipp": eine Hilfe, bevor das Kind antwortet (höchstens 160 Zeichen, auf Deutsch, Kindersprache). Der Tipp nennt die Regel oder wie man anfängt („Schau, wer gemeint ist: bei I immer am.“), verrät aber nie die Lösung. Schwächere Kinder sollen damit allein weiterkommen.',
     '',
@@ -473,7 +508,7 @@ export function poolSystem(): string {
     `- zahlenstrahl (nur, wenn es um Zahlen, Größen oder Jahre geht): {"art":"zahlenstrahl","frage":"Wo liegt die Zahl?","aussage":"350","von":0,"bis":1000,"schritt":50,"richtig":350} – das Kind setzt eine Nadel auf den richtigen Strich. (bis − von) ÷ schritt muss eine ganze Zahl von ${STRICHE[0]} bis ${STRICHE[1]} sein und „richtig“ auf einem Strich liegen; Dezimalzahlen mit Punkt schreiben.`,
     '',
     '## Antwort',
-    `Nur ein JSON-Block: {"format":"${POOL_FORMAT}","hilfe":[{"titel":"…","text":"…","beispiele":["…"]}],"uebungen":[{"art":"…","niveau":1,"tipp":"…","erklaerung":"…",…}]}. Etwa ${POOL_ZIEL} Übungen, je ein Drittel leicht, mittel und schwer, jedes Format mindestens einmal (hoeren nur in Englisch-Stunden, bild und zahlenstrahl nur, wenn es passt).`,
+    `Nur ein JSON-Block: {"format":"${POOL_FORMAT}","hilfe":[{"titel":"…","text":"…","beispiele":["…"]}],"uebungen":[{"art":"…","niveau":1,"tipp":"…","erklaerung":"…","denkfehler":[…],…}]}. Etwa ${POOL_ZIEL} Übungen, je ein Drittel leicht, mittel und schwer, jedes Format mindestens einmal (hoeren nur in Englisch-Stunden, bild und zahlenstrahl nur, wenn es passt).`,
     'Leicht sind vor allem waehlen, richtigfalsch, paare und bild; mittel vor allem luecke, reihenfolge, gruppen, markieren, buchstaben, zahlenstrahl und hoeren; schwer vor allem schreiben, Lücken mit mehreren Wörtern und Fragen, die das Gelernte auf einen neuen Fall übertragen.',
   ].join('\n');
 }
@@ -543,7 +578,7 @@ const istEmoji = (x: string) => x.length <= 24 && /\p{Extended_Pictographic}|\p{
 function ausEntwurf(x: unknown, id: string, en: boolean, bilder: Set<string>): Uebung | null {
   const u = ohneZusatz(x, id, en, bilder);
   // A too long explanation or an unknown level is dropped, the exercise stays.
-  return u && isObj(x) ? readUebung({ ...u, erklaerung: s(x.erklaerung), tipp: s(x.tipp), niveau: Number(x.niveau) }) : u;
+  return u && isObj(x) ? readUebung({ ...u, erklaerung: s(x.erklaerung), tipp: s(x.tipp), niveau: Number(x.niveau), denkfehler: x.denkfehler }) : u;
 }
 
 function ohneZusatz(x: unknown, id: string, en: boolean, erlaubt: Set<string>): Uebung | null {
