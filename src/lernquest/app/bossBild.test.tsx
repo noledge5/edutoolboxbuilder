@@ -2,7 +2,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BOSSE } from '../boss';
-import { BossBild } from './Boss';
+import { BossBild } from './BossBild';
 
 describe('BossBild', () => {
   it.each([

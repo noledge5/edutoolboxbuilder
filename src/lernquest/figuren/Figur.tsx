@@ -2,7 +2,7 @@
 // time; this file turns that into SVG transforms. The clock is requestAnimationFrame (works in every browser and
 // frame); with the app's switch „Bewegung reduzieren“ it shows the still pose. The workshop passes its own time instead.
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { ANIMATIONEN } from './animationen';
 import { RUHE, UEBERGANG, mischeStellungen, stellung, transform } from './bewegung';
 import type { Stellung } from './bewegung';
@@ -13,22 +13,51 @@ import type { Animation, Figur, Item, Pose, Punkt, Teil } from './typen';
  *  not stop the figures (decision of the teacher, 13.11.2026: they move on every device). */
 export const ruhig = () => typeof document !== 'undefined' && document.documentElement.classList.contains('lq-ruhig');
 
-/** Seconds since `aktiv` became true (or `neustart` changed), counted with requestAnimationFrame. */
-export function useZeit(aktiv: boolean, tempo = 1, neustart?: unknown): number {
+/** Whether a picture is on the screen (true until the browser says otherwise). For a drawing inside a drawing the outer one
+ *  counts: browsers do not agree about parts of an SVG. */
+function useSichtbar(el: RefObject<SVGSVGElement | null>, an: boolean): RefObject<boolean> {
+  const sichtbar = useRef(true);
+  useEffect(() => {
+    let ziel: SVGElement | null = el.current;
+    while (ziel?.ownerSVGElement) ziel = ziel.ownerSVGElement;
+    if (!an || !ziel || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((e) => (sichtbar.current = e[e.length - 1].isIntersecting), { rootMargin: '40px' });
+    io.observe(ziel);
+    return () => {
+      sichtbar.current = true;
+      io.disconnect();
+    };
+  }, [el, an]);
+  return sichtbar;
+}
+
+/** A figure that only breathes or waves needs no 60 pictures a second: 30 look the same and cost half. */
+const RUHE_TAKT_MS = 30;
+
+/** Seconds since `aktiv` became true (or `neustart` changed), counted with requestAnimationFrame. `pause`: true while
+ *  nobody sees it, then nothing is drawn (the time goes on); `ruheAb`: from this second on it runs at half the rate. */
+export function useZeit(aktiv: boolean, tempo = 1, neustart?: unknown, pause?: () => boolean, ruheAb = Infinity): number {
   // The time belongs to one `neustart`: on the render where `neustart` changes, the clock reads 0 at once, not the
   // old move's time for one frame (a new move sampled at, say, 12 s showed its end pose for a frame).
   const [stand, setStand] = useState<{ zeit: number; fuer: unknown }>({ zeit: 0, fuer: neustart });
+  const pauseRef = useRef(pause);
+  pauseRef.current = pause;
   useEffect(() => {
     setStand({ zeit: 0, fuer: neustart });
     if (!aktiv || typeof requestAnimationFrame === 'undefined') return;
     let start: number | null = null;
+    let letzte = -Infinity;
     let id = requestAnimationFrame(function schritt(ts) {
       start ??= ts;
-      setStand({ zeit: ((ts - start) / 1000) * tempo, fuer: neustart });
+      const zeit = ((ts - start) / 1000) * tempo;
+      if (!pauseRef.current?.() && (zeit < ruheAb || ts - letzte >= RUHE_TAKT_MS)) {
+        letzte = ts;
+        setStand({ zeit, fuer: neustart });
+      }
       id = requestAnimationFrame(schritt);
     });
     return () => cancelAnimationFrame(id);
-  }, [aktiv, tempo, neustart]);
+  }, [aktiv, tempo, neustart, ruheAb]);
   return stand.fuer === neustart ? stand.zeit : 0;
 }
 
@@ -150,10 +179,13 @@ export function FigurBild({ figur, pose, animation, danach, zeit, lebendig = tru
   // Keeps the clock running while a blend is under way, even for a figure that otherwise stands still.
   const [blendet, setBlendet] = useState(false);
   const eigeneUhr = zeit === undefined && !still && (lebendig || !!anim || !!nach || blendet);
-  const uhr = useZeit(eigeneUhr, 1, anim?.id);
-  const jetzt = zeit ?? uhr;
   // A move with an end hands over to `danach` (its clock starts where the first one ended).
   const ende = anim ? (anim.wiederholen === 'immer' ? Infinity : anim.dauer * anim.wiederholen) : 0;
+  const bild = useRef<SVGSVGElement>(null);
+  const sichtbar = useSichtbar(bild, eigeneUhr);
+  // The first moves and blends run at the full rate, breathing and waving after them at half.
+  const uhr = useZeit(eigeneUhr, 1, anim?.id, () => !sichtbar.current, Math.max(UEBERGANG, ende === Infinity ? 0 : ende) + 0.1);
+  const jetzt = zeit ?? uhr;
   const [aktiv, t] = nach && jetzt >= ende ? [nach, jetzt - ende] : [anim, jetzt];
   const roh = stellung(po, { animation: aktiv, zeit: t, lebendig: lebendig && (zeit !== undefined || eigeneUhr) });
   const { st, laeuft } = useUebergang(roh, schluessel, zeit === undefined && !still);
@@ -170,6 +202,7 @@ export function FigurBild({ figur, pose, animation, danach, zeit, lebendig = tru
   const schatten = Math.max(0.55, 1 - hoch / 60);
   return (
     <svg
+      ref={bild}
       className={className}
       width={breite}
       height={(breite * gh) / gw}

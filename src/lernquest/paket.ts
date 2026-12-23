@@ -1,15 +1,17 @@
 // The Lernpaket of a lesson: its answerable task blocks turned into short exercises in the style of Anton/Duolingo
 // (tap, pairs, gap with tiles, word order, true/false, pick the picture). Pure, so it is tested without a browser. Only tasks with a
 // solution become exercises; the teacher pages ("lehrkraft") never go out.
-import { jumble, seeded, shuffle, statements } from '../model/language';
+import { jumble, statements } from '../model/language';
+import { seeded, shuffle } from '../model/zufall';
 import { choices, lines, matchNumbers, rows, segments, str } from '../model/text';
 import type { Block, Page } from '../model/types';
 import { isWorkedOut } from '../library/model';
 import type { Lesson, Module } from '../library/types';
-import { PAKET_FORMAT, UEBUNGS_ARTEN, type Lernkarte, type Paket, type Uebung } from './types';
+import { BILD_KEY, KANN_MAX, readLernkarte } from './paketLesen';
+import { PAKET_FORMAT, type Lernkarte, type Paket, type Uebung } from './types';
 
-/** A picture of the teacher's own (not an emoji) in a „Bild wählen“ exercise: its key in `Paket.bilder`. */
-export const BILD_KEY = 'img:';
+export { BILD_KEY, KANN_MAX, readLernkarte, readPaket } from './paketLesen';
+
 /** Side of the small pictures in a package, in pixels; a dozen of them stay well below the server's 300 KB. */
 export const BILD_SEITE = 160;
 /** Most own pictures in one package. */
@@ -278,18 +280,6 @@ export function buildPaket(m: Module, l: Lesson, lessons: Lesson[] = [l], verste
   };
 }
 
-/** One help card, checked (null when it does not hold up): short title, rule text, up to six examples. */
-export function readLernkarte(x: unknown): Lernkarte | null {
-  if (!x || typeof x !== 'object') return null;
-  const k = x as Record<string, unknown>;
-  const t = (v: unknown, max: number) => (typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : null);
-  const titel = t(k.titel, 60);
-  const text = t(k.text, 400);
-  if (!titel || !text) return null;
-  const beispiele = Array.isArray(k.beispiele) ? k.beispiele.map((b) => t(b, 160)).filter((b): b is string => !!b).slice(0, 6) : [];
-  return { titel, text, ...(beispiele.length ? { beispiele } : {}) };
-}
-
 /** Help cards from the lesson's sheets: Merksatz, Grammatik-Box and Hinweis-Box, in page order (at most four). */
 export function hilfeAusStunde(pages: Page[]): Lernkarte[] {
   const out: Lernkarte[] = [];
@@ -318,29 +308,9 @@ export const inStunden = (lessons: string, n: number) =>
     return n >= von && n <= bis;
   });
 
-/** „Ich kann …“ of a lesson (06.12.2026): the areas of the module's competences linked to it, at most five. */
-export const KANN_MAX = 5;
 function kannVon(m: Module, l: Lesson): { kann?: string[] } {
   const kann = [...new Set((m.competences ?? []).filter((k) => inStunden(String(k.lessons ?? ''), l.number)).map((k) => String(k.area ?? '').trim()).filter(Boolean))].slice(0, KANN_MAX);
   return kann.length ? { kann } : {};
-}
-
-/** A Lernpaket from the server, or null when it is not one (an older or broken one is skipped, not shown). */
-export function readPaket(x: unknown): Paket | null {
-  if (!x || typeof x !== 'object') return null;
-  const p = x as Partial<Paket>;
-  if (p.format !== PAKET_FORMAT || typeof p.stunde !== 'string' || !Array.isArray(p.uebungen) || !p.modul) return null;
-  // Kinds of a newer Baukasten are left out (this page could not show them); pictures only as data URLs.
-  const bilder = p.bilder && typeof p.bilder === 'object' ? Object.fromEntries(Object.entries(p.bilder).filter(([, v]) => typeof v === 'string' && v.startsWith('data:image/'))) : {};
-  const uebungen = p.uebungen.filter((u) => {
-    if (!u || !UEBUNGS_ARTEN.includes(u.art)) return false;
-    if (u.art === 'bild') return Array.isArray(u.bilder) && u.bilder.every((x) => typeof x === 'string' && (!x.startsWith(BILD_KEY) || x in bilder));
-    if (u.art === 'punkt') return typeof u.bild === 'string' && u.bild in bilder && Array.isArray(u.punkte) && u.punkte.length > 0;
-    return true;
-  });
-  const hilfe = Array.isArray(p.hilfe) ? p.hilfe.map(readLernkarte).filter((k): k is Lernkarte => !!k).slice(0, 6) : [];
-  const kann = Array.isArray(p.kann) ? p.kann.filter((k): k is string => typeof k === 'string' && !!k.trim()).map((k) => k.trim().slice(0, 160)).slice(0, KANN_MAX) : [];
-  return { ...(p as Paket), uebungen, bilder, hilfe, kann: kann.length ? kann : undefined };
 }
 
 /**

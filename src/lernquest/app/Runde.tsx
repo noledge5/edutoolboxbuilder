@@ -15,7 +15,9 @@ import type { WeltId } from '../figuren/welten';
 import { waechterLeben } from '../karte';
 import { WaechterLeiste } from './Waechter';
 import { GluehbirneIcon, HilfeKarten, Tipp } from './Hilfe';
+import { abgang, brumm, LEBENDIG, spiele } from './feder';
 import { HeldBild, nurAlsBild } from './heldVektor';
+import { konfettiHolen } from './konfetti';
 import { Herzen } from './Held';
 import { ruhigAn, tonAn } from './speicher';
 import { ton } from './ton';
@@ -88,6 +90,7 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
   const hoerSatz = englisch && item ? nachDemPruefen(item.u) : '';
   // The recordings of the whole round load at the start, so every speaker and the sentence after „Prüfen“ play at once.
   useEffect(() => {
+    konfettiHolen();
     tonVorladen(uebungen.flatMap((x) => vorleseTexteVon(x.u, paketVon?.(x.stunde)?.lang ?? 'de')));
     // once per round
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -109,12 +112,23 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
       const fuss = fussRef.current;
       const aufgabe = document.querySelector('.lq-uebung');
       if (!fuss || !aufgabe) return;
-      const ueber = aufgabe.getBoundingClientRect().bottom - fuss.getBoundingClientRect().top;
+      // Where the footer will rest: it is still springing up (below), and that much must not count.
+      const hub = typeof DOMMatrixReadOnly === 'undefined' ? 0 : new DOMMatrixReadOnly(getComputedStyle(fuss).transform).m42;
+      const ueber = aufgabe.getBoundingClientRect().bottom - (fuss.getBoundingClientRect().top - hub);
       const still = ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if (ueber > 0) window.scrollBy({ top: ueber + 12, behavior: still || gleiten === 'springen' ? 'auto' : 'smooth' });
     });
     return () => cancelAnimationFrame(id);
   }, [ok, pos, gleiten]);
+
+  // The answer card springs up from the bottom edge; the bar that shows the way through the round gives a small bounce
+  // when it grows (22.12.2026).
+  const balkenRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (ok === null) return;
+    spiele(fussRef.current, [{ transform: 'translateY(46%)' }, { transform: 'none' }], { steif: 380, daempfung: 27 });
+    if (ok) spiele(balkenRef.current, [{ transform: 'scale(1.03, 1.45)' }, { transform: 'none' }], LEBENDIG, { delay: 120, fill: 'none' });
+  }, [ok, pos]);
 
   const abbrechen = () => (ergebnisse.length ? setFrage(true) : onAbbruch());
   const erstes = useRef(zurueck);
@@ -128,7 +142,9 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
     if (!a || ok !== null || !item) return;
     const right = istRichtig(item.u, a);
     if (saetze === 'wachstum') setSatz((alt) => naechsterSatz(right ? SATZ_RICHTIG : SATZ_FALSCH, alt));
-    ton(right ? (!nochmal && serieMeilenstein(serie + 1) ? 'serie' : 'richtig') : 'falsch');
+    // A run of right answers climbs the scale, so a streak can be heard (22.12.2026).
+    ton(right ? (!nochmal && serieMeilenstein(serie + 1) ? 'serie' : 'richtig') : 'falsch', right && !nochmal ? serie : 0);
+    brumm(right ? 14 : [28, 60, 28], tonAn());
     // Right in the tap, not later: an iPad lets a page speak only then.
     if (hoerSatz && tonAn()) vorlesen(hoerSatz);
     setOk(right);
@@ -175,6 +191,7 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
 
   const weiter = () => {
     if (pos + 1 >= reihe.length) return onFertig(stunde, runde, ergebnisse, leitner);
+    abgang(document.querySelector<HTMLElement>('.lq-spiel > .lq-uebung:not(.lq-abgang)'));
     setPos(pos + 1);
     setAntwort(null);
     setOk(null);
@@ -202,7 +219,7 @@ export function Runde({ uebungen, stunde, runde, stand, herzen, titel: kicker, h
         <button type="button" className="lq-x" aria-label="Runde beenden" onClick={abbrechen}>
           <KreuzIcon />
         </button>
-        <span className="lq-balken" role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={n - offen} aria-label="Fortschritt in der Runde">
+        <span ref={balkenRef} className="lq-balken" role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={n - offen} aria-label="Fortschritt in der Runde">
           <span style={{ width: `${(100 * (n - offen)) / n}%` }}>
             {/* a shine runs through the bar each time it grows (a new key starts it again) */}
             <i key={n - offen} className="lq-balken-glanz" />

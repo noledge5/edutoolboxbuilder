@@ -7,6 +7,9 @@ import { jumble, statements } from '../model/language';
 import { BOTH, crosswordAnswer, crosswordClues, crosswordTestCopy, orderTestCopy, printedSteps, sortCards, timelineEntries, timelineGaps, timelineTestCopy, timelineView } from '../model/moreTasks';
 import { cellRows, choices, lines, matchNumbers, rows, segments, str } from '../model/text';
 import type { Block } from '../model/types';
+import { normalize } from './normalize';
+
+export { normalize } from './normalize';
 
 export type SlotKind =
   /** A word or phrase to type. */
@@ -153,18 +156,6 @@ export function taskSlots(b: Block): Slot[] {
       return [];
   }
 }
-
-/** A typed answer as compared: no case, no outer spaces or end punctuation, one kind of apostrophe and quote. */
-export const normalize = (s: string) =>
-  s
-    .normalize('NFC')
-    .replace(/[’‘´`]/g, "'")
-    .replace(/[„“”]/g, '"')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[.!?;:,]+$/, '')
-    .trim()
-    .toLowerCase();
 
 /** Whether an answer is right; null when the slot is not graded (free writing, no expected answer). */
 export function isRight(slot: Slot, given: string | undefined): boolean | null {

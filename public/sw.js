@@ -42,7 +42,8 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
+      // Only our own old copies: Lernquest keeps one of its own (lernquest/sw.js).
+      for (const key of await caches.keys()) if (key.startsWith('baukasten-') && key !== CACHE) await caches.delete(key);
       await self.clients.claim();
     })(),
   );

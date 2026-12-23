@@ -45,7 +45,9 @@ import { Fuchs } from './Fuchs';
 import { Jubel } from './Jubel';
 import { BilderNeuLaden, useAlleFrisuren, useAlleTeile } from './bilderKontext';
 import { GutscheinLeiste } from './Gutscheine';
-import { ladeMeilensteine, type Daten } from './speicher';
+import { brumm } from './feder';
+import { konfettiHolen, salveAus } from './konfetti';
+import { ladeMeilensteine, tonAn, type Daten } from './speicher';
 import { ton } from './ton';
 
 /** What the hero does when tapped on the stage, in turn. */
@@ -144,6 +146,15 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   const { stand } = daten;
   const [msg, setMsg] = useState('');
   const [tipp, setTipp] = useState(0);
+  /** Counts what was put on, so the hero hops each time. */
+  const [anzug, setAnzug] = useState(0);
+  const [zug, setZug] = useState<string>();
+  useEffect(konfettiHolen, []);
+  const beruehren = () => {
+    brumm(8, tonAn());
+    setZug(TIPP_BEWEGUNG[tipp % TIPP_BEWEGUNG.length]);
+    setTipp(tipp + 1);
+  };
   const letzte = useRef(0);
   const kette = useRef<Promise<unknown>>(Promise.resolve());
   const h = heldenstufe(stand.xp);
@@ -172,6 +183,20 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
     });
   };
 
+  /** Something new on: the hero hops and it glitters (22.12.2026). */
+  const freuen = () => {
+    ton('tipp');
+    brumm(10, tonAn());
+    setZug('jubeln');
+    setAnzug((n) => n + 1);
+    salveAus(document.querySelector('.lq-buehne-knopf'), 18, true);
+  };
+  /** Skin, hair, mouth: the same joy, but not for what is on already. */
+  const waehlen = (neu: Avatar) => {
+    if (JSON.stringify(neu) !== JSON.stringify(stand.avatar)) freuen();
+    anlegen(neu);
+  };
+
   const alle = useAlleTeile();
   // Own hair taken out of the choice stays only for who wears it.
   // Hairstyles not to be had show only to who has them (see below).
@@ -183,6 +208,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
       return;
     }
     anlegen({ ...stand.avatar, [t.slot]: t.id });
+    freuen();
   };
 
   /** The parts of a place, own ones first. */
@@ -236,8 +262,8 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
 
   const buehne = (
     <div className="lq-buehne">
-      <button type="button" className="lq-buehne-knopf" onClick={() => setTipp((n) => n + 1)} aria-label="Held antippen">
-        <AvatarBild key={tipp} avatar={stand.avatar} className="lq-buehne-bild" lebendig animation={tipp ? TIPP_BEWEGUNG[(tipp - 1) % TIPP_BEWEGUNG.length] : undefined} />
+      <button type="button" className="lq-buehne-knopf" onClick={beruehren} aria-label="Held antippen">
+        <AvatarBild key={`${tipp}-${anzug}`} avatar={stand.avatar} className="lq-buehne-bild" lebendig animation={zug} />
       </button>
       <div className="lq-buehne-name">
         <strong>{daten.name}</strong>
@@ -280,7 +306,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
           aria-label={`Hautfarbe ${i + 1}`}
           className={(stand.avatar.haut ?? 0) === i ? 'an' : ''}
           style={{ background: c }}
-          onClick={() => anlegen({ ...stand.avatar, haut: i })}
+          onClick={() => waehlen({ ...stand.avatar, haut: i })}
         />
       ))}
     </div>
@@ -316,7 +342,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
             role="radio"
             aria-checked={an}
             className={an ? 'an' : ''}
-            onClick={() => anlegen({ ...ohneFigur(stand.avatar), frisur: f.id })}
+            onClick={() => waehlen({ ...ohneFigur(stand.avatar), frisur: f.id })}
           >
             <KopfBild avatar={{ ...stand.avatar, frisur: f.id }} />
             <span>{f.name}</span>
@@ -338,7 +364,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
           title={hf.name}
           className={haarfarbeVon(stand.avatar) === i ? 'an' : ''}
           style={{ background: hf.farbe }}
-          onClick={() => anlegen({ ...ohneFigur(stand.avatar), frisur: frisurVon(stand.avatar), haarfarbe: i })}
+          onClick={() => waehlen({ ...ohneFigur(stand.avatar), frisur: frisurVon(stand.avatar), haarfarbe: i })}
         />
       ))}
     </div>
@@ -355,7 +381,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
             role="radio"
             aria-checked={an}
             className={an ? 'an' : ''}
-            onClick={() => anlegen({ ...stand.avatar, mund: m.id })}
+            onClick={() => waehlen({ ...stand.avatar, mund: m.id })}
           >
             <KopfBild avatar={{ ...stand.avatar, mund: m.id }} nah />
             <span>{m.name}</span>
@@ -723,7 +749,7 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
       <span className="lq-truhe-kicker">{phase === 'da' ? 'Aus deiner Truhe' : stand.truhen > 1 ? `${stand.truhen} Truhen warten` : 'Deine Truhe'}</span>
       <div
         className={`lq-truhe-buehne ${phase}${inhalt ? (inhalt.teil ? ` lq-glanz-s-${inhalt.seltenheit}` : ' lq-glanz-muenzen') : ''}`}
-        onClick={() => phase === 'auf' && setUebersprungen(true)}
+        onClick={() => (phase === 'auf' ? setUebersprungen(true) : phase === 'zu' && stand.truhen > 0 && void oeffnen())}
         aria-busy={phase === 'auf'}
         role={phase === 'auf' ? 'button' : undefined}
         aria-label={phase === 'auf' ? 'Überspringen' : undefined}

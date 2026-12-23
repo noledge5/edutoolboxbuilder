@@ -903,6 +903,24 @@ unter `extra-<id>` statt einer Stunden-Id (keine Migration).
   Tests (`training.test.ts`, `rundeMelden.test.ts`), Browser mit nachgestelltem Server (nur `lq_training_melden`,
   Erfahrung, Münzen, Kästen und Lerntage unverändert).
 
+## Lebendig und schnell (22.12.2026, Wunsch der Lehrkraft)
+
+- **Federn:** `app/feder.ts` rechnet echte Federkurven (Bibliothek `motion`, MIT) und spielt sie mit den Bordmitteln des
+  Browsers ab. Im CSS gibt es dafür `--lq-feder-echt`. Alles steht still bei „Bewegung reduzieren“.
+- **Kacheln fliegen** (`useFlug`): Alles mit `data-flug="<id>"` fliegt an seinen neuen Platz (Lücke, Reihenfolge, Gruppen).
+  Gemessen wird das Layout, nicht das Bild, sonst zählt eine laufende Bewegung mit.
+- **Runde:** öffnet als Kreis aus der angetippten Station; Antworten kommen nacheinander; jede richtige Antwort in Folge
+  klingt einen Ton höher (`lift`), Android-Geräte brummen kurz (nur mit Tönen an).
+- **Ergebnis:** Sterne schlagen einzeln ein. Konfetti fliegt mit Schwerkraft (`canvas-confetti`, ISC, erst bei Bedarf geladen).
+  Bei „Richtig“ in der Runde bleibt es bei der Wahl vom 05.12.: Der eigene Held jubelt, kein Konfetti.
+- **Antippbar** (`Kitzeln.tsx`): Fuchs und Held auf Karte und Ergebnis; der Held freut sich beim Anziehen; die Truhe geht
+  auch durch Tippen auf sie selbst auf; das Menü lässt sich am Kopf nach unten ziehen (`blatt.ts`).
+- **Startgewicht:** Lernquest lädt nichts mehr vom Baukasten; Bosskampf, Beamer und offene Übungen kommen erst, wenn sie
+  gebraucht werden (`spaeter` in `LernquestApp.tsx`). `ladegewicht.test.ts` wacht darüber.
+- **Ohne Internet:** `public/lernquest/sw.js` legt Seite, Programm und Schriften auf dem Gerät ab. Neue Fassungen kommen vom
+  Server; dauert er länger als 1,5 s, zeigt sich die gespeicherte. Daten der Kinder liegen dort nicht.
+- **Figuren** laufen in Ruhe mit halber Bildrate und halten an, wenn sie nicht zu sehen sind.
+
 ## Feinschliff am Abend (27.11.2026, eigenständig)
 
 Auf Wunsch der Lehrkraft eigenständig gebaut, jeder Schritt mit Tests, `npm run rundgang` auf sechs Größen und

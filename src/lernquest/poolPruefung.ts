@@ -2,7 +2,7 @@
 // the worksheet the children do not see, doubled answers, a distractor that is right, a tip that gives the answer away …).
 // Pure, so it is tested without a browser. What readUebung already refuses (empty groups, broken gaps, too many options)
 // is not checked again here.
-import { normalize } from '../share/grade';
+import { normalize } from '../share/normalize';
 import { kurzText, ablenkerVon } from './fragenpool';
 import type { Uebung } from './types';
 

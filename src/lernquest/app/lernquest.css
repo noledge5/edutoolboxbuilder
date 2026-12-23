@@ -91,10 +91,19 @@
   --lq-dauer: 240ms;
   --lq-dauer-lang: 600ms;
   --lq-feder: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* A real spring (feder.ts: stiffness 420, damping 17), for one way from A to B. Not for keyframes with stops of their own. */
+  --lq-feder-echt: var(--lq-feder);
+  --lq-dauer-feder: 560ms;
   /* Focus ring */
   --lq-fokus: var(--lq-primary);
   --lq-shadow: 0 4px 0 color-mix(in srgb, var(--lq-schrift) 18%, transparent);
   color-scheme: light;
+}
+/* Older iPads (before 17.2) do not know linear() and keep the plain curve. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --lq-feder-echt: linear(0, 0.103, 0.346, 0.634, 0.897, 1.092, 1.204, 1.239, 1.216, 1.159, 1.09, 1.027, 0.98, 0.952, 0.943, 0.948, 0.961, 0.978, 0.993, 1.005, 1.011, 1.014, 1.013, 1.009, 1.005, 1.002, 0.999, 0.997, 1);
+  }
 }
 
 @media (min-width: 700px) {
@@ -4281,50 +4290,6 @@ button.lq-teil:active {
   height: auto;
 }
 
-/* — Stufe E, Teil 6: confetti (Jubel.tsx), still with „Bewegung reduzieren“ — */
-.lq-jubel {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 30;
-}
-.lq-jubel span {
-  position: absolute;
-  top: -16px;
-  left: var(--x);
-  width: 10px;
-  height: 14px;
-  border-radius: var(--lq-r-klein);
-  background: var(--lq-primary);
-  opacity: 0;
-  transform: rotate(var(--r));
-  animation: lq-konfetti var(--d) ease-in var(--v) forwards;
-}
-.lq-jubel span:nth-child(5n + 1) {
-  background: var(--lq-gold);
-}
-.lq-jubel span:nth-child(5n + 2) {
-  background: var(--lq-antwort-1);
-}
-.lq-jubel span:nth-child(5n + 3) {
-  background: var(--lq-antwort-2);
-  border-radius: var(--lq-r-pille);
-}
-.lq-jubel span:nth-child(5n + 4) {
-  background: var(--lq-antwort-3);
-}
-@keyframes lq-konfetti {
-  0% {
-    opacity: 1;
-    transform: translateY(0) rotate(var(--r));
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(110vh) rotate(calc(var(--r) + 540deg));
-  }
-}
-
 /* The hero above the result of a round. */
 .lq-ergebnis-held {
   width: 132px;
@@ -4339,9 +4304,6 @@ button.lq-teil:active {
 .lq-ruhig *::after {
   animation: none !important;
   transition: none !important;
-}
-.lq-ruhig .lq-jubel {
-  display: none;
 }
 
 /* — Help for weaker children: „So geht's“ cards and a tip per exercise (Hilfe.tsx) — */
@@ -6808,4 +6770,188 @@ button.lq-teil:active {
     600 var(--lq-t-klein) Nunito,
     sans-serif;
   color: var(--lq-gedaempft);
+}
+
+/* — Everything answers the finger (22.12.2026, docs/lernquest.md „Lebendig und schnell“). The physics and the flights are in
+   feder.ts; here what the stylesheet can do alone. „Bewegung reduzieren“ (.lq-ruhig) stops all of it. — */
+
+/* Pressed at once, let go on a spring: buttons, answers, tiles, stations and parts swing back a little. */
+.lq-knopf,
+.lq-option,
+.lq-kachel,
+.lq-luecke,
+.lq-knoten,
+.lq-teil,
+.lq-lautsprecher,
+.lq-faecher button,
+.lq-leiste button svg,
+.lq-zahnrad,
+.lq-avatar {
+  transition:
+    transform var(--lq-dauer-feder) var(--lq-feder-echt),
+    box-shadow var(--lq-dauer-kurz) ease-out,
+    background-color var(--lq-dauer) ease-out;
+}
+.lq-knopf:active:not(:disabled),
+.lq-knoten:active:not(:disabled),
+.lq-option:active:not(:disabled),
+.lq-kachel:active:not(:disabled),
+.lq-luecke:active:not(:disabled) {
+  transition: transform 70ms ease-out;
+}
+.lq-teil:active:not(:disabled),
+.lq-lautsprecher:active,
+.lq-faecher button:active,
+.lq-zahnrad:active,
+.lq-avatar:active,
+.lq-leiste button:active svg {
+  transform: scale(0.9);
+  transition: transform 70ms ease-out;
+}
+
+/* Bars fill on a spring and swing in a little. */
+.lq-xp > span,
+.lq-balken > span,
+.lq-aufgabe-balken > span {
+  transition: width var(--lq-dauer-lang) var(--lq-feder-echt);
+}
+.lq-fortschritt .lq-balken {
+  transform-origin: left center;
+}
+
+/* Tiles fly (useFlug in feder.ts): the field they fly in, and room above everything else while they do. */
+.lq-flugfeld {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-4);
+}
+[data-flug] {
+  position: relative;
+}
+.lq-luecke-wort,
+.lq-sortkarte-text {
+  display: inline-block;
+}
+/* The flight is their movement: no hop on top of it. */
+.lq-zeile .lq-kachel,
+.lq-luecke.voll {
+  animation: none;
+}
+/* The place a tile left stays to be seen, so it is clear where it goes back to. */
+.lq-kachel.weg {
+  visibility: visible;
+  color: transparent;
+  background: color-mix(in srgb, var(--lq-linie) 45%, transparent);
+  box-shadow: none;
+  cursor: default;
+}
+
+/* The next card to sort is dealt onto the pile. */
+.lq-sortkarte-text {
+  animation: lq-austeilen 0.3s ease-out backwards;
+}
+@keyframes lq-austeilen {
+  from {
+    opacity: 0;
+    transform: translateY(var(--lq-a-3)) rotate(-4deg);
+  }
+}
+
+/* A right answer swells for a moment; what was not chosen steps back, so the eye goes to the solution. */
+.lq-option.ok[aria-pressed='true'],
+.lq-zeile.ok .lq-kachel,
+.lq-luecke.ok {
+  animation: lq-stimmt 0.5s ease-out;
+}
+.lq-zeile.ok .lq-kachel:nth-child(2n) {
+  animation-delay: 60ms;
+}
+@keyframes lq-stimmt {
+  30% {
+    transform: scale(1.05) rotate(-0.6deg);
+  }
+  60% {
+    transform: scale(0.985);
+  }
+}
+.lq-spiel:has(.lq-fuss:is(.ok, .nein)) :is(.lq-optionen, .lq-bilder, .lq-rf) .lq-option:not(.ok, .nein) {
+  opacity: 0.65;
+}
+
+/* The exercise just done, on its way out (abgang in feder.ts). */
+.lq-spiel {
+  position: relative;
+}
+.lq-abgang {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.lq-abgang,
+.lq-abgang * {
+  animation: none !important;
+}
+
+/* Figures that can be tapped (Kitzeln.tsx). */
+.lq-kitzeln {
+  display: grid;
+  flex: none;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lq-pfad-held.lq-kitzeln {
+  pointer-events: auto;
+}
+.lq-pfad-held.lq-kitzeln > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* The menu can be pulled down by its head. */
+.lq-blatt-kopf {
+  position: relative;
+  touch-action: none;
+  cursor: grab;
+}
+.lq-blatt-kopf::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--lq-a-3));
+  left: 50%;
+  width: 44px;
+  height: 5px;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-linie);
+  transform: translateX(-50%);
+}
+
+/* The tabs share the bar by the length of their names: „Wiederholen“ no longer touches its frame. */
+.lq-leiste button {
+  flex: 1 1 auto;
+  padding-inline: var(--lq-a-1);
+}
+
+/* Into a round: it opens as a circle from the place that was tapped. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-lq-richtung='hinein'] :is(.lq-inhalt, .lq-tab-pille) {
+    view-transition-name: none;
+  }
+  :root[data-lq-richtung='hinein']::view-transition-old(root) {
+    mix-blend-mode: normal;
+  }
+  :root[data-lq-richtung='hinein']::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: lq-kreis-auf 420ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  @keyframes lq-kreis-auf {
+    from {
+      clip-path: circle(0 at var(--tipp-x, 50vw) var(--tipp-y, 50vh));
+    }
+    to {
+      clip-path: circle(142vmax at var(--tipp-x, 50vw) var(--tipp-y, 50vh));
+    }
+  }
 }

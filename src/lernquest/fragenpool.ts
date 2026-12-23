@@ -8,7 +8,7 @@ import type { AiRequest } from '../ai/client';
 import { blockText } from '../library/search';
 import type { Lesson, Module } from '../library/types';
 import { BLOCK_TYPES } from '../model/blockTypes';
-import { seeded, shuffle } from '../model/language';
+import { seeded, shuffle } from '../model/zufall';
 import { isObj, str } from '../model/text';
 import { BILD_KEY, inStunden, KARTE_KEY, readLernkarte, sentenceTiles, shuffledTiles } from './paket';
 import type { Lernkarte, Niveau, PoolEintrag, Uebung } from './types';

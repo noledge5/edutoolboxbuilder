@@ -2,6 +2,7 @@
 // this file only keeps the app's short names for it.
 import { createContext, useContext, type ReactNode } from 'react';
 import { FigurBild, FUCHS, ITEMS } from '../figuren';
+import { FUCHS_ZUEGE, Kitzeln } from './Kitzeln';
 
 /** The hat the fox wears for the weekly goals reached (Varianten-Labor 06.12.2026, `WOCHEN_MEILENSTEINE` in selbst.ts):
  *  an item id of figuren/items-kopf.tsx, or null. Set once for the whole app (KinderApp). */
@@ -56,7 +57,7 @@ export function Fuchs({
 export function FuchsSagt({ pose = 'stehen', children }: { pose?: FuchsPose; children: ReactNode }) {
   return (
     <div className="lq-fuchs-sagt">
-      <Fuchs pose={pose} groesse={92} />
+      <Kitzeln zuege={FUCHS_ZUEGE}>{(zug, nr) => <Fuchs key={nr} pose={pose} groesse={92} animation={zug} />}</Kitzeln>
       <div className="lq-sprech">{children}</div>
     </div>
   );

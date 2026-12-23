@@ -91,7 +91,12 @@ export function noten(art: TonArt): [number, number, number, number][] {
   }
 }
 
-export function ton(art: TonArt) {
+/** How many steps of the major scale a sound is lifted: a run of right answers climbs a little each time (at most five). */
+const LEITER = [0, 2, 4, 5, 7, 9];
+export const lift = (stufe: number) => 2 ** (LEITER[Math.max(0, Math.min(LEITER.length - 1, Math.floor(stufe)))] / 12);
+
+/** `stufe`: steps up the scale (see `lift`). */
+export function ton(art: TonArt, stufe = 0) {
   if (!tonAn()) return;
   try {
     ctx ??= new AudioContext();
@@ -99,7 +104,8 @@ export function ton(art: TonArt) {
   } catch {
     return;
   }
-  for (const [f, start, dur, vol] of noten(art)) {
+  for (const [grund, start, dur, vol] of noten(art)) {
+    const f = grund * lift(stufe);
     if (art === 'falsch') note(f, start, dur, 'sine', vol);
     else glocke(f, start, dur, vol);
   }
