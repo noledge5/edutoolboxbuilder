@@ -232,7 +232,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     name: 'Regenschirm',
     platz: 'hand-rechts',
     seltenheit: 1,
-    imGriff: 'rotate(20)',
+    imGriff: 'translate(4 0) rotate(34) scale(0.86)',
     rahmen: [-52, -98, 100, 112],
     zeichnung: () => (
       <g transform="rotate(12)">
