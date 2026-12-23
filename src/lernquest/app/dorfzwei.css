@@ -534,6 +534,9 @@ button.lqd-ware:active:not(:disabled) {
   width: 100%;
 }
 .lqd-seltenheiten button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   flex: 1;
   min-width: 0;
   padding-inline: var(--lq-a-1);
@@ -922,4 +925,12 @@ button.lqd-ware:active:not(:disabled) {
   padding: var(--lq-a-3);
   border-radius: var(--lq-r-klein);
   background: var(--lq-gold-flaeche);
+}
+
+/* Both places stay a finger wide, also in the narrow columns of a tablet. */
+.lqd-seiten {
+  flex-wrap: wrap;
+}
+.lqd-seiten button {
+  flex: 1 0 44px;
 }

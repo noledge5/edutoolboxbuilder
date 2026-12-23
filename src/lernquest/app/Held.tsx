@@ -32,6 +32,7 @@ import {
   type Avatar,
   type Slot,
   type Teil,
+  ausGeschichte,
 } from '../teile';
 import type { Stand } from '../types';
 import { AvatarBild, KopfBild, TeilBild } from './avatar';
@@ -248,7 +249,8 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   const raster = (s: Slot) => {
     const liste = teileVon(s);
     const meine = liste.filter((t) => hat(stand.inventar, t));
-    const rest = liste.length - meine.length;
+    // What only a story gives is no goal for the shop.
+    const rest = liste.filter((t) => !hat(stand.inventar, t) && !ausGeschichte(t)).length;
     const eigene = meine.filter((t) => !t.start).length;
     return (
       <>

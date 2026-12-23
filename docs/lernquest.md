@@ -637,7 +637,7 @@ Fünf neue Teile zum Solo-Boss am Ende jeder Region und zu den Mathe-Aufgaben (M
 | Burgkrone (Gold, Edelsteine, Wimpel weht) | Kopf | Legendär | nur Truhen | +10 % Münzen, +1 Herz, +2 Schaden |
 
 Geprüft: Seltenheits-Test, Hut-Regeln (Zinnenhelm deckt die Haare ab, Burgkrone sitzt darauf), Werkzeuge 26–30° vom
-Gesicht weg, Vorschau am Helden; Katalog-Test (App = Server, 155 Teile).
+Gesicht weg, Vorschau am Helden; Katalog-Test (App = Server, damals 155 Teile).
 
 ## Events je Klasse (27.11.2026)
 
@@ -920,6 +920,35 @@ unter `extra-<id>` statt einer Stunden-Id (keine Migration).
 - **Ohne Internet:** `public/lernquest/sw.js` legt Seite, Programm und Schriften auf dem Gerät ab. Neue Fassungen kommen vom
   Server; dauert er länger als 1,5 s, zeigt sich die gespeicherte. Daten der Kinder liegen dort nicht.
 - **Figuren** laufen in Ruhe mit halber Bildrate und halten an, wenn sie nicht zu sehen sind.
+
+## Dorf 2.0, Schmiede, Heldenpfad und Geschichten (23.12.2026, Wunsch der Lehrkraft)
+
+Server: `supabase/migrations/20261214_lernquest_dorf_zwei.sql`. Solange sie nicht eingespielt ist, sieht die App aus wie
+vorher: Alles Neue erscheint erst, wenn der Server die neuen Felder schickt (`stand.moebel`, `stand.quests`,
+`stand.pfad`, `aussen` bei den Häusern). Die Regeln stehen doppelt (SQL und TypeScript); `dorfZwei.test.ts` vergleicht sie.
+
+- **Zimmer** (`app/HausInnen.tsx`, `moebel.ts`): Jedes Haus hat innen einen Raum, der mit der Hausstufe wächst. Kinder
+  stellen Möbel per Tippen auf, wählen Boden und Wand und stellen vor dem Haus bis zu zwei Dinge auf. Gespeichert wird von
+  selbst. Möbel gibt es im Haus zu kaufen, aus Truhen, aus der Schmiede und aus Geschichten.
+- **Besuche:** Ein Tipp auf ein fremdes Haus führt hinein. Dalassen kann man nur einen festen Sticker (kein freier Text),
+  höchstens fünf am Tag. Besucher sehen den Namen wie auf der Klassenseite. Kein Tauschen, kein Schenken.
+- **Schmiede** (`app/Schmiede.tsx`, `schmiede.ts`): Zwei Dinge einer Seltenheit werden zu einem zufälligen neuen der
+  nächsten. Legendäres, Getragenes, Aufgestelltes und Dinge aus Geschichten sind geschützt. Den Zufall macht der Server.
+- **Heldenpfad** (`app/Heldenpfad.tsx`, `pfad.ts`): Jede Heldenstufe bringt etwas. Alle vier Stufen gibt es einen
+  Talentpunkt (Fleiß, Mut, Kraft, Glück), der im Spiel wirkt und umverteilt werden kann.
+- **Geschichten** (`app/Geschichte.tsx`, `quests.ts`): Kapitel mit Personen aus dem Dorf. Jede Szene ist eine kurze Runde
+  aus Aufgaben, die das Kind schon kennt; es wählt zwischen dem mutigen (Schweres) und dem ruhigen Weg (Fälliges). Ein
+  Kapitel am Tag; der Nebel lichtet sich mit jeder richtigen Antwort. Geht auch ohne Internet, die Belohnung kommt später.
+- **Wiederholen staut sich nicht** (`rules.ts`: `tagesLast`, `karteNach`, `wdhPortion`): Neue Termine weichen vollen
+  Tagen aus, und an einem Tag wird nur eine Portion verlangt, das Dringendste zuerst.
+- **Bewusst nicht dabei:** Serien, die reißen können, Ranglisten, Energie, Drängeln.
+
+**Neue Aufgabenformate** (`formate.ts`): Zahlenstrahl (Nadel ziehen, tippen oder Pfeiltasten), Wörter markieren, Buchstaben
+legen. Ein einzelnes Wort zum Schreiben wird beim ersten Mal aus Buchstaben gelegt und ab der Wiederholung getippt
+(`zumLegen`); im Test immer getippt. Claude schreibt die drei Formate ab jetzt für neue Fragenpools mit.
+
+**Geprüft wird es** mit `TEIL=dorf2 npm run rundgang` (nur die neuen Seiten, vier Größen); ohne `TEIL` spielt der Rundgang
+zusätzlich die App mit dem alten Serverstand.
 
 ## Feinschliff am Abend (27.11.2026, eigenständig)
 

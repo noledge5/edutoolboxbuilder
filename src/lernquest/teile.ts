@@ -1,5 +1,5 @@
 // The hero's parts (Stufe 2, 16 more on 06.11.2026, 24 more on 09.11.2026, 40 more on 13.11.2026, 30 more on 26.11.2026,
-// 5 more on 28.11.2026): 155 parts on six places, five rarities, a few
+// 5 more on 28.11.2026): 155 parts, 4 from the stories since 23.12.2026) on six places, five rarities, a few
 // with small bonuses that count only in the game (never for marks or real rewards). Some are chest treasures (`nurTruhe`):
 // not in the shop, and unknown (a question mark) until found. The server holds the same catalogue (`lq_teil` in
 // supabase/migrations/20261106b_lernquest_held.sql, 20261109_lernquest_beute.sql,

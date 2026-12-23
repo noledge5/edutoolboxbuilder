@@ -454,6 +454,147 @@ async function rundgang(browser, [geraet, w, h]) {
   return befunde;
 }
 
+/** Dorf 2.0 (23.12.2026): what a server with supabase/migrations/20261214_lernquest_dorf_zwei.sql answers (taken from a
+ *  local run of that migration). Without these fields the app stays as it was – the walkthrough above plays that. */
+const DORF_ZWEI = {
+  stand: {
+    xp: 5000, muenzen: 2400, truhen: 3, pfad: 9, talente: { fleiss: 1 }, quests: [],
+    inventar: ["wollmuetze", "stirnband", "entdeckerhut"],
+    moebel: ["m-korb", "m-fass", "m-globus", "m-thron", "m-spiegel", "m-goldbaum", "m-vogelhaus"],
+  },
+  haus: (ich, platz) => ({
+    ich, platz, haus: ich ? 2 : 4, name: ich ? "Mia K." : "Ben", rest: 4, gegruesst: false, heldenstufe: 13,
+    innen: ich
+      ? { wand: 0, boden: 0, dinge: [["m-bett", 0, 0], ["m-kiste", 2, 0], ["m-tisch", 2, 2], ["m-hocker", 3, 2]] }
+      : { wand: 5, boden: 3, dinge: [["m-bett", 0, 0], ["m-thron", 3, 3], ["m-globus", 5, 1], ["m-spiegel", -1, 4], ["m-weltentor", 2, 6]] },
+    aussen: ich ? [null, null] : ["m-goldbaum", null],
+    avatar: ich ? { kopf: "wollmuetze", frisur: "zoepfe" } : { haut: 3, kopf: "kappe", frisur: "locken", kleidung: "kapuzenpulli" },
+    aussehen: null, quests: 1, sammlung: 15, waechter: 0,
+    gruesse: ich ? [{ von: "Ben", art: "stern", tag: "2026-12-22" }] : [],
+  }),
+};
+DORF_ZWEI.dorf = {
+  ...KLASSE.lq_dorf,
+  haeuser: {
+    an: true, ich: 0, gruesse: 1,
+    plaetze: [2, 4, 1, 3, null].map((stufe, i) => ({ stufe, aussehen: null, aussen: stufe === null ? null : [i === 1 ? "m-goldbaum" : null, null] })),
+  },
+};
+
+/** The new pages of Dorf 2.0, played like a child: hero path, room, visit, smithy, a story chapter. */
+async function dorfZweiRundgang(browser, [geraet, w, h]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: w < 600 });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(3000);
+  const befunde = [];
+  p.on("pageerror", (e) => befunde.push("Fehler: " + e));
+  p.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text()) && befunde.push("Konsole: " + m.text()));
+  let stand = {};
+  const kopf = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  await p.route("http://127.0.0.1:9/**", (r) => {
+    if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: kopf });
+    const fn = r.request().url().split("/rpc/")[1];
+    const a = JSON.parse(r.request().postData() || "{}");
+    const neu = (x) => (stand = { ...stand, ...x });
+    const body = {
+      lq_klasse_ansicht: () => KLASSE.lq_klasse_ansicht,
+      lq_dorf: () => DORF_ZWEI.dorf,
+      lq_besuch: () => DORF_ZWEI.haus(a.p_platz === 0, a.p_platz),
+      lq_gruessen: () => ({ ...DORF_ZWEI.haus(false, a.p_platz), gegruesst: true, rest: 3 }),
+      lq_haus_einrichten: () => ({ dorf: DORF_ZWEI.dorf }),
+      lq_pfad_holen: () => ({ muenzen: 80, truhen: 1, stand: neu({ pfad: 13, muenzen: stand.muenzen + 80, truhen: stand.truhen + 1 }) }),
+      lq_talente_setzen: () => neu({ talente: a.p_talente }),
+      lq_moebel_kaufen: () => neu({ moebel: [...stand.moebel, a.p_moebel] }),
+      lq_schmieden: () => ({ teil: "kescher", moebel: null, seltenheit: 1, stand: neu({ inventar: [...stand.inventar.filter((t) => t !== a.p_a && t !== a.p_b), "kescher"] }) }),
+      lq_truhe_oeffnen: () => ({ teil: null, moebel: "m-kerzen", seltenheit: 0, doppelt: false, muenzen: 0, stand: neu({ truhen: stand.truhen - 1, moebel: [...stand.moebel, "m-kerzen"] }) }),
+    }[fn]?.();
+    return body === undefined ? r.abort() : r.fulfill({ status: 200, contentType: "application/json", headers: kopf, body: JSON.stringify(body) });
+  });
+  let n = 0;
+  const schritt = async (name, tun, warte = 900) => {
+    try {
+      if (tun) await tun();
+      await p.waitForTimeout(warte);
+      await p.screenshot({ path: join(ORDNER, `${geraet}-dorf2-${String(++n).padStart(2, "0")}-${name}.png`) });
+      for (const b of await p.evaluate(pruefen)) befunde.push(`dorf2 ${name}: ${b}`);
+    } catch (e) {
+      befunde.push(`dorf2 ${name}: ging nicht (${String(e).split("\n")[0]})`);
+    }
+  };
+  const knopf = (t, exact = false) => p.getByRole("button", { name: t, exact }).first();
+  const tab = (t) => p.locator(".lq-leiste button", { hasText: t }).first();
+  await p.goto(URL);
+  await p.evaluate(DATEN);
+  stand = await p.evaluate((neu) => {
+    const d = JSON.parse(localStorage.getItem("lernquest:daten"));
+    // the story opens once enough exercises are known
+    const tag = Math.floor(Date.now() / 86400000);
+    const gelernt = ["s1", "s2"].flatMap((s) => d.pakete[s].uebungen.filter((u) => u.art !== "punkt").map((u, i) => [`${s}/${u.id}`, [1 + (i % 3), tag + (i % 4) - 1]]));
+    d.stand = { ...d.stand, ...neu, leitner: Object.fromEntries(gelernt) };
+    localStorage.setItem("lernquest:daten", JSON.stringify(d));
+    return d.stand;
+  }, DORF_ZWEI.stand);
+  await p.reload();
+  await p.waitForTimeout(1500);
+  await schritt("karte");
+  await schritt("pfad", () => p.locator(".lqd-abenteuer", { hasText: "Heldenpfad" }).click());
+  await schritt("pfad-geholt", () => knopf("Abholen").click());
+  await schritt("dorf", () => tab("Klasse").click(), 2300);
+  await schritt("mein-haus", () => knopf("Mein Haus: ansehen").click());
+  await schritt("zimmer", () => p.locator(".lq-dialog").getByRole("button", { name: "Hineingehen" }).click(), 1300);
+  await schritt("zimmer-stellen", async () => {
+    await p.locator(".lqd-ware", { hasText: "Korb" }).first().click();
+    await p.waitForTimeout(300);
+    await p.locator(".lqd-frei").nth(9).click();
+  });
+  for (const f of ["Wand", "Draußen", "Farben"]) await schritt("zimmer-" + f.toLowerCase().replace("ß", "ss"), () => p.getByRole("tab", { name: f }).click(), 500);
+  await schritt("besuch", async () => {
+    await knopf("Zum Dorf").click();
+    await p.waitForTimeout(1500);
+    // houses are drawn in the picture: the free-standing part of one may lie under a tree
+    await p.locator('[aria-label*="besuchen"],[aria-label^="Haus von"]').first().click({ force: true });
+  }, 1300);
+  await schritt("besuch-gruss", () => p.locator(".lqd-sticker-wahl button").first().click());
+  await schritt("schmiede", async () => {
+    await knopf("Zum Dorf").click();
+    await p.waitForTimeout(1500);
+    await p.locator('[aria-label*="chmiede"]').first().click({ force: true });
+  }, 1300);
+  await schritt("schmiede-fertig", async () => {
+    await p.locator(".lqd-schmiede .lqd-ware").nth(0).click();
+    await p.locator(".lqd-schmiede .lqd-ware").nth(1).click();
+    await knopf("Schmieden").click();
+  }, 2400);
+  // the chest and the story last: a round played offline waits to be sent
+  await p.reload();
+  await p.waitForTimeout(1200);
+  await tab("Karte").click();
+  await schritt("geschichte", () => p.locator(".lqd-abenteuer-quest").click(), 1300);
+  await p.evaluate(HELFER);
+  const gesehen = new Set();
+  const da = await p.locator(".lqd-geschichte").count();
+  for (let i = 0; da && i < 60 && !(await p.locator(".lqd-lohn").count()); i++) {
+    if (await p.locator(".lq-uebung").count()) {
+      if (!gesehen.has("runde")) await schritt("geschichte-runde", null, 100);
+      gesehen.add("runde");
+      await p.evaluate(() => T.solve(true)).catch(() => {});
+      await p.waitForTimeout(200);
+      const weiter = p.locator(".lq-fuss").getByRole("button", { name: "Weiter", exact: true });
+      if (await weiter.count()) await weiter.click().catch(() => {});
+    } else if (await p.locator(".lqd-wahl").count()) {
+      if (!gesehen.has("wahl")) await schritt("geschichte-wahl", null, 100);
+      gesehen.add("wahl");
+      await p.locator(".lqd-wahl button").first().click().catch(() => {});
+    } else await p.locator(".lqd-geschichte > .lq-knopf").click().catch(() => {});
+    await p.waitForTimeout(400);
+  }
+  await schritt("geschichte-lohn", async () => {
+    if (!(await p.locator(".lqd-lohn").count())) throw new Error("kein Ende");
+  }, 1500);
+  await ctx.close();
+  return befunde;
+}
+
 mkdirSync(ORDNER, { recursive: true });
 // Port 9 is blocked by Chrome; the walkthrough answers for it.
 const browser = await chromium.launch({
@@ -463,13 +604,16 @@ const BEAMER = [
   ["beamer", 1280, 720],
   ["beamer-4zu3", 1024, 768],
 ];
+// TEIL=dorf2 plays only the new pages
+const NUR_DORF = process.env.TEIL === "dorf2";
 const alle = await Promise.all([
-  ...GERAETE.map((g) => rundgang(browser, g)),
-  ...BEAMER.map((g) => beamerRundgang(browser, g)),
+  ...GERAETE.map((g) => (NUR_DORF ? [] : rundgang(browser, g))),
+  ...BEAMER.map((g) => (NUR_DORF ? [] : beamerRundgang(browser, g))),
+  ...GERAETE.map((g) => dorfZweiRundgang(browser, g)),
 ]);
 await browser.close();
 let zahl = 0;
-[...GERAETE, ...BEAMER].forEach(([geraet, w, h], i) => {
+[...GERAETE, ...BEAMER, ...GERAETE.map(([g, ...m]) => [`${g} Dorf 2.0`, ...m])].forEach(([geraet, w, h], i) => {
   console.log(`${geraet} (${w}×${h}): ${alle[i].length ? "" : "ok"}`);
   for (const b of alle[i]) console.log("  " + b);
   zahl += alle[i].length;
