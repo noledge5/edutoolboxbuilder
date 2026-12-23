@@ -303,7 +303,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
         </button>
       </section>
       {stand.moebel && onSchmiede && (
-        <section className="lq-truhen-leiste">
+        <section className="lq-truhen-leiste lq-eine-zeile">
           <SymbolFlamme groesse={44} />
           <div>
             <strong>Schmiede</strong>

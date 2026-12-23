@@ -893,7 +893,7 @@ export function DorfKarte({
   if (orte)
     for (const [id, bild, name, tun] of [
       ["schmiede", schmiede, "Schmiede", orte.onSchmiede],
-      ["quest", questbrett, "Geschichten", orte.onQuest],
+      ["quest", questbrett, "Quests", orte.onQuest],
     ] as const) {
       const o = ORTE[id];
       const m = id === "schmiede" ? 0.72 : 0.8;
@@ -945,7 +945,7 @@ export function DorfKarte({
       k: p[1],
       node: (
         <g className="lq-tippbar" onClick={() => tippen(`huhn${i}`)}>
-          <circle cx={p[0]} cy={p[1] - 8} r={16} fill="transparent" />
+          <circle cx={p[0]} cy={p[1] - 8} r={16} fill="none" pointerEvents="all" />
           {huepf(`huhn${i}`, huhn(p, i % 2 === 1), p)}
         </g>
       ),
@@ -1033,7 +1033,7 @@ export function DorfKarte({
             {abend ? imDunkeln(d.node, P.nachtTief, NACHT_DECKUNG) : d.node}
           </g>
         ))}
-      {orte && [0.16, 0.45, 0.78].map((t, i) => wolke([vx - 20, vy + vh * t], 0.9 + (i % 2) * 0.3, i))}
+      {orte && <g opacity={abend ? 0.25 : 1}>{[0.16, 0.45, 0.78].map((t, i) => wolke([vx - 20, vy + vh * t], 0.9 + (i % 2) * 0.3, i))}</g>}
       {schilder}
       {knoepfe.map((b) => (
         <g

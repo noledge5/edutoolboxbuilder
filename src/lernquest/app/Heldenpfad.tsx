@@ -1,6 +1,6 @@
 // The hero's path (pfad.ts; 23.12.2026): every level brings coins or a chest, at every fourth a talent point with a real
 // advantage in rounds and boss fights. Rewards wait until the child fetches them; talents can be moved any time.
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { heldenstufe, mitZahl, titel } from '../rules';
 import { lohn, oeffnet, pfadOffen, TALENTE, TALENT_JE, TALENT_MAX, talentPunkte, talentSumme, type TalentId } from '../pfad';
 import { lqText, pfadHolen, talenteSetzen } from '../server';
@@ -23,8 +23,6 @@ export function HeldenpfadSeite({ stand, aktion, setStand, onZurueck, onTruhe }:
   const [busy, setBusy] = useState(false);
   const [geholt, setGeholt] = useState('');
   const knopf = useRef<HTMLDivElement>(null);
-  const hier = useRef<HTMLLIElement>(null);
-  useEffect(() => hier.current?.scrollIntoView?.({ block: 'center' }), []);
 
   const tun = async (f: () => Promise<void>) => {
     setBusy(true);
@@ -51,7 +49,7 @@ export function HeldenpfadSeite({ stand, aktion, setStand, onZurueck, onTruhe }:
       ton(d > 0 ? 'stern' : 'tipp');
     });
 
-  const bis = Math.max(h.stufe + 8, 12);
+  const bis = Math.max(h.stufe + 5, 10);
   return (
     <div className="lqd-pfadseite">
       <SeitenKopf titel="Heldenpfad" onZurueck={onZurueck} kicker={`Heldenstufe ${h.stufe} · ${titel(h.stufe)}`} />
@@ -123,7 +121,7 @@ export function HeldenpfadSeite({ stand, aktion, setStand, onZurueck, onTruhe }:
           const auf = oeffnet(s);
           const lage = s > h.stufe ? 'spaeter' : s > Math.max(1, pfad) ? 'offen' : 'geholt';
           return (
-            <li key={s} ref={s === h.stufe ? hier : undefined} className={`${lage}${s === h.stufe ? ' hier' : ''}`} aria-current={s === h.stufe ? 'step' : undefined}>
+            <li key={s} className={`${lage}${s === h.stufe ? ' hier' : ''}`} aria-current={s === h.stufe ? 'step' : undefined}>
               <span className="lqd-pfad-stufe">{s}</span>
               <span className="lqd-pfad-lohn">
                 <b>

@@ -6955,3 +6955,8 @@ button.lq-teil:active {
     }
   }
 }
+
+/* The smithy's way in on the hero page: one button, so it stays beside the words (23.12.2026). */
+.lq-truhen-leiste.lq-eine-zeile {
+  flex-wrap: nowrap;
+}

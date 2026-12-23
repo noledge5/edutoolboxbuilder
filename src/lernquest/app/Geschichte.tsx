@@ -25,15 +25,17 @@ function Person({ wer, kapitel }: { wer: PersonId; kapitel: number }) {
   const p = PERSONEN[wer];
   if (wer === 'fuchs') return <Fuchs pose="stehen" groesse={190} />;
   if (wer === 'nebel' || !p.avatar) return <Nebelgeist laune={kapitel < 7 ? 'duester' : kapitel < 10 ? 'unsicher' : 'froh'} />;
-  return <AvatarBild avatar={p.avatar} lebendig className="lqd-person" />;
+  return <AvatarBild avatar={{ ...p.avatar, hintergrund: '' }} lebendig className="lqd-person" />;
 }
 
 /** The stage: who speaks, the own hero beside them, and the fog that is left. */
-function Buehne({ wer, kapitel, held, nebel }: { wer: PersonId; kapitel: number; held: Stand['avatar']; nebel: number }) {
+function Buehne({ wer, kapitel, held, nebel, ort }: { wer: PersonId; kapitel: number; held: Stand['avatar']; nebel: number; ort?: string }) {
+  const bild = teil(ort);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => void spiele(ref.current, [{ transform: 'translateY(10px) scale(0.94)', opacity: 0.4 }, { transform: 'none', opacity: 1 }]), [wer]);
   return (
     <div className="lqd-buehne" style={{ ['--nebel' as string]: nebel }}>
+      {bild && <TeilBild teil={bild} className="lqd-buehne-ort" />}
       <div className="lqd-buehne-person" ref={ref} key={wer}>
         <Person wer={wer} kapitel={kapitel} />
       </div>
@@ -178,6 +180,8 @@ export function Geschichte({ quest, stand: standJetzt, pakete, extra, tag, herze
   const gut = letzte.filter(Boolean).length * 2 >= letzte.length;
   const reden: Zeile[] = phase === 'vorher' || phase === 'wahl' ? s.vorher : phase === 'nachher' ? [gut ? s.gut : s.schwer] : quest.ende;
   const jetzt = reden[Math.min(zeile, reden.length - 1)];
+  // The place of the chapter: where the first person of its scenes lives, also while the fox or the fog speaks.
+  const ort = quest.szenen.flatMap((x) => x.vorher).map((z) => PERSONEN[z.wer].avatar?.hintergrund).find(Boolean);
   const letzteZeile = zeile >= reden.length - 1;
   const weiter = () => {
     ton('tipp');
@@ -212,7 +216,7 @@ export function Geschichte({ quest, stand: standJetzt, pakete, extra, tag, herze
           ))}
         </ol>
       </div>
-      <Buehne wer={jetzt.wer} kapitel={kapitel} held={stand.avatar} nebel={phase === 'ende' ? 0 : nebel} />
+      <Buehne wer={jetzt.wer} kapitel={kapitel} held={stand.avatar} nebel={phase === 'ende' ? 0 : nebel} ort={ort} />
       <div className="lqd-rede" key={`${szene}${phase}${zeile}`} aria-live="polite">
         <strong>
           {PERSONEN[jetzt.wer].name} <small>{PERSONEN[jetzt.wer].rolle}</small>

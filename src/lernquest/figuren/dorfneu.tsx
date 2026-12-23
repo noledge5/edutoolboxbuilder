@@ -95,7 +95,7 @@ export const questbrett = (s: IsoStift, x: number, y: number): ReactNode => {
       </g>
       {[[62, 84], [18, 78]].map(([a, b], i) => {
         const p = s.P3(x + a, y + b);
-        return <g key={i}>{strich(`M${p[0] - 7} ${p[1] - 3} l14 -${i ? -4 : 4}`, P.leder, 9)}<circle cx={p[0] - 7} cy={p[1] - 3} r={4} fill={P.holzHell} /></g>;
+        return <g key={i}>{strich(`M${p[0] - 7} ${p[1] - 3} l14 ${i ? 4 : -4}`, P.leder, 9)}<circle cx={p[0] - 7} cy={p[1] - 3} r={4} fill={P.holzHell} /></g>;
       })}
     </g>
   );
