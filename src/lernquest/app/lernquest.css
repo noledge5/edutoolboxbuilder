@@ -498,28 +498,11 @@ mark {
   }
 }
 
-/* — Station — */
-.lq-kicker {
-  margin: 0;
-  color: var(--lq-gedaempft);
-}
 
 /* — A round — */
 
 .lq-spiel {
   gap: var(--lq-a-5);
-}
-.lq-fortschritt {
-  display: flex;
-  align-items: center;
-  gap: var(--lq-a-3);
-}
-.lq-fortschritt .lq-balken {
-  flex: 1;
-  height: 16px;
-}
-.lq-fortschritt .lq-balken > span {
-  background: var(--lq-primary);
 }
 .lq-x {
   border: 0;
@@ -726,13 +709,6 @@ mark {
 }
 .lq-platz {
   flex: 1;
-}
-.lq-kicker {
-  font-size: var(--lq-t-klein);
-  font-weight: 800;
-  color: var(--lq-primary);
-  text-transform: uppercase;
-  letter-spacing: 1px;
 }
 
 /* — Start (Stufe E): landscape with the fox on top, the sign-in below on cream — */
@@ -1215,14 +1191,6 @@ mark {
   filter: drop-shadow(0 4px 0 var(--lq-gold-tief));
 }
 
-/* — Round — */
-.lq-fortschritt .lq-balken > span {
-  background: var(--lq-gold);
-  box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--lq-schrift) 12%, transparent);
-}
-.lq-spiel .lq-kicker {
-  margin-bottom: calc(-1 * var(--lq-a-3));
-}
 .lq-x {
   display: grid;
   place-items: center;
@@ -1406,12 +1374,8 @@ mark {
   }
 }
 
-/* iPad landscape and laptop: map with a side column; a round stays one column in the middle. */
+/* iPad landscape and laptop */
 @media (min-width: 1024px) {
-  .lq-spiel,
-  .lq-ergebnis {
-    max-width: 720px;
-  }
   /* The wide map column: bigger stations so the path does not look lost. */
   .lq-pfad {
     gap: var(--lq-a-6);
@@ -1874,8 +1838,6 @@ button.lq-teil:active {
 .lq-truhe-kicker {
   font-size: var(--lq-t-klein);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   color: var(--lq-primary-nacht);
   padding-top: var(--lq-a-4);
 }
@@ -1972,8 +1934,6 @@ button.lq-teil:active {
 }
 .lq-badge .lq-seltenheit {
   color: var(--lq-auf-farbe);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 .lq-badge .lq-punkte i {
   background: color-mix(in srgb, var(--lq-auf-farbe) 35%, transparent);
@@ -2472,8 +2432,6 @@ button.lq-teil:active {
 .lq-beamer-kicker {
   font-size: var(--lq-t-klein);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
   color: var(--lq-nacht-gedaempft);
 }
 .lq-beamer-mitmachen {
@@ -3507,19 +3465,6 @@ button.lq-teil:active {
   transform: scale(1.1);
 }
 
-/* — Stufe E, Teil 3: the round in the mockup look — */
-/* A green bar with a light stripe, like the mockup's level bar. */
-.lq-fortschritt .lq-balken {
-  height: 18px;
-  background: var(--lq-primary-flaeche);
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-}
-.lq-fortschritt .lq-balken > span {
-  background: var(--lq-primary);
-  box-shadow:
-    inset 0 -4px 0 var(--lq-primary-tief),
-    inset 0 4px 0 color-mix(in srgb, var(--lq-auf-farbe) 30%, transparent);
-}
 /* Chosen answer: a green card with a round tick in the corner. */
 .lq-option {
   position: relative;
@@ -4515,36 +4460,6 @@ button.lq-teil:active {
   align-self: flex-start;
   animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) both;
 }
-.lq-fortschritt .lq-balken > span {
-  position: relative;
-  overflow: hidden;
-}
-/* a light stripe along the top of the fill, like a glossy tube */
-.lq-fortschritt .lq-balken > span::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: var(--lq-a-2);
-  right: var(--lq-a-2);
-  height: 4px;
-  border-radius: var(--lq-r-pille);
-  background: color-mix(in srgb, var(--lq-auf-farbe) 40%, transparent);
-}
-.lq-balken-glanz {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 30%;
-  background: color-mix(in srgb, var(--lq-auf-farbe) 45%, transparent);
-  transform: translateX(-150%) skewX(-20deg);
-  animation: lq-balken-glanz 0.7s ease-out 0.15s;
-}
-@keyframes lq-balken-glanz {
-  to {
-    transform: translateX(450%) skewX(-20deg);
-  }
-}
 .lq-ergebnis-fuchs {
   margin-bottom: var(--lq-a-1);
 }
@@ -4959,18 +4874,6 @@ button.lq-teil:active {
   background: var(--lq-stern-aus);
 }
 
-/* The combo beside the hearts (27.11.2026): a flame with the count of right answers in a row. */
-.lq-combo {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lq-a-1);
-  flex: none;
-  font:
-    700 var(--lq-t-text) Fredoka,
-    sans-serif;
-  color: var(--lq-gold-schrift);
-  animation: lq-combo-plopp 0.45s var(--lq-feder);
-}
 @keyframes lq-combo-plopp {
   from {
     transform: scale(0.4);
@@ -5293,8 +5196,8 @@ button.lq-teil:active {
   min-height: 52px;
   border: 0;
   border-radius: var(--lq-r-klein);
-  background: var(--lq-herz);
-  color: var(--lq-gold);
+  background: var(--lq-fehler);
+  color: var(--lq-auf-farbe);
   font:
     600 var(--lq-t-gross) Fredoka,
     sans-serif;
@@ -5411,11 +5314,11 @@ button.lq-teil:active {
   width: 30px;
   height: 36px;
   border-radius: var(--lq-r-klein) var(--lq-r-klein) var(--lq-a-1) var(--lq-a-1);
-  background: var(--lq-herz);
-  color: var(--lq-gold);
+  background: var(--lq-fehler);
+  color: var(--lq-auf-farbe);
   box-shadow:
     inset 0 0 0 2px color-mix(in srgb, var(--lq-gold) 70%, transparent),
-    0 3px 0 color-mix(in srgb, var(--lq-herz) 55%, var(--lq-schrift));
+    0 3px 0 color-mix(in srgb, var(--lq-fehler) 55%, var(--lq-schrift));
   font:
     600 var(--lq-t-gross) Fredoka,
     sans-serif;
@@ -6114,9 +6017,6 @@ button.lq-teil:active {
 .lq-xp > span,
 .lq-balken > span {
   transition: width var(--lq-dauer-lang) var(--lq-feder-echt);
-}
-.lq-fortschritt .lq-balken {
-  transform-origin: left center;
 }
 
 /* Tiles fly (useFlug in feder.ts): the field they fly in, and room above everything else while they do. */

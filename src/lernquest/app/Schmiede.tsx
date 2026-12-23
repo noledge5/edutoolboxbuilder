@@ -128,7 +128,7 @@ export function SchmiedeSeite({ stand, aktion, setStand, platz, onZurueck, zurue
           <p className="lq-klein">{neu.art === 'moebel' ? 'Wartet in deinem Haus auf einen Platz.' : 'Du findest es bei deinem Helden.'}</p>
         </div>
       ) : (
-        <div className="lqd-plaetze" aria-label="Auf dem Amboss">
+        <div className="lqd-plaetze" role="group" aria-label="Auf dem Amboss">
           {[0, 1].map((i) => (
             <button key={i} type="button" className="lqd-platz" disabled={!gelegt[i] || phase === 'schlag'} onClick={() => gelegt[i] && tippen(wareId(gelegt[i]))} aria-label={gelegt[i] ? `${wareName(gelegt[i])} wieder wegnehmen` : 'Leerer Platz'}>
               {gelegt[i] ? <DingBild w={gelegt[i]} stand={stand} /> : <span>{i + 1}</span>}

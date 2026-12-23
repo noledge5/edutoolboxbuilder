@@ -4,6 +4,7 @@
   const d = JSON.parse(localStorage.getItem('lernquest:daten'));
   const tag = Math.floor(Date.now() / 86400000);
   const vorlage = [...d.pakete.s1.uebungen.filter((u) => u.art !== 'punkt'), ...d.pakete.s2.uebungen];
+  const englisch = d.pakete.e1.uebungen;
   const REGIONEN = [
     ['Geographie', 'm-e1', 1, 'Unser Planet Erde', ['Himmelsrichtungen', 'Kontinente und Ozeane', 'Das Gradnetz', 'Karten lesen', 'Arbeiten mit dem Atlas'], 5],
     ['Geographie', 'm-e2', 2, 'Wetter und Klima', ['Temperatur messen', 'Niederschlag', 'Klimadiagramme auswerten', 'Klimazonen der Erde', 'Wüsten', 'Leben am Polarkreis'], 3],
@@ -20,8 +21,8 @@
     for (let i = 0; i < da; i++) {
       const stunde = `${id}-${i + 1}`;
       const n = [12, 10, 15][i % 3];
-      const uebungen = Array.from({ length: n }, (_, k) => ({ ...vorlage[(k + i * 3) % vorlage.length], id: `u${k}` }));
-      pakete[stunde] = { format: 'lernquest-paket', v: 1, stunde, nummer: i + 1, titel: stationen[i], modul: { id, nummer, titel, icon: '', stunden }, fach, uebungen, kann: [`${stationen[i]}: das Wichtigste nennen`] };
+      const uebungen = Array.from({ length: n }, (_, k) => ({ ...(fach === 'Englisch' ? englisch[(k + i) % englisch.length] : vorlage[(k + i * 3) % vorlage.length]), id: `u${k}` }));
+      pakete[stunde] = { format: 'lernquest-paket', v: 1, stunde, nummer: i + 1, titel: stationen[i], modul: { id, nummer, titel, icon: '', stunden }, fach, ...(fach === 'Englisch' ? { lang: 'en', bilder: d.pakete.e1.bilder } : {}), uebungen, kann: [`${stationen[i]}: das Wichtigste nennen`] };
       if (i < fertig) bestwerte[stunde] = i % 3 === 1 ? [100, 60, 80] : [100, 100, 100];
       if (i === fertig) bestwerte[stunde] = [80];
       if (i <= fertig) for (const u of uebungen) leitner[`${stunde}/${u.id}`] = [1 + ((i + u.id.length) % 4), tag + (i === 1 && nummer === 2 ? -1 : 3 + (i % 5))];

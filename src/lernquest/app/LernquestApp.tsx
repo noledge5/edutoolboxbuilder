@@ -417,7 +417,7 @@ function Anmeldung({ hinweis, onDone }: { hinweis: string; onDone: (s: Sitzung) 
         <h2>Hallo {vorname(kind.name)}!</h2>
         <p>Gib deine 4-stellige PIN ein.</p>
       </FuchsSagt>
-      <div className="lq-pin" aria-live="polite" aria-label={`${pin.length} von 4 Ziffern`}>
+      <div className="lq-pin" role="status" aria-label={`${pin.length} von 4 Ziffern`}>
         {[0, 1, 2, 3].map((i) => (
           <span key={i} className={i < pin.length ? 'voll' : ''} />
         ))}
@@ -877,6 +877,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   };
 
   if (screen.kind === 'runde') {
+    const runModul = daten.pakete[screen.stunde]?.modul;
     return (
       <Runde
         key={`${screen.stunde}:${screen.runde}:${screen.nr}`}
@@ -900,6 +901,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         paketVon={(st) => daten.pakete[st]}
         gefuehrt={!!screen.stunde && screen.runde === 0 && !screen.meilenstein && !screen.willkommen}
         gegner={screen.meilenstein?.welt}
+        welt={runModul ? weltVon(runModul.id, runModul.nummer).id : undefined}
       />
     );
   }

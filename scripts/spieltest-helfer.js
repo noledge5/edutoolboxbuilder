@@ -17,6 +17,15 @@ window.T = {
     T.q('.lq-leiste button').find((b) => b.innerText.trim().startsWith(t)).click();
     await T.sleep(300);
   },
+  /** The text of an element with its emoji pictures as emojis (app/Emoji.tsx). */
+  text(el) {
+    const bilder = [...el.querySelectorAll('img.lq-emoji-text')];
+    if (!bilder.length) return el.innerText;
+    bilder.forEach((b) => b.after(Object.assign(document.createElement('i'), { className: 'x-emoji', textContent: b.alt })));
+    const t = el.innerText;
+    el.querySelectorAll('i.x-emoji').forEach((i) => i.remove());
+    return t;
+  },
   txt: () => document.querySelector('main').innerText.replace(/\n+/g, ' | '),
   fb: () => document.querySelector('.lq-rueckmeldung')?.innerText.replace(/\n+/g, ' | '),
   bar: () => document.querySelector('.lq-fortschritt .lq-balken > span')?.style.width,
@@ -27,8 +36,8 @@ window.T = {
   cur() {
     if (window.__aufgabe) return window.__aufgabe;
     const clean = (s) => s.replace(/\*\*|\{\{|\}\}/g, '');
-    const f = document.querySelector('.lq-frage').innerText.trim();
-    const body = document.querySelector('.lq-uebung').innerText;
+    const f = T.text(document.querySelector('.lq-frage')).trim();
+    const body = T.text(document.querySelector('.lq-uebung'));
     return T.all()
       .filter((u) => clean(u.frage) === f)
       .find((u) =>
@@ -49,11 +58,11 @@ window.T = {
   async solve(right = true) {
     const u = T.cur();
     if (!u) throw new Error(`unknown exercise: ${T.txt()}`);
-    const tile = (w) => T.q('.lq-kacheln .lq-kachel').find((b) => b.innerText === w && !b.disabled);
+    const tile = (w) => T.q('.lq-kacheln .lq-kachel').find((b) => T.text(b) === w && !b.disabled);
     if (u.art === 'waehlen') {
       const want = right ? u.richtig : [u.optionen.findIndex((_, i) => !u.richtig.includes(i))];
       for (const i of want) {
-        T.q('.lq-uebung .lq-option').find((b) => b.innerText.trim() === u.optionen[i]).click();
+        T.q('.lq-uebung .lq-option').find((b) => T.text(b).trim() === u.optionen[i]).click();
         await T.sleep(60);
       }
     } else if (u.art === 'richtigfalsch') {
@@ -67,14 +76,14 @@ window.T = {
         for (let k = 0; k < 2; k++) {
           L[0].click();
           await T.sleep(60);
-          R.find((b) => b.innerText.trim() !== m[L[0].innerText.trim()]).click();
+          R.find((b) => T.text(b).trim() !== m[T.text(L[0]).trim()]).click();
           await T.sleep(750);
         }
       for (const l of L) {
         l.click();
         await T.sleep(60);
         // Two pairs may share a word („big – groß“, „large – groß“): take one that is still open.
-        R.find((b) => b.innerText.trim() === m[l.innerText.trim()] && !b.disabled).click();
+        R.find((b) => T.text(b).trim() === m[T.text(l).trim()] && !b.disabled).click();
         await T.sleep(120);
       }
       await T.sleep(200);
@@ -95,7 +104,7 @@ window.T = {
       }
     } else if (u.art === 'gruppen') {
       for (let n = 0; n < u.karten.length; n++) {
-        const t = document.querySelector('.lq-sortkarte').innerText.trim();
+        const t = T.text(document.querySelector('.lq-sortkarte')).trim();
         const g = u.karten.find((k) => k[0] === t)[1];
         const heads = T.q('.lq-gruppe-kopf');
         heads[right ? g : (g + 1) % heads.length].click();
@@ -106,7 +115,7 @@ window.T = {
       const want = u.bilder[u.richtig];
       // own pictures: by their image when the page tells which file belongs to the key (Aufgaben-Werkstatt), else the first one
       const bild = (b) => (window.__bilder ? b.querySelector('img')?.getAttribute('src') === window.__bilder[want] : !!b.querySelector('img'));
-      const hit = bs.find((b) => b.querySelector('.lq-emoji')?.innerText === want || (want.startsWith('img:') && bild(b)));
+      const hit = bs.find((b) => (b.querySelector('[data-emoji]')?.dataset.emoji ?? b.querySelector('.lq-emoji')?.innerText) === want || (want.startsWith('img:') && bild(b)));
       (right ? hit : bs.find((b) => b !== hit)).click();
     } else if (u.art === 'buchstaben' || (u.art === 'schreiben' && document.querySelector('.lq-wortfeld'))) {
       // a word to write that is new to the child is laid with letters (zumLegen)

@@ -950,6 +950,39 @@ legen. Ein einzelnes Wort zum Schreiben wird beim ersten Mal aus Buchstaben gele
 **Geprüft wird es** mit `TEIL=dorf2 npm run rundgang` (nur die neuen Seiten, vier Größen); ohne `TEIL` spielt der Rundgang
 zusätzlich die App mit dem alten Serverstand.
 
+## Der Weg: Karte, Runde und Ergebnis neu (23.12.2026, Wunsch der Lehrkraft)
+
+Leitgedanke: Das Kind wandert mit seinem Helden durch eine gezeichnete Landschaft. Auf jedem Bildschirm ist klar, was der
+nächste Schritt ist.
+
+- **Karte über den ganzen Bildschirm** (`app/KartenSeite.tsx`, `app/Landkarte.tsx`, `weg.ts`, `app/karte.css`). Unten steht
+  das Dock mit genau einem nächsten Schritt und dem Knopf „Los“, ab 1024 px links neben der Karte. Alles andere schwebt als
+  kleiner Knopf über der Karte und nur, solange es etwas zu tun gibt (Truhe, Boss, Kapitel, Pfad, Ausbau).
+- **„Dein Weg heute“** (`tagesweg.ts`): aufwärmen mit höchstens 5 bekannten Aufgaben, dann die neue Runde, dann der Rest. Der
+  große Knopf nimmt den nützlichsten Schritt, der auch einer offenen Tagesaufgabe hilft. Die drei Tagesaufgaben sind Halte
+  auf dem Weg. Sind alle geschafft, sagt die App „Für heute geschafft“; Weiterspielen ist nur ein Angebot.
+- **Vier Reiter:** Karte, Üben, Held, Klasse. „Üben“ (`app/Ueben.tsx`) fasst Aufgaben, Wiederholen und Training zusammen.
+- **Die Runde lehrt mehr** (`lehren.ts`): Ab der zweiten Runde einer Station kommen ein bis zwei alte Aufgaben dazu (kosten kein Herz und
+  zählen nicht für die Runde). Nach einem Fehler steht da, womit es verwechselt wurde. Beim dritten Versuch gibt es Hilfe
+  (weniger Antworten, Buchstaben zum Legen, Tipp offen). Nach „Richtig“ gibt es „Warum stimmt das?“.
+- **Denkfehler im Fragenpool:** Claude schreibt zu typischen falschen Antworten einen eigenen Satz (`denkfehler`), die
+  Lehrkraft kann ihn ändern (eine Zeile je Antwort: `am = am passt nur zu I.`). Alte Fragen gehen ohne weiter.
+- **Kopf der Runde** (`app/RundenWeg.tsx`, `app/runde.css`): ein Streifen der Karte in den Farben der Welt; der eigene Held geht mit
+  jeder geschafften Aufgabe ein Stück zur Fahne.
+- **Ergebnis** (`app/Ergebnis.tsx`): Held und Fuchs auf dem Boden ihrer Welt, Neues in einer Liste, ein Hauptknopf.
+- **Eigene Bilder statt Geräte-Emojis** (`emoji.ts`, `app/Emoji.tsx`): Fluent Emoji (Microsoft, MIT), beim Bauen als einzelne
+  Dateien nach `assets/emoji/` gelegt (`emojiBilder` in `vite.config.ts`) und erst geladen, wenn eine Aufgabe sie braucht.
+  Länderflaggen haben kein Bild und bleiben Emojis des Geräts.
+- **„Leichter lesen“** im Menü (Klasse `lq-leicht` auf `<html>`, je Gerät gemerkt): größere Schrift, mehr Abstand.
+- **Klasse ab 1024 px:** Dorf links, Klassen-Aufgabe und Reiter daneben.
+
+**Regeln fürs CSS:** `lernquest.css.test.ts` prüft alle vier Dateien (`lernquest.css`, `karte.css`, `runde.css`, `dorfzwei.css`): nur
+Tokens für Farben, Schrift und Abstände. Andere eigene Variablen beginnen nicht mit `--lq-`.
+
+**Geprüft wird es** mit `npm run rundgang`. `TEIL=kern,beamer,dorf2,welt` und `GERAET=handy,klein,ipad,quer` spielen nur einen Teil; `welt` ist ein
+Kind mitten im Jahr, auch mit „Leichter lesen“. Auf `handy` und `quer` prüft axe-core jede Seite auf Barrieren (WCAG 2.2 A und AA:
+Kontrast, Namen der Knöpfe, Rollen).
+
 ## Feinschliff am Abend (27.11.2026, eigenständig)
 
 Auf Wunsch der Lehrkraft eigenständig gebaut, jeder Schritt mit Tests, `npm run rundgang` auf sechs Größen und

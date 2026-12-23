@@ -20,7 +20,7 @@ An **item** is drawn around (0, 0) on an anchor (`hut`, `hand-rechts`, `hand-lin
 (`FIGUREN`), new items into `items.tsx` (`ITEMS`) or, for the hero's parts, `items-kopf.tsx`, `items-werkzeug.tsx`,
 `begleiter.tsx` (anchor `begleiter`); backgrounds into `hintergruende.tsx`; skin, hair, mouth, eyes and clothes are drawn
 inside `held.tsx`. The workshop and the tests pick them up (`held.test.tsx`: every part of `teile.ts` has a drawing).
-Quick look without the workshop: `VORSCHAU=<ordner> VORSCHAU_TEIL=held|kopf|werkzeug|begleiter|hintergrund npx vitest run src/lernquest/figuren/vorschau`.
+Quick look without the workshop: `VORSCHAU=<ordner> VORSCHAU_TEIL=held|kopf|werkzeug|begleiter|hintergrund|boss|moebel npx vitest run src/lernquest/figuren/vorschau` (`VORSCHAU_NUR=<ids>`, `VORSCHAU_DPR=2`).
 
 ## Style rules (the look of the teacher's mockup, docs/design/lernquest/mockup-stufe-e.png)
 - The rules above all: `docs/design/prinzipien.md` (goals, form rules, checklist; ADR 0001). Figures are flat and seen
@@ -49,6 +49,10 @@ Quick look without the workshop: `VORSCHAU=<ordner> VORSCHAU_TEIL=held|kopf|werk
   out. HeldBild grows its crop for tall hats, high hair (`FRISUR_OBEN`), companions and jumps (`heldRaum` in held.tsx,
   `mitPlatz` in app/heldVektor.tsx), so nothing is cut off; `hut.test.tsx` checks it. A new hairstyle that rises above
   21 needs its top in `FRISUR_OBEN`.
+- Held things in the hero's hand (23.12.2026): check them on the hero, not only alone. The hand draws its closed fingers over
+  the thing (`griff` on the hand part); an item with `offen: true` has none round it (a shield, a book on the palm).
+  `imGriff` turns or moves it only in the hand (an SVG transform), so it leaves the face free; its icon stays as drawn.
+- Still pictures (icons, tiles) pass `STILL` as the time (`zeichnen.tsx`): no sparkle frozen in mid-air.
 - Readable at 48 px: check the size row in the workshop.
 
 ## Steps

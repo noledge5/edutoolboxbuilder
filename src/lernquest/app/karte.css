@@ -2,6 +2,25 @@
    round (rebuilt 23.12.2026). The country and its path belong to the picture (Landkarte.tsx); here what lies over it.
    Rules: docs/design/lernquest/README.md, checked with lernquest.css by lernquest.css.test.ts. */
 
+/* — „Leichter lesen“ (speicher.ts): larger and wider set text on every page — */
+.lq-leicht body {
+  --lq-t-klein: 16px;
+  --lq-t-text: 19px;
+  --lq-t-gross: 22px;
+  --lq-t-knopf: 22px;
+  letter-spacing: 0.03em;
+  word-spacing: 0.12em;
+  line-height: 1.5;
+}
+.lq-leicht :is(button, input) {
+  letter-spacing: inherit;
+  word-spacing: inherit;
+}
+.lq-leicht svg {
+  letter-spacing: 0;
+  word-spacing: 0;
+}
+
 /* — Frame: bars from edge to edge, what is in them and the pages in the middle — */
 .lq-app.lq-mit-leiste {
   --rahmen: 640px;
@@ -74,7 +93,7 @@
   padding: 0 var(--lq-a-1);
   line-height: 20px;
   text-align: center;
-  background: var(--lq-herz);
+  background: var(--lq-fehler);
 }
 
 /* — The map: a world the size of the screen — */
@@ -236,7 +255,7 @@ button.lq-karten-knopf:active {
   padding: 0 var(--lq-a-1);
   line-height: 24px;
   text-align: center;
-  background: var(--lq-herz);
+  background: var(--lq-fehler);
 }
 .lq-karten-knopf .lq-sterne {
   gap: 0;
@@ -578,7 +597,45 @@ button.lq-karten-knopf:active {
   padding-inline: var(--lq-a-5);
 }
 
-/* — The result of a round — */
+/* — The class on a wide screen (23.12.2026): the village left, whole and not blown up to the width of the page; what the
+   class has reached beside it — */
+@media (min-width: 1024px) {
+  .lq-klasse {
+    display: grid;
+    grid-template-columns: minmax(0, 580px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: var(--lq-a-5);
+    align-items: start;
+  }
+  .lq-klasse > * {
+    grid-column: 2;
+  }
+  .lq-klasse > :is(.lq-seitentitel, .lq-band, .lq-mitte) {
+    grid-column: 1 / -1;
+  }
+  .lq-klasse > :is(.lq-klasse-dorf, .lq-helden, .lq-leer) {
+    grid-column: 1;
+    grid-row: 2 / 6;
+  }
+  /* one box again, so the village starts at the top (else display: contents) */
+  .lq-klasse > .lq-klasse-dorf:not([hidden]) {
+    display: block;
+  }
+  .lq-klasse .lq-dorf-rahmen {
+    max-height: max(320px, calc(100dvh - 300px));
+  }
+}
+
+/* — The result of a round: its ground from edge to edge, the rest in one column — */
+.lq-app.lq-ergebnis {
+  max-width: none;
+}
+.lq-ergebnis > :not(.lq-ergebnis-buehne, .lq-video-grund) {
+  max-width: 640px;
+}
+.lq-ergebnis > .lq-ergebnis-knoepfe {
+  box-shadow: 0 -12px 12px var(--lq-grund);
+}
 .lq-ergebnis-buehne {
   position: relative;
   align-self: stretch;
@@ -658,22 +715,6 @@ button.lq-karten-knopf:active {
   font-size: var(--lq-t-klein);
   line-height: 1.4;
   color: var(--lq-gold-schrift);
-}
-
-/* — In the round: why an answer is right, and what was mixed up (lehren.ts) — */
-.lq-warum {
-  align-self: flex-start;
-  min-height: var(--lq-tippen);
-  padding: 0 var(--lq-a-3);
-  border: 0;
-  border-radius: var(--lq-r-pille);
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  color: inherit;
-  font-weight: 800;
-}
-.lq-verwechselt {
-  margin: 0;
-  line-height: 1.4;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -271,3 +271,12 @@ Richtung vergleichbar.
 - Mueller und Dweck 1998: Lob: https://www.columbia.edu/cu/psychology/courses/3615/Readings/Mueller_Dweck.pdf
 - EU-Leitlinien Jugendschutz, DSA Art. 28 (14.07.2025): https://digital-strategy.ec.europa.eu/en/library/commission-publishes-guidelines-protection-minors
 - Digital Fairness Act, Vorschlag (13.11.2026): https://www.osborneclarke.com/insights/proposed-eu-digital-fairness-act-targets-addictive-design-dark-patterns-and-unfair
+
+Dazu für den Umbau am 23.12.2026 (`docs/lernquest.md`, „Der Weg“):
+
+- Abstand g = 0,74 und Mischen g = 0,42: https://pmc.ncbi.nlm.nih.gov/articles/PMC10950551
+- Wachsende gegen gleiche Abstände, kein klarer Unterschied (darum bleiben die Kästen): https://link.springer.com/10.1007/s10648-020-09572-8
+- Feedback d = 0,48, am stärksten mit Information: https://pmc.ncbi.nlm.nih.gov/articles/PMC6987456
+- Abrufen statt Wiederlesen, rund 0,5: https://par.nsf.gov/servlets/purl/10518320
+- Gamification wirkt klein, g = 0,26: https://link.springer.com/article/10.1007/s11423-023-10337-7
+- Große Tippflächen für Kinder: https://www.nngroup.com/articles/children-ux-physical-development/

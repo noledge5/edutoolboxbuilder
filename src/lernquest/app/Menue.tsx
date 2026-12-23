@@ -1,13 +1,13 @@
 // The menu at the top as a sheet (05.12.2026, Varianten-Labor „menue-form“): the child's hero and level, big switches
 // for sound and calm motion, and a clear "Abmelden" – instead of a small list with two ticks and a text link.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SymbolStufe } from '../figuren/symbole';
 import { heldenstufe, titel, woche } from '../rules';
 import { AUSSCHNITT_KOPF, AvatarBild } from './avatar';
 import { useBlatt } from './blatt';
 import { RUHIG, spiele } from './feder';
-import type { Daten } from './speicher';
+import { leichtAn, setzeLeicht, type Daten } from './speicher';
 
 /** An on/off switch with a title and one line of explanation; the whole row is the target. */
 function Schalter({ an, onChange, titel: t, text }: { an: boolean; onChange: (an: boolean) => void; titel: string; text: string }) {
@@ -39,6 +39,7 @@ export function MenueBlatt({ daten, tonAn, setTon, ruhigAn, setRuhig, onSignOut,
   const blatt = useRef<HTMLDivElement>(null);
   const { zu: schliessen, griff } = useBlatt(blatt, onClose);
   useEffect(() => void spiele(blatt.current, [{ transform: 'translateY(100%)' }, { transform: 'none' }], RUHIG), []);
+  const [leicht, setLeicht] = useState(leichtAn);
   const h = heldenstufe(daten.stand.xp);
   const w = woche(daten.stand.tage);
   useEffect(() => {
@@ -87,6 +88,15 @@ export function MenueBlatt({ daten, tonAn, setTon, ruhigAn, setRuhig, onSignOut,
         <div className="lq-blatt-schalter">
           <Schalter an={tonAn} onChange={setTon} titel="Töne" text="Klänge bei Antworten, Sternen und Truhen" />
           <Schalter an={ruhigAn} onChange={setRuhig} titel="Bewegung reduzieren" text="Weniger Hüpfen, Wackeln und Fliegen" />
+          <Schalter
+            an={leicht}
+            onChange={(an) => {
+              setzeLeicht(an);
+              setLeicht(an);
+            }}
+            titel="Leichter lesen"
+            text="Größere Schrift und mehr Abstand"
+          />
         </div>
         <button type="button" className="lq-knopf lq-hell lq-blatt-abmelden" onClick={onSignOut}>
           Abmelden

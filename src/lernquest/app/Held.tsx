@@ -77,7 +77,7 @@ export function Muenzen({ n, label = 'Münzen', zaehlen = false }: { n: number; 
     if (zaehlen) zuletztGezeigt = n;
   }, [n, zaehlen]);
   return (
-    <span className="lq-muenzen" aria-label={`${n} ${label}`}>
+    <span className="lq-muenzen" role="img" aria-label={`${n} ${label}`}>
       <MuenzIcon />
       <span aria-hidden>{zaehlen && von !== n ? <Zaehler key={`${von}-${n}`} von={von} wert={n} verzoegerung={250} klang={n > von} /> : n}</span>
     </span>
@@ -284,7 +284,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
       {stand.pfad !== undefined && onPfad && (
         <button type="button" className="lq-knopf lq-hell lq-pfad-knopf" onClick={onPfad}>
           <SymbolStufe groesse={26} /> Heldenpfad
-          {h.stufe > Math.max(1, stand.pfad) && <span className="lq-zahl lq-zahl-gold" aria-label="Belohnungen warten">{h.stufe - Math.max(1, stand.pfad)}</span>}
+          {h.stufe > Math.max(1, stand.pfad) && <span className="lq-zahl lq-zahl-gold" role="img" aria-label="Belohnungen warten">{h.stufe - Math.max(1, stand.pfad)}</span>}
         </button>
       )}
     </div>
@@ -436,7 +436,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
           <button type="button" role="tab" aria-selected={reiter === 'schaetze'} className={reiter === 'schaetze' ? 'an' : ''} onClick={() => setReiter('schaetze')}>
             Schätze
             {stand.truhen > 0 && (
-              <span className="lq-zahl lq-zahl-gold" aria-label={`${stand.truhen} ${stand.truhen === 1 ? 'Truhe' : 'Truhen'} bereit`}>
+              <span className="lq-zahl lq-zahl-gold" role="img" aria-label={`${stand.truhen} ${stand.truhen === 1 ? 'Truhe' : 'Truhen'} bereit`}>
                 {stand.truhen}
               </span>
             )}

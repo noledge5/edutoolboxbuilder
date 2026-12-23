@@ -138,6 +138,18 @@ export const SymbolStern = (p: Props) => (
   </Rahmen>
 );
 
+/** The end of a round's path: a red pennant on its pole, on a small mound (23.12.2026). */
+export const SymbolZiel = (p: Props) => (
+  <Rahmen {...p}>
+    <ellipse cx="13" cy="28" rx="8.5" ry="2.8" fill={P.goldTief} />
+    <ellipse cx="13" cy="27" rx="8.5" ry="2.8" fill={P.gold} />
+    <path d="M14 4.4 L28.4 9 L14 14.8 Z" {...flaeche(P.rot, 1.6)} />
+    <path d="M14 9.6 L28.4 9 L14 14.8 Z" {...flaeche(P.rotTief, 1.6)} />
+    <path d="M13 3.6 V26.4" stroke={P.lederTief} strokeWidth={2.8} strokeLinecap="round" />
+    <circle cx="13" cy="3.4" r="2.2" fill={P.gold} />
+  </Rahmen>
+);
+
 /** A castle (27.11.2026): a region of the map conquered – two towers with blue roofs, a wall with a gate, a pennant. */
 export const SymbolBurg = (p: Props) => (
   <Rahmen {...p}>

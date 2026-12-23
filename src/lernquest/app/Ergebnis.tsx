@@ -231,7 +231,7 @@ function Neues({ e }: { e: ErgebnisScreen }) {
   if (e.altes) zeilen.push({ id: 'altes', bild: <SymbolStern groesse={36} />, titel: `${mitZahl(e.altes, 'alte Aufgabe', 'alte Aufgaben')} mit aufgefrischt` });
   if (!zeilen.length) return null;
   return (
-    <ul className="lq-neues" role="status">
+    <ul className="lq-neues" aria-live="polite">
       {zeilen.map((z) => (
         <li key={z.id}>
           <span className="lq-neues-bild" aria-hidden>

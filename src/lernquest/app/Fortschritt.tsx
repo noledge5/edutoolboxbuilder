@@ -34,7 +34,7 @@ export function Sterne({ n, vorher = n, gross = false }: { n: number; vorher?: n
     return () => uhren.forEach((t) => window.clearTimeout(t));
   }, [n, vorher]);
   return (
-    <span ref={reihe} className={`lq-sterne ${gross ? 'gross' : ''}`} aria-label={`${n} von 3 Sternen`}>
+    <span ref={reihe} className={`lq-sterne ${gross ? 'gross' : ''}`} role="img" aria-label={`${n} von 3 Sternen`}>
       {[0, 1, 2].map((i) => (
         <span key={i} className={i < n ? 'an' : ''} aria-hidden>
           <SternIcon />
@@ -151,7 +151,7 @@ export function Wochenziel({ tage }: { tage: string[] }) {
       </div>
       <div className="lq-tage">
         {wochenTage(tage, heute()).map((d) => (
-          <span key={d.tag} className={`${d.gelernt ? 'ok' : ''} ${d.heute ? 'heute' : ''}`} aria-label={`${d.label}${d.gelernt ? ', gelernt' : ''}${d.heute ? ', heute' : ''}`}>
+          <span key={d.tag} className={`${d.gelernt ? 'ok' : ''} ${d.heute ? 'heute' : ''}`} role="img" aria-label={`${d.label}${d.gelernt ? ', gelernt' : ''}${d.heute ? ', heute' : ''}`}>
             {d.label}
           </span>
         ))}

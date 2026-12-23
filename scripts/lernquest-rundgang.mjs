@@ -1,6 +1,7 @@
 // Walkthrough of the Lernquest kid app with Playwright: plays it like a child (map, class with village, hero, shop,
 // tasks, review, a chest, a round with a wrong and a right answer, result) on four screens and checks every screen for
-// sideways scrolling, cut text, buttons under 40 px, answers hidden under the check bar and console errors.
+// sideways scrolling, cut text, buttons under 40 px, answers hidden under the check bar and console errors, and with
+// axe-core for barriers (contrast, names, roles).
 // Also the projector of a boss fight (16:9 and 4:3). The boss fight goes through waiting, a question, the answer, the reveal and the win with faked server answers,
 // then the Boss-Rückblick by keyboard (Page Down starts it, Enter shows the solution, „Fertig“ goes back to the result).
 // Run `npm run spieltest` first, then `npm run rundgang [ordner]` (screenshots go there; default: the system's temp
@@ -20,6 +21,8 @@ const HIER = dirname(fileURLToPath(import.meta.url));
 const URL = process.env.LQ_URL || "http://localhost:4174/lernquest/";
 const ORDNER = process.argv[2] || join(tmpdir(), "lernquest-rundgang");
 const DATEN = readFileSync(join(HIER, "spieltest-daten.js"), "utf8");
+const WELT = readFileSync(join(HIER, "spieltest-welt.js"), "utf8");
+const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const HELFER = readFileSync(join(HIER, "spieltest-helfer.js"), "utf8");
 const GERAETE = [
   ["handy", 390, 844],
@@ -27,6 +30,22 @@ const GERAETE = [
   ["ipad", 820, 1180],
   ["quer", 1180, 820],
 ];
+
+/** Everything that is checked on a page: our own rules (seitenpruefung.mjs) and, on the phone and the wide iPad, axe-core
+ *  (contrast, names of buttons, roles; WCAG 2.2 A and AA). One rule of axe is off (experimental there): it wants every drawn
+ *  number of a button, like the count on a badge, word for word in the button's spoken name. The damage over the boss is left
+ *  out: it is always caught fading away. */
+async function seite(p, geraet) {
+  const befunde = await p.evaluate(pruefen);
+  if (geraet !== "handy" && geraet !== "quer") return befunde;
+  if (!(await p.evaluate(() => !!window.axe))) await p.evaluate(AXE);
+  const axe = await p.evaluate(async () => {
+    const r = await window.axe.run({ exclude: [".lq-schaden"] }, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"], rules: { "label-content-name-mismatch": { enabled: false } }, resultTypes: ["violations"] });
+    return r.violations.flatMap((v) => v.nodes.slice(0, 3).map((n) => `axe ${v.id}: ${n.target.join(" ")} (${(n.any[0]?.message || n.all[0]?.message || v.help).slice(0, 160)})`));
+  });
+  return [...befunde, ...axe];
+}
+
 /** What the dead server (127.0.0.1:9) answers in this walkthrough. */
 const KLASSE = {
   lq_klasse_ansicht: {
@@ -233,7 +252,7 @@ async function beamerRundgang(browser, [geraet, w, h]) {
           `${geraet}-${String(++n).padStart(2, "0")}-${name}.png`,
         ),
       });
-      for (const b of await p.evaluate(pruefen)) befunde.push(`${name}: ${b}`);
+      for (const b of await seite(p, geraet)) befunde.push(`${name}: ${b}`);
       if (erwartet && !(await p.locator(".lq-beamer").innerText()).includes(erwartet))
         befunde.push(`${name}: „${erwartet}“ fehlt`);
       if (knopf?.startsWith("Taste:")) {
@@ -260,6 +279,7 @@ async function rundgang(browser, [geraet, w, h]) {
     isMobile: w < 600,
   });
   const p = await ctx.newPage();
+  p.setDefaultTimeout(4000);
   const befunde = [];
   p.on("pageerror", (e) => befunde.push("Fehler: " + e));
   p.on(
@@ -333,7 +353,7 @@ async function rundgang(browser, [geraet, w, h]) {
         ),
         fullPage: ganz,
       });
-      for (const b of await p.evaluate(pruefen)) befunde.push(`${name}: ${b}`);
+      for (const b of await seite(p, geraet)) befunde.push(`${name}: ${b}`);
     } catch (e) {
       befunde.push(`${name}: ging nicht (${String(e).split("\n")[0]})`);
     }
@@ -374,10 +394,8 @@ async function rundgang(browser, [geraet, w, h]) {
     ganz: true,
     warte: 1200,
   });
-  await schritt("aufgaben", () => tab("Aufgaben").click(), { ganz: true });
-  await schritt("wiederholen", () => tab("Wiederholen").click(), {
-    ganz: true,
-  });
+  await schritt("ueben", () => tab("Üben").click(), { ganz: true });
+  await schritt("woche", () => knopf("Woche", true).click(), { ganz: true });
   await schritt("menue", () => p.locator(".lq-avatar").first().click(), {
     warte: 600,
   });
@@ -389,7 +407,7 @@ async function rundgang(browser, [geraet, w, h]) {
   await schritt("boss-karte", null, { ganz: true });
   await schritt(
     "boss-warten",
-    () => p.locator(".lq-boss-band").first().click(),
+    () => p.locator(".lq-karten-knopf.ist-boss, .lq-boss-band").first().click(),
     { warte: 1800 },
   );
   await schritt("boss-frage", () => (boss.phase = "frage"), { warte: 1600 });
@@ -447,9 +465,69 @@ async function rundgang(browser, [geraet, w, h]) {
   // The weekly goal clip (05.12.2026), when the round reached the goal and there are clips: seen, then „Weiter“.
   if (await p.locator(".lq-video-grund").count())
     await schritt("wochenvideo-weiter", () => p.locator(".lq-video-grund").getByRole("button", { name: "Weiter", exact: true }).click(), { warte: 800 });
-  await schritt("karte-danach", () => knopf("Zur Karte").click(), {
-    warte: 1800,
-  });
+  // The result leads on by itself („Weiter: …“); the map is a button there unless a chest waits too.
+  if (await knopf("Zur Karte").count())
+    await schritt("karte-danach", () => knopf("Zur Karte").click(), { warte: 1800 });
+  await ctx.close();
+  return befunde;
+}
+
+/** A child in the middle of the year (spieltest-welt.js): the long map in every subject, „Üben“, then „Leichter lesen“ from the
+ *  menu and the same pages and a round once more, where the larger text must still fit. */
+async function weltRundgang(browser, [geraet, w, h]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: w < 600 });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(3000);
+  const befunde = [];
+  p.on("pageerror", (e) => befunde.push("Fehler: " + e));
+  p.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text()) && befunde.push("Konsole: " + m.text()));
+  await p.route("http://127.0.0.1:9/**", (r) => r.abort());
+  let n = 0;
+  const schritt = async (name, tun, warte = 700) => {
+    try {
+      if (tun) await tun();
+      await p.waitForTimeout(warte);
+      await p.screenshot({ path: join(ORDNER, `${geraet}-welt-${String(++n).padStart(2, "0")}-${name}.png`) });
+      for (const b of await seite(p, geraet)) befunde.push(`welt ${name}: ${b}`);
+    } catch (e) {
+      befunde.push(`welt ${name}: ging nicht (${String(e).split("\n")[0]})`);
+    }
+  };
+  const knopf = (t, exact = false) => p.getByRole("button", { name: t, exact }).first();
+  const tab = (t) => p.locator(".lq-leiste button", { hasText: t }).first();
+  const rollen = (anteil) => p.locator(".lq-inhalt-karte").evaluate((e, a) => e.scrollTo(0, (e.scrollHeight - e.clientHeight) * a), anteil);
+  await p.goto(URL);
+  await p.evaluate(DATEN);
+  await p.evaluate(WELT);
+  await p.reload();
+  await p.waitForTimeout(1500);
+  await schritt("karte");
+  await schritt("karte-oben", () => rollen(0));
+  await schritt("karte-unten", () => rollen(1));
+  for (const f of ["Geographie", "Mathematik"]) await schritt("karte-" + f.toLowerCase(), () => knopf(f, true).click());
+  await schritt("ueben", () => tab("Üben").click());
+  await schritt("menue", () => p.locator(".lq-avatar").first().click());
+  await schritt("leicht-menue", () => p.getByRole("switch", { name: /Leichter lesen/ }).click());
+  await p.keyboard.press("Escape");
+  await schritt("leicht-ueben");
+  await schritt("leicht-woche", () => knopf("Woche", true).click());
+  await schritt("leicht-held", () => tab("Held").click(), 1000);
+  await schritt("leicht-karte", () => tab("Karte").click());
+  await knopf("Englisch", true).click();
+  await p.evaluate(HELFER);
+  await schritt("leicht-runde", () => p.locator(".lq-wegpunkt button:not([disabled])").first().click(), 1300);
+  for (let i = 0; i < 24 && !(await p.locator(".lq-ergebnis").count()); i++) {
+    await p.evaluate((r) => T.solve(r), i !== 1).catch(() => {});
+    await p.waitForTimeout(200);
+    if (await p.getByRole("button", { name: "Prüfen" }).count()) await knopf("Prüfen").click().catch(() => {});
+    if (i < 6) await schritt(`leicht-aufgabe-${i + 1}`, null, 500);
+    const weiter = p.locator(".lq-fuss").getByRole("button", { name: "Weiter", exact: true });
+    if (await weiter.count()) await weiter.click().catch(() => {});
+    await p.waitForTimeout(350);
+  }
+  await schritt("leicht-ergebnis", async () => {
+    if (!(await p.locator(".lq-ergebnis").count())) throw new Error("kein Ende");
+  }, 3000);
   await ctx.close();
   return befunde;
 }
@@ -516,7 +594,7 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
       if (tun) await tun();
       await p.waitForTimeout(warte);
       await p.screenshot({ path: join(ORDNER, `${geraet}-dorf2-${String(++n).padStart(2, "0")}-${name}.png`) });
-      for (const b of await p.evaluate(pruefen)) befunde.push(`dorf2 ${name}: ${b}`);
+      for (const b of await seite(p, geraet)) befunde.push(`dorf2 ${name}: ${b}`);
     } catch (e) {
       befunde.push(`dorf2 ${name}: ging nicht (${String(e).split("\n")[0]})`);
     }
@@ -537,7 +615,8 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
   await p.reload();
   await p.waitForTimeout(1500);
   await schritt("karte");
-  await schritt("pfad", () => p.locator(".lqd-abenteuer", { hasText: "Heldenpfad" }).click());
+  // since 23.12.2026 path and story are buttons on the map, and cards under „Üben“
+  await schritt("pfad", () => p.locator(".lq-karten-knopf", { hasText: "Pfad" }).click());
   await schritt("pfad-geholt", () => knopf("Abholen").click());
   await schritt("dorf", () => tab("Klasse").click(), 2300);
   await schritt("mein-haus", () => knopf("Mein Haus: ansehen").click());
@@ -569,7 +648,7 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
   await p.reload();
   await p.waitForTimeout(1200);
   await tab("Karte").click();
-  await schritt("geschichte", () => p.locator(".lqd-abenteuer-quest").click(), 1300);
+  await schritt("geschichte", () => p.locator(".lq-karten-knopf", { hasText: "Kapitel" }).click(), 1300);
   await p.evaluate(HELFER);
   const gesehen = new Set();
   const da = await p.locator(".lqd-geschichte").count();
@@ -604,17 +683,30 @@ const BEAMER = [
   ["beamer", 1280, 720],
   ["beamer-4zu3", 1024, 768],
 ];
-// TEIL=dorf2 plays only the new pages
-const NUR_DORF = process.env.TEIL === "dorf2";
-const alle = await Promise.all([
-  ...GERAETE.map((g) => (NUR_DORF ? [] : rundgang(browser, g))),
-  ...BEAMER.map((g) => (NUR_DORF ? [] : beamerRundgang(browser, g))),
-  ...GERAETE.map((g) => dorfZweiRundgang(browser, g)),
-]);
+// TEIL=welt,dorf2 plays only these parts, GERAET=handy only this screen
+const TEILE = [
+  ["kern", GERAETE, rundgang, ""],
+  ["beamer", BEAMER, beamerRundgang, ""],
+  ["dorf2", GERAETE, dorfZweiRundgang, " Dorf 2.0"],
+  ["welt", GERAETE, weltRundgang, " Mitten im Jahr"],
+];
+const nur = (process.env.TEIL || "").split(",").filter(Boolean);
+const nurGeraet = (process.env.GERAET || "").split(",").filter(Boolean);
+const laeufe = TEILE.filter(([teil]) => !nur.length || nur.includes(teil)).flatMap(([, geraete, spiel, name]) =>
+  geraete.filter(([g]) => !nurGeraet.length || nurGeraet.includes(g)).map((g) => ({ g, spiel, name })),
+);
+// Four at a time: with all of them at once a small computer is so slow that good pages run into the time limits.
+const alle = [];
+let dran = 0;
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    for (let i = dran++; i < laeufe.length; i = dran++) alle[i] = await laeufe[i].spiel(browser, laeufe[i].g);
+  }),
+);
 await browser.close();
 let zahl = 0;
-[...GERAETE, ...BEAMER, ...GERAETE.map(([g, ...m]) => [`${g} Dorf 2.0`, ...m])].forEach(([geraet, w, h], i) => {
-  console.log(`${geraet} (${w}×${h}): ${alle[i].length ? "" : "ok"}`);
+laeufe.forEach(({ g: [geraet, w, h], name }, i) => {
+  console.log(`${geraet}${name} (${w}×${h}): ${alle[i].length ? "" : "ok"}`);
   for (const b of alle[i]) console.log("  " + b);
   zahl += alle[i].length;
 });

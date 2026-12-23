@@ -5,23 +5,23 @@ import { naechsterSatz, SATZ_FALSCH, SATZ_RICHTIG } from '../selbst';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { fastRichtig, fehlgriffHinweis, heute, istRichtig, karteKey, karteNach, loesungText, nachAntwort, serieMeilenstein, tagesLast, tagNummer, type Antwort } from '../rules';
 import { zumLegen } from '../formate';
+import { emojisVorladen } from '../emoji';
 import { mitStuetze, verwechslung } from '../lehren';
 import type { Avatar } from '../teile';
 import type { Paket, Stand, Uebung } from '../types';
 import { KopfBild } from './avatar';
 import { Fuchs } from './Fuchs';
-import { SymbolFlamme, SymbolStern } from '../figuren/symbole';
+import { SymbolStern } from '../figuren/symbole';
 import { useVariante } from '../labor/useVariante';
 import { Jubel } from './Jubel';
 import type { WeltId } from '../figuren/welten';
 import { waechterLeben } from '../karte';
 import { WaechterLeiste } from './Waechter';
 import { GluehbirneIcon, HilfeKarten, Tipp } from './Hilfe';
-import { abgang, brumm, LEBENDIG, spiele } from './feder';
+import { abgang, brumm, spiele } from './feder';
 import { HeldBild, nurAlsBild } from './heldVektor';
 import { konfettiHolen } from './konfetti';
-import { Herzen } from './Held';
-import { KreuzIcon } from './icons';
+import { RundenWeg } from './RundenWeg';
 import { ruhigAn, tonAn } from './speicher';
 import { ton } from './ton';
 import { Rich, UebungView, Vorlesen } from './Uebungen';
@@ -60,6 +60,8 @@ export interface RundeProps {
   gefuehrt?: boolean;
   /** The Meilenstein: the world of the region's guard, fought with the first tries (Solo-Boss, 28.11.2026). */
   gegner?: WeltId;
+  /** The region's world: the strip of map at the top (RundenWeg.tsx); a meadow without one. */
+  welt?: WeltId;
 }
 
 /** In English: the sentence a child hears after checking a gap or word order. */
@@ -68,7 +70,7 @@ const prueftSelbst = (u: Uebung) => u.art === 'paare' || u.art === 'punkt';
 /** Formats that show the solution on the exercise itself once it is checked; the others get „Richtig wäre: …“. */
 const loesungSichtbar = (u: Uebung) => prueftSelbst(u) || u.art === 'bild';
 
-export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel: kicker, held, wieder = true, zurueck = 0, onAbbruch, onFertig, paketVon, gefuehrt = false, gegner }: RundeProps) {
+export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel: kicker, held, wieder = true, zurueck = 0, onAbbruch, onFertig, paketVon, gefuehrt = false, gegner, welt }: RundeProps) {
   /** A new word is laid with letters, a known one typed (formate.ts); a test always asks it typed. Decided once, so the
    *  round does not change under the child when its answers arrive. */
   const [uebungen] = useState(() => gestellt.map((x) => (wieder && !stand.leitner[karteKey(x.stunde, x.u.id)] ? { ...x, u: zumLegen(x.u) } : x)));
@@ -99,6 +101,7 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
   // The recordings of the whole round load at the start, so every speaker and the sentence after „Prüfen“ play at once.
   useEffect(() => {
     konfettiHolen();
+    emojisVorladen(uebungen.map((x) => x.u));
     tonVorladen(uebungen.flatMap((x) => vorleseTexteVon(x.u, paketVon?.(x.stunde)?.lang ?? 'de')));
     // once per round
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,13 +132,10 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
     return () => cancelAnimationFrame(id);
   }, [ok, pos, gleiten]);
 
-  // The answer card springs up from the bottom edge; the bar that shows the way through the round gives a small bounce
-  // when it grows (22.12.2026).
-  const balkenRef = useRef<HTMLSpanElement>(null);
+  // The answer card springs up from the bottom edge (22.12.2026).
   useEffect(() => {
     if (ok === null) return;
     spiele(fussRef.current, [{ transform: 'translateY(46%)' }, { transform: 'none' }], { steif: 380, daempfung: 27 });
-    if (ok) spiele(balkenRef.current, [{ transform: 'scale(1.03, 1.45)' }, { transform: 'none' }], LEBENDIG, { delay: 120, fill: 'none' });
   }, [ok, pos]);
 
   const abbrechen = () => (ergebnisse.length ? setFrage(true) : onAbbruch());
@@ -226,33 +226,17 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
   const feiern = ok === true && !nochmal && serieMeilenstein(serie);
   return (
     <main className="lq-app lq-spiel">
-      <div className="lq-fortschritt">
-        <button type="button" className="lq-x" aria-label="Runde beenden" onClick={abbrechen}>
-          <KreuzIcon />
-        </button>
-        <span ref={balkenRef} className="lq-balken" role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={n - offen} aria-label="Fortschritt in der Runde">
-          <span style={{ width: `${(100 * (n - offen)) / n}%` }}>
-            {/* a shine runs through the bar each time it grows (a new key starts it again) */}
-            <i key={n - offen} className="lq-balken-glanz" />
-          </span>
-        </span>
+      <RundenWeg welt={gegner ?? welt} held={held} n={n} fertig={n - offen} serie={serie} herzen={Math.max(0, herzen - fehler)} vonHerzen={herzen} onAbbruch={abbrechen} />
+      {gegner && <WaechterLeiste welt={gegner} leben={waechterLeben(n)} treffer={ergebnisse.length - fehler} fehler={fehler} />}
+      <div className="lq-runde-zeile">
+        <span className="lq-kicker">{dritte ? 'Noch einmal, mit Hilfe' : nochmal ? 'Noch einmal: das war vorhin falsch' : item.alt ? 'Kennst du das noch?' : kicker}</span>
         {!!paket?.hilfe?.length && (
           <button type="button" className="lq-hilfe-knopf" onClick={() => setHilfeAuf(true)} aria-label="Hilfe: So geht’s">
             <GluehbirneIcon />
             <span>Hilfe</span>
           </button>
         )}
-        {/* The combo (27.11.2026): from two right answers in a row a flame with the count; it pops at every one more. */}
-        {serie >= 2 && (
-          <span key={serie} className="lq-combo" role="img" aria-label={`${serie} richtig in Folge`}>
-            <SymbolFlamme groesse={22} />
-            <b>{serie}</b>
-          </span>
-        )}
-        <Herzen voll={Math.max(0, herzen - fehler)} von={herzen} />
       </div>
-      {gegner && <WaechterLeiste welt={gegner} leben={waechterLeben(n)} treffer={ergebnisse.length - fehler} fehler={fehler} />}
-      <span className="lq-kicker">{dritte ? 'Noch einmal, mit Hilfe' : nochmal ? 'Noch einmal: das war vorhin falsch' : item.alt ? 'Kennst du das noch?' : kicker}</span>
       <UebungView
         key={pos}
         u={item.u}

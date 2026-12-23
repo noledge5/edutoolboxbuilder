@@ -5,8 +5,11 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEve
 import { richParts } from '../../model/text';
 import { gemischt, gleich, gleicheAntwort, nurZahlen, punktTrifft, satz, type Antwort } from '../rules';
 import { beschriftet, buchstabenKacheln, schritte, strichVon, wertAn, zahlText } from '../formate';
+import { emojiTeile } from '../emoji';
+import { Emoji, MitEmojis } from './Emoji';
 import type { Uebung } from '../types';
 import { auftritt, brumm, useFlug } from './feder';
+import { HakenIcon, KreuzIcon } from './icons';
 import { tonAn } from './speicher';
 import { ton as klang } from './ton';
 import { kannVorlesen, tonVorladen, vorlesen } from './vorlesen';
@@ -24,12 +27,16 @@ export function Rich({ text }: { text: string }) {
       {richParts(text).map((p, i) =>
         p.mark ? (
           <mark key={i} className={p.bold ? 'lq-b' : undefined}>
-            {p.text}
+            <MitEmojis text={p.text} />
           </mark>
         ) : p.bold ? (
-          <b key={i}>{p.text}</b>
+          <b key={i}>
+            <MitEmojis text={p.text} />
+          </b>
         ) : (
-          <span key={i}>{p.text}</span>
+          <span key={i}>
+            <MitEmojis text={p.text} />
+          </span>
         ),
       )}
     </>
@@ -183,10 +190,10 @@ function RichtigFalsch({ u, locked, onChange, lang }: P<'richtigfalsch'>) {
       <Aussage text={u.aussage} lang={lang} />
       <div className="lq-rf">
         <button type="button" className={`lq-option lq-gross ${cls(true)}`} aria-pressed={wert === true} onClick={() => tap(true)}>
-          ✓ richtig
+          <HakenIcon /> richtig
         </button>
         <button type="button" className={`lq-option lq-gross ${cls(false)}`} aria-pressed={wert === false} onClick={() => tap(false)}>
-          ✗ falsch
+          <KreuzIcon /> falsch
         </button>
       </div>
     </>
@@ -323,7 +330,7 @@ function Luecke({ u, seed, locked, onChange }: P<'luecke'>) {
       <div className="lq-kacheln">
         {tiles.map((t, k) => (
           <button key={k} type="button" data-flug={gelegt.includes(k) ? undefined : k} aria-hidden={gelegt.includes(k) || undefined} className={`lq-kachel ${gelegt.includes(k) ? 'weg' : ''}`} disabled={gelegt.includes(k)} onClick={() => put(k)}>
-            {t}
+            <MitEmojis text={t} />
           </button>
         ))}
       </div>
@@ -353,7 +360,7 @@ function Reihenfolge({ u, seed, locked, onChange }: P<'reihenfolge'>) {
       <div className="lq-kacheln">
         {tiles.map((t, k) => (
           <button key={k} type="button" data-flug={gelegt.includes(k) ? undefined : k} aria-hidden={gelegt.includes(k) || undefined} className={`lq-kachel ${gelegt.includes(k) ? 'weg' : ''}`} disabled={gelegt.includes(k)} onClick={() => put(k)}>
-            {t}
+            <MitEmojis text={t} />
           </button>
         ))}
       </div>
@@ -419,6 +426,12 @@ function Gruppen({ u, seed, locked, onChange }: P<'gruppen'>) {
   );
 }
 
+/** The picture of an answer: one emoji large, several (or one without a picture) as text. */
+function BildEmoji({ text }: { text: string }) {
+  const teile = emojiTeile(text.trim());
+  return teile.length === 1 && teile[0].emoji ? <Emoji className="lq-emoji-bild" zeichen={teile[0].text} stumm /> : <span className="lq-emoji">{text}</span>;
+}
+
 function Bild({ u, seed, locked, onChange, lang, bilder = {} }: P<'bild'>) {
   const order = useMemo(
     () =>
@@ -448,7 +461,7 @@ function Bild({ u, seed, locked, onChange, lang, bilder = {} }: P<'bild'>) {
           const state = locked ? (i === u.richtig ? 'ok' : chosen === i ? 'nein' : '') : chosen === i ? 'an' : '';
           return (
             <button key={i} type="button" className={`lq-option lq-bild ${state}`} aria-pressed={chosen === i} aria-label={`Bild ${n + 1}`} onClick={() => tap(i)}>
-              {src ? <img src={src} alt="" /> : <span className="lq-emoji">{b}</span>}
+              {src ? <img src={src} alt="" /> : <BildEmoji text={b} />}
             </button>
           );
         })}
@@ -646,7 +659,7 @@ function Buchstaben({ u, seed, locked, onChange, lang }: P<'buchstaben'>) {
       <div className="lq-kacheln lq-buchstaben">
         {tiles.map((t, k) => (
           <button key={k} type="button" data-flug={gelegt.includes(k) ? undefined : k} aria-hidden={gelegt.includes(k) || undefined} className={`lq-kachel ${gelegt.includes(k) ? 'weg' : ''}`} disabled={gelegt.includes(k)} onClick={() => put(k)}>
-            {t}
+            <MitEmojis text={t} />
           </button>
         ))}
       </div>
