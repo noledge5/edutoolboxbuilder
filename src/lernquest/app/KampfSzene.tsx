@@ -9,8 +9,9 @@ import { Einschlag, GESCHOSSE } from '../figuren/geschosse';
 import { P } from '../figuren/stil';
 import { WELTEN, type WeltId } from '../figuren/welten';
 import type { Avatar } from '../teile';
-import { ANGRIFFE, angriffVon, angriffZug, ANLAUF_MS, FLUG_MS, SCHLAG_MS, ZAUBER_MS, type Angriff } from './angriff';
+import { ANGRIFFE, angriffVon, angriffZug, ANLAUF_MS, FLUG_MS, PAUSE_MS, SALVE_MAX, SALVE_TAKT_MS, salveNach, SCHLAG_MS, SLAM_MS, ZAUBER_MS, type Angriff } from './angriff';
 import { RUHIG, spiele } from './feder';
+import { Fuchs } from './Fuchs';
 import { nurAlsBild } from './heldVektor';
 import { Laeufer } from './RundenSzene';
 import { WeltSzene, type WeltGriff } from './WeltSzene';
@@ -21,6 +22,10 @@ export interface Schlag {
   nr: number | string;
   art: 'treffer' | 'angriff' | 'daneben' | 'jubel';
   salve?: number;
+  /** After the hits the boss strikes back (the class got less than half right). */
+  dann?: 'angriff';
+  /** The damage, shown over the boss. */
+  schaden?: number;
 }
 
 const BOSS: { figur: Figur; ruhe: string }[] = [
@@ -29,8 +34,6 @@ const BOSS: { figur: Figur; ruhe: string }[] = [
   { figur: RAETSELDRACHE, ruhe: 'flattern' },
 ];
 const bild = (f: Feind) => (f.art === 'boss' ? (BOSS[f.boss] ?? BOSS[0]) : { figur: WAECHTER[f.welt] ?? WAECHTER.wiese, ruhe: 'stampfen' });
-
-const SLAM_MS = 720;
 
 interface Schuss {
   id: number;
@@ -49,8 +52,15 @@ export interface KampfSzeneProps {
   leben: number;
   von: number;
   schlag: Schlag | null;
-  /** The class at the projector: the fox leads, the shots come from the lower left. */
+  /** The class at the projector: nobody stands in front, the shots come from the page part `quelle` (the right answer). */
   klasse?: boolean;
+  quelle?: RefObject<HTMLElement | null>;
+  /** The fight is lost: the boss leaves. */
+  entkommt?: boolean;
+  /** The fight is won and the page stays: the hero goes on cheering. */
+  jubelt?: boolean;
+  /** It is over: the fox celebrates or comforts in the class's scene. */
+  fuchs?: 'jubeln' | 'troesten' | null;
   blatt?: RefObject<HTMLElement | null>;
   davor?: ReactNode;
   className?: string;
@@ -58,7 +68,7 @@ export interface KampfSzeneProps {
   titel?: string;
 }
 
-export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = false, blatt, davor, className, style, titel }: KampfSzeneProps) {
+export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = false, quelle, entkommt = false, jubelt = false, fuchs = null, blatt, davor, className, style, titel }: KampfSzeneProps) {
   const w = WELTEN[welt] ?? WELTEN.wiese;
   const { figur, ruhe } = bild(feind);
   const breite = feind.art === 'boss' ? 188 : 148;
@@ -71,6 +81,7 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
   const [rest, setRest] = useState(leben);
   const [schuesse, setSchuesse] = useState<Schuss[]>([]);
   const [knall, setKnall] = useState<{ nr: number; farbe: string; x: number; y: number } | null>(null);
+  const [zahl, setZahl] = useState<{ nr: number; n: number } | null>(null);
   const uhren = useRef<number[]>([]);
   const nach = (ms: number, f: () => void) => uhren.current.push(window.setTimeout(f, ms));
   useEffect(() => () => uhren.current.forEach((u) => window.clearTimeout(u)), []);
@@ -97,7 +108,7 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const getroffen = (g: Angriff, neu: number, letzter: boolean) => {
+  const getroffen = (g: Angriff, neu: number, letzter: boolean, schaden?: number) => {
     const [x, y] = [platz.current - breite * 0.16, -breite * 0.46];
     setKnall((v) => ({ nr: (v?.nr ?? 0) + 1, farbe: g.hell, x, y }));
     szene.current?.stoss(letzter && neu <= 0 ? 10 : 5);
@@ -105,8 +116,13 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
       { art: 'splitter', n: 9, x, y, winkel: -110, faecher: 70, tempo: 330, r: 6, farben: [g.farbe, g.hell], farbe2: g.farbe, leben: 0.9, grund: 6 },
       { art: 'funke', n: 8, x, y, winkel: -90, faecher: 180, tempo: 240, r: 4, farben: [g.hell, P.weiss], leben: 0.5 },
     );
-    if (!letzter) return;
+    if (!letzter) {
+      // Every hit of a volley moves it a little.
+      spiele(feind1.current, [{ transform: 'translateX(7px) scale(0.98, 1.02)' }, { transform: 'none' }], RUHIG, { duration: 140 });
+      return;
+    }
     setRest(neu);
+    if (schaden) setZahl((v) => ({ nr: (v?.nr ?? 0) + 1, n: schaden }));
     if (neu <= 0) {
       feindMacht('treffer');
       spiele(feind1.current, [{ transform: 'none' }, { transform: 'translate(20px, -46px) rotate(9deg)', offset: 0.35 }, { transform: 'translate(8px, 0) scale(1.12, 0.84)', offset: 0.7 }, { transform: 'none' }], RUHIG, { duration: 700, easing: 'ease-in-out' });
@@ -125,16 +141,26 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
   };
 
   /** One strike or shot of the hero, or the volley of the class. */
-  const angreifen = (neu: number, salve?: number) => {
+  const angreifen = (neu: number, { salve, dann, schaden }: Schlag) => {
     const g = angriffVon(held && !nurAlsBild(held) ? held.werkzeug : null);
     if (ruhig()) return setRest(neu);
     if (salve != null) {
       const arten = Object.values(ANGRIFFE).filter((a) => a.art !== 'schlag');
-      const n = Math.min(14, Math.max(1, salve));
-      machen('jubeln');
-      setSchuesse(Array.from({ length: n }, (_, i) => ({ id: performance.now() + i, g: arten[(i * 5 + n) % arten.length], von: [-150 - (i % 4) * 34, -10 - ((i * 37) % 70)], nach: [platz.current - breite * 0.2 + ((i * 23) % 40) - 20, -breite * 0.42 + ((i * 31) % 60) - 30], warte: i * 85, gross: 1.2 })));
-      Array.from({ length: n }, (_, i) => nach(i * 85 + FLUG_MS + 60, () => getroffen(arten[(i * 5 + n) % arten.length], neu, i === n - 1)));
-      nach(n * 85 + 1700, () => machen());
+      const n = Math.min(SALVE_MAX, Math.max(1, salve));
+      const art = (i: number) => arten[(i * 5 + n) % arten.length];
+      const [x, y] = szene.current?.ort(quelle?.current) ?? [-150, -30];
+      setSchuesse(
+        Array.from({ length: n }, (_, i) => ({
+          id: performance.now() + i,
+          g: art(i),
+          von: [x + ((i * 29) % 80) - 40, y + ((i * 17) % 26) - 13],
+          nach: [platz.current - breite * 0.16 + ((i * 23) % 50) - 25, -breite * 0.42 + ((i * 31) % 70) - 35],
+          warte: i * SALVE_TAKT_MS,
+          gross: 1.1,
+        })),
+      );
+      for (let i = 0; i < n; i++) nach(i * SALVE_TAKT_MS + FLUG_MS + 60, () => getroffen(art(i), neu, i === n - 1, schaden));
+      if (dann) nach(salveNach(n) + PAUSE_MS, erleiden);
       return;
     }
     if (g.art === 'schlag') {
@@ -142,17 +168,18 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
       const hin = Math.max(20, platz.current - breite * 0.36 - 62);
       spiele(held1.current, [{ transform: 'none' }, { transform: `translate(${hin * 0.55}px, -34px)`, offset: 0.16 }, { transform: `translateX(${hin}px)`, offset: 0.3 }, { transform: `translateX(${hin}px)`, offset: 0.66 }, { transform: `translate(${hin * 0.45}px, -30px)`, offset: 0.83 }, { transform: 'none' }], RUHIG, { duration: 1220, easing: 'linear' });
       nach(ANLAUF_MS, () => machen('schlag'));
-      nach(SCHLAG_MS, () => getroffen(g, neu, true));
+      nach(SCHLAG_MS, () => getroffen(g, neu, true, schaden));
       nach(1200, () => staub(0, 4, -90));
       nach(neu <= 0 ? 3400 : 1230, () => machen());
     } else {
       machen(angriffZug(g));
       nach(ZAUBER_MS - 20, () => setSchuesse([{ id: performance.now(), g, von: [44, -56], nach: [platz.current - breite * 0.16, -breite * 0.46], warte: 0, gross: 1 }]));
-      nach(ZAUBER_MS + FLUG_MS, () => getroffen(g, neu, true));
+      nach(ZAUBER_MS + FLUG_MS, () => getroffen(g, neu, true, schaden));
       nach(neu <= 0 ? 3400 : 1150, () => machen());
     }
   };
   const erleiden = () => {
+    setRest(leben);
     if (ruhig()) return;
     feindMacht('angriff');
     nach(SLAM_MS, () => {
@@ -172,7 +199,7 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
     zuletzt.current = schlag.nr;
     uhren.current.forEach((u) => window.clearTimeout(u));
     uhren.current = [];
-    if (schlag.art === 'treffer') angreifen(leben, schlag.salve);
+    if (schlag.art === 'treffer') angreifen(leben, schlag);
     else if (schlag.art === 'angriff') erleiden();
     else {
       machen(schlag.art === 'jubel' ? 'huepfen' : 'stolpern');
@@ -187,6 +214,22 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leben]);
 
+  // It leaves over the hill when the class has lost.
+  useEffect(() => {
+    if (!entkommt) return;
+    const an = spiele(feind1.current, [{ transform: 'none' }, { transform: 'translate(40px, -60px)', offset: 0.18 }, { transform: 'translate(90px, 0)', offset: 0.34 }, { transform: 'translate(180px, -60px)', offset: 0.5 }, { transform: 'translate(260px, 0)', offset: 0.66 }, { transform: 'translate(520px, -40px)' }], RUHIG, { duration: 1700, easing: 'linear', fill: 'forwards' });
+    return () => an?.cancel();
+  }, [entkommt]);
+  useEffect(() => {
+    if (!jubelt || ruhig()) return;
+    const t = window.setInterval(() => machen('jubeln'), 2900);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jubelt]);
+  useEffect(() => {
+    if (fuchs) spiele(held1.current, [{ transform: 'translateX(-320px)' }, { transform: 'translate(-120px, -40px)', offset: 0.5 }, { transform: 'none' }], RUHIG, { duration: 620, easing: 'ease-out' });
+  }, [fuchs]);
+
   const besiegt = rest <= 0;
   const wut = !besiegt && rest * 2 <= von;
   const lauern = figur.posen.lauern;
@@ -197,14 +240,15 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
       welt={w.id}
       className={className}
       style={style}
-      stand={klasse ? [0.3, 0.3] : [0.23, 0.36]}
-      hoch={feind.art === 'boss' ? 238 : 212}
+      stand={klasse ? [0.16, 0.16] : [0.23, feind.art === 'boss' ? 0.3 : 0.36]}
+      hoch={klasse ? 304 : feind.art === 'boss' ? 238 : 212}
+      breitMin={klasse ? 0 : 62 + breite * 0.92}
       blatt={blatt}
-      ziel={(weit) => ({ x: Math.min(weit - 40, 330), y: -26, k: 0.62 })}
+      ziel={(weit) => (klasse ? { x: weit * 0.48, y: -30, k: 0.8 } : { x: Math.min(weit - 40, 330), y: -26, k: 0.62 })}
       davor={davor}
     >
       {(weit) => {
-        platz.current = Math.max(96, Math.min(weit - breite * 0.47, 270));
+        platz.current = klasse ? weit - breite * 0.56 : Math.max(96, Math.min(weit - breite * 0.47, 270));
         return (
           <>
             <div className="lqr-feind" ref={feind1} style={{ left: platz.current - breite / 2, width: breite }}>
@@ -219,15 +263,20 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
               />
             </div>
             <div className="lqr-laeufer" ref={held1}>
-              <Laeufer held={held} bewegung={zug.bewegung} nr={zug.nr} />
+              {klasse ? fuchs && <Fuchs pose={fuchs} /> : <Laeufer held={held} bewegung={zug.bewegung} nr={zug.nr} />}
             </div>
             {schuesse.map((s) => (
               <SchussBild key={s.id} s={s} />
             ))}
             {knall && (
-              <svg key={knall.nr} className="lqr-knall" viewBox="-50 -50 100 100" width={100} height={100} style={{ left: knall.x - 50, bottom: 46 - knall.y - 50 }} focusable="false">
+              <svg key={`k${knall.nr}`} className="lqr-knall" viewBox="-50 -50 100 100" width={100} height={100} style={{ left: knall.x - 50, bottom: 46 - knall.y - 50 }} focusable="false">
                 <Einschlag farbe={knall.farbe} />
               </svg>
+            )}
+            {zahl && (
+              <span key={`z${zahl.nr}`} className="lq-schaden lqr-zahl" style={{ left: platz.current - breite * (klasse ? 0.32 : 0.46) }}>
+                −{zahl.n}
+              </span>
             )}
           </>
         );

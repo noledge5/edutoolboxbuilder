@@ -16,6 +16,8 @@ export const DAVOR = 900;
 export interface WeltGriff {
   /** Throws pieces (teilchen.ts); places, sizes and speeds in units, y down from the ground. */
   wirf: (...w: Wurf[]) => void;
+  /** Where the middle of a page part lies in the scene (null: not there). */
+  ort: (el: Element | null | undefined) => [number, number] | null;
   /** Shakes the picture once. */
   stoss: (kraft?: number) => void;
 }
@@ -28,6 +30,8 @@ export interface WeltSzeneProps {
   /** Where the hero stands, in parts of the width (narrow screens, wide ones), and the height in units that must fit. */
   stand?: readonly [number, number];
   hoch?: number;
+  /** So many units must fit to the right of the hero, too (a boss is broad, a phone narrow). */
+  breitMin?: number;
   /** The region's landmark: its place, how large. */
   ziel?: (weit: number) => { x: number; y: number; k: number };
   blatt?: RefObject<HTMLElement | null>;
@@ -41,7 +45,7 @@ export interface WeltSzeneProps {
   style?: CSSProperties;
 }
 
-export const WeltSzene = forwardRef<WeltGriff, WeltSzeneProps>(function WeltSzene({ welt, weg = 0, laenge = 0, stand = [0.3, 0.36], hoch = 196, ziel, blatt, amWeg, children, davor, className, style }, griff) {
+export const WeltSzene = forwardRef<WeltGriff, WeltSzeneProps>(function WeltSzene({ welt, weg = 0, laenge = 0, stand = [0.3, 0.36], hoch = 196, breitMin = 0, ziel, blatt, amWeg, children, davor, className, style }, griff) {
   const w = WELTEN[welt] ?? WELTEN.wiese;
   const buehne = useRef<HTMLElement>(null);
   const wurzel = useRef<HTMLDivElement>(null);
@@ -60,8 +64,9 @@ export const WeltSzene = forwardRef<WeltGriff, WeltSzeneProps>(function WeltSzen
       const [bw, h] = [b.clientWidth, b.clientHeight];
       if (!bw || !h) return;
       const alt = k.current;
-      k.current = Math.round(Math.min(2.4, Math.max(0.4, h / hoch)) * 1000) / 1000;
       x0.current = Math.round(bw < 700 ? Math.max(Math.min(92, bw * 0.3), bw * schmal) : bw * breit);
+      const passt = Math.min(h / hoch, breitMin ? (bw - x0.current) / breitMin : 9);
+      k.current = Math.round(Math.min(2.4, Math.max(0.4, passt)) * 1000) / 1000;
       b.style.setProperty('--k', String(k.current));
       b.style.setProperty('--x0', `${x0.current}px`);
       const neu = Math.ceil((bw - x0.current) / k.current / 20) * 20;
@@ -78,7 +83,7 @@ export const WeltSzene = forwardRef<WeltGriff, WeltSzeneProps>(function WeltSzen
     const ro = new ResizeObserver(messen);
     ro.observe(b);
     return () => ro.disconnect();
-  }, [hoch, schmal, breit, blatt]);
+  }, [hoch, breitMin, schmal, breit, blatt]);
 
   // Dust, sparks and splinters come after the page itself: nothing waits for them.
   useEffect(() => {
@@ -101,6 +106,14 @@ export const WeltSzene = forwardRef<WeltGriff, WeltSzeneProps>(function WeltSzen
         const boden = (buehne.current?.clientHeight ?? 0) - BODEN * k.current;
         const s = k.current;
         feld.current?.wirf(...wuerfe.map((x) => ({ ...x, x: x0.current + x.x * s, y: boden + x.y * s, r: x.r * s, tempo: x.tempo * s, breite: x.breite && x.breite * s, schwer: x.schwer == null ? undefined : x.schwer * s, grund: x.grund == null ? null : boden + x.grund * s })));
+      },
+      ort: (el) => {
+        const [b, r] = [buehne.current, el?.getBoundingClientRect()];
+        if (!b || !r?.width) return null;
+        // the projector's stage is scaled as a whole
+        const s = b.getBoundingClientRect();
+        const f = s.width / b.clientWidth || 1;
+        return [((r.left + r.width / 2 - s.left) / f - x0.current) / k.current, ((r.top + r.height / 2 - s.bottom) / f + BODEN * k.current) / k.current];
       },
       stoss: (kraft = 5) => {
         if (ruhig()) return;

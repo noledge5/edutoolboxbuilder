@@ -65,3 +65,13 @@ export const ZAUBER_MS = 500;
 export const FLUG_MS = 300;
 /** Until the hit is seen: what the page shows about it (life, number) waits for it. */
 export const trefferNach = (werkzeug?: string | null) => (angriffVon(werkzeug).art === 'schlag' ? SCHLAG_MS : ZAUBER_MS + FLUG_MS);
+
+/** The boss's own blow: until his fists hit the ground. */
+export const SLAM_MS = 720;
+/** At most so many things fly for the class at once, one after the other. */
+export const SALVE_MAX = 14;
+export const SALVE_TAKT_MS = 85;
+/** Until the last hit of a volley of `n`. */
+export const salveNach = (n: number) => (Math.min(SALVE_MAX, Math.max(1, n)) - 1) * SALVE_TAKT_MS + FLUG_MS + 60;
+/** Between the last hit of the class and the boss's own blow, when it hits back. */
+export const PAUSE_MS = 650;

@@ -4,7 +4,8 @@
 // Meilenstein is passed. Only on the device, like the Meilenstein; the class boss at the projector stays apart.
 import { useEffect, useRef, useState } from 'react';
 import { WAECHTER, WAECHTER_NAMEN } from '../figuren';
-import { FigurBild, ruhig } from '../figuren/Figur';
+import { FigurBild } from '../figuren/Figur';
+import { useSpaet } from './spaet';
 import { ton } from './ton';
 import { weltVon, type WeltId } from '../figuren/welten';
 import { waechterBesiegt } from '../karte';
@@ -41,17 +42,6 @@ export function WaechterBild({ welt, breite = 96, besiegt = false, zug, lebendig
       danach={lebendig && !besiegt ? 'stampfen' : undefined}
     />
   );
-}
-
-/** The page's knowledge about a blow, shown when the blow is seen (KampfSzene.tsx). */
-function useSpaet(wert: number, ms: number): number {
-  const [gezeigt, setGezeigt] = useState(wert);
-  useEffect(() => {
-    if (ruhig()) return setGezeigt(wert);
-    const t = window.setTimeout(() => setGezeigt(wert), ms);
-    return () => window.clearTimeout(t);
-  }, [wert, ms]);
-  return gezeigt;
 }
 
 /** Over the exercise: the guard's name and its life as pips, one per hit still needed; it stands in the scene above. `nach`:

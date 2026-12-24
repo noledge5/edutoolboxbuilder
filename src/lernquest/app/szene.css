@@ -82,6 +82,13 @@
   opacity: 0;
   animation: lqr-knall 0.24s ease-out;
 }
+.lqr-zahl {
+  bottom: 168px;
+  padding: 0 var(--lq-a-2);
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-nacht);
+  white-space: nowrap;
+}
 @keyframes lqr-knall {
   0% {
     opacity: 1;

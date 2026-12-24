@@ -90,10 +90,11 @@ export function bossFragen(pakete: Paket[], seed: string, n = BOSS_FRAGEN): Boss
 }
 
 /** The bosses; a region gets one by its module number. */
+/** `welt`: where it is fought (figuren/panorama.tsx). */
 export const BOSSE = [
-  { name: 'Der Kompass-Golem' },
-  { name: 'Die Tintenkrake' },
-  { name: 'Der Rätseldrache' },
+  { name: 'Der Kompass-Golem', welt: 'wueste' },
+  { name: 'Die Tintenkrake', welt: 'strand' },
+  { name: 'Der Rätseldrache', welt: 'vulkan' },
 ] as const;
 
 export const bossVon = (modulNummer: number) => ((Math.round(modulNummer) % BOSSE.length) + BOSSE.length) % BOSSE.length;

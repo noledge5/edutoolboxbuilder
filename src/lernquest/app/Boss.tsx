@@ -10,13 +10,15 @@ import { loadLehrkraft } from '../lehrkraft';
 import { BOSS_HERZEN, BOSS_ZEIT_MS, PUNKTE_BOSS } from '../rules';
 import { musikAn, musikStarten, musikStoppen, setzeMusik, wecken } from './musik';
 import { bossAntworten, bossBeamer, bossBeenden, bossStand, bossWeiter, LqError, lqText, type BossBeamerStand, type BossKindStand, type BossStand } from '../server';
-import { BossBild, useLangsam } from './BossBild';
+import { PAUSE_MS, salveNach, SLAM_MS, trefferNach } from './angriff';
+import { useLangsam } from './BossBild';
+import { KampfSzene, type Schlag } from './KampfSzene';
+import { useSpaet } from './spaet';
 import { QrBild } from './QrBild';
 import { ton } from './ton';
 import { Rich } from './Uebungen';
-import { AvatarBild } from './avatar';
 import { Jubel } from './Jubel';
-import { Fuchs } from './Fuchs';
+import { ruhig } from '../figuren/Figur';
 import type { Avatar } from '../teile';
 
 /** How often the projector and the phones ask the server. */
@@ -89,28 +91,36 @@ function Zeitring({ sekunden, gross = false }: { sekunden: number; gross?: boole
   );
 }
 
-/** The boss's life; `treffer`: the child's own damage of this question pops up over the bar, which flashes. */
-function Lebensbalken({ s, gross = false, treffer }: { s: BossStand; gross?: boolean; treffer?: { key: string; n: number } | null }) {
-  const anteil = s.lpMax ? Math.max(0, Math.min(1, s.lp / s.lpMax)) : 1;
+/** The boss's name and life; `lp` as the scene shows it (it drops with the hit). */
+function Lebensbalken({ s, lp, getroffen = false }: { s: BossStand; lp: number; getroffen?: boolean }) {
+  const anteil = s.lpMax ? Math.max(0, Math.min(1, lp / s.lpMax)) : 1;
   return (
-    <div className={`lq-lebensbalken ${gross ? 'gross' : ''}${treffer ? ' getroffen' : ''}`}>
-      {treffer && (
-        <span key={treffer.key} className="lq-schaden" aria-hidden style={{ left: `${Math.round(anteil * 100)}%` }}>
-          −{treffer.n}
-        </span>
-      )}
-      {!gross && (
-        <div className="lq-lebensbalken-kopf">
-          <span>{BOSSE[s.boss]?.name ?? 'Boss'}</span>
-          <span>{s.lpMax ? `${s.lp} / ${s.lpMax}` : ''}</span>
-        </div>
-      )}
-      <div className="lq-balken" role="meter" aria-label="Lebenspunkte des Bosses" aria-valuenow={s.lp} aria-valuemin={0} aria-valuemax={s.lpMax || 1}>
+    <div className={`lq-lebensbalken${getroffen ? ' getroffen' : ''}`}>
+      <div className="lq-lebensbalken-kopf">
+        <span>{BOSSE[s.boss]?.name ?? 'Boss'}</span>
+        <span>{s.lpMax ? `${lp} / ${s.lpMax}` : ''}</span>
+      </div>
+      <div className="lq-balken" role="meter" aria-label="Lebenspunkte des Bosses" aria-valuenow={lp} aria-valuemin={0} aria-valuemax={s.lpMax || 1}>
         <div style={{ transform: `scaleX(${anteil})` }} />
       </div>
-      {gross && <span className="lq-lebensbalken-zahl">{s.lpMax ? `${s.lp} / ${s.lpMax} Lebenspunkte` : 'Lebenspunkte richten sich nach allen, die mitmachen'}</span>}
     </div>
   );
+}
+
+/** What happens in the scene when a question is resolved while this page watches (a page opened later shows only the
+ *  result). `laeuft`: the blows are still flying, so the page waits with what comes after (the end of the fight). */
+function useSchlag<S extends BossStand>(s: S | null, was: (s: S, herzWeg: boolean, schaden: number) => { schlag: Omit<Schlag, 'nr'>; ms: number } | null): { schlag: Schlag | null; laeuft: boolean } {
+  const [v, setV] = useState<{ frage: number; phase: string; herzen: number; lp: number; schlag: Schlag | null; ms: number }>({ frage: -9, phase: '', herzen: 0, lp: 0, schlag: null, ms: 0 });
+  if (s && (s.frage !== v.frage || s.phase !== v.phase)) {
+    const x = v.phase === 'frage' && s.frage === v.frage ? was(s, s.herzen < v.herzen, Math.max(0, v.lp - s.lp)) : null;
+    setV({ frage: s.frage, phase: s.phase, herzen: s.herzen, lp: s.lp, schlag: x ? { ...x.schlag, nr: s.frage } : v.schlag, ms: x && !ruhig() ? x.ms : 0 });
+  }
+  useEffect(() => {
+    if (!v.ms) return;
+    const t = window.setTimeout(() => setV((w) => ({ ...w, ms: 0 })), v.ms);
+    return () => window.clearTimeout(t);
+  }, [v.ms, v.frage, v.phase]);
+  return { schlag: v.schlag, laeuft: v.ms > 0 };
 }
 
 function KlassenHerzen({ n }: { n: number }) {
@@ -144,14 +154,18 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
   const langsam = useLangsam(!s && !msg && keys !== null);
   const sekunden = useSekunden(s);
   const phaseVorher = useRef('');
-  // The class's damage of a question pops up over the bar (27.11.2026).
-  const lpVorher = useRef<number | null>(null);
-  const [klassenTreffer, setKlassenTreffer] = useState<{ key: string; n: number } | null>(null);
-  useEffect(() => {
-    if (!s) return;
-    if (lpVorher.current !== null && s.lp < lpVorher.current) setKlassenTreffer({ key: `${s.frage}:${s.lp}`, n: lpVorher.current - s.lp });
-    lpVorher.current = s.lp;
-  }, [s]);
+  // One thing flies at the boss for every right answer, out of the right answer's card; with less than half right he hits
+  // back and a heart breaks (24.12.2026).
+  const richtige = useRef<HTMLLIElement>(null);
+  const { schlag, laeuft } = useSchlag(s, (x, herzWeg, schaden) => {
+    const salve = x.richtig == null ? 0 : (x.verteilung?.[x.richtig] ?? 0);
+    const dann = herzWeg ? ('angriff' as const) : undefined;
+    if (!salve) return dann ? { schlag: { art: 'angriff' }, ms: SLAM_MS + 700 } : null;
+    return { schlag: { art: 'treffer', salve, dann, schaden }, ms: salveNach(salve) + (dann ? PAUSE_MS + SLAM_MS : 0) + 900 };
+  });
+  const trifft = schlag?.salve ? salveNach(schlag.salve) : 0;
+  const lp = useSpaet(s?.lp ?? 0, trifft);
+  const herzen = useSpaet(s?.herzen ?? BOSS_HERZEN, schlag?.salve ? trifft + PAUSE_MS + SLAM_MS : SLAM_MS);
   // Boss-Rückblick (06.12.2026): every resolved question with its answer counts, in memory; after the fight the hardest
   // come once more, first without the solution. Only class shares, never names.
   const [gemerkt, setGemerkt] = useState<GemerkteFrage[]>([]);
@@ -183,7 +197,6 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
       setWackelt(false);
       if (r.phase !== phaseVorher.current) {
         if (r.phase === 'aufloesung') ton('richtig');
-        if (r.phase === 'ende') ton(r.sieg ? 'fertig' : 'falsch');
         phaseVorher.current = r.phase;
       }
     } catch (e) {
@@ -265,6 +278,14 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
     return () => window.removeEventListener('keydown', key);
   }, [rueckblickBereit, rueckblickSchritt]);
 
+  // The end is told once the last blow is seen.
+  const amEnde = s?.phase === 'ende' && !laeuft;
+  useEffect(() => {
+    if (amEnde) ton(s?.sieg ? 'fertig' : 'falsch');
+    // once, when it is over
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amEnde]);
+
   if (keys === null) {
     return (
       <main className="lq-app lq-nacht lq-beamer-hinweis">
@@ -287,13 +308,28 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
     );
   }
 
-  const offen = s.phase === 'aufloesung' || s.phase === 'ende';
+  // While the last blow flies the question still stands there, resolved.
+  const phase1 = s.phase === 'ende' && laeuft ? 'aufloesung' : s.phase;
+  const offen = phase1 === 'aufloesung' || phase1 === 'ende';
   const karten = s.modus === 'karten';
-  const weiterText = s.phase === 'warten' ? 'Los geht’s!' : s.phase === 'frage' ? 'Auflösen' : 'Nächste Frage';
-  const rb = s.phase === 'ende' && rueckblick ? schwerste[rueckblick.i] : undefined;
+  const weiterText = phase1 === 'warten' ? 'Los geht’s!' : phase1 === 'frage' ? 'Auflösen' : 'Nächste Frage';
+  const rb = phase1 === 'ende' && rueckblick ? schwerste[rueckblick.i] : undefined;
   return (
     <main className="lq-beamer-rahmen">
       <div className="lq-beamer lq-nacht" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
+        <KampfSzene
+          klasse
+          className="lq-beamer-welt"
+          welt={BOSSE[s.boss]?.welt ?? 'wiese'}
+          feind={{ art: 'boss', boss: s.boss }}
+          titel={BOSSE[s.boss]?.name}
+          leben={phase1 === 'ende' && s.sieg ? 0 : s.lpMax ? Math.max(s.lp, s.phase === 'ende' && !s.sieg ? 1 : 0) : 1}
+          von={s.lpMax || 1}
+          schlag={schlag}
+          quelle={richtige}
+          entkommt={phase1 === 'ende' && !s.sieg}
+          fuchs={phase1 === 'ende' && !rb ? (s.sieg ? 'jubeln' : 'troesten') : null}
+        />
         <header className="lq-beamer-kopf">
           <div>
             <span className="lq-beamer-kicker">
@@ -302,9 +338,9 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
             <h1>
               {rb && rueckblick
                 ? `Rückblick: Frage ${rueckblick.i + 1} von ${schwerste.length}`
-                : s.phase === 'warten'
+                : phase1 === 'warten'
                   ? BOSSE[s.boss]?.name
-                  : s.phase === 'ende'
+                  : phase1 === 'ende'
                     ? s.sieg
                       ? 'Gewonnen!'
                       : 'Der Boss ist entkommen'
@@ -326,17 +362,12 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
               </>
             )}
           </div>
-          {s.phase === 'frage' && !karten ? <Zeitring sekunden={sekunden} gross /> : <div className="lq-zeitring gross" aria-hidden="true" />}
+          {phase1 === 'frage' && !karten ? <Zeitring sekunden={sekunden} gross /> : <div className="lq-zeitring gross" aria-hidden="true" />}
         </header>
 
         <div className="lq-beamer-mitte">
-          <div className="lq-beamer-boss">
-            <BossBild boss={s.boss} size={250} gefallen={s.phase === 'ende' && !!s.sieg} lp={s.lp} herzen={s.herzen} />
-            <Lebensbalken s={s} gross treffer={s.phase === 'aufloesung' ? klassenTreffer : null} />
-          </div>
-
           <div className="lq-beamer-frage" aria-live="polite">
-            {s.phase === 'warten' ? (
+            {phase1 === 'warten' ? (
               <div className="lq-beamer-karte lq-beamer-warten">
                 {karten ? (
                   <div className="lq-beamer-warten-text">
@@ -362,12 +393,12 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
               </div>
             ) : rb && rueckblick ? (
               <RueckblickFrage f={rb} loesung={rueckblick.loesung} karten={karten} />
-            ) : s.phase === 'ende' ? (
+            ) : phase1 === 'ende' ? (
               <>
-                {/* The whole class sees this: confetti and the fox cheers (or comforts) below the text. */}
+                {/* The whole class sees this: confetti, and the fox cheers (or comforts) in the scene. */}
                 {s.sieg && <Jubel stark />}
                 <div className="lq-beamer-karte">
-                <p className="lq-beamer-text">
+                  <p className="lq-beamer-text">
                   {s.sieg
                     ? s.truhen
                       ? s.truhen === 1
@@ -377,9 +408,6 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
                     : 'Übt die Stationen der Region und fordert ihn noch einmal heraus.'}
                 </p>
               </div>
-                <div className="lq-beamer-fuchs">
-                  <Fuchs pose={s.sieg ? 'jubeln' : 'troesten'} groesse={170} />
-                </div>
               </>
             ) : (
               <>
@@ -401,9 +429,8 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
                 </div>
                 <ol className="lq-beamer-antworten">
                   {s.optionen.map((o, i) => (
-                    <li key={i} className={`lq-antwort a${i} ${offen ? (i === s.richtig ? 'richtig' : 'aus') : ''}`}>
-                      <Form i={i} />
-                      {karten && <span className="lq-antwort-buchstabe">{'ABCD'[i]}</span>}
+                    <li key={i} ref={offen && i === s.richtig ? richtige : undefined} className={`lq-antwort a${i} ${offen ? (i === s.richtig ? 'richtig' : 'aus') : ''}`}>
+                      {karten ? <span className="lq-antwort-buchstabe">{'ABCD'[i]}</span> : <Form i={i} size={36} />}
                       <span className="lq-antwort-text">
                         <Rich text={o} />
                       </span>
@@ -419,7 +446,7 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
               </>
             )}
             <div className="lq-platz" />
-            {karten && s.phase !== 'warten' && s.phase !== 'ende' && (
+            {karten && phase1 !== 'warten' && phase1 !== 'ende' && (
               <div className="lq-beamer-erkannt" role="group" aria-label="Erkannte Karten">
                 <span>
                   {s.antworten} {s.antworten === 1 ? 'Karte' : 'Karten'} erkannt
@@ -431,7 +458,7 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
                 </ul>
               </div>
             )}
-            {!karten && s.phase !== 'warten' && s.phase !== 'ende' && (
+            {!karten && phase1 !== 'warten' && phase1 !== 'ende' && (
               <div className="lq-beamer-geantwortet">
                 <span>
                   {s.antworten} von {s.kinder} haben geantwortet
@@ -444,13 +471,19 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
           </div>
         </div>
 
+        {phase1 !== 'ende' && (
+          <div className="lq-beamer-leben">
+            <Lebensbalken s={s} lp={lp} getroffen={phase1 === 'aufloesung' && lp < s.lpMax} />
+          </div>
+        )}
+
         <footer className="lq-beamer-fuss">
           <span className="lq-beamer-klasse">{s.klasse}</span>
-          <KlassenHerzen n={s.herzen} />
+          <KlassenHerzen n={herzen} />
           <div className="lq-platz" />
           {wackelt && <span className="lq-beamer-klein">Verbindung wackelt …</span>}
           {msg && <span className="lq-beamer-klein">{msg}</span>}
-          {s.phase !== 'ende' && (
+          {phase1 !== 'ende' && (
             <button
               type="button"
               className="lq-knopf lq-nacht-knopf"
@@ -463,12 +496,12 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
               {musik ? 'Musik aus' : 'Musik an'}
             </button>
           )}
-          {s.phase !== 'ende' ? (
+          {phase1 !== 'ende' ? (
             <>
               <button type="button" className="lq-knopf lq-nacht-knopf" onClick={() => void beenden()}>
                 Beenden
               </button>
-              <button type="button" className="lq-knopf lq-gold" onClick={() => void weiter()} disabled={busy || (s.phase === 'warten' && !s.kinder && !karten)} aria-busy={busy}>
+              <button type="button" className="lq-knopf lq-gold" onClick={() => void weiter()} disabled={busy || s.phase === 'ende' || (phase1 === 'warten' && !s.kinder && !karten)} aria-busy={busy}>
                 {busy ? 'Einen Moment …' : weiterText}
               </button>
             </>
@@ -523,8 +556,7 @@ export function RueckblickFrage({ f, loesung, karten }: { f: GemerkteFrage; loes
       <ol className="lq-beamer-antworten">
         {f.optionen.map((o, i) => (
           <li key={i} className={`lq-antwort a${i} ${loesung ? (i === f.richtig ? 'richtig' : 'aus') : ''}`}>
-            <Form i={i} />
-            {karten && <span className="lq-antwort-buchstabe">{'ABCD'[i]}</span>}
+            {karten ? <span className="lq-antwort-buchstabe">{'ABCD'[i]}</span> : <Form i={i} size={36} />}
             <span className="lq-antwort-text">
               <Rich text={o} />
             </span>
@@ -572,6 +604,7 @@ export function BossKind({ token, id, klasse, onFertig, onTruhe, fail, held }: K
   const sekunden = useSekunden(s);
   const langsam = useLangsam(!s);
   const gemeldet = useRef('');
+  const blatt = useRef<HTMLDivElement>(null);
 
   const holen = useCallback(async () => {
     try {
@@ -582,7 +615,6 @@ export function BossKind({ token, id, klasse, onFertig, onTruhe, fail, held }: K
       if (k !== gemeldet.current) {
         gemeldet.current = k;
         if (r.phase === 'aufloesung' && r.wahl != null) ton(r.wahl === r.richtig ? 'richtig' : 'falsch');
-        if (r.phase === 'ende' && r.sieg) ton('fertig');
       }
     } catch (e) {
       if (e instanceof TypeError) setWackelt(true);
@@ -590,6 +622,20 @@ export function BossKind({ token, id, klasse, onFertig, onTruhe, fail, held }: K
     }
   }, [token, id, fail]);
   useTakt(holen, TAKT_MS, s?.phase !== 'ende');
+  // Right: the own hero strikes; wrong: the boss strikes him; no answer: he only watches. The last blow of a won fight is the
+  // class's, when it is not his own (24.12.2026).
+  const trifft = trefferNach(held?.werkzeug);
+  const { schlag, laeuft } = useSchlag(s, (x) => {
+    if (x.wahl != null && x.wahl === x.richtig) return { schlag: { art: 'treffer', schaden: x.schaden ?? undefined }, ms: trifft + 900 };
+    if (x.sieg) return { schlag: { art: 'treffer', salve: 6 }, ms: salveNach(6) + 900 };
+    return x.wahl == null ? null : { schlag: { art: 'angriff' }, ms: SLAM_MS + 700 };
+  });
+  const lp = useSpaet(s?.lp ?? 0, trifft);
+  const amEnde = s?.phase === 'ende' && !laeuft;
+  const sieg = !!s?.sieg;
+  useEffect(() => {
+    if (amEnde && sieg) ton('fertig');
+  }, [amEnde, sieg]);
 
   const antworten = async (wahl: number) => {
     if (!s || s.phase !== 'frage' || s.wahl != null || gesendet?.frage === s.frage) return;
@@ -608,7 +654,7 @@ export function BossKind({ token, id, klasse, onFertig, onTruhe, fail, held }: K
 
   if (!s) {
     return (
-      <main className="lq-app lq-nacht lq-boss-handy" aria-busy="true">
+      <main className="lq-app lq-nacht" aria-busy="true">
         <span className="lq-truhe-kicker">Bosskampf · {klasse}</span>
         <p className="lq-meldung">{wackelt ? 'Keine Verbindung zum Server. Prüfe das Internet.' : 'Einen Moment …'}</p>
         {langsam && (
@@ -624,88 +670,92 @@ export function BossKind({ token, id, klasse, onFertig, onTruhe, fail, held }: K
   }
 
   const meine = s.wahl ?? (gesendet?.frage === s.frage ? gesendet.wahl : null);
-  const offen = s.phase === 'aufloesung' || s.phase === 'ende';
+  const phase = s.phase === 'ende' && laeuft ? 'aufloesung' : s.phase;
+  const offen = phase === 'aufloesung' || phase === 'ende';
   return (
     <main className="lq-app lq-nacht lq-boss-handy">
-      <div className="lq-boss-kopf">
-        <div>
+      <KampfSzene
+        className="lq-boss-arena"
+        welt={BOSSE[s.boss]?.welt ?? 'wiese'}
+        feind={{ art: 'boss', boss: s.boss }}
+        titel={BOSSE[s.boss]?.name}
+        held={held}
+        leben={phase === 'ende' && s.sieg ? 0 : s.lpMax ? Math.max(s.lp, s.phase === 'ende' && !s.sieg ? 1 : 0) : 1}
+        von={s.lpMax || 1}
+        schlag={schlag}
+        entkommt={phase === 'ende' && !s.sieg}
+        jubelt={phase === 'ende' && !!s.sieg}
+        blatt={blatt}
+        davor={phase === 'frage' && <Zeitring sekunden={sekunden} />}
+      />
+      {/* A win is a big moment: confetti, and the child's own hero cheers beside the fallen boss (27.11.2026). */}
+      {phase === 'ende' && s.sieg && <Jubel stark />}
+      <div className="lq-boss-blatt" ref={blatt}>
+        <div className="lq-boss-kopf">
           <span className="lq-truhe-kicker">Bosskampf · {klasse}</span>
-          <h1>{s.phase === 'warten' ? 'Gleich geht es los' : s.phase === 'ende' ? (s.sieg ? 'Gewonnen!' : 'Der Boss ist entkommen') : `Frage ${s.frage + 1} – schau zum Beamer`}</h1>
+          <h1>{phase === 'warten' ? 'Gleich geht es los' : phase === 'ende' ? (s.sieg ? 'Gewonnen!' : 'Der Boss ist entkommen') : `Frage ${s.frage + 1} – schau zum Beamer`}</h1>
         </div>
-        {s.phase === 'frage' && <Zeitring sekunden={sekunden} />}
-      </div>
-      <Lebensbalken s={s} treffer={s.phase === 'aufloesung' && s.wahl != null && s.wahl === s.richtig && s.schaden ? { key: String(s.frage), n: s.schaden } : null} />
-      {wackelt && <p className="lq-band">Verbindung wackelt … dein Gerät versucht es weiter.</p>}
+        {phase !== 'ende' && <Lebensbalken s={s} lp={lp} getroffen={phase === 'aufloesung' && lp < s.lpMax} />}
+        {wackelt && <p className="lq-band">Verbindung wackelt … dein Gerät versucht es weiter.</p>}
 
-      {s.phase === 'warten' && (
-        <div className="lq-boss-mitte">
-          <BossBild boss={s.boss} size={200} lp={s.lp} />
-          <p className="lq-meldung">Du bist dabei. Schau zum Beamer: Dort stehen die Fragen, hier tippst du die Antwort.</p>
-        </div>
-      )}
+        {phase === 'warten' && <p className="lq-meldung">Du bist dabei. Schau zum Beamer: Dort stehen die Fragen, hier tippst du die Antwort.</p>}
 
-      {s.phase === 'ende' && (
-        <div className="lq-boss-mitte">
-          {/* A win is a big moment: confetti, and the child's own hero cheers beside the fallen boss (27.11.2026). */}
-          {s.sieg && <Jubel stark />}
-          <div className="lq-boss-sieg">
-            <BossBild boss={s.boss} size={200} gefallen={!!s.sieg} lp={s.lp} />
-            {held && <AvatarBild avatar={{ ...held, hintergrund: '' }} pose={s.sieg ? 'jubeln' : 'denken'} animation={s.sieg ? 'jubeln' : 'seufzen'} className="lq-boss-held" lebendig />}
-          </div>
+        {phase === 'ende' && (
           <p className="lq-meldung">
             {s.sieg ? (s.truhe ? `Ihr habt ihn besiegt! Eine Truhe und ${PUNKTE_BOSS} Klassenpunkte warten beim Helden.` : 'Ihr habt ihn besiegt!') : 'Übt die Stationen der Region – dann klappt es beim nächsten Mal.'}
           </p>
-        </div>
-      )}
-
-      {(s.phase === 'frage' || s.phase === 'aufloesung') && (
-        <div className={`lq-pads n${s.optionen.length}`} role="group" aria-label="Antworten">
-          {s.optionen.map((o, i) => (
-            <button
-              key={i}
-              type="button"
-              className={`lq-pad a${i} ${meine === i ? 'gewaehlt' : ''} ${offen ? (i === s.richtig ? 'richtig' : 'aus') : meine != null && meine !== i ? 'aus' : ''}${s.phase === 'aufloesung' && meine === i ? (i === s.richtig ? ' treffer' : ' daneben') : ''}`}
-              disabled={s.phase !== 'frage' || meine != null}
-              aria-pressed={meine === i}
-              aria-label={`${FORMEN[i]}: ${o}${offen && i === s.richtig ? ', richtige Antwort' : ''}${meine === i ? ', deine Antwort' : ''}`}
-              onClick={() => void antworten(i)}
-            >
-              <Form i={i} size={52} />
-              <span>
-                <Rich text={o} />
-              </span>
-              {offen && i === s.richtig && <span className="lq-pad-marke">✓</span>}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="lq-boss-serie" aria-live="polite" hidden={s.phase === 'ende'}>
-        {s.phase === 'frage' && meine != null ? (
-          <span className="fd">{zuSpaet ? 'Zu spät – die Zeit war schon um.' : 'Antwort ist angekommen. Schau zum Beamer!'}</span>
-        ) : s.phase === 'aufloesung' && s.wahl != null ? (
-          <span className="fd">{s.wahl === s.richtig ? `✓ Richtig! ${s.schaden ?? 0} Schaden` : '✗ Leider falsch. Die richtige Antwort ist markiert.'}</span>
-        ) : s.phase === 'aufloesung' ? (
-          <span className="fd">Diesmal keine Antwort von dir.</span>
-        ) : (
-          <span className="fd">Deine Serie: {s.serie} richtig</span>
         )}
-        {s.phase !== 'ende' && <small>Schnell und richtig = mehr Schaden, ab 3 in Folge doppelt</small>}
-        {s.serie >= 3 && s.phase !== 'ende' && <span className="lq-serie-marke">× 2</span>}
-      </div>
 
-      {s.phase === 'ende' && (
-        <>
-          {s.truhe && (
-            <button type="button" className="lq-knopf lq-gold" onClick={onTruhe}>
-              Truhe öffnen
-            </button>
+        {(phase === 'frage' || phase === 'aufloesung') && (
+          <div className={`lq-pads n${s.optionen.length}`} role="group" aria-label="Antworten">
+            {s.optionen.map((o, i) => (
+              <button
+                key={i}
+                type="button"
+                className={`lq-pad a${i} ${meine === i ? 'gewaehlt' : ''} ${offen ? (i === s.richtig ? 'richtig' : 'aus') : meine != null && meine !== i ? 'aus' : ''}${phase === 'aufloesung' && meine === i ? (i === s.richtig ? ' treffer' : ' daneben') : ''}`}
+                disabled={phase !== 'frage' || meine != null}
+                aria-pressed={meine === i}
+                aria-label={`${FORMEN[i]}: ${o}${offen && i === s.richtig ? ', richtige Antwort' : ''}${meine === i ? ', deine Antwort' : ''}`}
+                onClick={() => void antworten(i)}
+              >
+                <Form i={i} size={44} />
+                <span>
+                  <Rich text={o} />
+                </span>
+                {offen && i === s.richtig && <span className="lq-pad-marke">✓</span>}
+                {offen && meine === i && i !== s.richtig && <span className="lq-pad-marke">✗</span>}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="lq-boss-serie" aria-live="polite" hidden={phase === 'ende'}>
+          {phase === 'frage' && meine != null ? (
+            <span className="fd">{zuSpaet ? 'Zu spät – die Zeit war schon um.' : 'Antwort ist angekommen. Schau zum Beamer!'}</span>
+          ) : phase === 'aufloesung' && s.wahl != null ? (
+            <span className="fd">{s.wahl === s.richtig ? `✓ Richtig! ${s.schaden ?? 0} Schaden` : '✗ Leider falsch. Die richtige Antwort ist markiert.'}</span>
+          ) : phase === 'aufloesung' ? (
+            <span className="fd">Diesmal keine Antwort von dir.</span>
+          ) : (
+            <span className="fd">Deine Serie: {s.serie} richtig</span>
           )}
-          <button type="button" className="lq-knopf lq-nacht-knopf" onClick={() => onFertig(s.truhe)}>
-            Zur Karte
-          </button>
-        </>
-      )}
+          {phase !== 'ende' && <small>Schnell und richtig = mehr Schaden, ab 3 in Folge doppelt</small>}
+          {s.serie >= 3 && phase !== 'ende' && <span className="lq-serie-marke">× 2</span>}
+        </div>
+
+        {phase === 'ende' && (
+          <>
+            {s.truhe && (
+              <button type="button" className="lq-knopf lq-gold" onClick={onTruhe}>
+                Truhe öffnen
+              </button>
+            )}
+            <button type="button" className="lq-knopf lq-nacht-knopf" onClick={() => onFertig(s.truhe)}>
+              Zur Karte
+            </button>
+          </>
+        )}
+      </div>
     </main>
   );
 }
