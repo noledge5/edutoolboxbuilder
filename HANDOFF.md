@@ -1,88 +1,39 @@
-# Handoff – 21.12.2026 (Labor Etappe 7 live: Lasso, Tafeln, Pfeile)
+# Handoff – 24.12.2026 (Baukasten Pakete 1–3 und Lernquest live)
 
 ## Ziel
-Ab Februar 2027 planen drei Lehrkräfte Englisch 5 gemeinsam (`docs/plan-gemeinsam-2027.md`). Daneben „GoodNotes im
-Baukasten“, Reihenfolge S0–S10 in `docs/plan-unterricht.md`.
+Der Baukasten soll beim Bauen schneller und beim Lernen wirksamer werden („100x besser“), vor allem für Englisch,
+Geographie und Informatik. Daneben: Labor „Unterricht“ (GoodNotes im Baukasten, `docs/plan-unterricht.md`) und ab
+Februar 2027 gemeinsames Planen zu dritt in Englisch 5 (`docs/plan-gemeinsam-2027.md`).
 
 ## Stand
-- Live: B3 (#206), B4 (#208), Labor-Zoom (#209; Zoomen und Heranholen von der Lehrkraft am 19.12. bestätigt).
-  Schalter „Gemeinsam planen“ in der Live-App weiter aus (`localStorage.gemeinsam = '1'`).
-- Live seit 19.12.: **Labor Etappe 2, Tippen** (#210). Werkzeug „Text“: Lücken, leere Zellen, Antwortlinien,
-  Namensfelder bekommen Eingabefelder (`Felder.tsx`, `eingaben.ts`), Tab/Enter weiter, Regler „Tippen“ (Im Blatt /
-  Eingabeleiste, `Eingabeleiste.tsx`), App schrumpft mit der Tastatur (`useTastatur` in `Unterricht.tsx`), Prüfpunkte
-  5–8, Bericht „Etappe 2“. Details unter „Labor Etappe 2“ in `docs/plan-unterricht.md`.
-- Live seit 19.12.: **Labor Etappe 3, Leiste** (#211). Die Lehrkraft hat Etappe 2 (Prüfpunkte 5–8) bestätigt und
-  entschieden: was nicht in die Leiste passt, kommt in Menüs. 8 Knöpfe; Text, Laser und Abdeckband teilen sich einen
-  Platz (Regler „Werkzeuge“: Zuletzt benutzt / Mehr-Knopf). Stift: Palette mit 14 Farben und eigener Farbe, Glättung
-  je Strich, „Formen gerade ziehen“ durch Halten (`formen.ts`). Abdeckband (Strich-Art `band`, Antippen deckt auf).
-  Prüfpunkte 15–19, Bericht „Etappe 3“. Details unter „Labor Etappe 3“ in `docs/plan-unterricht.md`.
-- Live seit 20.12.: **Labor Etappe 3.1** (#212). Die Lehrkraft fand Glättung und Stabilisierung „gar nicht spürbar“
-  und wollte Regler und mehr Optionen beim Band. Jetzt kommen echte Glättung (Gauß über die Länge) und Stabilisierung
-  (Regler „Stabilisierung“: Schnur / Nachlauf) aus `glaetten.ts`. Stärke (in mm), Glättung und Stabilisierung sind
-  Regler mit Vorschaubild, für Stift und Marker je eigene. Das Band hat Streifen oder Fläche, eine Breite als Regler,
-  Einrasten, 10 Farben und eine eigene, 4 Muster, Abziehen und „Alle aufdecken/zudecken“. Prüfpunkte 17, 20, 21,
-  Bericht „Etappe 3.1“. Details unter „Labor Etappe 3.1“ in `docs/plan-unterricht.md`.
-- Live seit 21.12.: **Labor Etappe 4** (#214). Die Lehrkraft hat am 21.12. die Prüfpunkte 1 bis 23 bestätigt („alles klappt
-  außer die Autoformen nach handgezogenen Kreisen“) und will im Labor **nur noch neue Punkte** zur Diskussion. Neu:
-  `formen.ts` erkennt Handformen (über den Anfang hinaus, eiförmig, schräg, runde Ecken, Dreiecke, Einrasten). Die
-  Prüfliste hat nur 24 und 25, die fünf Regler sind entschieden (`entschieden` in `varianten.ts`, nicht mehr im
-  Labor). Jede neue Etappe: alte Punkte raus, nur neue rein.
-- Live seit 21.12.: **Labor Etappe 3.2** (#213). Die Lehrkraft fand 3.1 gut („alles Eingebaute passt“) und wollte
-  eine breitere Leiste und Untermenüs für Text usw. Jetzt ist „Werkzeuge: Alle in der Leiste“ der neue Standard (10 Knöpfe;
-  frühere Wahl einmal umgestellt). Jedes Werkzeug öffnet bei einem zweiten Tipp seine Einstellungen:
-  - Text: Farbe, Schrift Blatt/Handschrift/Maschine, fett, kursiv, zentriert, Größe, Autokorrektur. Das gilt für allen
-    getippten Text, nicht je Feld.
-  - Laser: Punkt mit Spur oder Spotlight, Farbe, Größe, Spur.
-  - Radierer: Größe, alles/nur Stift/nur Marker, Bänder, „Seite leeren“ (rückgängig machbar).
-  Dazu Prüfpunkte 22 und 23 und Bericht „Etappe 3.2“. Details unter „Labor Etappe 3.2“ in `docs/plan-unterricht.md`.
-- Live seit 21.12.: **Labor Etappe 5** (#215). Werkzeug Text: Eine freie Stelle antippen bringt ein Textfeld mit Fokus
-  (`textfelder.ts`, `TextfeldEbene.tsx`). Leiste darüber: Griff, Größe Klein/Mittel/Groß, Löschen (zweimal). Ein leeres
-  Feld verschwindet; bei einem Tipp aufs Band, beim Stoppen eines Wischens und bei einem Tipp mit zwei Fingern entsteht keins.
-  `Stand.textfelder` je Seite, `textfeldStufe` in StiftWahl. Prüfpunkte 26 und 27 (24 und 25 stehen noch).
-- Live seit 21.12.: **Labor Etappe 6** (#216). Werkzeug Bild (`bilder.ts`, `BildEbene.tsx`, `bildverkleinern.ts`):
-  einfügen aus Dateien/Kamera/Zwischenablage/⌘V/Ziehen, verschieben, Ecke skalieren, drehen, duplizieren, löschen;
-  „Foto als neue Seite“ (Seitenart `foto`). Bytes als {typ, daten: ArrayBuffer} unter `bild:<datei>` (Blobs gingen in
-  WebKit beim Neuladen verloren). Ein Finger auf einem nicht gewählten Bild scrollt. Prüfliste nur 28, 29; die
-  Lehrkraft will **alte Prüfpunkte mit jeder Etappe raus** und **schneller**. Konkurrenzanalyse im Plan.
-- Live seit 21.12.: **Labor Etappe 7** (#217). Werkzeug Lasso (`lasso.ts`, `LassoEbene.tsx`): Schleife um Striche,
-  Textfelder, Bilder; ziehen, Ecke skaliert, Farbe, Kopieren/Ausschneiden/Einfügen (Ablage bis Neuladen), Duplizieren,
-  Löschen; für Striche ein Rückgängig-Schritt (Aktion `aendern`). Live-Vorschau beim Ziehen über `lassoLive` im
-  Bildlauf von `Flaeche.tsx`. „Neue Tafel“ mit Vorlage (`Stand.tafeln`, Seiten `tafel-<id>`, `TafelVorlage`),
-  Tafeln und Fotoseiten duplizieren/entfernen (`SeitenAktionen` in `Miniaturen.tsx`). Pfeile (`pfeilVon` in
-  `formen.ts`). Prüfliste nur 30–32.
-- **Weitere Wünsche 21.12. (offen):** Bildtools (Spezifikation vom Experten: Zuschneiden, Dokument-Scan mit Entzerren
-  aus `src/lernquest/karten/lesen.ts`, Hilfslinien, Spiegeln, Deckkraft, Ebenen, Ersetzen; vorher `bilder.ts`
-  Vergleich und `bilderLesen` auf alle Felder umstellen); Sticker und GIFs, Gezeichnetes (Lasso) als Sticker
-  speichern; Baukasten-Editor „100x smoother“ und Ladezeiten „100x schneller“ mit Experten-Agenten (Perf- und
-  UX-Audit scheiterten am Limit, Worktree `audit` liegt bereit).
-- **Auftrag 21.12.:** „make it 100x better, it has to be way better than GoodNotes, OneNote or any competitor, + the
-  Baukasten“. Der Vorsprung kommt aus dem Baukasten: Das Blatt kennt seine Aufgaben, Lösungen und Felder.
-- Tests: vitest 1375 grün (Etappe 7), 1359 (Etappe 6), 1345 (Etappe 5), 1339 (Etappe 4), davor 1331, 1328, 1315, Typecheck, Build, CI; Labor-Prüfung Chromium + WebKit ohne Befund (prüft jetzt auch Tippen,
-  Eingabeleiste, Hand beim Scribble, Neuladen). Review durch zweiten Agenten: 5 Funde, alle behoben.
+- **Baukasten live (#222, 24.12.):** Weißt du noch?, Lösungsbeispiel, Selbstkontrolle, Lern-Check, Gemischte Übung ·
+  Schreiben und Ziehen auf dem Blatt, „+“ und „/“, Gerüste je Fach, Seiten als kleine Bilder · Einfügen aus Word, Excel
+  und Internet, „Daraus machen“, Wertetabellen, Formatierleiste. Gründe: `docs/roadmap.md`, `docs/design/arbeitsblatt-prinzipien.md` §8.
+- **Lernquest live (#219–#221):** Tagesweg, Dorf im Vollbild als Reiter „Klasse“, Besuchen, Innenräume, Schmiede,
+  Auszeichnungen, neue Szenen und Klänge. Migrationen `20261214…` und `20261215…` sind eingespielt.
+- **Labor „Unterricht“:** Etappen 1–7 live. **Etappe 8 (Bildtools) liegt fertig in PR #218**, CI grün, ohne Konflikte
+  (geprüft 24.12.), noch nicht gemergt. Prüfliste dort: Punkte 33–35.
+- Tests: vitest 1704 grün, Typecheck, Build, Rundgang (Mac, iPad quer und hoch) ohne Funde. CI auf `main` für #222 nach
+  20 Minuten abgebrochen: Herunterladen der Testbrowser hing, der Code war vorher zweimal grün.
 
 ## Nächste Schritte (je einer pro Session)
-1. Etappe 8, Bildtools (Spezifikation oben), danach Sticker und GIFs (Lasso-Auswahl als Sticker), dann der
-   Baukasten-Editor schneller und glatter (Audit zuerst). Prüfpunkte ab 33, 30 bis 32 dann raus.
-2. Echte Blätter aus dem Baukasten mit festen Kennungen, dann Aufgaben-Werkzeuge (Lösung je Aufgabe, Spotlight,
-   Schritt für Schritt), Klasse aktiv (Prüfen, Ziehkarten, Kartenfrage), Zeitraffer, Beamer-Empfänger
-   (Reihenfolge im Plan unter „Besser als GoodNotes“).
-3. B3/B4 mit zwei Geräten echt ausprobieren, dann Schalter für den Probelauf (Frage an die Lehrkraft); danach B5.
+1. Baukasten weiter verbessern (Wunsch 24.12. „und dann weiter“). Nur mit Ja der Lehrkraft, weil Blätter neu umbrechen:
+   Schriftgröße, linker Rand, Zeilenlänge, Schreiblinien (`arbeitsblatt-prinzipien.md` §7).
+2. PR #218 mergen, wenn die Lehrkraft es will. Danach Sticker und GIFs (Lasso-Auswahl als Sticker).
+3. Echte Blätter mit festen Kennungen ins Labor, dann Aufgaben-Werkzeuge (Lösung je Aufgabe, Spotlight, Schritt für
+   Schritt), Klasse aktiv, Zeitraffer, Beamer-Empfänger („Besser als GoodNotes“ im Plan).
+4. Gemeinsam planen: B3/B4 mit zwei Geräten ausprobieren, dann den Schalter klären (`localStorage.gemeinsam`), dann B5.
+5. Lernquest: Mathe-Aufgaben kommen bald (angekündigt); Test auf echten Kindergeräten steht aus.
 
 ## Wichtig zu wissen
-- Labor live: https://noledge5.github.io/edutoolboxbuilder/labor/unterricht/
-- Getipptes hängt an „<Baustein-Stelle auf der Seite>:<n>“, weil die Demo-Stunde bei jedem Laden neue Block-Ids macht.
-  Für S7 im echten Baukasten feste Kennungen nehmen (Plan S7).
-- Die Fläche darf nie selbst scrollen: Der Browser scrollt sonst `overflow: hidden`-Kästen zu einem Feld mit Fokus,
-  und Blatt und Tinte liegen auseinander (behoben in `Unterricht.tsx`, geprüft im Labor-Skript).
-- Offen aus Reviews: Tafelbild löschen markiert die gemeinsame Stunde als geändert (B3); Verlassen und neu Beitreten
-  setzt den Monatszähler zurück, parallele Bilder überziehen die Grenze knapp (B4).
-- Demo- und Rundgang-Server ist offline (`127.0.0.1:9`). WebKit nur bei wachem Bildschirm (`caffeinate -dui`).
-- PRs und Merges darf Claude selbst machen (Freigabe 06.12.). Supabase schreiben nur nach „spiel ein“.
-  `.hallmark/` und `supabase/.temp/` nie committen. Kein Prettier.
-- Stabilisierung rechnet in Bildschirm-Pixeln mit Zeitstempeln der Events; gespeichert wird die geglättete Linie
-  (nicht die rohe). Vorhergesagte Punkte nur ohne Stabilisierung.
-- Getippter Text: Stil über CSS-Variablen auf `.ul-app` (`--ul-text-*`); `.ul-seite` setzt `--ul-getippt` daraus. Nie
-  `--ul-getippt` direkt auf `.ul-app` setzen, `.ul-seite` würde es überschreiben.
-- Gemergte Worktrees (`labor-lasso`, `labor-bilder`, `labor-etappe4`, `labor-textfelder`, `labor-breit`, `labor-regler`, `labor-leiste`, …) können weg.
-- Labor-Prüfung danach: `npm run build` löscht `dist/labor`, also vor der Prüfung `npm run build:labor`.
-- Labor-Prüfung: `TEIL=3 node scripts/labor-unterricht-pruefen.mjs` prüft nur die Leiste (etwa 2 Minuten).
+- Mergen nach `main` heißt veröffentlichen. Freigabe vom 06.12. für PRs und Merges; am 24.12. wurde trotzdem jedes Mal
+  gefragt. Supabase schreiben nur nach „spiel ein“. `.hallmark/`, `supabase/.temp/` nie committen. Kein Prettier.
+- Nie echt geprüft: iPad mit neuem Baukasten, echte Word- und Excel-Dateien. Safari nur in der CI.
+- `anleitung-fuer-claude.md` hat eine Grenze von 40 000 Zeichen und ist fast voll: Neues nur, wenn anderes gekürzt wird.
+- „Daraus machen“ (`src/model/daraus.ts`) arbeitet nach Regeln ohne KI. DOM-Code nur im Rundgang prüfbar (vitest: node).
+- Labor: jede Etappe nur neue Prüfpunkte, alte raus. Getipptes hängt an „<Baustein-Stelle>:<n>“ (Demo-Ids wechseln).
+  Die Fläche darf nie selbst scrollen. `--ul-getippt` nie direkt auf `.ul-app`. Nach `npm run build` erst
+  `npm run build:labor`; `TEIL=3 node scripts/labor-unterricht-pruefen.mjs` prüft nur die Leiste.
+- Offen aus Reviews: Tafelbild löschen markiert die gemeinsame Stunde als geändert (B3); neu Beitreten setzt den
+  Monatszähler zurück, parallele Bilder überziehen die Grenze knapp (B4).
+- Auf dem Mac: gemergte Worktrees `labor-*` können weg; WebKit nur bei wachem Bildschirm (`caffeinate -dui`).
