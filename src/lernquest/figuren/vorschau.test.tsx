@@ -14,7 +14,7 @@ import { DORF_GEBAEUDE } from '../dorf';
 import { Landkarte } from '../app/Landkarte';
 import { Landschaft } from '../app/Landschaft';
 import { DorfKarte, GEBAEUDE_BILD } from './dorf';
-import { HAUS_GESTALTET, HAUS_TEILE } from './haeuser';
+import { HAUS_GESTALTET, HAUS_TEILE, HausEinzeln } from './haeuser';
 import { GELAENDE } from './gelaende';
 import { MODUL_WELTEN, WELT_TEILE } from './welten';
 import { HINTERGRUENDE } from './hintergruende';
@@ -177,6 +177,16 @@ it.skipIf(!ziel)(
       const n = Number(process.env.VORSCHAU_BILDER ?? 14);
       for (const [phase, von, bis] of [['klopfen', 0, 1.5], ['auf', 0, 0.9]] as const)
         teile.push(`<figure><div style="display:flex;flex-wrap:wrap">${Array.from({ length: n }, (_, i) => von + ((bis - von) * i) / (n - 1)).map((t) => `<div>${bild(150, { ...truhenLage(phase, t), licht: LICHT[3] })}<small>${t.toFixed(2)}</small></div>`).join('')}</div><figcaption>${phase}</figcaption></figure>`);
+    }
+    if (teil === 'anbauten') {
+      // Every annex and roof piece on every house; VORSCHAU_NUR picks some.
+      const an = MOEBEL.filter((m) => m.platz === 'anbau' && gewaehlt(m.id));
+      const dach = MOEBEL.filter((m) => m.platz === 'dach' && gewaehlt(m.id));
+      for (let i = 0; i < Math.max(an.length, dach.length); i++)
+        for (let st = 1; st < 5; st++) {
+          const [a, d] = [an[i % (an.length || 1)]?.id ?? null, dach[i % (dach.length || 1)]?.id ?? null];
+          teile.push(`<figure style="width:300px"><svg width="300" height="380" viewBox="-70 -140 140 178">${renderToStaticMarkup(<HausEinzeln stufe={st} platz={i + 2} aussen={['m-steindrache', 'm-bienenkorb', a, d]} />)}</svg><figcaption>${st} ${a} ${d}</figcaption></figure>`);
+        }
     }
     if (teil === 'moebel') {
       teile.push(`<figure style="width:420px">${renderToStaticMarkup(<RaumBild innen={START_RAUM} n={5} />)}<figcaption>Zimmer am Anfang</figcaption></figure>`);

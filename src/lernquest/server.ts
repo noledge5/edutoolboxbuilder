@@ -187,8 +187,9 @@ export interface TruheInhalt {
 
 /** Opens one waiting chest; the server draws the part. 'ungueltig' when no chest is waiting. `mitMoebel`: the server knows
  *  furniture (`stand.moebel`), so the chest may hold some; an older one would not find the function with it. */
-export async function truheOeffnen(token: string, mitMoebel = false): Promise<TruheInhalt> {
-  const r = await lq<TruheInhalt>('lq_truhe_oeffnen', { p_token: token, ...(mitMoebel ? { p_moebel: true } : {}) });
+/** `mitAnbau`: the app and the server know annexes (Stand.anbauten). */
+export async function truheOeffnen(token: string, mitMoebel = false, mitAnbau = false): Promise<TruheInhalt> {
+  const r = await lq<TruheInhalt>('lq_truhe_oeffnen', { p_token: token, ...(mitMoebel ? { p_moebel: true } : {}), ...(mitAnbau ? { p_anbau: true } : {}) });
   return { ...r, stand: voll(r.stand) };
 }
 
@@ -360,8 +361,8 @@ export const punkteGeben = (keys: string[], kind: string, punkte: number) => lq<
 // — Dorf 2.0 (supabase/migrations/20261214_lernquest_dorf_zwei.sql); the app only calls these when `stand.moebel` is there. —
 
 /** Two things of one rarity become a random new one of the next; refusals 'benutzt', 'alles', 'ungueltig'. */
-export const schmieden = (token: string, a: string, b: string) =>
-  lq<{ teil: string | null; moebel: string | null; seltenheit: number; stand: Stand }>('lq_schmieden', { p_token: token, p_a: a, p_b: b });
+export const schmieden = (token: string, a: string, b: string, mitAnbau = false) =>
+  lq<{ teil: string | null; moebel: string | null; seltenheit: number; stand: Stand }>('lq_schmieden', { p_token: token, p_a: a, p_b: b, ...(mitAnbau ? { p_anbau: true } : {}) });
 export const moebelKaufen = (token: string, id: string) => lq<Stand>('lq_moebel_kaufen', { p_token: token, p_moebel: id });
 /** Fetches the rewards of all hero levels reached since the last time. */
 export const pfadHolen = (token: string) => lq<{ muenzen: number; truhen: number; stand: Stand }>('lq_pfad_holen', { p_token: token });
@@ -369,8 +370,9 @@ export const talenteSetzen = (token: string, t: Talente) => lq<Stand>('lq_talent
 /** A story chapter is done (its round is reported before); `neu`: the reward came now. */
 export const questMelden = (token: string, quest: string, richtig: number, gesamt: number) =>
   lq<{ neu: boolean; teil?: string | null; moebel?: string | null; stand: Stand }>('lq_quest_melden', { p_token: token, p_quest: quest, p_richtig: richtig, p_gesamt: gesamt });
-export const hausEinrichten = (token: string, innen: Innen, aussen: Aussen) =>
-  lq<{ dorf: Dorf }>('lq_haus_einrichten', { p_token: token, p_innen: innen, p_aussen: aussen });
+/** Older servers take only the two pieces outside (Stand.anbauten is missing). */
+export const hausEinrichten = (token: string, innen: Innen, aussen: Aussen, mitAnbau = false) =>
+  lq<{ dorf: Dorf }>('lq_haus_einrichten', { p_token: token, p_innen: innen, p_aussen: mitAnbau ? aussen : aussen.slice(0, 2) });
 
 /** A look into a house of the own class: the child as on the class page, the house and counts for the shelf. */
 export interface Besuch {

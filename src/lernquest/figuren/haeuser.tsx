@@ -9,6 +9,7 @@ import { GRUND } from "../dorfplan";
 import type { Aussen } from "../moebel";
 import { baum, laterne, rauch, wimpel } from "./dorfdeko";
 import type { GelaendeTeil } from "./gelaende";
+import { ANBAU_BILD, ANBAU_ORT, ANBAU_RAHMEN, DACH_BILD } from "./anbauten";
 import { aussenBild } from "./moebelAussen";
 import { BRUCH, HOLZ, isoStift, PUTZ, SCHIEFER, STROH, ZIEGEL, type DachTon, type Flaechen, type IsoStift, type Pt, type TuerTon } from "./iso";
 import { P } from "./stil";
@@ -732,21 +733,26 @@ const staub = (s: IsoStift, x: number, y: number) => (
 );
 
 /** A house of `stufe` with its look on the plot at (x, y): lawn, path to the door, the house, garden, decoration and
- *  fence, and the two pieces outside (moebel.ts). `neu`: just built, with puffs of dust (the map lets the whole plot pop up). */
-export function hausMitGarten(s: IsoStift, x: number, y: number, stufe: number, a: Aussehen, neu = false, aussen: Aussen = [null, null]) {
+ *  fence, the two pieces outside, the annex and the piece on the roof (moebel.ts). `neu`: just built, with puffs of dust (the map lets the whole plot pop up). */
+export function hausMitGarten(s: IsoStift, x: number, y: number, stufe: number, a: Aussehen, neu = false, aussen: Aussen = [null, null, null, null]) {
   const bau = HAUS_BILD[stufe];
   if (!bau) return null;
   const l = hausLook(a);
   const [tx, ty] = TUER_WEG[stufe];
+  const ort = ANBAU_ORT[stufe];
+  const anbau = ort && aussen[2] ? ANBAU_BILD[aussen[2]]?.(s, x + ort.anbau[0], y + ort.anbau[1], l) : null;
   return (
     <g>
       {s.flaeche(x, y, GRUND, GRUND, s.wetter.schnee ? P.wolkeHell : P.wieseHell)}
       {stufe > 0 && weg(s, l.weg, x, y, tx, ty)}
       {/* a tower house fills the back right corner: there the piece stands in front of the garden */}
-      {aussen[1] && aussenBild(aussen[1], s, x + (stufe === 4 ? 57 : 56), y + (stufe === 4 ? 21 : 10))}
+      {aussen[1] && aussenBild(aussen[1], s, x + (stufe === 4 ? 57 : 56), y + (stufe === 4 ? 21 : anbau ? 7 : 10))}
       {bau(mitFenstern(s, l.fenster), x, y, l)}
       {dachschmuck(s, l.first, stufe, x, y)}
-      {garten(s, l.garten, x, y)}
+      {ort && aussen[3] && DACH_BILD[aussen[3]]?.(s, x + ort.dach[0], y + ort.dach[1], ort.dach[2], l)}
+      {anbau}
+      {/* the garden's tree stands further in front when there is an annex */}
+      {garten(s, l.garten, x, y + (anbau && (l.garten === 3 || l.garten === 7) ? 25 : 0))}
       {aussen[0] && aussenBild(aussen[0], s, x + 6, y + 55)}
       {schmuck(s, l.deko, x, y)}
       {zaun(s, l.zaun, x, y)}
@@ -754,6 +760,13 @@ export function hausMitGarten(s: IsoStift, x: number, y: number, stufe: number, 
       {neu && staub(s, x, y)}
     </g>
   );
+}
+
+/** How high the house reaches above the middle of its plot, for name signs and tap areas. */
+export function hausHoehe(stufe: number, aussen: Aussen = [null, null, null, null]): number {
+  const ort = ANBAU_ORT[stufe];
+  const hoch = (id: string | null, [x, y, z]: readonly [number, number, number]) => (id && ANBAU_RAHMEN[id] ? GRUND / 2 - (x + y) / 2 + z - ANBAU_RAHMEN[id][1] : 0);
+  return Math.max(HAUS_HOEHE[stufe], ort ? hoch(aussen[2], [...ort.anbau, 0]) : 0, ort ? hoch(aussen[3], ort.dach) : 0);
 }
 
 /** One house alone on its plot, the plot centre at (0, 0), for the workshop and the own-house box. Without a look the

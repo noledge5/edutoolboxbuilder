@@ -177,6 +177,10 @@ export interface Stand {
   talente?: { fleiss?: number; mut?: number; kraft?: number; glueck?: number };
   quests?: string[];
   questTag?: string | null;
+  /** The server knows annexes, roof pieces and shows trophies on visits (20261215_lernquest_trophaeen_anbauten.sql). */
+  anbauten?: boolean;
+  /** How often the child has forged: two things became one, the badge „Sammler“ still counts both. */
+  geschmiedet?: number;
   /** The class is in Umbau: the app shows the Umbau page (20261202_lernquest_umbau.sql; missing before, see `imUmbau`). */
   umbau?: boolean;
 }

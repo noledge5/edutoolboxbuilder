@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { MOEBEL } from '../moebel';
+import { istAnbau, MOEBEL } from '../moebel';
 import { frisurTeil, FRISUREN, TEILE } from '../teile';
 import { aufBoden, auftrittVon, eigenBilder, stoffart, stoffartVon, wegBilder, type Stoffart } from './auftritte';
 
-const ALLE: Stoffart[] = ['stoff', 'metall', 'holz', 'magie', 'tier', 'bild', 'haar', 'augen', 'moebel', 'teppich', 'wand', 'muenzen'];
+const ALLE: Stoffart[] = ['stoff', 'metall', 'holz', 'magie', 'tier', 'bild', 'haar', 'augen', 'moebel', 'teppich', 'wand', 'bau', 'muenzen'];
 
 describe('how things come out of the chest', () => {
   it('knows what every part is made of', () => {
@@ -14,7 +14,7 @@ describe('how things come out of the chest', () => {
     expect(TEILE.filter((t) => t.slot === 'werkzeug' && stoffart(t) === 'stoff').map((t) => t.id)).toEqual([]);
     expect(TEILE.filter((t) => t.slot !== 'werkzeug' && stoffart(t) === 'holz').map((t) => t.id)).toEqual([]);
     for (const f of FRISUREN) expect(stoffart(frisurTeil(f)), f.id).toBe('haar');
-    for (const m of MOEBEL) expect(['moebel', 'teppich', 'wand'], m.id).toContain(stoffartVon({ moebel: m.id }));
+    for (const m of MOEBEL) expect(['moebel', 'teppich', 'wand'], m.id).toContain(stoffartVon({ moebel: m.id }).replace('bau', istAnbau(m) ? 'moebel' : '?'));
     expect(stoffartVon({})).toBe('muenzen');
     // Made after this app was loaded: comes as a present, not as coins.
     expect(stoffartVon({ moebel: 'm-gibtesnicht' })).toBe('moebel');
@@ -43,6 +43,10 @@ describe('how things come out of the chest', () => {
     // Long enough to be seen, short enough for the tenth chest.
     expect(a.dauer).toBeGreaterThanOrEqual(1000);
     expect(a.dauer).toBeLessThanOrEqual(2200);
+  });
+
+  it('annexes grow out of the floor', () => {
+    expect(MOEBEL.filter((m) => stoffartVon({ moebel: m.id }) === 'bau').map((m) => m.id)).toEqual(MOEBEL.filter(istAnbau).map((m) => m.id));
   });
 
   it.each(ALLE)('%s: stretching keeps the volume roughly, so nothing looks blown up', (s) => {

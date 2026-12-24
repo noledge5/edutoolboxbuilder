@@ -122,20 +122,21 @@ export function hausAusbau(stufe: number | null, d: { muenzen: number; heldenstu
   return { geht: true, stufe: neu, preis: z.preis };
 }
 
-/** One plot of the class in plot order: the house stage (null = empty) and, for the teacher, the child's name. */
+/** One plot of the class in plot order: the house stage (null = empty) and the child's name, for the
+ *  teacher always, for the children at built houses (since 20261215, the names they see on the class page). */
 export interface HausPlatz {
   stufe: number | null;
   name?: string;
   /** The chosen look (20261204_lernquest_haus_aussehen.sql); null or missing = not chosen yet. */
   aussehen?: Partial<Aussehen> | null;
-  /** The two pieces outside (moebel.ts); sent since 20261214_lernquest_dorf_zwei.sql, `[null, null]` when empty. */
+  /** The pieces outside (`Aussen` in moebel.ts): two since 20261214_lernquest_dorf_zwei.sql, with annex and roof four since 20261215. */
   aussen?: unknown;
 }
 
 export interface Haeuser {
   /** The teacher's switch per class (default off). */
   an: boolean;
-  /** All plots of the class, ordered by when the child joined. Children see no names. */
+  /** All plots of the class, ordered by when the child joined. */
   plaetze: HausPlatz[];
   /** The own plot (children only). */
   ich: number | null;

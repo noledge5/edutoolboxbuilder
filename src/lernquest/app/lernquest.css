@@ -4481,7 +4481,8 @@ button.lq-teil:active {
   color: var(--lq-bronze-tief);
 }
 .lq-abzeichen-stufe.s2 {
-  color: var(--lq-silber-tief);
+  /* the silver itself is too pale for words */
+  color: color-mix(in srgb, var(--lq-silber-tief) 55%, var(--lq-schrift));
 }
 .lq-abzeichen-stufe.s3 {
   color: var(--lq-gold-schrift);

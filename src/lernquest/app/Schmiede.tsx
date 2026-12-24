@@ -140,7 +140,7 @@ export function SchmiedeSeite({ stand, aktion, setStand, platz, onZurueck, zurue
     setMsg('');
     setPhase('schlag');
     setSchlaege(0);
-    const anfrage = aktion((t) => schmieden(t, wahl[0], wahl[1]));
+    const anfrage = aktion((t) => schmieden(t, wahl[0], wahl[1], !!stand.anbauten));
     // A refusal is told below; it also ends the hammering.
     anfrage.catch(() => lauf.current?.ende());
     if (!ruhig())

@@ -1171,3 +1171,8 @@ button.lqd-ware:active:not(:disabled) {
   color: var(--lq-gedaempft);
   font-size: var(--lq-t-klein);
 }
+
+/* seven tabs in two rows on a phone */
+.lqd-rechts > .lq-faecher button {
+  padding: var(--lq-a-2) var(--lq-a-3);
+}

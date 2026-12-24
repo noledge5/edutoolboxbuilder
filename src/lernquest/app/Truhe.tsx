@@ -342,7 +342,7 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
     // Who opens by keyboard can skip by keyboard.
     seite.current?.querySelector<HTMLElement>('.lqb-buehne')?.focus({ preventScroll: true });
     try {
-      const r = await aktion((tok) => truheOeffnen(tok, !!stand.moebel));
+      const r = await aktion((tok) => truheOeffnen(tok, !!stand.moebel, !!stand.anbauten));
       setInhalt(r);
       setStand(r.stand);
     } catch (e) {

@@ -544,20 +544,22 @@ async function weltRundgang(browser, [geraet, w, h]) {
   return befunde;
 }
 
-/** Dorf 2.0 (23.12.2026): what a server with supabase/migrations/20261214_lernquest_dorf_zwei.sql answers (taken from a
- *  local run of that migration). Without these fields the app stays as it was – the walkthrough above plays that. */
+/** Dorf 2.0 (23./24.12.2026): what a server with supabase/migrations/20261214_lernquest_dorf_zwei.sql and
+ *  20261215_lernquest_trophaeen_anbauten.sql answers (taken from a local run of the migrations). Without these fields the app stays as it was – the walkthrough above plays that. */
 const DORF_ZWEI = {
   stand: {
     xp: 5000, muenzen: 2400, truhen: 3, pfad: 9, talente: { fleiss: 1 }, quests: [],
     inventar: ["wollmuetze", "stirnband", "entdeckerhut"],
-    moebel: ["m-korb", "m-fass", "m-globus", "m-thron", "m-spiegel", "m-goldbaum", "m-vogelhaus"],
+    moebel: ["m-korb", "m-fass", "m-globus", "m-thron", "m-spiegel", "m-goldbaum", "m-vogelhaus", "m-schuppen", "m-ballon"],
+    anbauten: true, geschmiedet: 2,
   },
   haus: (ich, platz) => ({
     ich, platz, haus: ich ? 2 : 4, name: ich ? "Mia K." : "Ben", rest: 4, gegruesst: false, heldenstufe: 13,
     innen: ich
       ? { wand: 0, boden: 0, dinge: [["m-bett", 0, 0], ["m-kiste", 2, 0], ["m-tisch", 2, 2], ["m-hocker", 3, 2]] }
       : { wand: 5, boden: 3, dinge: [["m-bett", 0, 0], ["m-thron", 3, 3], ["m-globus", 5, 1], ["m-spiegel", -1, 4], ["m-weltentor", 2, 6]] },
-    aussen: ich ? [null, null] : ["m-goldbaum", null],
+    aussen: ich ? [null, null] : ["m-goldbaum", null, "m-windmuehle", "m-taubenschlag"],
+    abzeichen: ich ? { fleiss: 1 } : { fleiss: 3, sterne: 2, perfekt: 1, entdecker: 2, sammler: 2, aufsteiger: 2 },
     avatar: ich ? { kopf: "wollmuetze", frisur: "zoepfe" } : { haut: 3, kopf: "kappe", frisur: "locken", kleidung: "kapuzenpulli" },
     aussehen: null, quests: 1, sammlung: 15, waechter: 0,
     gruesse: ich ? [{ von: "Ben", art: "stern", tag: "2026-12-22" }] : [],
@@ -567,7 +569,10 @@ DORF_ZWEI.dorf = {
   ...KLASSE.lq_dorf,
   haeuser: {
     an: true, ich: 0, gruesse: 1,
-    plaetze: [2, 4, 1, 3, null].map((stufe, i) => ({ stufe, aussehen: null, aussen: stufe === null ? null : [i === 1 ? "m-goldbaum" : null, null] })),
+    plaetze: [2, 4, 1, 3, null].map((stufe, i) => ({
+      stufe, name: stufe === null ? null : ["Mia K.", "Ben", "Cem", "Dora"][i], aussehen: null,
+      aussen: stufe === null ? null : i === 1 ? ["m-goldbaum", null, "m-windmuehle", "m-taubenschlag"] : [null, null],
+    })),
   },
 };
 
@@ -640,7 +645,12 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
     await p.waitForTimeout(300);
     await p.locator(".lqd-frei").nth(9).click();
   });
-  for (const f of ["Wand", "Draußen", "Farben"]) await schritt("zimmer-" + f.toLowerCase().replace("ß", "ss"), () => p.getByRole("tab", { name: f }).click(), 500);
+  await schritt("zimmer-medaille", () => p.locator("[data-abzeichen]").first().dispatchEvent("click"), 500);
+  for (const f of ["Wand", "Farben", "Draußen", "Trophäen", "Anbauten"]) await schritt("zimmer-" + f.toLowerCase().replace("ß", "ss"), () => p.getByRole("tab", { name: f }).click(), 500);
+  await schritt("zimmer-angebaut", async () => {
+    await p.locator(".lqd-ware", { hasText: "Schuppen" }).first().click();
+    await p.locator(".lqd-ware", { hasText: "ballon" }).first().click();
+  });
   await schritt("besuch", async () => {
     await knopf("Zum Dorf").click();
     await p.waitForTimeout(1500);

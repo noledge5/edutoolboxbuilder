@@ -2,21 +2,23 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AUSSEHEN, AUSSEHEN_ALT, AUSSEHEN_TEILE, aussehenAuto, aussehenGueltig, HAUS_STUFEN } from './dorf';
-import { BOEDEN, ersterPlatz, frei, GRUESSE, GRUESSE_TAG, MOEBEL, moebel, MOEBEL_PREISE, moebelPreis, RAUM_DINGE_MAX, RAUM_GROESSE, readAussen, readInnen, START_RAUM, WAENDE, type Ding } from './moebel';
+import { BOEDEN, ersterPlatz, frei, GRUESSE, GRUESSE_TAG, istAnbau, MOEBEL, moebel, MOEBEL_PREISE, moebelPreis, RAUM_DINGE_MAX, RAUM_GROESSE, readAussen, readInnen, START_RAUM, WAENDE, type Ding } from './moebel';
 import { bonusMit, lohn, oeffnet, pfadOffen, TALENTE, TALENT_MAX, talentPunkte, talentSumme } from './pfad';
 import { mitThema, PERSONEN, questAufgaben, questLage, QUESTS, type Weg } from './quests';
-import { LADEN_AB, tagNummer } from './rules';
+import { ABZEICHEN, abzeichenWerte, LADEN_AB, tagNummer } from './rules';
 import { schmiedbar, schmiedeZiele, ware, wareId } from './schmiede';
 import { FRISUREN, MUENDER, SLOTS, teil } from './teile';
 import { LEERER_STAND, type Paket, type Stand } from './types';
 
 const sql = readFileSync('supabase/migrations/20261214_lernquest_dorf_zwei.sql', 'utf8');
+/** Annexes, roof pieces and trophies (24.12.2026). */
+const sql2 = readFileSync('supabase/migrations/20261215_lernquest_trophaeen_anbauten.sql', 'utf8');
 const TAG = '2026-12-23';
 const n = tagNummer(TAG);
 
 describe('Möbel', () => {
   it('are the same on the server', () => {
-    const rows = [...sql.matchAll(/^ {2}\('(m-\w+)', (\d), '(\w+)', (true|false), (true|false)\)/gm)].map((r) => [r[1], Number(r[2]), r[3], r[4] === 'true', r[5] === 'true']);
+    const rows = [...(sql + sql2).matchAll(/^ {2}\('(m-\w+)', (\d), '(\w+)', (true|false), (true|false)\)/gm)].map((r) => [r[1], Number(r[2]), r[3], r[4] === 'true', r[5] === 'true']);
     expect(rows).toEqual(MOEBEL.map((x) => [x.id, x.seltenheit, x.platz, !!x.start, !!x.quest]));
     expect(sql).toContain(`preis := (array[${MOEBEL_PREISE.join(', ')}])`);
     expect(sql).toContain(`n int := (array[${RAUM_GROESSE.join(', ')}])`);
@@ -51,8 +53,25 @@ describe('Möbel', () => {
     const roh = { boden: 5, wand: 1, dinge: [['m-klavier', 0, 0], ['m-globus', 1, 1], ['m-globus', 2, 2], ['m-nix', 0, 0], ['m-bett', 1, 0], ['m-tisch', 9, 0], 'x', ['m-hocker', 1.5, 0]] };
     expect(readInnen(roh, 1, ['m-globus'])).toEqual({ boden: 0, wand: 1, dinge: [['m-globus', 1, 1]] });
     expect(readInnen(roh, 4).dinge.map((d) => d[0])).toEqual(['m-klavier', 'm-globus']);
-    expect(readAussen(['m-goldbaum', 'm-globus'])).toEqual(['m-goldbaum', null]);
-    expect(readAussen(undefined)).toEqual([null, null]);
+    expect(readAussen(['m-goldbaum', 'm-globus'])).toEqual(['m-goldbaum', null, null, null]);
+    expect(readAussen([null, 'm-vogelhaus', 'm-schuppen', 'm-ballon'])).toEqual([null, 'm-vogelhaus', 'm-schuppen', 'm-ballon']);
+    expect(readAussen([null, null, 'm-ballon', 'm-schuppen'])).toEqual([null, null, null, null]); // each in its own place
+    expect(readAussen(undefined)).toEqual([null, null, null, null]);
+  });
+});
+
+describe('Trophäen beim Besuch', () => {
+  it('counts badges as the server does', () => {
+    for (const a of ABZEICHEN) {
+      const [, stufen] = sql2.match(new RegExp(`\\('${a.id}', [\\s\\S]*?, array\\[([\\d, ]+)\\]\\)`)) ?? [];
+      expect(stufen, a.id).toBe(a.stufen.join(', '));
+    }
+  });
+  it('the collector keeps the badge when two things become one in the smithy', () => {
+    const vorher = { ...LEERER_STAND, inventar: ['a', 'b', 'c'], moebel: ['m-korb', 'm-fass'] } as Stand;
+    const nachher = { ...vorher, moebel: ['m-globus'], geschmiedet: 1 } as Stand;
+    expect(abzeichenWerte(vorher, []).sammler).toBe(5);
+    expect(abzeichenWerte(nachher, []).sammler).toBe(5);
   });
 });
 
@@ -78,6 +97,8 @@ describe('Schmiede', () => {
   it('knows when nothing new is left', () => {
     expect(schmiedeZiele(stand, 3)).toBeGreaterThan(5);
     expect(schmiedeZiele(stand, 4)).toBe(0);
+    // Annexes only count once the server can forge them.
+    expect(schmiedeZiele({ ...stand, anbauten: true }, 3)).toBe(schmiedeZiele(stand, 3) + MOEBEL.filter((x) => istAnbau(x) && x.seltenheit === 4).length);
   });
 });
 

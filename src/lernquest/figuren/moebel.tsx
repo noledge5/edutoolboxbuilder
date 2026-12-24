@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { moebel, type Ding, type Innen } from "../moebel";
 import { BRUCH, isoStift, PUTZ, type Flaechen, type IsoStift, type Pt } from "./iso";
+import { ANBAU_BILD, ANBAU_RAHMEN, DACH_BILD } from "./anbauten";
 import { AUSSEN_BILD } from "./moebelAussen";
 import { P } from "./stil";
 
@@ -639,7 +640,7 @@ const WAND_BILD: Record<string, Wand> = {
 };
 
 /** Whether every piece of the catalogue has a drawing (test). */
-export const hatBild = (id: string) => id in BODEN_BILD || id in TEPPICH_BILD || id in WAND_BILD || id in AUSSEN_BILD;
+export const hatBild = (id: string) => id in BODEN_BILD || id in TEPPICH_BILD || id in WAND_BILD || id in AUSSEN_BILD || id in ANBAU_BILD || id in DACH_BILD;
 
 /** One placed piece in the room. Tiles → world; wall pieces on their plane. */
 export function dingBild(s: IsoStift, [id, x, y]: Ding): ReactNode {
@@ -709,7 +710,7 @@ export function raumSchale(s: IsoStift, innen: Pick<Innen, "boden" | "wand">, n:
 
 /** The pieces in drawing order: rugs, walls, then floor pieces from the back to the front. */
 export function inReihenfolge(dinge: readonly Ding[]): Ding[] {
-  const platz = (d: Ding) => ({ wand: 0, teppich: 1, boden: 2, aussen: 3 })[moebel(d[0])?.platz ?? "boden"];
+  const platz = (d: Ding) => ({ wand: 0, teppich: 1, boden: 2, aussen: 3, anbau: 3, dach: 3 })[moebel(d[0])?.platz ?? "boden"];
   const vorn = (d: Ding) => {
     const g = moebel(d[0])?.groesse ?? [1, 1];
     return d[1] + g[0] / 2 + d[2] + g[1] / 2;
@@ -746,7 +747,10 @@ export function MoebelBild({ id, titel }: { id: string; titel?: string }) {
   const s = isoStift(0, 0);
   let inhalt: ReactNode;
   let rahmen: [number, number, number];
-  if (m.platz === "aussen") {
+  if (ANBAU_RAHMEN[id]) {
+    inhalt = ANBAU_BILD[id]?.(s, 0, 0) ?? DACH_BILD[id]?.(s, 0, 0, 0);
+    rahmen = ANBAU_RAHMEN[id];
+  } else if (m.platz === "aussen") {
     inhalt = AUSSEN_BILD[id]?.(s, 0, 0);
     rahmen = id === "m-goldbaum" ? [-31, -53, 62] : [-28, -47, 57];
   } else if (m.platz === "wand") {

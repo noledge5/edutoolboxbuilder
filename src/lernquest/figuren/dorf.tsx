@@ -36,7 +36,7 @@ import { questbrett, ruft, schmetterling, schmiede, wolke } from "./dorfneu";
 import { baum, blume, boot, busch, ente, glitzer, huhn, laterne, rauch, stein, wimpel } from "./dorfdeko";
 import { meerBild } from "./dorfmeer";
 import type { GelaendeTeil } from "./gelaende";
-import { HAUS_GESTALTET, HAUS_HOEHE, HAUS_TEILE, hausMitGarten } from "./haeuser";
+import { HAUS_GESTALTET, HAUS_HOEHE, HAUS_TEILE, hausHoehe, hausMitGarten } from "./haeuser";
 import { BRUCH, HOLZ, isoStift, PUTZ, SCHIEFER, type Flaechen, type IsoStift } from "./iso";
 import { imDunkeln } from "./nacht";
 import { P } from "./stil";
@@ -936,19 +936,21 @@ export function DorfKarte({
     const h = haeuser?.[i];
     const st = h && h.stufe !== null && h.stufe >= 0 && h.stufe < HAUS_HOEHE.length ? h.stufe : null;
     const neuesHaus = st !== null && !!neu?.haeuser?.includes(i);
+    const aussen = readAussen(h?.aussen);
+    const hoehe = st === null ? 24 : hausHoehe(st, aussen);
     dinge.push({
       k: p.sy,
       node: (
         <g data-platz={i}>
-          {st === null ? grundstueck(s, p.x, p.y) : hausMitGarten(s, p.x, p.y, st, aussehenVon(h?.aussehen, i, st), neuesHaus, readAussen(h?.aussen))}
+          {st === null ? grundstueck(s, p.x, p.y) : hausMitGarten(s, p.x, p.y, st, aussehenVon(h?.aussehen, i, st), neuesHaus, aussen)}
         </g>
       ),
       neu: neuesHaus,
     });
-    if (onPlatz && st !== null && i !== ich) knoepfe.push({ key: `p${i}`, x: p.sx, y: p.sy, hoehe: HAUS_HOEHE[st], name: h?.name ? `Haus von ${h.name}` : `Haus ${i + 1}: besuchen`, tun: () => onPlatz(i) });
-    if (i === ich) meinKnopf = { x: p.sx, y: p.sy, hoehe: st === null ? 24 : HAUS_HOEHE[st] };
+    if (onPlatz && st !== null && i !== ich) knoepfe.push({ key: `p${i}`, x: p.sx, y: p.sy, hoehe, name: h?.name ? `Haus von ${h.name}` : `Haus ${i + 1}: besuchen`, tun: () => onPlatz(i) });
+    if (i === ich) meinKnopf = { x: p.sx, y: p.sy, hoehe };
     const text = i === ich ? "Du" : h?.name;
-    if (text) schilder.push(schild([p.sx, p.sy - (st === null ? 24 : HAUS_HOEHE[st])], text, i === ich, i));
+    if (text) schilder.push(schild([p.sx, p.sy - hoehe], text, i === ich, i));
   });
   for (const d of deko(n)) {
     const node =

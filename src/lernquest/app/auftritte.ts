@@ -2,10 +2,10 @@
 // spins and lands with a clank, an animal peeks over the edge first, a table squeezes out and plops on the carpet, a picture
 // unrolls. Only numbers here (tested); app/Truhe.tsx plays them as Web Animations: `weg` moves the thing from the chest to
 // its place, `eigen` turns and squashes it there. Everything in units of the stage (Buehne.tsx), transform and opacity only.
-import { moebel } from '../moebel';
+import { istAnbau, moebel } from '../moebel';
 import { frisurAusTeil, teil, type Teil } from '../teile';
 
-export type Stoffart = 'stoff' | 'metall' | 'holz' | 'magie' | 'tier' | 'bild' | 'haar' | 'augen' | 'moebel' | 'teppich' | 'wand' | 'muenzen';
+export type Stoffart = 'stoff' | 'metall' | 'holz' | 'magie' | 'tier' | 'bild' | 'haar' | 'augen' | 'moebel' | 'teppich' | 'wand' | 'bau' | 'muenzen';
 
 const METALL = new Set([
   'ritterhelm', 'krone', 'wikingerhelm', 'raumhelm', 'zinnenhelm', 'burgkrone', 'e97c799d057', 'e48100506fe',
@@ -33,7 +33,7 @@ export function stoffart(t: Pick<Teil, 'id' | 'slot'>): Stoffart {
 /** The same for what a chest gave (`lq_truhe_oeffnen`). */
 export function stoffartVon(inhalt: { teil?: string | null; moebel?: string | null }): Stoffart {
   const m = moebel(inhalt.moebel);
-  if (m) return m.platz === 'wand' ? 'wand' : m.platz === 'teppich' ? 'teppich' : 'moebel';
+  if (m) return m.platz === 'wand' ? 'wand' : m.platz === 'teppich' ? 'teppich' : istAnbau(m) ? 'bau' : 'moebel';
   if (inhalt.moebel) return 'moebel';
   if (!inhalt.teil) return 'muenzen';
   if (frisurAusTeil(inhalt.teil)) return 'haar';
@@ -43,7 +43,7 @@ export function stoffartVon(inhalt: { teil?: string | null; moebel?: string | nu
 
 /** Where a thing ends: floating in the light above the chest, or standing on the carpet in front of it. */
 export const PLATZ = { licht: { x: 206, y: 146 }, boden: { x: 214, y: 434 } } as const;
-export const aufBoden = (s: Stoffart) => s === 'tier' || s === 'moebel' || s === 'teppich' || s === 'muenzen';
+export const aufBoden = (s: Stoffart) => s === 'tier' || s === 'moebel' || s === 'bau' || s === 'teppich' || s === 'muenzen';
 /** The mouth of the chest, where everything comes from. */
 export const OEFFNUNG = { x: 206, y: 306 } as const;
 
@@ -324,6 +324,32 @@ const AUFTRITTE: Record<Stoffart, Auftritt> = {
       { t: 1 },
     ],
     treffer: [{ t: 0.4, art: 'klang', kraft: 0.6 }, { t: 0.74, art: 'plumps' }, { t: 0.91, art: 'staub', kraft: 0.5 }],
+  },
+  // Drops as a flat bundle, then the house grows out of it: up, a little too high, one more nudge, and it stands.
+  bau: {
+    dauer: 1700,
+    name: 0.7,
+    um: '50% 100%',
+    weg: [
+      { t: 0, x: BODEN.x, y: BODEN.y + 60, s: 0.3, o: 1, ein: hoch },
+      { t: 0.26, x: BODEN.x * 0.4, y: BODEN.y - 110, s: 0.42, vorn: true, ein: fall },
+      { t: 0.44, x: 0, y: 0, s: 0.6, vorn: true, ein: weich },
+      { t: 0.52, x: 0, y: 0, s: 0.7, vorn: true, ein: hoch },
+      { t: 0.68, x: 0, y: 0, s: 1, vorn: true },
+      { t: 1, x: 0, y: 0, s: 1, vorn: true },
+    ],
+    eigen: [
+      { t: 0, sx: 0.9, sy: 0.9, ein: weich },
+      { t: 0.26, dreh: 12, sx: 0.95, sy: 1, ein: 'linear' },
+      { t: 0.42, dreh: 0, sx: 0.95, sy: 1.05, ein: 'linear' },
+      { t: 0.46, sx: 1.36, sy: 0.56, ein: weich },
+      { t: 0.54, sx: 1.32, sy: 0.6, ein: hoch },
+      { t: 0.66, sx: 0.86, sy: 1.22, ein: weich },
+      { t: 0.76, sx: 1.08, sy: 0.9, ein: weich },
+      { t: 0.86, sx: 0.98, sy: 1.04, ein: weich },
+      { t: 1 },
+    ],
+    treffer: [{ t: 0.44, art: 'plumps' }, { t: 0.64, art: 'klang', kraft: 0.8 }, { t: 0.76, art: 'staub', kraft: 0.8 }],
   },
   // Flies out as a roll and unrolls on the floor.
   teppich: {

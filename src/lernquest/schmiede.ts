@@ -1,7 +1,7 @@
 // The village smithy (23.12.2026, wished for since 25.11.2026): two things of one rarity become one random thing of the next
 // rarity. Legendary things are left out. Drawn and checked by the server (`lq_schmieden` in
 // supabase/migrations/20261214_lernquest_dorf_zwei.sql); these rules only decide what the smithy offers.
-import { MOEBEL, moebel, type Moebel } from './moebel';
+import { istAnbau, MOEBEL, moebel, type Moebel } from './moebel';
 import { alleFrisuren, alleTeile, angelegt, ausGeschichte, frisurTeil, frisurVon, type Teil } from './teile';
 import type { Stand } from './types';
 
@@ -41,10 +41,10 @@ export function schmiedbar(stand: Pick<Stand, 'avatar' | 'inventar' | 'moebel'>,
 }
 
 /** How many new things of the next rarity are still out there; 0: the smithy cannot forge this rarity any more. */
-export function schmiedeZiele(stand: Pick<Stand, 'inventar' | 'moebel'>, seltenheit: number): number {
+export function schmiedeZiele(stand: Pick<Stand, 'inventar' | 'moebel' | 'anbauten'>, seltenheit: number): number {
   const besitz = new Set([...stand.inventar, ...(stand.moebel ?? [])]);
   return alleWaren().filter((w) => {
     if (wareSelten(w) !== seltenheit + 1 || besitz.has(wareId(w))) return false;
-    return w.art === 'moebel' ? !w.moebel.start && !w.moebel.quest : !w.teil.start && !w.teil.aus && !w.teil.nurLaden;
+    return w.art === 'moebel' ? !w.moebel.start && !w.moebel.quest && (!istAnbau(w.moebel) || !!stand.anbauten) : !w.teil.start && !w.teil.aus && !w.teil.nurLaden;
   }).length;
 }

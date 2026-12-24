@@ -2,13 +2,13 @@
 // leave a sticker, never text. Rooms are small tile floors (moebel.ts); the server checks what is saved and owned.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { HAUS_STUFEN, hausName } from '../dorf';
-import { begehbar, BOEDEN, ersterPlatz, frei, GRUESSE, hatMoebel, laufweg, MOEBEL, moebel, moebelPreis, RAUM_DINGE_MAX, RAUM_GROESSE, readAussen, readInnen, WAENDE, type Aussen, type Ding, type GrussArt, type Innen, type Moebel, type MoebelPlatz } from '../moebel';
+import { ANBAU_AB, begehbar, BOEDEN, ersterPlatz, frei, GRUESSE, hatMoebel, laufweg, MOEBEL, moebel, moebelPreis, RAUM_DINGE_MAX, RAUM_GROESSE, readAussen, readInnen, WAENDE, type Aussen, type Ding, type GrussArt, type Innen, type Moebel, type MoebelPlatz } from '../moebel';
 import { besuch, gruessen, hausEinrichten, lqText, moebelKaufen, type Besuch } from '../server';
 import type { Avatar } from '../teile';
 import { ABZEICHEN, ABZEICHEN_STUFEN, abzeichenStufe, abzeichenWerte, titel, type Abzeichen } from '../rules';
 import type { Stand } from '../types';
 import { ruhig } from '../figuren/Figur';
-import { HausEinzeln } from '../figuren/haeuser';
+import { HausEinzeln, hausHoehe } from '../figuren/haeuser';
 import { isoStift } from '../figuren/iso';
 import { dingBild, inReihenfolge, MoebelBild, raumRahmen, raumSchale, RAUM_MUSTER, T, WAND_H } from '../figuren/moebel';
 import { P } from '../figuren/stil';
@@ -243,8 +243,9 @@ const FAECHER: { id: MoebelPlatz | 'zimmer' | 'trophaeen'; label: string }[] = [
   { id: 'boden', label: 'Möbel' },
   { id: 'wand', label: 'Wand' },
   { id: 'teppich', label: 'Teppiche' },
-  { id: 'aussen', label: 'Draußen' },
   { id: 'zimmer', label: 'Farben' },
+  { id: 'aussen', label: 'Draußen' },
+  { id: 'anbau', label: 'Anbauten' },
   { id: 'trophaeen', label: 'Trophäen' },
 ];
 
@@ -275,7 +276,7 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
     if (!r) return;
     offen.current = null;
     kette.current = kette.current.then(() =>
-      aktion((t) => hausEinrichten(t, r.innen, r.aussen)).then(
+      aktion((t) => hausEinrichten(t, r.innen, r.aussen, !!stand.anbauten)).then(
         () => setMsg(''),
         (e) => {
           // Kept for the next try unless something newer waits already.
@@ -332,9 +333,17 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
     });
   };
   const draussen = (m: Moebel, i: 0 | 1) => {
-    const neu: Aussen = [aussen[0] === m.id ? null : aussen[0], aussen[1] === m.id ? null : aussen[1]];
+    const neu: Aussen = [aussen[0] === m.id ? null : aussen[0], aussen[1] === m.id ? null : aussen[1], aussen[2], aussen[3]];
     if (aussen[i] !== m.id) neu[i] = m.id;
     ton('tipp');
+    aendern({ ...raum, aussen: neu });
+  };
+  /** An annex or roof piece: tap to build it on, tap again to take it down. */
+  const anbauen = (m: Moebel) => {
+    const i = m.platz === 'anbau' ? 2 : 3;
+    const neu: Aussen = [...aussen];
+    neu[i] = aussen[i] === m.id ? null : m.id;
+    ton(neu[i] ? 'stern' : 'tipp');
     aendern({ ...raum, aussen: neu });
   };
   const kaufen = async (m: Moebel) => {
@@ -352,16 +361,17 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
     }
   };
 
-  const liste = MOEBEL.filter((m) => m.platz === fach);
+  const liste = MOEBEL.filter((m) => m.platz === fach || (fach === 'anbau' && m.platz === 'dach'));
   const meine = liste.filter((m) => hatMoebel(besitz, m));
   const imLaden = liste.filter((m) => !hatMoebel(besitz, m) && moebelPreis(m) !== null);
   const rest = liste.length - meine.length - imLaden.length;
   const g = moebel(gewaehlt);
+  const draus = fach === 'aussen' || fach === 'anbau';
   return (
     <div className="lqd-zwei">
       <div className="lqd-links">
-      {fach === 'aussen' ? (
-        <svg viewBox="-70 -130 140 170" className="lqd-raum lqd-von-aussen" role="img" aria-label={`Dein Haus von außen: ${hausName(b.haus)}`}>
+      {draus ? (
+        <svg viewBox={`-70 ${-Math.max(130, hausHoehe(b.haus, aussen) + 10)} 140 ${Math.max(130, hausHoehe(b.haus, aussen) + 10) + 40}`} className="lqd-raum lqd-von-aussen" role="img" aria-label={`Dein Haus von außen: ${hausName(b.haus)}`}>
           <HausEinzeln stufe={b.haus} aussehen={b.aussehen} platz={b.platz} aussen={aussen} />
         </svg>
       ) : (
@@ -409,7 +419,7 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
       </div>
       <div className="lqd-rechts">
       <div className="lq-faecher lq-faecher-alle" role="tablist" aria-label="Einrichten">
-        {FAECHER.map((f) => (
+        {FAECHER.filter((f) => f.id !== 'anbau' || stand.anbauten).map((f) => (
           <button
             key={f.id}
             type="button"
@@ -467,6 +477,12 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
                     ))}
                   </span>
                 </div>
+              ) : fach === 'anbau' ? (
+                <button key={m.id} type="button" data-ware={m.id} className={`lqd-ware lq-s-${m.seltenheit}`} aria-pressed={aussen.includes(m.id)} disabled={b.haus < ANBAU_AB} onClick={() => anbauen(m)}>
+                  <MoebelBild id={m.id} />
+                  <span>{m.name}</span>
+                  <small>{aussen.includes(m.id) ? 'angebaut' : m.platz === 'dach' ? 'aufs Dach' : 'neben das Haus'}</small>
+                </button>
               ) : (
                 <button key={m.id} type="button" data-ware={m.id} className={`lqd-ware lq-s-${m.seltenheit}`} aria-pressed={gewaehlt === m.id} onClick={(e) => ausFach(m, e.currentTarget)}>
                   <MoebelBild id={m.id} />
