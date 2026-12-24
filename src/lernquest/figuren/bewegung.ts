@@ -324,13 +324,14 @@ export function tierLeben(zeit: number): Lage {
     const ab = KURVEN.weich(Math.min(1, Math.max(0, (t - 4.6) / 0.4)));
     w = -7 * (auf - ab);
   } else {
-    // Two hops: crouch, up, down.
+    // Two hops: crouch, up, down, up, down, and out of the knees.
     const h = (t - 3.4) / 0.42;
-    if (h > 0 && h < 2) {
+    if (h > -0.4 && h < 2.4) {
+      const luft = h > 0 && h < 2;
       const u = h - Math.floor(h);
-      const hoehe = 4 * u * (1 - u);
+      const hoehe = luft ? 4 * u * (1 - u) : 0;
       y = -9 * hoehe;
-      const boden = Math.max(0, 1 - 6 * Math.min(u, 1 - u));
+      const boden = luft ? Math.max(0, 1 - 6 * Math.min(u, 1 - u)) : KURVEN.weich(1 - (h <= 0 ? -h : h - 2) / 0.4);
       sx *= 1 + 0.1 * boden - 0.04 * hoehe;
       sy *= 1 - 0.12 * boden + 0.05 * hoehe;
     }

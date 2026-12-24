@@ -157,8 +157,8 @@ describe('follow-through (loose hair, cape, hat, held things, companions)', () =
 
 describe('every move at 60 frames a second', () => {
   // No part jumps from one frame to the next: the largest step per frame stays small. "Treffer" is a deliberate shake, a
-  // strike with the thing in the hand is the one fast thing.
-  const SCHNELL: Record<string, number> = { schlag: 27, zauber: 27 };
+  // strike, a spell and a hit are the fast things.
+  const SCHNELL: Record<string, number> = { schlag: 27, zauber: 27, getroffen: 24 };
   it('moves in small steps', () => {
     const pose = { name: 'P', gesicht: 'froh' };
     for (const a of Object.values(ANIMATIONEN)) {
