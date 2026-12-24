@@ -669,8 +669,10 @@ const WAND_FARBEN: Flaechen[] = [
 export const RAUM_MUSTER = { boden: BODEN_FARBEN.map((f) => [f(0, 0), f(1, 0)]), wand: WAND_FARBEN.map((w) => [w.links, w.top]) };
 
 /** Floor, back walls, skirting and a window for a room of n × n tiles. */
-export function raumSchale(s: IsoStift, innen: Pick<Innen, "boden" | "wand">, n: number) {
+/** `oben`: how much higher than the furniture's part the walls are (the trophy wall, trophaeen.tsx). */
+export function raumSchale(s: IsoStift, innen: Pick<Innen, "boden" | "wand">, n: number, oben = 0) {
   const L = n * T;
+  const H = WAND_H + oben;
   const c = WAND_FARBEN[innen.wand] ?? WAND_FARBEN[0];
   const farbe = BODEN_FARBEN[innen.boden] ?? BODEN_FARBEN[0];
   const R = (a: number, b: number, z0: number, z1: number, f: string) => s.poly([s.P3(a, 0, z0), s.P3(b, 0, z0), s.P3(b, 0, z1), s.P3(a, 0, z1)], f);
@@ -688,19 +690,19 @@ export function raumSchale(s: IsoStift, innen: Pick<Innen, "boden" | "wand">, n:
       {innen.boden === 4 && Array.from({ length: n * 2 }, (_, i) => <g key={`b${i}`}>{kreis(s.P3(((i * 37) % (n * 10)) * 2.4, ((i * 53) % (n * 10)) * 2.4), 1.7, [P.wolkeHell, P.gelb, P.rosa][i % 3])}</g>)}
       {innen.boden === 5 && Array.from({ length: n * 3 }, (_, i) => <g key={`s${i}`}>{pfad(sternchen(s.P3(((i * 37) % (n * 10)) * 2.4, ((i * 61) % (n * 10)) * 2.4), i % 3 ? 2 : 3.6), P.goldHell)}</g>)}
       {/* right back wall (light), left back wall (a shade darker) */}
-      {R(0, L, 0, WAND_H, c.links)}
-      {W(0, L, 0, WAND_H, c.rechts)}
-      {innen.wand === 0 && [1, 2, 3].map((i) => <g key={i}>{s.linie(s.P3(0, 0, i * 15.5), s.P3(L, 0, i * 15.5), P.holzTief, 1, 0.5)}{s.linie(s.P3(0, 0, i * 15.5), s.P3(0, L, i * 15.5), P.lederTief, 1, 0.5)}</g>)}
+      {R(0, L, 0, H, c.links)}
+      {W(0, L, 0, H, c.rechts)}
+      {innen.wand === 0 && [1, 2, 3, 4, 5].filter((i) => i * 15.5 < H - 3).map((i) => <g key={i}>{s.linie(s.P3(0, 0, i * 15.5), s.P3(L, 0, i * 15.5), P.holzTief, 1, 0.5)}{s.linie(s.P3(0, 0, i * 15.5), s.P3(0, L, i * 15.5), P.lederTief, 1, 0.5)}</g>)}
       {innen.wand === 5 && Array.from({ length: n * 2 }, (_, i) => <g key={i}>{kreis(i % 2 ? s.P3((i * 29) % L, 0, 20 + ((i * 17) % 36)) : s.P3(0, (i * 31) % L, 20 + ((i * 13) % 36)), 1.2, P.goldHell)}</g>)}
       {R(0, L, 0, 4, c.top)}
       {W(0, L, 0, 4, c.top)}
-      {R(0, L, WAND_H - 3, WAND_H, c.top)}
-      {W(0, L, WAND_H - 3, WAND_H, c.top)}
-      {s.linie(s.P3(0, 0, 0), s.P3(0, 0, WAND_H), P.schatten, 1.4, 0.25)}
+      {R(0, L, H - 3, H, c.top)}
+      {W(0, L, H - 3, H, c.top)}
+      {s.linie(s.P3(0, 0, 0), s.P3(0, 0, H), P.schatten, 1.4, 0.25)}
       {/* the tops of the cut walls */}
-      {s.poly([s.P3(-4, -4, WAND_H), s.P3(L, -4, WAND_H), s.P3(L, 0, WAND_H), s.P3(0, 0, WAND_H), s.P3(0, L, WAND_H), s.P3(-4, L, WAND_H)], c.top)}
-      {s.poly([s.P3(L, -4, 0), s.P3(L, 0, 0), s.P3(L, 0, WAND_H), s.P3(L, -4, WAND_H)], c.rechts)}
-      {s.poly([s.P3(-4, L, 0), s.P3(0, L, 0), s.P3(0, L, WAND_H), s.P3(-4, L, WAND_H)], c.links)}
+      {s.poly([s.P3(-4, -4, H), s.P3(L, -4, H), s.P3(L, 0, H), s.P3(0, 0, H), s.P3(0, L, H), s.P3(-4, L, H)], c.top)}
+      {s.poly([s.P3(L, -4, 0), s.P3(L, 0, 0), s.P3(L, 0, H), s.P3(L, -4, H)], c.rechts)}
+      {s.poly([s.P3(-4, L, 0), s.P3(0, L, 0), s.P3(0, L, H), s.P3(-4, L, H)], c.links)}
     </g>
   );
 }
@@ -716,9 +718,9 @@ export function inReihenfolge(dinge: readonly Ding[]): Ding[] {
 }
 
 /** viewBox of a room of n tiles. */
-export const raumRahmen = (n: number): [number, number, number, number] => {
+export const raumRahmen = (n: number, oben = 0): [number, number, number, number] => {
   const L = n * T;
-  return [-L * 0.866 - 8, -WAND_H - 14, L * 1.732 + 16, L + WAND_H + 30];
+  return [-L * 0.866 - 8, -WAND_H - oben - 14, L * 1.732 + 16, L + WAND_H + oben + 30];
 };
 
 /** The room without controls (visit, preview). */

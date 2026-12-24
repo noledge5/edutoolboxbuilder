@@ -1,24 +1,11 @@
 // Badges (27.11.2026): a medal per badge – its symbol in a ring of bronze, silver or gold – on the hero page with the
 // way to the next tier, and a banner on the result when a round reached a new tier. Counted in rules.ts.
-import type { ReactElement } from 'react';
-import { SymbolAufgaben, SymbolBurg, SymbolHeld, SymbolKarte, SymbolStern, SymbolStufe, SymbolTruhe, SymbolWiederholen } from '../figuren/symbole';
+import { ABZEICHEN_SYMBOL } from '../figuren/symbole';
 import { ABZEICHEN, ABZEICHEN_STUFEN, abzeichenStufe, abzeichenWerte, type Abzeichen } from '../rules';
 import type { Stand, Uebung } from '../types';
 
-/** Each badge's symbol; a perfect round is a shield: no hit taken. */
-const SYMBOL: Record<Abzeichen['id'], (p: { groesse?: number }) => ReactElement> = {
-  fleiss: SymbolAufgaben,
-  gedaechtnis: SymbolWiederholen,
-  sterne: SymbolStern,
-  perfekt: SymbolHeld,
-  entdecker: SymbolKarte,
-  regionen: SymbolBurg,
-  sammler: SymbolTruhe,
-  aufsteiger: SymbolStufe,
-};
-
 export function Medaille({ id, stufe, groesse = 60, neu = false }: { id: Abzeichen['id']; stufe: number; groesse?: number; neu?: boolean }) {
-  const S = SYMBOL[id];
+  const S = ABZEICHEN_SYMBOL[id];
   return (
     <span className={`lq-medaille s${stufe}${neu ? ' neu' : ''}`} style={{ width: groesse, height: groesse }} aria-hidden>
       <S groesse={Math.round(groesse * 0.52)} />
@@ -38,6 +25,8 @@ const TEXT: Record<Abzeichen['id'], { weg: (w: number, z: number) => string; fue
   sammler: { weg: (w, z) => `${w} von ${z} Teilen`, fuer: (z) => `${z} Teile` },
   aufsteiger: { weg: (w, z) => `Heldenstufe ${w} von ${z}`, fuer: (z) => `Heldenstufe ${z}` },
 };
+/** What a tier was earned for, e.g. „10 Lerntage“. */
+export const wofuer = (id: Abzeichen['id'], stufe: number) => TEXT[id].fuer(ABZEICHEN.find((x) => x.id === id)!.stufen[stufe - 1]);
 const fortschrittText = (a: Abzeichen, wert: number, ziel: number) => TEXT[a.id].weg(wert, ziel);
 
 /** All badges on the hero page: the tier reached and the way to the next one. */

@@ -1214,7 +1214,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     return rahmen(<SchmiedeSeite stand={stand} aktion={aktion} setStand={setStand} platz={screen.platz} zurueck={screen.zurueck === 'held' ? 'Zum Helden' : 'Zum Dorf'} onZurueck={() => wechseln(screen.zurueck === 'klasse' ? insDorf(screen) : { kind: 'held' }, 'zurueck')} />);
   }
   if (screen.kind === 'zimmer') {
-    return rahmen(<HausInnenSeite key={screen.platz} platz={screen.platz} stand={stand} aktion={aktion} setStand={setStand} onZurueck={() => wechseln(insDorf(screen), 'zurueck')} />);
+    return rahmen(<HausInnenSeite key={screen.platz} platz={screen.platz} stand={stand} pakete={Object.values(daten.pakete)} aktion={aktion} setStand={setStand} onZurueck={() => wechseln(insDorf(screen), 'zurueck')} />);
   }
   if (screen.kind === 'gutscheine') {
     return rahmen(<GutscheineSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held' }, 'zurueck')} />);

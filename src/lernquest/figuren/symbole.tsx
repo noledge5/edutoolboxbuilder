@@ -1,6 +1,7 @@
 // The app's own symbols (tab bar, status row): flat and filled like the figures, in the palette of stil.ts, light top
 // left and one shade bottom right, no outline (docs/design/prinzipien.md). They replace the generic line icons next to
 // drawn art (Oberfläche neu, 27.11.2026). Each is drawn on 32 × 32; `groesse` sets the size in px.
+import type { Abzeichen } from '../rules';
 import { P, flaeche } from './stil';
 
 type Props = { groesse?: number; className?: string };
@@ -239,3 +240,15 @@ export const SymbolAmboss = (p: Props) => (
     <path d="M10.4 8.4 L16.2 3 L20 7 L14.2 12.4 Z" {...flaeche(P.metall, 1.6)} />
   </Rahmen>
 );
+
+/** Each badge's symbol (rules.ts); a perfect round is a shield: no hit taken. */
+export const ABZEICHEN_SYMBOL: Record<Abzeichen['id'], (p: { groesse?: number }) => React.ReactElement> = {
+  fleiss: SymbolAufgaben,
+  gedaechtnis: SymbolWiederholen,
+  sterne: SymbolStern,
+  perfekt: SymbolHeld,
+  entdecker: SymbolKarte,
+  regionen: SymbolBurg,
+  sammler: SymbolTruhe,
+  aufsteiger: SymbolStufe,
+};

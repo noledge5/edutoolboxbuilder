@@ -161,6 +161,35 @@ export function frei(dinge: readonly Ding[], d: Ding, n: number): boolean {
   return !!x && passt(x, d[1], d[2], n) && !dinge.some((e) => e[0] !== d[0] && stossen(d, e));
 }
 
+/** Whether somebody can stand on a tile: no floor piece covers it (rugs may). */
+export const begehbar = (dinge: readonly Ding[], x: number, y: number, n: number): boolean =>
+  x >= 0 && y >= 0 && x < n && y < n && !dinge.some(([id, a, b]) => {
+    const m = moebel(id);
+    return m?.platz === 'boden' && x >= a && x < a + m.groesse[0] && y >= b && y < b + m.groesse[1];
+  });
+
+/** The way over free tiles from one to another (without the first), or as near as one gets; empty when there is none. */
+export function laufweg(dinge: readonly Ding[], n: number, von: readonly [number, number], zu: readonly [number, number]): [number, number][] {
+  const nr = (x: number, y: number) => y * n + x;
+  const her = new Map<number, number>([[nr(von[0], von[1]), -1]]);
+  const reihe: [number, number][] = [[von[0], von[1]]];
+  let nah = reihe[0];
+  const fern = (p: readonly [number, number]) => Math.abs(p[0] - zu[0]) + Math.abs(p[1] - zu[1]);
+  for (let i = 0; i < reihe.length; i++) {
+    const [x, y] = reihe[i];
+    if (fern(reihe[i]) < fern(nah)) nah = reihe[i];
+    if (fern(nah) === 0) break;
+    for (const [a, b] of [[x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]] as const)
+      if (!her.has(nr(a, b)) && begehbar(dinge, a, b, n)) {
+        her.set(nr(a, b), nr(x, y));
+        reihe.push([a, b]);
+      }
+  }
+  const weg: [number, number][] = [];
+  for (let k = nr(nah[0], nah[1]); her.get(k) !== -1; k = her.get(k)!) weg.unshift([k % n, Math.floor(k / n)]);
+  return weg;
+}
+
 /** The first free place for a piece, the back first; null when the room is full. */
 export function ersterPlatz(dinge: readonly Ding[], id: string, n: number): Ding | null {
   const x = moebel(id);

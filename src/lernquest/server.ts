@@ -387,6 +387,8 @@ export interface Besuch {
   waechter: number;
   quests: number;
   sammlung: number;
+  /** Badges earned, tier 1 … 3 per id (rules.ts); a server from before 24.12.2026 does not send them. */
+  abzeichen?: unknown;
   /** Greeted this house today already; greetings left today. */
   gegruesst: boolean;
   rest: number;
