@@ -1,0 +1,98 @@
+/* A region's world as the backdrop of a page (WeltSzene.tsx, 24.12.2026): `--szene` is the least height of the scene,
+   `--szene-hoch` the most, `--k` the px of one unit, `--x0` the hero's place. */
+.lqr-szene {
+  --k: 1;
+  --x0: 110px;
+  position: relative;
+  flex: 1000 0 var(--szene);
+  max-height: calc(var(--szene-hoch) + env(safe-area-inset-top));
+  background: var(--himmel);
+  /* Cut at the sides and on top; below, the scene may still lie while the sheet glides up. */
+  clip-path: inset(0 0 -100vh 0);
+}
+.lqr-wurzel {
+  position: absolute;
+  left: var(--x0);
+  bottom: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 100%;
+  transform: scale(var(--k));
+}
+.lqr-schicht {
+  position: absolute;
+  bottom: 0;
+  max-width: none;
+  overflow: visible;
+  transition: transform var(--lauf) cubic-bezier(0.32, 0, 0.36, 1);
+}
+.lqr-ziel {
+  position: absolute;
+  /* its foot stands on the path's height */
+  bottom: 46px;
+  left: -140px;
+  width: 280px;
+  height: 220px;
+  margin-bottom: -20px;
+  transform-origin: 50% 200px;
+  transition: transform var(--lauf) cubic-bezier(0.32, 0, 0.36, 1);
+}
+.lqr-ziel svg {
+  display: block;
+}
+.lqr-laeufer {
+  position: absolute;
+  left: -58px;
+  bottom: 38px;
+  width: 116px;
+  height: 116px;
+}
+.lqr-laeufer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lqr-teilchen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* — A fight (KampfSzene.tsx) — */
+.lqr-feind {
+  position: absolute;
+  bottom: 39px;
+  transform-origin: 50% 96%;
+}
+.lqr-feind svg {
+  display: block;
+  overflow: visible;
+}
+.lqr-schuss {
+  position: absolute;
+  left: -28px;
+  bottom: 18px;
+  opacity: 0;
+}
+.lqr-knall {
+  position: absolute;
+  opacity: 0;
+  animation: lqr-knall 0.24s ease-out;
+}
+@keyframes lqr-knall {
+  0% {
+    opacity: 1;
+    transform: scale(0.35) rotate(-14deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.12) rotate(4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.02) rotate(8deg);
+  }
+}

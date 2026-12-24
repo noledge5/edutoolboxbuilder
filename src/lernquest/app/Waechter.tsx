@@ -4,7 +4,7 @@
 // Meilenstein is passed. Only on the device, like the Meilenstein; the class boss at the projector stays apart.
 import { useEffect, useRef, useState } from 'react';
 import { WAECHTER, WAECHTER_NAMEN } from '../figuren';
-import { FigurBild } from '../figuren/Figur';
+import { FigurBild, ruhig } from '../figuren/Figur';
 import { ton } from './ton';
 import { weltVon, type WeltId } from '../figuren/welten';
 import { waechterBesiegt } from '../karte';
@@ -43,8 +43,21 @@ export function WaechterBild({ welt, breite = 96, besiegt = false, zug, lebendig
   );
 }
 
-/** Over the exercise: the guard, its name and its life as pips, one per hit still needed. */
-export function WaechterLeiste({ welt, leben, treffer, fehler }: { welt: WeltId; leben: number; treffer: number; fehler: number }) {
+/** The page's knowledge about a blow, shown when the blow is seen (KampfSzene.tsx). */
+function useSpaet(wert: number, ms: number): number {
+  const [gezeigt, setGezeigt] = useState(wert);
+  useEffect(() => {
+    if (ruhig()) return setGezeigt(wert);
+    const t = window.setTimeout(() => setGezeigt(wert), ms);
+    return () => window.clearTimeout(t);
+  }, [wert, ms]);
+  return gezeigt;
+}
+
+/** Over the exercise: the guard's name and its life as pips, one per hit still needed; it stands in the scene above. `nach`:
+ *  ms until the hero's blow hits. */
+export function WaechterLeiste({ welt, leben, treffer: gemeldet, fehler, nach = 0 }: { welt: WeltId; leben: number; treffer: number; fehler: number; nach?: number }) {
+  const treffer = useSpaet(gemeldet, nach);
   const zug = useZug(treffer, fehler);
   const rest = Math.max(0, leben - treffer);
   const besiegt = rest === 0;
@@ -52,21 +65,18 @@ export function WaechterLeiste({ welt, leben, treffer, fehler }: { welt: WeltId;
   const fiel = besiegt && zug.art === 'treffer';
   useEffect(() => {
     if (!fiel) return;
-    const t = window.setTimeout(() => ton('aufstieg'), 450);
+    const t = window.setTimeout(() => ton('aufstieg'), 300);
     return () => window.clearTimeout(t);
   }, [fiel]);
   return (
     <div className={`lq-waechter${besiegt ? ' besiegt' : ''}${fiel ? ' faellt' : ''}`}>
-      <WaechterBild welt={welt} breite={64} besiegt={besiegt} zug={zug} />
-      <div className="lq-waechter-text">
-        <strong>{WAECHTER_NAMEN[welt] ?? WAECHTER_NAMEN.wiese}</strong>
-        <span className="lq-waechter-leben" role="meter" aria-label="Leben des Wächters" aria-valuemin={0} aria-valuemax={leben} aria-valuenow={rest}>
-          {Array.from({ length: leben }, (_, i) => (
-            <i key={i} className={i < rest ? 'voll' : i === rest && zug.art === 'treffer' ? 'weg' : ''} />
-          ))}
-        </span>
-        <span className="lq-waechter-rest">{besiegt ? 'Besiegt!' : rest === 1 ? 'Noch 1 Treffer' : `Noch ${rest} Treffer`}</span>
-      </div>
+      <strong>{WAECHTER_NAMEN[welt] ?? WAECHTER_NAMEN.wiese}</strong>
+      <span className="lq-waechter-leben" role="meter" aria-label="Leben des Wächters" aria-valuemin={0} aria-valuemax={leben} aria-valuenow={rest}>
+        {Array.from({ length: leben }, (_, i) => (
+          <i key={i} className={i < rest ? 'voll' : i === rest && zug.art === 'treffer' ? 'weg' : ''} />
+        ))}
+      </span>
+      <span className="lq-waechter-rest">{besiegt ? 'Besiegt!' : rest === 1 ? 'Noch 1 Treffer' : `Noch ${rest} Treffer`}</span>
     </div>
   );
 }

@@ -56,3 +56,12 @@ export const ANGRIFFE: Record<string, Angriff> = {
 export const angriffVon = (werkzeug?: string | null): Angriff => (werkzeug && ANGRIFFE[werkzeug]) || OHNE;
 /** The hero's move for it (figuren/animationen.ts): both the spell and the shot stretch the arm out to the goal. */
 export const angriffZug = (g: Angriff) => (g.art === 'schlag' ? 'schlag' : 'zauber');
+
+/** When a strike or a spell hits, in ms after the answer (figuren/animationen.ts: `schlag` hits at 0.378 s, `zauber` leaves
+ *  at 0.5 s). */
+export const ANLAUF_MS = 90;
+export const SCHLAG_MS = ANLAUF_MS + 378;
+export const ZAUBER_MS = 500;
+export const FLUG_MS = 300;
+/** Until the hit is seen: what the page shows about it (life, number) waits for it. */
+export const trefferNach = (werkzeug?: string | null) => (angriffVon(werkzeug).art === 'schlag' ? SCHLAG_MS : ZAUBER_MS + FLUG_MS);
