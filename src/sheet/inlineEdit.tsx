@@ -3,6 +3,7 @@
 // multi-line field is "<blockId>:<prop>#<n>", a cell of it "#<n>.<c>" ("!" instead of "#" counts empty lines too).
 // A circle to tick (`Tick`) carries the same name in data-tick: a click on it marks the right answer.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
+import { pastedRows } from '../model/einfuegen';
 import { codeKey } from '../model/programm';
 import { typo, useSheetLang } from './lang';
 import { Marked } from './parts';
@@ -16,6 +17,8 @@ export interface InlineEdit {
   go?(dir: 1 | -1): void;
   /** Enter in a text of one line: the next line of its list (else it is done). */
   enter?(): void;
+  /** Several lines or cells pasted into a text of one line; false: it takes no list. `over`: they replace its text. */
+  paste?(rows: string[][], over: boolean): boolean;
 }
 
 export const InlineEditContext = createContext<InlineEdit | null>(null);
@@ -43,7 +46,7 @@ export function Editable({ as: Tag = 'div', className, style, target, value, mul
   if (ctx && ctx.target === target) {
     return (
       <Tag className={className} style={style}>
-        <InlineInput value={value} lang={lang} multiline={!!multiline} code={!!code} onChange={(v) => ctx.change(target, v)} onDone={ctx.done} onGo={ctx.go} onEnter={ctx.enter} />
+        <InlineInput value={value} lang={lang} multiline={!!multiline} code={!!code} onChange={(v) => ctx.change(target, v)} onDone={ctx.done} onGo={ctx.go} onEnter={ctx.enter} onPasteRows={ctx.paste} />
       </Tag>
     );
   }
@@ -85,9 +88,10 @@ interface InlineInputProps {
   onDone(): void;
   onGo?(dir: 1 | -1): void;
   onEnter?(): void;
+  onPasteRows?(rows: string[][], over: boolean): boolean;
 }
 
-function InlineInput({ value: initial, lang, multiline, code, onChange, onDone, onGo, onEnter }: InlineInputProps) {
+function InlineInput({ value: initial, lang, multiline, code, onChange, onDone, onGo, onEnter, onPasteRows }: InlineInputProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
   // Its own text while typing: a line or cell is stored trimmed, which would eat a space just typed.
   const [value, setValue] = useState(initial);
@@ -155,6 +159,13 @@ function InlineInput({ value: initial, lang, multiline, code, onChange, onDone, 
           // Nothing written yet: Rückgängig means the step before, such as the block just put in.
           e.currentTarget.blur();
         }
+      }}
+      onPaste={(e) => {
+        if (multiline || !onPasteRows) return;
+        const rows = pastedRows(e.clipboardData.getData('text/plain'));
+        if (rows.length < 2 && (rows[0]?.length ?? 0) < 2) return;
+        const el = e.currentTarget;
+        if (onPasteRows(rows, el.selectionStart === 0 && el.selectionEnd === value.length)) e.preventDefault();
       }}
       onBlur={onDone}
       // Keep drag-and-drop and block selection away from typing and text selection.

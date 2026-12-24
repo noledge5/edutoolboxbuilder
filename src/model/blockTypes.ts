@@ -346,12 +346,21 @@ export const BLOCK_TYPES: Record<BlockType, BlockTypeDef> = {
     group: 2,
     task: true,
     span: 12,
-    defaults: { prompt: 'Trage deine Werte ein.', cols: 'Zeit\nWert A\nWert B', rows: '0 min\n3 min\n6 min', solution: '', ...TASK_DEFAULTS },
+    defaults: { prompt: 'Trage deine Werte ein.', cols: 'Zeit\nWert A\nWert B', rows: '0 min\n3 min\n6 min', solution: '', fill: '', ...TASK_DEFAULTS },
     fields: taskFields([
       { key: 'prompt', label: 'Aufgabe', kind: 'area' },
       { key: 'cols', label: 'Spalten (eine je Zeile)', kind: 'area' },
       { key: 'rows', label: 'Zeilen (eine je Zeile)', kind: 'area' },
-      { key: 'solution', label: 'Lösungen (eine Zeile je Tabellenzeile, Zellen mit | trennen)', kind: 'area' },
+      { key: 'solution', label: 'Zellen (eine Zeile je Tabellenzeile, mit | getrennt)', kind: 'area' },
+      {
+        key: 'fill',
+        label: 'Was in den Zellen steht',
+        kind: 'seg',
+        options: [
+          { v: '', l: 'Lösung (Klasse trägt ein)' },
+          { v: 'werte', l: 'Werte zum Ablesen' },
+        ],
+      },
     ]),
   },
   match: {

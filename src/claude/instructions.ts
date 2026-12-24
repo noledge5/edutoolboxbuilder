@@ -27,7 +27,7 @@ const BLOCK_USE: Record<BlockType, string> = {
   open: 'Mit Schreiblinien.',
   mc: 'Eine oder mehrere richtig.',
   gap: 'Mit Lösungen in den Lücken.',
-  table: 'Zum Ausfüllen: Spaltenköpfe und die erste Spalte sind vorgegeben.',
+  table: 'Spaltenköpfe und erste Spalte sind vorgegeben. `fill` `"werte"`: Zellen gedruckt, als Daten zum Auswerten.',
   match: 'Linke und rechte Spalte werden mit Linien verbunden.',
   draw: 'Feld zum Zeichnen, Beschriften oder Rechnen.',
   order: 'In richtiger Folge eingeben. `code` `"1"`: Programmzeilen (Einrückung bleibt), gut vor dem eigenen Schreiben.',

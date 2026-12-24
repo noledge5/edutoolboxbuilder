@@ -3,6 +3,7 @@ import { useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode 
 import { Frown, Lightbulb, Meh, Smile, Star } from 'lucide-react';
 import { Icon, BLOCK_ICONS } from '../icons';
 import { FLOW_COLORS } from '../model/themes';
+import { hasValues, tableCells } from '../model/tabelle';
 import { cellRows, choices, flowSteps, lines, matchNumbers, num, rows, str } from '../model/text';
 import type { Block, Variant } from '../model/types';
 import { Editable, Tick } from './inlineEdit';
@@ -389,6 +390,8 @@ function TaskBody({ block, target }: { block: Block; target(key: string): string
     case 'table': {
       const cols = lines(p.cols);
       const sol = answers ? cellRows(p.solution) : [];
+      const cells = tableCells(p);
+      const values = hasValues(p);
       const template = { gridTemplateColumns: cols.length > 1 ? `1.2fr repeat(${cols.length - 1}, minmax(0,1fr))` : '1fr' };
       return (
         <div className="ws-table">
@@ -407,8 +410,8 @@ function TaskBody({ block, target }: { block: Block; target(key: string): string
                 <Marked text={r} />
               </Editable>
               {cols.slice(1).map((_, j) => (
-                <Editable key={j} className="ws-table-cell" target={target(`solution!${k}.${j}`)} value={sol[k]?.[j] ?? ''}>
-                  {sol[k]?.[j] && <span className={'ws-answer' + answerClass(solutions)}>{sol[k][j]}</span>}
+                <Editable key={j} className={'ws-table-cell' + (values ? ' is-given' : '')} target={target(`solution!${k}.${j}`)} value={(values ? cells[k][j].given : sol[k]?.[j]) ?? ''}>
+                  {values ? <GapText text={cells[k][j].given} blankClass="ws-blank" /> : sol[k]?.[j] && <span className={'ws-answer' + answerClass(solutions)}>{sol[k][j]}</span>}
                 </Editable>
               ))}
             </div>

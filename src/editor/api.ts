@@ -1,3 +1,4 @@
+import type { Make } from '../model/daraus';
 import type { Scaffold } from '../model/geruest';
 import type { Block, BlockProps, BlockType, Doc, DropTarget, Page, PropValue, Selection } from '../model/types';
 import type { Caret } from './useWriting';
@@ -47,6 +48,8 @@ export interface EditorApi {
   inserting: Place | null;
   /** Opens the insert menu for a place, beside `anchor` (default: where the place is on the screen). */
   openInsert(at: Place, anchor?: DOMRect): void;
+  /** Puts in what was copied in another app (text, table, picture). */
+  insertCopied(at: Place): void;
   /** Puts a ready-made structure for this subject on an empty page. */
   startWith(s: Scaffold, p: number): void;
   /** A width or a height is being pulled with the mouse. */
@@ -70,6 +73,9 @@ export interface EditorApi {
   setPic(id: string, index: number, file: File): void;
   /** Puts words into a word bank in front of block `id`, or into the one that stands there. */
   setWordBank(id: string, words: string[]): void;
+  /** What can be made out of a block („Daraus machen“), and making it: below the block, or in its place. */
+  makes(b: Block): Make[];
+  make(id: string, m: Make): void;
   setPage(p: number, patch: Partial<Omit<Page, 'blocks'>>): void;
   setMeta(patch: Partial<Pick<Doc, 'icon' | 'footer' | 'code' | 'lang' | 'help'>>): void;
   addPage(): void;

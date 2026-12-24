@@ -11,7 +11,6 @@ import { addClip, clipLabel, type Clip } from '../model/clips';
 import { historyReducer, initHistory } from '../model/history';
 import * as ops from '../model/ops';
 import type { Block, BlockProps, BlockType, Doc, DragItem, DropTarget, Selection } from '../model/types';
-import { blockText } from '../library/search';
 import { InlineEditContext } from '../sheet/inlineEdit';
 import { SheetModeContext, type SheetMode } from '../sheet/sheetMode';
 import { CompetenceNamesContext } from '../sheet/competences';
@@ -31,6 +30,7 @@ import { CheckAiDialog } from '../ai/CheckAiDialog';
 import { fixWishesOf } from '../ai/check';
 import type { Finding } from '../ai/check';
 import { PdfImportDialog } from '../ai/PdfImportDialog';
+import { makesOf } from '../model/daraus';
 import { vocabOf } from '../model/language';
 import type { EditorApi, Place } from './api';
 import { Canvas } from './Canvas';
@@ -45,6 +45,7 @@ import { addForLearning, warmupProps, type Sign } from '../model/lerncheck';
 import { LernCheckBar } from './LernCheck';
 import { InsertMenu, type Anchor } from './InsertMenu';
 import { JsonDialog } from './JsonDialog';
+import { MarkBar } from './MarkBar';
 import { KeysDialog } from './KeysDialog';
 import { DEFAULT_PRINT, PrintDialog, type PrintMode } from './PrintDialog';
 import { grading } from './grading';
@@ -56,8 +57,9 @@ import { PageStrip } from './PageStrip';
 import { PropertiesPanel } from './PropertiesPanel';
 import { DragGhost, Toolbox } from './Toolbox';
 import { TopBar, ZoomDock } from './TopBar';
-import { firstTarget, WRITABLE } from './target';
+import { firstTarget, readTarget, WRITABLE } from './target';
 import { useMediaQuery } from './useMediaQuery';
+import { usePaste } from './usePaste';
 import { useWriting } from './useWriting';
 import './editor.css';
 
@@ -321,6 +323,8 @@ export function Editor({
   /** Writing right on the page: the open text, the cursor, Tab and Enter. */
   const writing = useWriting({ latest, canvas: canvasRef, commit, select: setSel });
   const inline = writing.target;
+  const writtenId = inline ? readTarget(inline)?.id : null;
+  const writtenBlock = writtenId ? ops.getBlock(doc, writtenId) : null;
   const stopWriting = useRef(writing.stop);
   stopWriting.current = writing.stop;
 
@@ -356,8 +360,7 @@ export function Editor({
     if (!blocks.length) return;
     const next = addClip(clips, blocks, clipFrom, Date.now());
     putClips(next);
-    const text = blocks.flatMap(blockText).join('\n\n');
-    if (text) navigator.clipboard?.writeText(text).catch(() => {});
+    clipboard.copy(blocks);
     if (cut) {
       const loc = ops.findBlock(doc, blocks[0].id);
       commit(ops.deleteBlocks(doc, ids), { select: loc ? { kind: 'page', p: loc.p } : null });
@@ -380,6 +383,9 @@ export function Editor({
     setPicking(false);
     stopWriting.current();
   };
+
+  /** ⌘V: what was copied in another app, or the newest entry of the Ablage. */
+  const clipboard = usePaste({ latest, commit, pasteClip: (target) => paste(undefined, target), say: setNotice, setDrop, setImage: (id, file) => api.setImage(id, file) });
 
   /** Moves blocks from the sheet into the module's Materialpool (a copy stays there when the move is undone). */
   const toPool = (ids: string[]) => {
@@ -454,8 +460,8 @@ export function Editor({
   };
 
   // For the keyboard listener, registered once.
-  const actions = useRef({ toAblage, paste, deleteSelected, duplicateSelected, startEdit: writing.start, setLevel, insert: () => openInsert(ops.insertionPoint(latest.current.doc, latest.current.sel)) });
-  actions.current = { toAblage, paste, deleteSelected, duplicateSelected, startEdit: writing.start, setLevel, insert: () => openInsert(ops.insertionPoint(latest.current.doc, latest.current.sel)) };
+  const actions = useRef({ toAblage, deleteSelected, duplicateSelected, startEdit: writing.start, setLevel, insert: () => openInsert(ops.insertionPoint(latest.current.doc, latest.current.sel)) });
+  actions.current = { toAblage, deleteSelected, duplicateSelected, startEdit: writing.start, setLevel, insert: () => openInsert(ops.insertionPoint(latest.current.doc, latest.current.sel)) };
 
   const setZoom = useCallback((z: number) => {
     const next = clampZoom(z);
@@ -515,6 +521,11 @@ export function Editor({
     setInserting({ at, anchor: el?.getBoundingClientRect() ?? { left: window.innerWidth / 2 - 160, top: 120, bottom: 120 } });
   };
 
+  /** Tasks made here → the block they were made from. */
+  const madeFrom = useRef(new Map<string | undefined, string>());
+  /** The words of the lesson's vocabulary lists: the first choice for gaps. */
+  const known = useMemo(() => vocabOf([doc]).map((w) => w.en.replace(/^to /, '')), [doc]);
+
   const api: EditorApi = {
     doc: shownDoc,
     sel,
@@ -548,6 +559,7 @@ export function Editor({
     },
     inserting: inserting?.at ?? null,
     openInsert,
+    insertCopied: (at) => void clipboard.fromClipboard(dropAt(doc, at)),
     startWith: (s, p) => {
       const blocks = buildScaffold(s, doc.sheet?.subject ?? '', doc.lang, recall?.(0));
       flushSync(() => commit(ops.insertBlocks(ops.updatePage(doc, p, { type: s.sheet }), p, 0, blocks), { select: { kind: 'block', id: blocks[0].id } }));
@@ -622,6 +634,23 @@ export function Editor({
       const there = before?.type === 'wordbank';
       commit(there ? ops.updateBlock(doc, before.id, { props }) : ops.insertBlock(doc, loc.p, loc.i, ops.createBlock('wordbank', props)));
       setNotice(there ? 'Der Wortspeicher über dem Lückentext hat jetzt diese Wörter.' : 'Der Wortspeicher steht jetzt über dem Lückentext.');
+    },
+    makes: (b) => makesOf(b, doc.lang, known),
+    make: (id, m) => {
+      const from = ops.getBlock(doc, id);
+      if (!from) return;
+      // Copies: the same choice pressed twice is two tasks.
+      const blocks = ops.copyBlocks(m.blocks);
+      const made = blocks[blocks.length - 1].id;
+      const loc = ops.findBlock(doc, id)!;
+      // Several tasks from one block stand in the order they were made.
+      let at = loc.i + 1;
+      while (madeFrom.current.get(doc.pages[loc.p].blocks[at]?.id) === id) at++;
+      blocks.forEach((b) => madeFrom.current.set(b.id, id));
+      flushSync(() => commit(m.instead ? ops.replaceBlock(doc, id, blocks) : ops.insertBlocks(doc, loc.p, at, blocks), { select: { kind: 'block', id: made } }));
+      canvasRef.current?.querySelector(`[data-block-id="${CSS.escape(made)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      const name = BLOCK_TYPES[from.type].label;
+      setNotice(m.instead ? `„${m.label}“ steht jetzt an der Stelle von „${name}“. Rückgängig nimmt es zurück.` : `„${m.label}“ steht jetzt unter „${name}“. Lies kurz drüber und ändere, was nicht passt.`);
     },
     setPage: (p, patch) => commit(ops.updatePage(doc, p, patch), { mergeKey: `page${p}.${Object.keys(patch).join()}` }),
     setMeta: (patch) => commit(ops.updateDocMeta(doc, patch), { mergeKey: `meta.${Object.keys(patch).join()}` }),
@@ -841,7 +870,7 @@ export function Editor({
   // all blocks, arrow keys select the previous/next block, Alt+arrow keys move it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const { doc, sel, jsonOpen, editing, clips } = latest.current;
+      const { doc, sel, jsonOpen, editing } = latest.current;
       if (jsonOpen || isTyping(document.activeElement) || document.querySelector('.search')) return;
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
@@ -862,9 +891,6 @@ export function Editor({
       } else if (mod && (key === 'c' || key === 'x') && editing && ids.length && !marked && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         actions.current.toAblage(ids, key === 'x');
-      } else if (mod && key === 'v' && editing && clips.length && !e.shiftKey && !e.altKey) {
-        e.preventDefault();
-        actions.current.paste();
       } else if (mod && key === 'p' && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         setPrintOpen(true);
@@ -1344,12 +1370,19 @@ export function Editor({
             onClose={() => setPrintOpen(false)}
           />
         )}
+        {editing && inline && writtenBlock && <MarkBar key={inline} target={inline} block={writtenBlock} />}
         {inserting?.anchor && editing && (
           <InsertMenu
             anchor={inserting.anchor}
             lang={doc.lang}
             favorites={favorites}
             clip={clips[0]}
+            before={doc.pages[inserting.at.p]?.blocks[inserting.at.i - 1]}
+            makes={api.makes}
+            onMake={(id, m) => {
+              setInserting(null);
+              api.make(id, m);
+            }}
             onAdd={(type) => {
               setInserting(null);
               api.addBlock(type, { at: inserting.at, write: window.matchMedia('(pointer: fine)').matches });
@@ -1357,6 +1390,10 @@ export function Editor({
             onPaste={(id) => {
               setInserting(null);
               paste(id, dropAt(doc, inserting.at));
+            }}
+            onCopied={() => {
+              setInserting(null);
+              void clipboard.fromClipboard(dropAt(doc, inserting.at));
             }}
             onClose={() => setInserting(null)}
           />

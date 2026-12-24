@@ -5,6 +5,8 @@ import { flushSync } from 'react-dom';
 import * as ops from '../model/ops';
 import { lines, setPart, str } from '../model/text';
 import type { Doc, Selection } from '../model/types';
+import { BLOCK_TYPES } from '../model/blockTypes';
+import { pasteInto } from '../model/einfuegen';
 import { markAnswer, withStar } from '../model/antworten';
 import { addLine, NEW_LINE, removeLine } from '../model/zeilen';
 import type { InlineEdit } from '../sheet/inlineEdit';
@@ -104,6 +106,25 @@ export function useWriting({ latest, canvas, commit, select }: WritingOptions) {
     if ((props || down) && stands(next)) start(next, undefined, 'all');
   };
 
+  /** Lines or cells copied from a list or from Excel: they fill the list from here on. */
+  const paste = (rows: string[][], over: boolean): boolean => {
+    const t = open.current ? readTarget(open.current) : null;
+    const b = t?.id ? ops.getBlock(latest.current.doc, t.id) : null;
+    if (!t?.mark || !b) return false;
+    const before = str(b.props[t.key]);
+    const fresh = over && before === str(BLOCK_TYPES[b.type].defaults[t.key]);
+    const r = pasteInto(b, t.key, { line: t.line!, cell: t.cell }, rows, { fresh, over: over || lines(before)[t.line!] === NEW_LINE });
+    if (!r) return false;
+    emptied.current = null;
+    flushSync(() => {
+      setTarget(null);
+      commit(ops.updateBlock(latest.current.doc, b.id, { props: r.props }));
+    });
+    const next = lineTarget(t, r.line);
+    if (canvas.current?.querySelector(`[data-edit="${CSS.escape(next)}"]`)) start(next);
+    return true;
+  };
+
   // Text edited right on the page goes through the same operations as the panel, so undo works.
   const edit: InlineEdit = {
     target,
@@ -124,6 +145,7 @@ export function useWriting({ latest, canvas, commit, select }: WritingOptions) {
     done,
     go,
     enter,
+    paste,
   };
 
   /** A click on the circle of an answer: that is the right one (again: it is not). */

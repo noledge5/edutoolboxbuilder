@@ -7,7 +7,8 @@ import { labelsWithoutWords } from '../model/labels';
 import { BLOCK_TYPES } from '../model/blockTypes';
 import { jumble, statements } from '../model/language';
 import { BOTH, crosswordAnswer, crosswordClues, crosswordTestCopy, orderTestCopy, printedSteps, sortCards, timelineEntries, timelineGaps, timelineTestCopy, timelineView } from '../model/moreTasks';
-import { cellRows, choices, lines, matchNumbers, rows, segments, str } from '../model/text';
+import { hasValues, tableCells } from '../model/tabelle';
+import { choices, lines, matchNumbers, rows, segments, str } from '../model/text';
 import type { Block } from '../model/types';
 import { normalize } from './normalize';
 
@@ -89,8 +90,8 @@ export function taskSlots(b: Block): Slot[] {
     }
     case 'table': {
       const cols = lines(p.cols);
-      const sol = cellRows(p.solution);
-      return lines(p.rows).flatMap((r, k) => cols.slice(1).map((c, j) => ({ key: `t${k}-${j}`, kind: 'text' as const, expected: sol[k]?.[j] ?? '', label: `${r} · ${c}` })));
+      const cells = tableCells(p);
+      return lines(p.rows).flatMap((r, k) => cells[k].flatMap((c, j) => (c.open ? [{ key: `t${k}-${j}`, kind: 'text' as const, expected: c.solution, label: `${r} · ${cols[j + 1]}` }] : [])));
     }
     case 'warmup':
       // Short answers count as right or wrong; for longer ones there is more than one way to say it.
@@ -285,8 +286,10 @@ export function stripSolutions(b: Block): Block {
     case 'example':
       Object.assign(p, exampleTestCopy(p));
       break;
-    case 'match':
     case 'table':
+      set('solution', hasValues(p) ? noGapAnswers(str(p.solution)) : '');
+      break;
+    case 'match':
     case 'open':
     case 'mediation':
       set('solution', '');

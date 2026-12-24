@@ -11,6 +11,7 @@ import { jumble, statements } from '../model/language';
 import { sheetNumbers } from '../model/ops';
 import { createElement, createSlide, ITEM_LIMIT, type Slide } from '../model/slides';
 import { BOTH, crosswordClues, errorFixes, hiddenWords, NONE, printedSteps, sortCards, timelineEntries, timelineView } from '../model/moreTasks';
+import { hasValues } from '../model/tabelle';
 import { cellRows, choices, flowSteps, lines, matchNumbers, num, rows, str } from '../model/text';
 import { THEMES } from '../model/themes';
 import type { Block, Doc, Page, SheetType, WorkForm } from '../model/types';
@@ -234,6 +235,8 @@ function taskBody(b: Block, en: boolean): TaskBody {
       const sol = cellRows(p.solution);
       const has = sol.some((r) => r.some(Boolean));
       if (!has) return { items: [], solution: '' };
+      // Values to read stand on the slide from the start; a gap in them shows its word with the solution.
+      if (hasValues(p)) return { items: [cols.map(entry).join(' · '), ...lines(p.rows).map((r, k) => `${entry(r)}: ${(sol[k] ?? []).map(entry).join(' · ')}`)], solution: '' };
       return {
         items: lines(p.rows).map((r, k) => {
           const cells = (sol[k] ?? []).map((c, j) => (c && cols.length > 2 ? `${cols[j + 1] ?? ''}: ${c}`.replace(/^: /, '') : c)).filter(Boolean);

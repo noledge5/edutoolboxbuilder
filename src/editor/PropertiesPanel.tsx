@@ -2,12 +2,13 @@ import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Archive, ChevronDown, ClipboardCopy, Copy, File, ListChecks, RefreshCw, Send, Trash2, X } from 'lucide-react';
 import { BLOCK_ICONS, Icon } from '../icons';
 import { BLOCK_TYPES, SPAN_OPTIONS, type FieldDef } from '../model/blockTypes';
+import type { Make } from '../model/daraus';
 import { blocksOf, frontOf, getBlock, pageLabel } from '../model/ops';
 import { num, str } from '../model/text';
 import { SHEET_TYPES, THEMES, VARIANT_OPTIONS, WORK_FORMS } from '../model/themes';
 import type { Block, Lang, NameField, SheetType, WorkForm } from '../model/types';
 import type { EditorApi } from './api';
-import { AreaField, AudioField, CompetenceField, IconPickerField, ImageField, IpaAreaField, NumberField, PicsField, PresetField, SegField, TextField } from './fields';
+import { AreaField, AudioField, CompetenceField, IconPickerField, ImageField, IpaAreaField, MoreButton, NumberField, PicsField, PresetField, SegField, TextField } from './fields';
 import { GapField } from './GapField';
 import { ImageSearchDialog, queryFromCaption } from './ImageSearchDialog';
 import type { ImageAspect } from '../ai/images';
@@ -164,6 +165,32 @@ function RecallField({ recall, current, onPick }: { recall(n: number): string; c
   );
 }
 
+/** „Daraus machen“: tasks out of this block in one press. */
+function MakeField({ api, block }: { api: EditorApi; block: Block }) {
+  const all = api.makes(block);
+  if (!all.length) return null;
+  const row = (label: string, list: Make[]) =>
+    list.length > 0 && (
+      <div className="field" role="group" aria-label={label}>
+        <label>{label}</label>
+        <div className="ed-makes">
+          {list.map((m) => (
+            <button key={m.id} type="button" className="seg-pill" onClick={() => api.make(block.id, m)}>
+              <Icon icon={BLOCK_ICONS[m.type]} size={16} />
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  return (
+    <div className="panel-section">
+      {row('Daraus machen, steht dann darunter', all.filter((m) => !m.instead))}
+      {row('Umwandeln in', all.filter((m) => m.instead))}
+    </div>
+  );
+}
+
 function PanelHead({ icon, title, close }: { icon: ReactNode; title: string; close: ReactNode }) {
   return (
     <div className="panel-head">
@@ -184,10 +211,18 @@ interface ImageSearch {
   pick(file: File, credit: string): void;
 }
 
+/** What few tasks need, closed until it is asked for. */
+const RARE: Record<string, string> = { sym: 'Symbol', form: 'Sozialform', points: 'Punkte', langPoints: 'Punkte Sprache', competence: 'Kompetenz', tip: 'Tipp' };
+/** Opened once, it stays open for the next task. */
+let moreOpen = false;
+
 function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; close: ReactNode }) {
   const T = BLOCK_TYPES[block.type];
   const set = (key: string) => (v: string | number) => api.setProp(block.id, key, v);
   const [search, setSearch] = useState<ImageSearch | null>(null);
+  const [more, setMore] = useState(moreOpen);
+  /** What is set in the closed part, so nothing on the sheet is a riddle. */
+  const given = T.fields.flatMap((f) => (RARE[f.key] && str(block.props[f.key]).trim() && str(block.props[f.key]) !== '0' ? [RARE[f.key]] : []));
   const hasSource = T.fields.some((f) => f.key === 'source');
   /** The picture dialog for the block's image: search words, or Claude's description for a picture made with KI. */
   const imageSearch = (ai: boolean): ImageSearch => ({
@@ -298,10 +333,20 @@ function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; 
           onClose={() => setSearch(null)}
         />
       )}
+      <MakeField api={api} block={block} />
       <div className="panel-section">
         <SegField label="Breite im 12er-Raster" value={block.span} options={SPAN_OPTIONS} onPick={(v) => api.setSpan(block.id, v)} />
         {block.type === 'warmup' && api.recall && <RecallField key={block.id} recall={api.recall} current={str(block.props.items)} onPick={set('items')} />}
-        {T.fields.map(field)}
+        {T.fields.filter((f) => !RARE[f.key]).map(field)}
+        {T.task && (
+          <>
+            <MoreButton open={more} onClick={() => setMore((moreOpen = !more))}>
+              Mehr zur Aufgabe
+              <small>{given.length ? given.join(', ') : 'Symbol, Sozialform, Punkte, Tipp'}</small>
+            </MoreButton>
+            {more && T.fields.filter((f) => RARE[f.key]).map(field)}
+          </>
+        )}
       </div>
       <div className="panel-row ed-block-actions">
         <button type="button" className="btn btn-secondary ui-btn" onClick={() => api.duplicateBlock(block.id)}>

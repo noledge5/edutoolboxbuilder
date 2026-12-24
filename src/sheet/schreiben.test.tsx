@@ -4,7 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BLOCK_TYPES } from '../model/blockTypes';
 import { createBlock } from '../model/ops';
-import type { BlockType } from '../model/types';
+import { marksOf } from '../model/auszeichnen';
+import { readTarget } from '../editor/target';
+import { setPart, str } from '../model/text';
+import type { Block, BlockType } from '../model/types';
 import { BlockContent } from './BlockContent';
 import { InlineEditContext } from './inlineEdit';
 import { SheetModeContext } from './sheetMode';
@@ -17,11 +20,11 @@ const PANEL_ONLY = new Set([
 /** Their pictures come from the browser's storage. */
 const NEEDS_BROWSER = new Set(['image', 'profile']);
 
-const html = (type: BlockType, writing: boolean) =>
+const html = (type: BlockType, writing: boolean, block: Block = createBlock(type)) =>
   renderToStaticMarkup(
     <InlineEditContext value={writing ? { target: null, change() {}, done() {} } : null}>
       <SheetModeContext value={{ solutions: writing ? 'ghost' : 'hidden', bw: false }}>
-        <BlockContent block={{ ...createBlock(type), id: 'b' }} taskNum={1} editing={writing} />
+        <BlockContent block={{ ...block, id: 'b' }} taskNum={1} editing={writing} />
       </SheetModeContext>
     </InlineEditContext>,
   );
@@ -37,6 +40,24 @@ describe('writing on the page', () => {
         .map((f) => `${type}.${f.key}`);
     });
     expect(missing.filter((m) => !PANEL_ONLY.has(m))).toEqual([]);
+  });
+
+  it('prints bold, marked and gap words wherever the bar offers them', () => {
+    const seen = new Set<string>();
+    for (const type of types) {
+      const b = createBlock(type, type === 'table' ? { fill: 'werte', solution: '1 | 2' } : undefined);
+      for (const [, name] of html(type, true, b).matchAll(/data-edit="([^"]+)"/g)) {
+        const t = readTarget(name)!;
+        const what = `${type}:${t.key}.${t.cell}`;
+        if (seen.has(what)) continue;
+        seen.add(what);
+        const page = (v: string) => html(type, true, { ...b, props: { ...b.props, [t.key]: t.mark ? setPart(str(b.props[t.key]), t.line!, v, t.cell, t.mark === '!') : v } });
+        const marks = marksOf(b, t.key, t.cell);
+        if (marks.includes('bold')) expect(page('aa **QQ** bb'), what).toContain('<strong>QQ</strong>');
+        if (marks.includes('mark')) expect(page('aa {{QQ}} bb'), what).toContain('<mark class="ws-mark">QQ</mark>');
+        if (marks.includes('gap')) expect(page('[[QQ]]'), what).toMatch(/class="ws-blank[^>]*>QQ</);
+      }
+    }
   });
 
   it('leaves no trace on the printed sheet', () => {

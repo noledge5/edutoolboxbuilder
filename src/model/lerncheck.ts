@@ -8,6 +8,7 @@ import { exampleRows } from './beispiel';
 import { errorFixes, timelineEntries, timelineGaps, timelineView } from './moreTasks';
 import { createBlock, insertBlock, taskNumbers, taskStart } from './ops';
 import { controlEntries } from './selbstkontrolle';
+import { hasValues } from './tabelle';
 import { choices, lines, num, rows, segments, str } from './text';
 import { subjectStart } from './fachstart';
 import type { Block, BlockProps, Doc, Lang } from './types';
@@ -42,7 +43,7 @@ function doing(b: Block): number {
     case 'merksatz':
       return 0.4 * gaps(str(p.text));
     case 'table':
-      return 0.6 * n('rows') * Math.max(0, n('cols') - 1);
+      return hasValues(p) ? 0.5 + 0.6 * gaps(str(p.solution)) : 0.6 * n('rows') * Math.max(0, n('cols') - 1);
     case 'match':
       return 0.35 * n('right');
     case 'draw':

@@ -1,5 +1,6 @@
 // An empty page: how a sheet of this subject is usually built, one press each, instead of a grey box. Whatever is
 // chosen can be changed or taken back; the first text is open for writing at once.
+import { ClipboardPaste } from 'lucide-react';
 import { Icon, BLOCK_ICONS } from '../icons';
 import { scaffoldsFor } from '../model/geruest';
 import type { Page } from '../model/types';
@@ -54,6 +55,20 @@ export function EmptyPage({ api, page, p, body }: EmptyPageProps) {
           {list.length ? 'Oder leer beginnen: Baustein einfügen' : 'Baustein einfügen'}
           <kbd>/</kbd>
         </button>
+        {navigator.clipboard && 'read' in navigator.clipboard && (
+          <button
+            type="button"
+            className="po-end is-free"
+            onClick={(e) => {
+              e.stopPropagation();
+              api.insertCopied({ p, i: 0 });
+            }}
+          >
+            <Icon icon={ClipboardPaste} size={16} />
+            Kopiertes einfügen: Text, Tabelle oder Bild aus Word, Excel, Internet
+            <kbd>⌘V</kbd>
+          </button>
+        )}
       </section>
     </div>
   );

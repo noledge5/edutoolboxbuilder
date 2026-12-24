@@ -367,6 +367,8 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
 .ws-table > .ws-table-row:first-child { border-top: 0; }
 .ws-table-label { padding: 6px 12px; font-size: calc(13px * var(--fs, 1)); font-weight: 600; }
 .ws-table-cell { border-left: 1.5px solid var(--color-neutral-300); }
+/* Values to read (Tabelle „Werte zum Ablesen“): plain text, figures under each other. */
+.ws-table-cell.is-given { padding: 6px 12px; font-size: calc(13px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
 
 .ws-match { display: flex; flex-direction: column; gap: 8px; }
 .ws-match-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); align-items: center; }

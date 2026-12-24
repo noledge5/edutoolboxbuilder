@@ -163,6 +163,70 @@ export async function bauen({ browser, vorsatz, geraet, w, h, url, ordner, funde
     soll((await zeilen()) === woerter + 1 && /volcano[\s\S]*Vulkan/.test(await page.locator(".canvas .ws-vocab-row").last().innerText()), "Enter macht in der Vokabelliste keine neue Zeile");
     await schau("vokabeln");
 
+    // Made out of it: a match below the list, with its solution
+    const vorDaraus = await bausteine();
+    await page.locator(".canvas [data-block-id]", { has: page.locator(".ws-vocab") }).first().click({ position: { x: 4, y: 4 } });
+    await page.locator(".ed-toolbar [aria-label='Daraus machen']").click();
+    await page.waitForSelector(".ins");
+    await schau("daraus-menue");
+    await page.locator(".ins-item", { hasText: "Zuordnen" }).first().click();
+    await page.waitForTimeout(500);
+    soll((await bausteine()) === vorDaraus + 1 && (await page.locator(".canvas .ed-block.is-selected .ws-match").count()) === 1, "Aus der Vokabelliste wird kein Zuordnen");
+    await schau("daraus-gemacht");
+
+    // Pasted from Word: heading, text with a bold word, a table with its values, then the climate diagram out of it
+    await page.keyboard.press("Escape");
+    const monate = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    const tabelle = monate.map((m, k) => `<tr><td><p>${m}</p></td><td><p>${10 + k},5</p></td><td><p>${90 - 5 * k}</p></td></tr>`).join("");
+    const html = `<h1>Klima in Catania</h1><p>Im Sommer ist es dort <b>heiß</b> und trocken.</p><table><tr><td><b>Monat</b></td><td><b>Temperatur (°C)</b></td><td><b>Niederschlag (mm)</b></td></tr>${tabelle}</table>`;
+    const vorEinfuegen = await bausteine();
+    const einfuegen = (daten) =>
+      page.evaluate((daten) => {
+        const d = new DataTransfer();
+        for (const [art, text] of Object.entries(daten)) d.setData(art, text);
+        const e = new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true });
+        // WebKit gives an event made by a script no data.
+        if (!e.clipboardData?.types.length) Object.defineProperty(e, "clipboardData", { value: d });
+        (document.activeElement ?? document.body).dispatchEvent(e);
+      }, daten);
+    await einfuegen({ "text/html": html, "text/plain": "Klima in Catania" });
+    await page.waitForTimeout(600);
+    soll((await bausteine()) === vorEinfuegen + 3, `Aus Word kommen ${(await bausteine()) - vorEinfuegen} statt 3 Bausteine an`);
+    soll((await page.locator(".canvas strong", { hasText: "heiß" }).count()) > 0, "Die Fettung aus Word fehlt");
+    const werte = page.locator(".canvas [data-block-id]", { has: page.locator(".ws-table-cell.is-given") }).last();
+    soll((await werte.locator(".ws-table-cell.is-given").count()) === 24, "Die Werte der Tabelle fehlen auf dem Blatt");
+    await werte.scrollIntoViewIfNeeded();
+    await werte.click({ position: { x: 4, y: 4 } });
+    await schau("aus-word");
+    await page.locator(".ed-toolbar [aria-label='Daraus machen']").click();
+    await page.locator(".ins-item", { hasText: "Klimadiagramm" }).click();
+    await page.waitForTimeout(500);
+    soll((await page.locator(".canvas .ed-block.is-selected svg").count()) > 0, "Aus der Tabelle wird kein Klimadiagramm");
+    await schau("klimadiagramm");
+
+    // Words chosen while writing: bold with ⌘B, a mark from the bar
+    await page.keyboard.press("Escape");
+    const text = page.locator(".canvas .ws-text", { hasText: "Im Sommer" }).first();
+    await text.scrollIntoViewIfNeeded();
+    await text.click();
+    if (!(await feld())) await text.click();
+    soll(await feld(), "Der eingefügte Text geht nicht zum Schreiben auf");
+    const waehle = (wort) =>
+      page.evaluate((wort) => {
+        const e = document.activeElement;
+        const at = e.value.indexOf(wort);
+        e.setSelectionRange(at, at + wort.length);
+      }, wort);
+    await waehle("Sommer");
+    await page.keyboard.press("ControlOrMeta+b");
+    await waehle("trocken");
+    await page.waitForSelector(".mark-bar");
+    await schau("auszeichnen");
+    await page.locator(".mark-bar button", { hasText: "Farbe" }).click();
+    soll((await feld())?.text === "Im **Sommer** ist es dort **heiß** und {{trocken}}.", `Auszeichnen macht: ${(await feld())?.text}`);
+    await page.keyboard.press("Escape");
+    soll((await page.locator(".mark-bar").count()) === 0, "Die Leiste bleibt nach dem Schreiben stehen");
+
     // The pages as small pictures: copy one
     await page.keyboard.press("Escape");
     await page.locator(".desk-pages").click();
@@ -173,7 +237,9 @@ export async function bauen({ browser, vorsatz, geraet, w, h, url, ordner, funde
     await page.locator(".strip").getByRole("button", { name: "Seite duplizieren" }).click();
     await page.waitForTimeout(500);
     soll((await seiten()) === vorSeiten + 1, "Die Seite wird nicht dupliziert");
-    const oben = await page.locator(".page-frame").last().evaluate((el) => el.getBoundingClientRect().top - el.closest(".canvas").getBoundingClientRect().top);
+    const neu = await page.locator(".strip-page").evaluateAll((alle) => alle.findIndex((el) => el.classList.contains("is-on")));
+    soll(neu > 0, "Die neue Seite ist nicht ausgewählt");
+    const oben = await page.locator(".page-frame").nth(neu).evaluate((el) => el.getBoundingClientRect().top - el.closest(".canvas").getBoundingClientRect().top);
     soll(Math.abs(oben) < 80, `Die neue Seite steht nicht im Bild (${Math.round(oben)} px)`);
     await page.keyboard.press("Escape");
     await schau("seiten");

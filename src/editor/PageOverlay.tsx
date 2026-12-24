@@ -1,10 +1,10 @@
 // What the editor lays over a sheet and never prints: the frame of the chosen block with its handles and bar, and
 // the places to insert a block. It stands outside the scaled page, so it is not cut off and keeps its size at every zoom.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { ChevronDown, ChevronUp, ClipboardCopy, Copy, ListChecks, Plus, Send, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, ClipboardCopy, Copy, ListChecks, Plus, Send, Split, Trash2 } from 'lucide-react';
 import { Icon } from '../icons';
 import { BLOCK_TYPES, SPAN_OPTIONS } from '../model/blockTypes';
-import { canMoveBy, getBlock } from '../model/ops';
+import { canMoveBy, findBlock, getBlock } from '../model/ops';
 import { num } from '../model/text';
 import type { Block, Page } from '../model/types';
 import type { EditorApi } from './api';
@@ -276,6 +276,9 @@ export function BlockBar({ api, id, side, below, style }: { api: EditorApi; id: 
     e.stopPropagation();
     fn();
   };
+  const block = getBlock(api.doc, id);
+  const loc = findBlock(api.doc, id);
+  const makes = block ? api.makes(block).length > 0 : false;
   return (
     <div
       className={'ed-toolbar' + (side ? ' is-side' : below ? ' is-below' : '')}
@@ -303,6 +306,20 @@ export function BlockBar({ api, id, side, below, style }: { api: EditorApi; id: 
       <button type="button" title="Mehrere auswählen (⌘-Klick, ⇧-Klick)" aria-label="Mehrere auswählen" onClick={stop(() => api.startPicking(id))}>
         <Icon icon={ListChecks} />
       </button>
+      {makes && loc && (
+        <button
+          type="button"
+          title="Daraus machen: Übungen aus diesem Baustein"
+          aria-label="Daraus machen"
+          aria-haspopup="dialog"
+          onClick={(e) => {
+            e.stopPropagation();
+            api.openInsert({ p: loc.p, i: loc.i + 1 }, e.currentTarget.getBoundingClientRect());
+          }}
+        >
+          <Icon icon={Split} />
+        </button>
+      )}
       {api.share && (
         <button type="button" title="Digital austeilen (Link und QR-Code)" aria-label="Digital austeilen" onClick={stop(() => api.share!([id]))}>
           <Icon icon={Send} />

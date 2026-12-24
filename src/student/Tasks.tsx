@@ -7,6 +7,7 @@ import { warmupRows } from '../model/abruf';
 import { exampleRows } from '../model/beispiel';
 import { jumble, statements } from '../model/language';
 import { crosswordClues, printedSteps, sortCards, timelineEntries, timelineView } from '../model/moreTasks';
+import { tableCells } from '../model/tabelle';
 import { lines, num, richParts, rows, segments, str } from '../model/text';
 import type { Block } from '../model/types';
 import { Marked } from '../sheet/parts';
@@ -284,6 +285,7 @@ function Body({ block, c }: { block: Block; c: Ctx }): ReactNode {
     }
     case 'table': {
       const cols = lines(p.cols);
+      const cells = tableCells(p);
       return (
         <div className="st-table-wrap">
           <table className="st-table">
@@ -301,8 +303,10 @@ function Body({ block, c }: { block: Block; c: Ctx }): ReactNode {
                 <tr key={k}>
                   <th>{r}</th>
                   {cols.slice(1).map((_, j) => (
-                    <td key={j}>
-                      <TextInput c={c} k={`t${k}-${j}`} wide />
+                    <td key={j} className={cells[k][j].open ? undefined : 'is-given'}>
+                      {/* Words around a gap stay beside its field. */}
+                      {cells[k][j].given && <Marked text={typo(cells[k][j].given.replace(/\[\[[^\]\n]*\]\]|_{3,}/g, '').trim(), c.lang)} />}
+                      {cells[k][j].open && <TextInput c={c} k={`t${k}-${j}`} wide />}
                     </td>
                   ))}
                 </tr>

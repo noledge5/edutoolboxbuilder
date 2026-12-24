@@ -4,7 +4,7 @@ import { useDialog } from '../ui/useDialog';
 const KEYS: [string, string][] = [
   ['⌘Z / ⇧⌘Z', 'Rückgängig / Wiederholen'],
   ['⌘C / ⌘X', 'Bausteine in die Ablage / ausschneiden'],
-  ['⌘V', 'Neuesten Eintrag der Ablage nach der Auswahl einfügen'],
+  ['⌘V', 'Nach der Auswahl einfügen: Bausteine aus der Ablage oder Text, Tabelle, Bild aus einer anderen App'],
   ['⌘D', 'Duplizieren'],
   ['⌘A', 'Alle Bausteine auswählen'],
   ['↑ / ↓', 'Vorheriger / nächster Baustein'],

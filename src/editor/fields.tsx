@@ -1,6 +1,6 @@
 // Form fields of the properties panel (Organic `.field` label + pill `.input`).
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { FileAudio, Globe, ImageUp, Sparkles, Trash2 } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { ChevronRight, FileAudio, Globe, ImageUp, Sparkles, Trash2 } from 'lucide-react';
 import { Icon } from '../icons';
 import { AudioPlayer } from '../ui/AudioPlayer';
 import type { SegOption } from '../model/blockTypes';
@@ -29,11 +29,25 @@ export function AreaField({ label, value, onChange }: { label: string; value: st
 /** IPA symbols that are hard to type, for vocabulary lists. */
 const IPA = ['ə', 'ɪ', 'iː', 'ʊ', 'uː', 'æ', 'ʌ', 'ɑː', 'ɒ', 'ɔː', 'ɜː', 'eɪ', 'aɪ', 'ɔɪ', 'aʊ', 'əʊ', 'ɪə', 'eə', 'θ', 'ð', 'ʃ', 'ʒ', 'tʃ', 'dʒ', 'ŋ', 'ˈ', 'ˌ'];
 
+/** The key that opens and closes a part of the panel that is needed now and then. */
+export function MoreButton({ open, onClick, children }: { open: boolean; onClick(): void; children: ReactNode }) {
+  return (
+    <button type="button" className={'ed-more' + (open ? ' is-open' : '')} aria-expanded={open} onClick={onClick}>
+      <Icon icon={ChevronRight} size={14} />
+      <span>{children}</span>
+    </button>
+  );
+}
+
+/** Opened once, the signs stay open for the next word list. */
+let ipaOpen = false;
+
 /** Multi-line field with a row of IPA symbols that are inserted where the cursor is. */
 export function IpaAreaField({ label, value, onChange }: { label: string; value: string; onChange(v: string): void }) {
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
   const caret = useRef<number | null>(null);
+  const [keys, setKeys] = useState(ipaOpen);
   useLayoutEffect(() => {
     const el = area.current;
     if (el && caret.current !== null) {
@@ -53,13 +67,18 @@ export function IpaAreaField({ label, value, onChange }: { label: string; value:
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <textarea ref={area} id={id} className="input" rows={6} lang="en" value={value} onChange={(e) => onChange(e.target.value)} />
-      <div className="ipa-keys" aria-label="Lautschrift-Zeichen einfügen">
-        {IPA.map((s) => (
-          <button key={s} type="button" className="ipa-key" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(s)}>
-            {s}
-          </button>
-        ))}
-      </div>
+      <MoreButton open={keys} onClick={() => setKeys((ipaOpen = !keys))}>
+        Lautschrift-Zeichen <span aria-hidden="true">ə θ ʃ …</span>
+      </MoreButton>
+      {keys && (
+        <div className="ipa-keys" role="group" aria-label="Lautschrift-Zeichen einfügen">
+          {IPA.map((s) => (
+            <button key={s} type="button" className="ipa-key" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(s)}>
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -213,7 +232,7 @@ export function SegField<V extends string | number | boolean>({ label, value, op
   const id = useId();
   // In the editor's panel the keys stand in a grid: short labels four to a row, long ones two.
   const longest = Math.max(0, ...options.map((o) => String(o.l).length));
-  const cols = options.length <= 2 ? options.length : longest <= 4 ? Math.min(options.length, 4) : 2;
+  const cols = options.length === 2 && longest > 16 ? 1 : options.length <= 2 ? options.length : longest <= 4 ? Math.min(options.length, 4) : 2;
   return (
     <div className="field">
       <label id={id}>{label}</label>
