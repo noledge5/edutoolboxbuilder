@@ -49,8 +49,8 @@ export function insertBlocks(doc: Doc, p: number, i: number, blocks: Block[]): D
 /** Index a dropped block ends up at on the target page, before removing it from its old place. */
 const dropIndex = (t: DropTarget): number => (t.pos === 'after' ? t.i + 1 : t.i);
 
-export function dropNewBlock(doc: Doc, type: BlockType, target: DropTarget): { doc: Doc; id: string } {
-  const block = createBlock(type);
+export function dropNewBlock(doc: Doc, type: BlockType, target: DropTarget, props?: BlockProps): { doc: Doc; id: string } {
+  const block = createBlock(type, props);
   return { doc: insertBlock(doc, target.p, dropIndex(target), block), id: block.id };
 }
 
@@ -238,6 +238,19 @@ export function frontOf(pages: Page[], p: number): number | null {
   if (!pages[p]?.back) return null;
   for (let k = p - 1; k >= 0; k--) if (!pages[k].back) return k;
   return null;
+}
+
+/** Task number (1, 2, 3 …) of each block on the page, or null for non-task blocks; a back page goes on from `start`. */
+export function taskNumbers(page: Page, start = 0): (number | null)[] {
+  let n = start;
+  return page.blocks.map((b) => (BLOCK_TYPES[b.type]?.task ? ++n : null));
+}
+
+/** Where a page's task numbers start: a back page goes on from the tasks of the pages before it on the same sheet. */
+export function taskStart(pages: Page[], p: number): number {
+  let n = 0;
+  for (let k = p - 1; k >= 0 && pages[k + 1]?.back; k--) n += pages[k].blocks.filter((b) => BLOCK_TYPES[b.type]?.task).length;
+  return n;
 }
 
 /** "Seite 2", "Seite 2 · Rückseite", or "Für die Lehrkraft" for a teacher page (numbered if there are several). */

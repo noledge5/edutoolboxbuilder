@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createBlock } from '../model/ops';
 import { seedDoc } from '../model/seed';
 import type { Block, Doc, Page } from '../model/types';
-import { phaseKind, pickedSlides, planRows, questionsOf, recallQuestions, suggestSlides, type EarlierLesson } from './fromDoc';
+import { questionsOf, recallQuestions, type EarlierLesson } from '../model/abruf';
+import { phaseKind, pickedSlides, planRows, suggestSlides } from './fromDoc';
 
 const page = (type: Page['type'], blocks: Block[], title = 'Seite'): Page => ({ title, kicker: '', type, form: 'allein', nameField: 'aus', blocks });
 const teacher = (...blocks: Block[]) => page('lehrkraft', blocks, 'Stundenverlauf');

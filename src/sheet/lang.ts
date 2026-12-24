@@ -43,6 +43,11 @@ export const SHEET_TEXT = {
     both: 'beide',
     mistake: 'Fehler',
     correction: 'Verbesserung',
+    example: 'So geht es',
+    yourTurn: 'Jetzt du',
+    controlMix: 'Streiche jede Lösung durch, die du gefunden hast.',
+    controlLeft: (n: number) => (n === 1 ? 'Ein Wort bleibt übrig.' : `${n} Wörter bleiben übrig.`),
+    controlTurn: 'Erst fertig arbeiten, dann das Blatt drehen und vergleichen.',
   },
   en: {
     name: 'Name:',
@@ -77,6 +82,11 @@ export const SHEET_TEXT = {
     both: 'both',
     mistake: 'Mistake',
     correction: 'Correction',
+    example: 'How to do it',
+    yourTurn: 'Your turn',
+    controlMix: 'Cross out every answer you have used.',
+    controlLeft: (n: number) => (n === 1 ? 'One word is left over.' : `${n} words are left over.`),
+    controlTurn: 'Finish first. Then turn the sheet around and compare.',
   },
 } satisfies Record<Lang, Record<string, unknown>>;
 

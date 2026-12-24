@@ -38,6 +38,9 @@ import { nextCut } from './fit';
 import { dropTargetAt, sameDrop } from './drop';
 import { ghostBesideCursor } from './ghostModifier';
 import { coherence } from '../model/coherence';
+import { subjectStart } from '../model/fachstart';
+import { addForLearning, warmupProps, type Sign } from '../model/lerncheck';
+import { LernCheckBar } from './LernCheck';
 import { JsonDialog } from './JsonDialog';
 import { KeysDialog } from './KeysDialog';
 import { DEFAULT_PRINT, PrintDialog, type PrintMode } from './PrintDialog';
@@ -134,6 +137,8 @@ export interface EditorProps {
   note?: string;
   /** The blocks most used in this subject, first in the toolbox. */
   favorites?: { label: string; types: BlockType[] };
+  /** The lines of a „Weißt du noch?“ from the lessons before this one, others for another `n`; '' when there are none. */
+  recall?(n: number): string;
   /** Opens the lesson's slides. */
   onSlides?(): void;
   /** Opens the slides and starts presenting. */
@@ -186,6 +191,7 @@ export function Editor({
   onInsertTaken,
   note = '',
   favorites,
+  recall,
   onSlides,
   onPresent,
   slideCount = 0,
@@ -477,6 +483,9 @@ export function Editor({
   }, [fitZoom]);
 
   const audios = useMemo(() => audioChoices(material), [material]);
+  /** What a new block starts with when the library knows better than its example: „Weißt du noch?“ takes real questions. */
+  const freshProps = (type: BlockType) => (type === 'warmup' ? warmupProps(doc.lang, recall?.(0) ?? '') : subjectStart(type, doc.sheet?.subject ?? '', doc.lang));
+
   const api: EditorApi = {
     doc: shownDoc,
     sel,
@@ -499,9 +508,10 @@ export function Editor({
     toPool: onAddMaterial && ((ids) => toPool(ids)),
     share: onShare && ((ids) => onShare(latest.current.doc, ids)),
     startEdit,
+    recall,
     addBlock: (type) => {
       const at = ops.insertionPoint(doc, sel);
-      const block = ops.createBlock(type);
+      const block = ops.createBlock(type, freshProps(type));
       commit(ops.insertBlock(doc, at.p, at.i, block), { select: { kind: 'block', id: block.id } });
     },
     insertAfter: (id, blocks) => {
@@ -741,6 +751,22 @@ export function Editor({
     requestAnimationFrame(() => document.querySelector(`[data-block-id="${CSS.escape(insert.blocks[0].id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   }, [insert, autoFit, onInsertTaken, commit]);
 
+  const canRecall = useMemo(() => !!recall?.(0), []); // eslint-disable-line react-hooks/exhaustive-deps -- the lessons before do not change while this one is open
+
+  const showBlock = (id: string) => {
+    select({ kind: 'block', id });
+    requestAnimationFrame(() => document.querySelector(`[data-block-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  };
+
+  /** „Einfügen“ in the Lern-Check: one undo step, and the new block comes into view. */
+  const addLearning = (s: Sign) => {
+    if (!s.add) return;
+    const r = addForLearning(doc, s.add, s.add === 'warmup' ? recall?.(0) : '', s.blockId);
+    if (!r.ids.length) return;
+    commit(r.doc);
+    showBlock(r.ids[0]);
+  };
+
   const appliedNotice = (d: Doc, text: string) => {
     startFit();
     const n = ai ? coherence(d).length : 0;
@@ -966,7 +992,7 @@ export function Editor({
     if (item.kind === 'pool') {
       insertPool(item.id, target);
     } else if (item.kind === 'new') {
-      const r = ops.dropNewBlock(doc, item.type, target);
+      const r = ops.dropNewBlock(doc, item.type, target, freshProps(item.type));
       commit(r.doc, { select: { kind: 'block', id: r.id } });
     } else if (item.kind === 'clip') {
       paste(item.id, target);
@@ -1230,7 +1256,13 @@ export function Editor({
                 </button>
               </div>
             )}
-            <ZoomDock zoom={zoom} pages={shownDoc.pages.length} onZoom={(dir) => setZoom(zoom + dir * 0.1)} onFit={fitZoom} />
+            <ZoomDock
+              zoom={zoom}
+              pages={shownDoc.pages.length}
+              left={editing && <LernCheckBar doc={doc} canRecall={canRecall} onAdd={addLearning} onShow={showBlock} />}
+              onZoom={(dir) => setZoom(zoom + dir * 0.1)}
+              onFit={fitZoom}
+            />
           </div>
           {editing && <PropertiesPanel api={api} open={!compact || (panelOpen && sel !== null && inline === null)} compact={compact} onClose={() => setPanelOpen(false)} />}
         </div>

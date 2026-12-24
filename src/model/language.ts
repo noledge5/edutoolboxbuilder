@@ -1,7 +1,6 @@
 // Pure helpers for the language blocks and for whole-sheet features: jumbled sentences, points and grade
 // scale, tip cards, and the vocabulary of a unit (CSV export, vocabulary test).
-import { BLOCK_TYPES } from './blockTypes';
-import { sheetNumbers } from './ops';
+import { sheetNumbers, taskNumbers, taskStart } from './ops';
 import { num, rows, str } from './text';
 import type { Block, Doc } from './types';
 import { seeded, shuffle } from './zufall';
@@ -43,7 +42,7 @@ export function jumble(line: string): Jumble {
 
 export interface TaskRef {
   block: Block;
-  /** Printed page number (null on a teacher page) and task number on the page. */
+  /** Printed page number (null on a teacher page) and task number as on the sheet (a back page counts on). */
   page: number | null;
   num: number;
 }
@@ -53,8 +52,8 @@ export function docTasks(doc: Doc): TaskRef[] {
   const pages = sheetNumbers(doc);
   const out: TaskRef[] = [];
   doc.pages.forEach((pg, p) => {
-    let n = 0;
-    for (const b of pg.blocks) if (BLOCK_TYPES[b.type]?.task) out.push({ block: b, page: pages[p], num: ++n });
+    const nums = taskNumbers(pg, taskStart(doc.pages, p));
+    pg.blocks.forEach((b, i) => nums[i] && out.push({ block: b, page: pages[p], num: nums[i] }));
   });
   return out;
 }

@@ -3,7 +3,6 @@
 import { useContext, useMemo, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { User, Users } from 'lucide-react';
 import { Icon } from '../icons';
-import { BLOCK_TYPES } from '../model/blockTypes';
 import { frontOf } from '../model/ops';
 import { THEMES, WORK_FORMS_EN, type SheetTheme } from '../model/themes';
 import type { Doc, Page } from '../model/types';
@@ -13,23 +12,12 @@ import { Editable } from './inlineEdit';
 import { SheetModeContext } from './sheetMode';
 import { SHEET_TEXT, SheetDocContext } from './lang';
 
+export { taskNumbers, taskStart } from '../model/ops';
+
 export const PAGE_W = 794;
 export const PAGE_H = 1123;
 
 export const themeOf = (page: Page): SheetTheme => THEMES[page.type] ?? THEMES.uebung;
-
-/** Task number (1, 2, 3 …) of each block on the page, or null for non-task blocks; a back page goes on from `start`. */
-export function taskNumbers(page: Page, start = 0): (number | null)[] {
-  let n = start;
-  return page.blocks.map((b) => (BLOCK_TYPES[b.type]?.task ? ++n : null));
-}
-
-/** Where a page's task numbers start: a back page goes on from the tasks of the pages before it on the same sheet. */
-export function taskStart(pages: Page[], p: number): number {
-  let n = 0;
-  for (let k = p - 1; k >= 0 && pages[k + 1]?.back; k--) n += pages[k].blocks.filter((b) => BLOCK_TYPES[b.type]?.task).length;
-  return n;
-}
 
 export const themeVars = (t: SheetTheme): CSSProperties =>
   ({

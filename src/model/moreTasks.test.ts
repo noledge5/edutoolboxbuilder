@@ -1,19 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { BOTH, crosswordClues, errorFixes, errorParts, NONE, orderSteps, sortBank, sortCards, timelineEntries, timelineView } from './moreTasks';
+import { BOTH, crosswordClues, errorFixes, errorParts, NONE, orderSteps, orderTestCopy, printedSteps, sortBank, sortCards, stepLines, timelineEntries, timelineView } from './moreTasks';
+
+it('behält die Einrückung von Programmzeilen, auch in der Testfassung', () => {
+  const p = { items: '  for i in range(3):\n\n  \tprint(i)  \n  print("fertig")', code: '1' };
+  expect(stepLines(p)).toEqual(['for i in range(3):', '    print(i)', 'print("fertig")']);
+  const copy = orderTestCopy(p, 'x');
+  expect(printedSteps(copy, 'x').map((s) => s.text)).toEqual(printedSteps(p, 'x').map((s) => s.text));
+  // Without the switch, lines are sentences.
+  expect(stepLines({ ...p, code: '' })[1]).toBe('print(i)');
+});
 
 describe('orderSteps', () => {
   const steps = 'Wasser verdunstet\nWasserdampf steigt auf\nWolken bilden sich\nEs regnet';
   it('shuffles, never in the right order, the same way every time', () => {
-    const a = orderSteps(steps, 'b1');
-    expect(a).toEqual(orderSteps(steps, 'b1'));
+    const a = orderSteps({ items: steps }, 'b1');
+    expect(a).toEqual(orderSteps({ items: steps }, 'b1'));
     expect(a.map((s) => s.pos)).not.toEqual([1, 2, 3, 4]);
     expect([...a].sort((x, y) => x.pos - y.pos).map((s) => s.text)).toEqual(steps.split('\n'));
   });
   it('leaves one step as it is', () => {
-    expect(orderSteps('Nur einer', 'x')).toEqual([{ text: 'Nur einer', pos: 1 }]);
+    expect(orderSteps({ items: 'Nur einer' }, 'x')).toEqual([{ text: 'Nur einer', pos: 1 }]);
   });
   it('another seed (group B) can change the order', () => {
-    const seeds = ['b1', 'b1B', 'b2', 'b3'].map((s) => orderSteps(steps, s).map((x) => x.pos).join());
+    const seeds = ['b1', 'b1B', 'b2', 'b3'].map((s) => orderSteps({ items: steps }, s).map((x) => x.pos).join());
     expect(new Set(seeds).size).toBeGreaterThan(1);
   });
 });

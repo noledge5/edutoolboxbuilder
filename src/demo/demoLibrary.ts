@@ -81,11 +81,13 @@ export function demoLibrary(): Library {
     { ...lesson(klima, 2, 'Der Treibhauseffekt', null, '', 2), doc: { ...seed, footer: `${FOOTER} · Geographie` } },
     lesson(klima, 3, 'Natürlich oder gemacht?', [
       page('Natürlicher und zusätzlicher Treibhauseffekt', 'Klasse 9 · Sicherung', 'sicherung', 'allein', [
+        b('warmup', { items: 'Wie hat sich der CO₂-Gehalt seit 1958 entwickelt? | Er ist stetig gestiegen. | Stunde 1\nWelches Glas wurde im Versuch wärmer? | das Glas mit der Folie | Stunde 2' }),
         b('heading', { text: 'Ohne Treibhauseffekt kein Leben' }),
         b('gap', { prompt: 'Ergänze.', text: 'Ohne den natürlichen Treibhauseffekt läge die Durchschnittstemperatur bei [[−18]] °C, mit ihm bei etwa [[15]] °C.' }),
         b('match', { prompt: 'Ordne zu.', left: 'Kohlenstoffdioxid\nMethan\nLachgas', right: 'Rinderhaltung und Reisanbau\nDüngung in der Landwirtschaft\nVerbrennen von Kohle, Öl und Gas', solution: '2, 3, 1' }),
         b('wordbank', { words: 'Verkehr\nIndustrie\nLandwirtschaft\nHeizen' }),
         b('merksatz', { text: 'Der Mensch [[verstärkt]] den natürlichen Treibhauseffekt.' }),
+        b('control', {}),
       ]),
     ], '', 50),
     lesson(klima, 4, 'Folgen in Europa', null, 'Gruppenpuzzle: Alpen, Mittelmeer, Nordsee. Je Gruppe ein Steckbrief.', 120),
@@ -179,6 +181,14 @@ export function demoLibrary(): Library {
     ], '', 6),
     lesson(school, 2, 'Telling the time', [
       page('What time is it?', 'Class 6 · Unit 1: Back to school', 'uebung', 'allein', [
+        b('example', {
+          prompt: 'How do you say the time? Look at the example. Then do the same.',
+          help: 'Wie sagt man die Uhrzeit? Schau dir das Beispiel an. Mach es dann genauso.',
+          given: '7:40',
+          own: '9:50',
+          steps: 'Before or after half past? | after: use “to”\nMinutes to the next hour | 20 minutes to 8\nSay it | It’s twenty to eight.',
+          yours: '[[after]]: use “[[to]]”\n[[10]] minutes to [[10]]\n[[It’s ten to ten.]]',
+        }),
         b('match', { prompt: 'Match the clocks and the times.', left: 'quarter past eight\nhalf past nine\nten to eleven', right: '9:30\n10:50\n8:15', solution: '2, 3, 1' }),
         b('mc', { prompt: 'School starts at 7:55. That is …', options: '*five to eight\nfive past eight\nfive to seven' }),
         b('merksatz', { text: 'We say [[past]] after the hour and [[to]] before the next hour.' }),
@@ -261,6 +271,11 @@ export function demoLibrary(): Library {
         b('table', { prompt: 'Verfolge das Programm Schritt für Schritt.', cols: 'Durchlauf\ni\nsumme', rows: '1\n2\n3\n4\n5' }),
         b('mc', { prompt: 'Was gibt das Programm aus?', options: '5\n10\n*15' }),
         b('open', { prompt: 'Ändere das Programm so, dass es die Zahlen von 1 bis 100 addiert.', lines: 3 }),
+        b('order', {
+          prompt: 'Das Programm soll den Countdown 3, 2, 1, „Start!“ ausgeben. Bringe die Zeilen in die richtige Reihenfolge.',
+          items: 'zahl = 3\nwhile zahl > 0:\n    print(zahl)\n    zahl = zahl - 1\nprint("Start!")',
+          code: '1',
+        }),
       ]),
     ], '', 12),
     lesson(algo, 2, 'Verzweigungen', null, 'if, elif, else am Beispiel Notenrechner.', 130),
@@ -272,7 +287,24 @@ export function demoLibrary(): Library {
     ], '', 125),
   ];
   const daten = mod('demo-inf10-m2', 'Informatik', 10, 2, 'Daten und Codierung', 'binary', '', 3);
-  const datenLessons = [lesson(daten, 1, 'Binärzahlen', null, 'Zählen mit zwei Fingern: von 0 bis 31.', 170)];
+  // A sheet that teaches a way: recall, a worked example beside the first own try, practice, and words to check with.
+  const datenLessons = [
+    lesson(daten, 1, 'Binärzahlen', [
+      page('Zählen mit 0 und 1', 'Klasse 10 · Daten und Codierung', 'uebung', 'allein', [
+        b('warmup', { items: 'Was gibt print(2 + 3 * 4) aus? | 14 | Modul 1, Stunde 1\nWas macht eine for-Schleife? | Sie wiederholt Befehle eine bestimmte Zahl von Malen. | Modul 1, Stunde 1' }),
+        b('example', {
+          prompt: 'Schau dir das Beispiel an. Rechne dann genauso.',
+          given: '13 als Binärzahl',
+          steps: 'Durch 2 teilen, Rest notieren | 13 : 2 = 6 Rest 1\nMit dem Ergebnis weiter | 6 : 2 = 3 Rest 0\nBis 0 herauskommt | 3 : 2 = 1 Rest 1; 1 : 2 = 0 Rest 1\nReste von unten nach oben lesen | 1101',
+          own: '10 als Binärzahl',
+          yours: '10 : 2 = [[5]] Rest [[0]]\n5 : 2 = [[2]] Rest [[1]]\n2 : 2 = [[1]] Rest [[0]]; 1 : 2 = [[0]] Rest [[1]]\n[[1010]]',
+        }),
+        b('gap', { prompt: 'Rechne um.', text: '6 = [[110]] · 9 = [[1001]] · 15 = [[1111]] · 1100 = [[12]] · 10101 = [[21]]' }),
+        b('open', { prompt: 'Warum reichen einem Computer zwei Ziffern? Erkläre es in zwei Sätzen.', lines: 3 }),
+        b('control', { mode: 'mix', extra: '1011' }),
+      ]),
+    ], '', 170),
+  ];
 
   // — Biologie —
   const wald = mod('demo-bio5-m1', 'Biologie', 5, 1, 'Tiere im Wald', 'squirrel', 'Säugetiere und Vögel des Waldes, Steckbriefe, Spuren.', 4);

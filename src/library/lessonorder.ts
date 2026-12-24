@@ -1,7 +1,7 @@
 // The order of the lessons in a module: moving a lesson to another place or into another module, putting a new one
 // in between, taking one out into the module's Materialpool and back, and quiet hints when the order looks wrong for
 // teaching (A2 of docs/plan-gemeinsam-2027.md).
-import { questionsOf } from '../slides/fromDoc';
+import { questionsOf } from '../model/abruf';
 import { gradeLabel, lessonCode } from './model';
 import { roleLabel } from './planning';
 import type { Lesson, Module } from './types';

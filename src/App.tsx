@@ -19,6 +19,7 @@ import {
   vocabTestLesson,
   gradeVocab,
   inOrder,
+  practiceLesson,
   vocabLesson,
   changedByMe,
 } from './library/model';
@@ -58,7 +59,7 @@ import { YearPlanView } from './library/YearPlanView';
 import { BW_2026_27 } from './library/yearplan';
 import { insertLesson, putBack, takeOut } from './library/lessonorder';
 import { lessonContext } from './ai/context';
-import { recallQuestions } from './slides/fromDoc';
+import { recallQuestions, warmupItems } from './model/abruf';
 import { AiGradeContext } from './ai/ImageAiPane';
 import { classNotes, ClassNotesContext } from './ai/classNotes';
 import { applyModulePlan } from './ai/moduleplan';
@@ -945,6 +946,7 @@ export function App() {
         })()}
         onReview={() => setReviewing({ lessonId: lesson.id })}
         favorites={{ label: `Oft in ${m.subject}`, types: favoriteBlocks(lib, m.subject) }}
+        recall={(n) => warmupItems(recallQuestions(earlierLessons(libRef.current!, m, lesson.number), lesson.number + n), m.lang)}
         pdf={pendingPdf?.lessonId === lesson.id ? pendingPdf.file : undefined}
         onPdfTaken={takePdf}
         startAi={pendingAi === lesson.id}
@@ -1023,7 +1025,7 @@ export function App() {
         ctx={slideContext(m, lesson, lib.settings)}
         doc={docForLesson(m, lesson)}
         lessonTitle={lesson.title}
-        suggest={{ earlier: earlierLessons(lib, m, lesson), lessonNumber: lesson.number }}
+        suggest={{ earlier: earlierLessons(lib, m, lesson.number), lessonNumber: lesson.number }}
         place={`${m.subject} · Klasse ${m.grade} · Modul ${m.number} · Stunde ${lesson.number}: ${lesson.title}`}
         onChange={(slides) => putContent(lesson.id, mine, { slides }).catch(failed)}
         onVersions={mine ? undefined : () => setVersionsOf(lesson.id)}
@@ -1051,7 +1053,7 @@ export function App() {
             help: m.help,
             plan: lessonContext(cur, m, lesson),
             notes: classNotes(cur.settings, m.subject, m.grade),
-            recall: recallQuestions(earlierLessons(cur, m, lesson), lesson.number),
+            recall: recallQuestions(earlierLessons(cur, m, lesson.number), lesson.number),
             pool: (cur.modules.find((x) => x.id === m.id)?.material ?? []).filter((x) => x.kind === 'bild' && x.file).map((x) => ({ id: x.file, name: x.name })),
           };
         }}
@@ -1211,6 +1213,11 @@ export function App() {
         knownVocab={gradeVocab(lib, m)}
         onVocabLesson={(pages) => {
           const l = vocabLesson(libRef.current!, m, pages);
+          putLesson(l).catch(failed);
+          go({ view: 'lesson', id: l.id });
+        }}
+        onPracticeLesson={(pages) => {
+          const l = practiceLesson(libRef.current!, m, pages);
           putLesson(l).catch(failed);
           go({ view: 'lesson', id: l.id });
         }}

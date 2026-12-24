@@ -234,3 +234,35 @@
   .tb-grid > .tb-item, .tb-grid .tb-icon, .app .tb-group-label svg { transition: none; }
   .tb-grid > .tb-item:active { transform: none; }
 }
+
+/* — Lern-Check: time and learning signs in the desk's foot, the list opens above it (LernCheck.tsx) — */
+.lc { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px 12px; }
+.lc-time { color: var(--ui-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lc-time::before { content: '·'; margin-right: 12px; }
+.lc-button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--ui-rule); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink-2); font: 500 13px var(--ui-font); white-space: nowrap; cursor: pointer; }
+.lc-button:hover, .lc-button.is-open { border-color: var(--ui-rule-2); color: var(--ui-ink); }
+.lc-button.is-open svg:last-child { transform: rotate(180deg); }
+.lc-button:focus-visible, .lc-panel button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.lc-count { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.lc-dots { display: inline-flex; gap: 4px; }
+.lc-dots span { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ui-rule-2); }
+.lc-dots .is-ok { background: var(--ui-good); box-shadow: none; }
+.lc-panel { position: absolute; z-index: 30; bottom: calc(100% + 12px); left: 0; width: min(420px, calc(100vw - 32px)); max-height: min(70vh, 620px); overflow: auto; padding: 16px; border-radius: var(--ui-radius-card); background: var(--ui-surface); box-shadow: var(--ui-shadow-pop); color: var(--ui-ink); }
+.lc-head { display: flex; align-items: center; justify-content: space-between; }
+.lc-head h2 { margin: 0; font: 600 18px/1.3 var(--ui-font-display); }
+.lc-panel ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.lc-panel li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 12px 0; border-top: 1px solid var(--ui-rule); font: 400 14px/1.45 var(--ui-font); }
+.lc-panel li p { margin: 2px 0 0; color: var(--ui-ink-2); }
+.lc-mark { width: 20px; height: 20px; display: grid; place-items: center; color: var(--ui-warn); }
+.lc-panel .is-ok .lc-mark { color: var(--ui-good); }
+.lc-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.lc-acts .btn { min-height: 36px; font-size: 13.5px; }
+.lc-foot { margin: 4px 0 0; color: var(--ui-muted); font: 400 12.5px/1.45 var(--ui-font); }
+.lc .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 900px) {
+  .lc-dots { display: none; }
+}
+@media (max-width: 700px) {
+  .desk-count, .lc-time { display: none; }
+  .lc-panel { left: -8px; }
+}

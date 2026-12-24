@@ -11,9 +11,20 @@ export interface OrderStep {
   pos: number;
 }
 
+/** The lines of a Reihenfolge; those of a program (`code`) keep their indentation, a tab counts as four spaces. */
+export function stepLines(p: BlockProps): string[] {
+  if (str(p.code) !== '1') return lines(p.items);
+  const all = str(p.items)
+    .split('\n')
+    .map((l) => l.replace(/\t/g, '    ').trimEnd())
+    .filter(Boolean);
+  const indent = Math.min(...all.map((l) => l.length - l.trimStart().length));
+  return all.map((l) => l.slice(indent));
+}
+
 /** The steps of a Reihenfolge as printed: shuffled with a seed, never in the right order (from two steps on). */
-export function orderSteps(x: PropValue | undefined, seed: string): OrderStep[] {
-  const steps = lines(x).map((text, i) => ({ text, pos: i + 1 }));
+export function orderSteps(p: BlockProps, seed: string): OrderStep[] {
+  const steps = stepLines(p).map((text, i) => ({ text, pos: i + 1 }));
   if (steps.length < 2) return steps;
   for (let t = 0; t < 12; t++) {
     const s = shuffle(steps, seeded(`reihenfolge:${seed}:${t}`));
@@ -37,10 +48,10 @@ export interface PrintedStep {
 export function printedSteps(p: BlockProps, seed: string): PrintedStep[] {
   if (str(p.printed) === '1') {
     const at = str(p.given) === '' ? -1 : num(p.given, -1);
-    return lines(p.items).map((text, k) => ({ text, pos: k === at ? 1 : null, given: k === at }));
+    return stepLines(p).map((text, k) => ({ text, pos: k === at ? 1 : null, given: k === at }));
   }
   const example = str(p.first) === '1';
-  return orderSteps(p.items, seed).map((s) => ({ text: s.text, pos: s.pos, given: example && s.pos === 1 }));
+  return orderSteps(p, seed).map((s) => ({ text: s.text, pos: s.pos, given: example && s.pos === 1 }));
 }
 
 /** A Reihenfolge for a test copy: the steps as printed, the right order taken out. */

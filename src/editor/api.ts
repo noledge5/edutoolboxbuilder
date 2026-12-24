@@ -28,6 +28,8 @@ export interface EditorApi {
   /** Starts editing a text right on the page (see sheet/inlineEdit.tsx), selecting its block or page. */
   startEdit(target: string, s: Selection): void;
   addBlock(type: BlockType): void;
+  /** The lines of a „Weißt du noch?“ with questions of earlier lessons, others for another `n`; '' when there are none. */
+  recall?(n: number): string;
   duplicateBlock(id: string): void;
   deleteBlock(id: string): void;
   moveBlock(id: string, dir: -1 | 1): void;

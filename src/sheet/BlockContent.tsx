@@ -15,7 +15,7 @@ import { typo, useSheetDoc, useSheetLang, useSheetText } from './lang';
 import { Figure } from './Figure';
 import { TaskRail } from './TaskRail';
 import { LanguageBlock, LanguageTaskBody } from './LanguageBlocks';
-import { ChartBlock, MORE_TASKS, MoreTaskBody } from './MoreBlocks';
+import { ChartBlock, ControlBlock, MORE_TASKS, MoreTaskBody } from './MoreBlocks';
 
 /** Block types drawn by LanguageBlocks.tsx. */
 const LANGUAGE_BLOCKS = new Set<BlockType>([
@@ -238,6 +238,8 @@ function BlockBody({ block, taskNum, editing, onImageFile, onPicFile }: BlockCon
       );
     case 'recall':
       return <RecallBlock title={str(p.title)} items={rows(p.items)} always={str(p.answers) !== 'loesung'} titleTarget={t('title')} />;
+    case 'control':
+      return <ControlBlock block={block} target={t} editing={editing} />;
     case 'selfcheck':
       return (
         <div className="ws-self">

@@ -1,5 +1,5 @@
-import { useId, useState, type ReactNode } from 'react';
-import { Archive, ClipboardCopy, Copy, File, ListChecks, Send, Trash2, X } from 'lucide-react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import { Archive, ClipboardCopy, Copy, File, ListChecks, RefreshCw, Send, Trash2, X } from 'lucide-react';
 import { BLOCK_ICONS, Icon } from '../icons';
 import { BLOCK_TYPES, SPAN_OPTIONS, type FieldDef } from '../model/blockTypes';
 import { blocksOf, frontOf, getBlock, pageLabel } from '../model/ops';
@@ -116,6 +116,32 @@ function SymbolField({ label, value, auto, onPick }: { label: string; value: str
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** „Weißt du noch?“: questions from the lessons before, others with every press. */
+function RecallField({ recall, current, onPick }: { recall(n: number): string; current: string; onPick(items: string): void }) {
+  const [n, setN] = useState(0);
+  const found = useMemo(() => recall(0), []); // eslint-disable-line react-hooks/exhaustive-deps -- the lessons before do not change here
+  if (!found) return <p className="panel-note">Keine frühere Stunde hat Abruffragen, einen Merksatz oder kurze Aufgaben mit Lösung. Schreib die Fragen selbst.</p>;
+  // The next choice that is not what stands there already (a small pool repeats itself).
+  const next = () => {
+    for (let k = n + 1; k < n + 13; k++) {
+      const items = recall(k);
+      if (items !== current) {
+        setN(k);
+        return onPick(items);
+      }
+    }
+  };
+  return (
+    <div className="field">
+      <button type="button" className="btn btn-secondary ui-btn" onClick={next}>
+        <Icon icon={RefreshCw} />
+        Andere Fragen holen
+      </button>
+      <p className="panel-note">Aus der letzten Stunde, einer Stunde davor und einem früheren Modul. Was schon einmal dran war, kommt später.</p>
     </div>
   );
 }
@@ -253,6 +279,7 @@ function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; 
       )}
       <div className="panel-section">
         <SegField label="Breite im 12er-Raster" value={block.span} options={SPAN_OPTIONS} onPick={(v) => api.setSpan(block.id, v)} />
+        {block.type === 'warmup' && api.recall && <RecallField key={block.id} recall={api.recall} current={str(block.props.items)} onPick={set('items')} />}
         {T.fields.map(field)}
       </div>
       <div className="panel-row ed-block-actions">

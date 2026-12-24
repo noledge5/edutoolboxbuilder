@@ -1,6 +1,8 @@
 // Digital tasks: each task block is cut into parts the student answers (slots), with the answers stored on the
 // worksheet as the expected ones. The student view draws the slots, the teacher's evaluation grades them; a test
 // copy for the students has the solutions taken out (`stripSolutions`). Pure, so it is tested without a browser.
+import { warmupRows } from '../model/abruf';
+import { exampleRows, exampleTestCopy } from '../model/beispiel';
 import { labelsWithoutWords } from '../model/labels';
 import { BLOCK_TYPES } from '../model/blockTypes';
 import { jumble, statements } from '../model/language';
@@ -35,7 +37,7 @@ export interface Slot {
 }
 
 /** Task blocks that can be answered on a device; others show as on the sheet (or "auf Papier"). */
-export const DIGITAL_TASKS = new Set(['mc', 'gap', 'truefalse', 'match', 'table', 'open', 'jumble', 'transform', 'foldtest', 'picvocab', 'wordweb', 'syntax', 'mediation', 'writing', 'order', 'sort', 'timeline', 'profile', 'crossword']);
+export const DIGITAL_TASKS = new Set(['mc', 'gap', 'truefalse', 'match', 'table', 'open', 'jumble', 'transform', 'foldtest', 'picvocab', 'wordweb', 'syntax', 'mediation', 'writing', 'order', 'sort', 'timeline', 'profile', 'crossword', 'warmup', 'example']);
 
 /** The middle of two circles (Sortieren as Venn): the value of the choice "beide". */
 export const SORT_BOTH = 'b';
@@ -52,6 +54,9 @@ const sortSeveral = (p: Block['props']) =>
 
 /** Gaps in a line: `[[answer]]`, or `___` without an answer. */
 const gapsOf = (text: string) => segments(text).filter((s) => s.blank);
+
+/** An answer to compare letter by letter: a word or two, a number. */
+const isShort = (a: string) => !!a && a.length <= 30 && a.split(/\s+/).length <= 3;
 
 /** All slots of a task block, in reading order. */
 export function taskSlots(b: Block): Slot[] {
@@ -87,6 +92,11 @@ export function taskSlots(b: Block): Slot[] {
       const sol = cellRows(p.solution);
       return lines(p.rows).flatMap((r, k) => cols.slice(1).map((c, j) => ({ key: `t${k}-${j}`, kind: 'text' as const, expected: sol[k]?.[j] ?? '', label: `${r} · ${c}` })));
     }
+    case 'warmup':
+      // Short answers count as right or wrong; for longer ones there is more than one way to say it.
+      return warmupRows(p.items).map((r, i) => (isShort(r.a) ? { key: `q${i}`, kind: 'text', expected: r.a, label: r.q } : { key: `q${i}`, kind: 'free', expected: '', label: r.q }));
+    case 'example':
+      return exampleRows(p).flatMap((r, i) => gapsOf(r.yours).map((g, k) => ({ key: `e${i}-${k}`, kind: 'text' as const, expected: g.solution ?? '', label: r.head || `${i + 1}. Schritt` })));
     case 'open':
     case 'mediation':
       return [{ key: 'a', kind: 'free', expected: '', label: str(p.prompt) || BLOCK_TYPES[b.type].label }];
@@ -263,6 +273,17 @@ export function stripSolutions(b: Block): Block {
           .map((s) => s.text)
           .join('\n'),
       );
+      break;
+    case 'warmup':
+      set(
+        'items',
+        warmupRows(p.items)
+          .map((r) => `${r.q} | | ${r.where}`)
+          .join('\n'),
+      );
+      break;
+    case 'example':
+      Object.assign(p, exampleTestCopy(p));
       break;
     case 'match':
     case 'table':

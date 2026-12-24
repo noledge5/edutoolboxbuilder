@@ -71,8 +71,8 @@ export interface Submission {
   at: number;
 }
 
-/** Blocks that stay with the teacher (planning, grading). */
-const TEACHER_ONLY = new Set(['plan', 'goal', 'hook', 'expect', 'recall', 'gradescale', 'tipcards']);
+/** Blocks that stay with the teacher (planning, grading), and the Selbstkontrolle: on the device „Prüfen“ does that, and a test must not carry its solutions. */
+const TEACHER_ONLY = new Set(['control', 'plan', 'goal', 'hook', 'expect', 'recall', 'gradescale', 'tipcards']);
 
 const pageOf = (doc: Doc, p: number, blocks: Block[]): AssignmentPage => ({ title: doc.pages[p].title, kicker: doc.pages[p].kicker, type: doc.pages[p].type, blocks });
 

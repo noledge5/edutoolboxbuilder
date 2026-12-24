@@ -48,6 +48,9 @@ import {
   SpellCheck,
   Puzzle,
   TextSearch,
+  Brain,
+  Footprints,
+  ListTodo,
   type LucideIcon,
 } from 'lucide-react';
 import type { BlockType } from './model/types';
@@ -76,6 +79,9 @@ export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   errors: SpellCheck,
   crossword: Puzzle,
   wordsearch: TextSearch,
+  warmup: Brain,
+  example: Footprints,
+  control: ListTodo,
   selfcheck: SmilePlus,
   plan: CalendarClock,
   goal: Target,

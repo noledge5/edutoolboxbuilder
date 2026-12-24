@@ -404,6 +404,7 @@ export const BLOCK_TYPES: Record<BlockType, BlockTypeDef> = {
       prompt: 'Bringe die Schritte in die richtige Reihenfolge. Nummeriere sie.',
       items: 'Die Sonne erwärmt das Wasser der Meere.\nWasser verdunstet und steigt als Wasserdampf auf.\nDer Wasserdampf kühlt ab, es bilden sich Wolken.\nEs regnet oder schneit.\nDas Wasser fließt in Flüssen zurück ins Meer.',
       show: 'nummern',
+      code: '',
       first: '',
       ...TASK_DEFAULTS,
     },
@@ -417,6 +418,15 @@ export const BLOCK_TYPES: Record<BlockType, BlockTypeDef> = {
         options: [
           { v: 'nummern', l: 'Nummerieren' },
           { v: 'schneiden', l: 'Ausschneiden' },
+        ],
+      },
+      {
+        key: 'code',
+        label: 'Zeilen',
+        kind: 'seg',
+        options: [
+          { v: '', l: 'Text' },
+          { v: '1', l: 'Programm' },
         ],
       },
       {
@@ -710,6 +720,68 @@ export const BLOCK_TYPES: Record<BlockType, BlockTypeDef> = {
           { v: 'loesung', l: 'Nur in der Lösungsfassung' },
         ],
       },
+    ],
+  },
+  warmup: {
+    label: 'Weißt du noch?',
+    group: 2,
+    task: true,
+    span: 12,
+    defaults: {
+      prompt: 'Weißt du noch? Antworte aus dem Kopf, ohne Heft und Buch.',
+      items: 'Nenne drei wichtige Wörter aus der letzten Stunde. | | letzte Stunde\nErkläre eines davon in einem Satz. | | letzte Stunde',
+      ...TASK_DEFAULTS,
+    },
+    fields: taskFields([PROMPT, { key: 'items', label: 'Fragen (je Zeile: Frage | Antwort | Woher)', kind: 'area' }]),
+  },
+  example: {
+    label: 'Lösungsbeispiel',
+    group: 2,
+    task: true,
+    span: 12,
+    defaults: {
+      prompt: 'Lies das Beispiel Schritt für Schritt. Löse dann deine Aufgabe genauso.',
+      given: 'Klimadiagramm von Kairo: 22 °C, 25 mm Niederschlag im Jahr',
+      own: 'Klimadiagramm von Manaus: 27 °C, 2 300 mm Niederschlag im Jahr',
+      steps: 'Temperatur beschreiben | Es ist warm, der Winter ist mild.\nNiederschlag beschreiben | Es regnet fast nie.\nSchluss ziehen | Kairo liegt in der Wüste.',
+      yours: 'Es ist das ganze Jahr [[heiß]].\nEs regnet [[sehr viel]].\n[[Manaus liegt im tropischen Regenwald.]]',
+      fade: '',
+      ...TASK_DEFAULTS,
+    },
+    fields: taskFields([
+      PROMPT,
+      { key: 'given', label: 'Beispiel: die Aufgabe', kind: 'area' },
+      { key: 'steps', label: 'Beispiel: die Schritte (je Zeile: Schritt | so geht er)', kind: 'area' },
+      { key: 'own', label: 'Jetzt du: die neue Aufgabe', kind: 'area' },
+      { key: 'yours', label: 'Jetzt du: die Schritte (je Zeile wie oben, Lücke mit [[Lösung]])', kind: 'area' },
+      {
+        key: 'fade',
+        label: 'Hilfe bei „Jetzt du“',
+        kind: 'seg',
+        options: [
+          { v: '', l: 'Mit Lücken' },
+          { v: 'linien', l: 'Nur Linien' },
+        ],
+      },
+    ]),
+  },
+  control: {
+    label: 'Selbstkontrolle',
+    group: 5,
+    span: 12,
+    defaults: { title: 'Kontrolliere dich selbst', mode: 'kopf', extra: '' },
+    fields: [
+      { key: 'title', label: 'Überschrift', kind: 'text' },
+      {
+        key: 'mode',
+        label: 'Lösungen dieses Blatts: mit Nummern auf dem Kopf oder gemischt zum Durchstreichen',
+        kind: 'seg',
+        options: [
+          { v: 'kopf', l: 'Auf dem Kopf' },
+          { v: 'mix', l: 'Gemischt' },
+        ],
+      },
+      { key: 'extra', label: 'Gemischt: Wörter, die übrig bleiben (eins je Zeile)', kind: 'area' },
     ],
   },
   selfcheck: {

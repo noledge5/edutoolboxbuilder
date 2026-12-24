@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   BarChart3,
@@ -190,10 +190,11 @@ export function TopBar(p: TopBarProps) {
 
 /** The desk's foot: how many pages the lesson has, and the zoom (smaller, the zoom, larger, fit the page). It sits
  *  under the desk, so it never covers a page. */
-export function ZoomDock({ zoom, pages, onZoom, onFit }: { zoom: number; pages: number; onZoom(dir: -1 | 1): void; onFit(): void }) {
+export function ZoomDock({ zoom, pages, left, onZoom, onFit }: { zoom: number; pages: number; left?: ReactNode; onZoom(dir: -1 | 1): void; onFit(): void }) {
   return (
     <div className="desk-bar" data-noprint="1">
       <span className="desk-count">{pages === 1 ? '1 Seite' : `${pages} Seiten`}</span>
+      {left}
       <div className="zoom-dock" role="group" aria-label="Zoom">
         <button type="button" className="iconbtn" onClick={() => onZoom(-1)} title="Verkleinern" aria-label="Verkleinern">
           <Icon icon={Minus} />
