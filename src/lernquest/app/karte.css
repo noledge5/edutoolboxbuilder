@@ -706,6 +706,14 @@ button.lq-karten-knopf:active {
 .lq-ueben-szene .lq-hb-schild {
   max-width: 60%;
 }
+.lq-ueben-szene > .lq-zurueck-rund {
+  position: absolute;
+  left: var(--lq-a-3);
+  top: var(--lq-a-3);
+}
+.lq-ueben-szene > .lq-zurueck-rund ~ .lq-hb-schild {
+  left: calc(var(--lq-tippen) + var(--lq-a-5));
+}
 .lq-ueben-held {
   position: absolute;
   left: 0;

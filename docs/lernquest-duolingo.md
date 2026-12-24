@@ -280,3 +280,19 @@ Dazu für den Umbau am 23.12.2026 (`docs/lernquest.md`, „Der Weg“):
 - Abrufen statt Wiederlesen, rund 0,5: https://par.nsf.gov/servlets/purl/10518320
 - Gamification wirkt klein, g = 0,26: https://link.springer.com/article/10.1007/s11423-023-10337-7
 - Große Tippflächen für Kinder: https://www.nngroup.com/articles/children-ux-physical-development/
+
+## Andere Lern-Apps (Blick vom 24.12.2026)
+
+| App | Was gut ist | Was wir nicht übernehmen | Was wir daraus machen |
+|---|---|---|---|
+| Prodigy (Mathe) | Kinder wollen in die Welt zurück | Werbung für das Abo mitten im Spiel, sichtbarer Vorteil für zahlende Kinder; Lernen und Kampf laufen nebeneinander her | Alles für alle gleich, nichts zu kaufen; der Treffer im Kampf **ist** die richtige Antwort |
+| ANTON | Klar, schnell, passt zum Unterricht | Münzen führen in Spiele, die nichts mit dem Stoff zu tun haben | Münzen führen ins Dorf; dort steht, was das Kind kann (Medaillen, Haus, Wächter) |
+| Duolingo | Ein klarer nächster Schritt, Figuren mit Charakter | Energie, Serien, die reißen, Ranglisten, Drängeln | Ein Schritt am Tag mit klarem Ende |
+| Lingokids | Sehr viel Inhalt, Spiele, Lieder und Stunden | Wenig Hilfe beim Auswählen, was jetzt dran ist | Ein großer Knopf mit dem nächsten Schritt; „Das sitzt schon“ zeigt den Stand |
+
+Quellen: https://www.commonsensemedia.org/app-reviews/prodigy-kids-math-game, https://fairplayforkids.org/pf/prodigy/,
+https://www.edweek.org/technology/popular-interactive-math-game-prodigy-is-target-of-complaint-to-federal-trade-commission/2021/02,
+https://trusted.de/anton, https://web.de/magazine/ratgeber/kind-familie/lern-apps-anton-motivieren-kinder-suchtexperte-warnt-35881144,
+https://www.androidauthority.com/quitting-duolingo-energy-system-3599842/, https://www.commonsensemedia.org/app-reviews/lingokids-playlearning.
+Dass das Spiel den Stoff selbst brauchen soll (intrinsische Integration): https://nottingham-repository.worktribe.com/output/23577510,
+https://pmc.ncbi.nlm.nih.gov/articles/PMC9049184.

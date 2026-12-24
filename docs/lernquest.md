@@ -967,21 +967,51 @@ nächste Schritt ist.
   (weniger Antworten, Buchstaben zum Legen, Tipp offen). Nach „Richtig“ gibt es „Warum stimmt das?“.
 - **Denkfehler im Fragenpool:** Claude schreibt zu typischen falschen Antworten einen eigenen Satz (`denkfehler`), die
   Lehrkraft kann ihn ändern (eine Zeile je Antwort: `am = am passt nur zu I.`). Alte Fragen gehen ohne weiter.
-- **Kopf der Runde** (`app/RundenWeg.tsx`, `app/runde.css`): ein Streifen der Karte in den Farben der Welt; der eigene Held geht mit
-  jeder geschafften Aufgabe ein Stück zur Fahne.
-- **Ergebnis** (`app/Ergebnis.tsx`): Held und Fuchs auf dem Boden ihrer Welt, Neues in einer Liste, ein Hauptknopf.
+- **Kopf der Runde und Ergebnis** sind seit dem 24.12. eigene Szenen, siehe nächster Abschnitt.
 - **Eigene Bilder statt Geräte-Emojis** (`emoji.ts`, `app/Emoji.tsx`): Fluent Emoji (Microsoft, MIT), beim Bauen als einzelne
   Dateien nach `assets/emoji/` gelegt (`emojiBilder` in `vite.config.ts`) und erst geladen, wenn eine Aufgabe sie braucht.
   Länderflaggen haben kein Bild und bleiben Emojis des Geräts.
 - **„Leichter lesen“** im Menü (Klasse `lq-leicht` auf `<html>`, je Gerät gemerkt): größere Schrift, mehr Abstand.
-- **Klasse ab 1024 px:** Dorf links, Klassen-Aufgabe und Reiter daneben.
 
-**Regeln fürs CSS:** `lernquest.css.test.ts` prüft alle vier Dateien (`lernquest.css`, `karte.css`, `runde.css`, `dorfzwei.css`): nur
+**Regeln fürs CSS:** `lernquest.css.test.ts` prüft alle Dateien der App (`lernquest`, `karte`, `runde`, `szene`, `dorfzwei`, `buehne`, `truhe`, `held`, `schmiede`): nur
 Tokens für Farben, Schrift und Abstände. Andere eigene Variablen beginnen nicht mit `--lq-`.
 
 **Geprüft wird es** mit `npm run rundgang`. `TEIL=kern,beamer,dorf2,welt` und `GERAET=handy,klein,ipad,quer` spielen nur einen Teil; `welt` ist ein
 Kind mitten im Jahr, auch mit „Leichter lesen“. Auf `handy` und `quer` prüft axe-core jede Seite auf Barrieren (WCAG 2.2 A und AA:
 Kontrast, Namen der Knöpfe, Rollen).
+
+## Szenen, Klang und Besuche (24.12.2026, Wunsch der Lehrkraft)
+
+Leitgedanke: Jede Seite beginnt mit einem Ort, nicht mit einer Überschrift. Der Held steht wirklich dort, wo das Kind gerade ist.
+
+Server: `supabase/migrations/20261215_lernquest_trophaeen_anbauten.sql`. Ohne sie fehlen nur Anbauten, Trophäen beim Besuch und die
+Namen an den Häusern; der Rest läuft mit dem alten Server.
+
+- **Welt-Szene** (`app/WeltSzene.tsx`, `figuren/panorama.tsx`, `app/szene.css`): die Welt der Region in Streifen hintereinander, jeder
+  bewegt sich in seinem Tempo. Darauf stehen die Runde (`RundenSzene.tsx`: der Held rennt von Wimpel zu Wimpel), Wächter und Boss
+  (`KampfSzene.tsx`), das Ergebnis und der Weg auf „Üben“ (drei Wimpel: Tagesaufgaben oder Lerntage, der Fuchs wartet am Ziel).
+- **Karte:** abends dunkler mit Licht in den Fenstern und Glühwürmchen, tags Wolken und Falter. Bäume und Steine antworten auf
+  Antippen. In Runde, Truhe, Boss und zurück führt ein Kreis (`hinein`, `heraus` in `LernquestApp.tsx`).
+- **Klasse:** das Dorf groß oben mit Schild, darunter „Mein Haus, Schmiede, Quests, Besuchen“, dann „Dorf | Helden“ und die
+  Klassen-Aufgabe. Ab 840 px das Dorf links, alles andere rechts.
+- **Dorf im Vollbild** (`app/DorfGross.tsx`, Zahlen in `dorfblick.ts`): schieben, mit Fingern, Rad oder Knöpfen zoomen, zu Orten
+  springen, Liste „Wen möchtest du besuchen?“.
+- **Namen an den Häusern:** Kinder sehen dieselben Namen wie auf der Klassenseite, nur an gebauten Häusern. Vorher (Plan vom 25.11.)
+  zeigte die Karte Kindern keine Namen. Der Beamer zeigt weiter keine.
+- **Zimmer** (`app/HausInnen.tsx`): der aufgeschnittene Raum steht auf der Wiese, abends in der Sternennacht. An der Wand hängen die
+  Abzeichen als Medaillen (`figuren/trophaeen.tsx`); wer noch keine hat, sieht leere Haken. Besucher sehen nur verdiente, als Stufe
+  ohne Zahlen.
+- **Anbauten** (`moebel.ts`, `figuren/moebelAussen.tsx`): 14 Dinge für Hauswand und Dach aus Truhen, Schmiede und Laden, ab Haus-Stufe
+  `ANBAU_AB`. Der Truhen-Topf enthält Heldenteile, Möbel und Anbauten.
+- **Truhe** (`app/Truhe.tsx`, `Buehne.tsx`, `auftritte.ts`, `Schaustueck.tsx`): eine Schatzkammer. Klopfen, Licht in der Farbe der
+  Seltenheit, dann der Auftritt, den das Ding verdient. Die Chancen stehen vorher da. Kein „fast hättest du“.
+- **Geschichten** (`app/Geschichte.tsx`): eine Bühne mit Nebelbänken, die sich mit jeder Szene lichten; die Figuren zeigen mit Gesten,
+  was sie sagen.
+- **Klang** (`app/klang.ts`, `app/ton.ts`): 36 Klänge, im Gerät erzeugt aus Materialien (Holz, Glas, Metall, Luft, Fläche …), alle in
+  einer Tonart und über einen gemeinsamen Pegelbegrenzer. „Richtig“ steigt mit der Serie. Die Musik im Bosskampf (`musik.ts`) wächst
+  mit der Spannung. Im Bosskampf der Klasse klingt nur der Beamer, die Geräte der Kinder bleiben still. Keine Dauergeräusche: In
+  einem Raum mit 25 Tablets wären sie Lärm. `ton.test.ts` und `musik.test.ts` prüfen Tonart, Reihenfolge der Lautstärken und den Aufbau der Musik.
+- **„Bewegung reduzieren“** stellt alles davon still; jede Szene muss auch als Bild funktionieren.
 
 ## Feinschliff am Abend (27.11.2026, eigenständig)
 

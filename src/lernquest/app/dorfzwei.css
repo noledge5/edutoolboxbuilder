@@ -267,6 +267,22 @@ button.lqd-ware:active:not(:disabled) {
   width: min(100%, 720px);
   margin-inline: auto;
 }
+@media (min-width: 840px) {
+  .lqd-pfadseite {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--lq-a-4) var(--lq-a-5);
+    width: min(100%, 1040px);
+  }
+  .lqd-pfadseite > :not(section, ol) {
+    grid-column: 1 / -1;
+  }
+  .lqd-pfadseite > section {
+    position: sticky;
+    top: 0;
+  }
+}
 /* The room as a scene: from edge to edge on a phone; its top corner leaves room for the sign beside it. */
 .lqd-schau {
   position: relative;
@@ -346,6 +362,7 @@ button.lqd-ware:active:not(:disabled) {
 }
 .lqd-trophaee {
   flex-wrap: nowrap;
+  gap: var(--lq-a-4);
 }
 .lqd-trophaee > .lq-knopf,
 .lqd-trophaee > .lq-medaille {
