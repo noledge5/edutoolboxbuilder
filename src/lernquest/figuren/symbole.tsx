@@ -229,3 +229,13 @@ export const SymbolBuch = (p: Props) => (
     <path d="M20.6 23 V29.4 L22.4 27.8 L24.2 29.4 V22.8 Z" {...flaeche(P.rot, 1)} />
   </Rahmen>
 );
+
+/** The smithy (24.12.2026): an anvil with a hammer over it. */
+export const SymbolAmboss = (p: Props) => (
+  <Rahmen {...p}>
+    <path d="M3 13.6 H27 V17.4 Q21.6 18 20.4 22 V24.4 H24 V28.6 H8.6 V24.4 H12.2 V22.4 Q11.4 18.6 3 13.6 Z" {...flaeche(P.metallTief, 2)} />
+    <path d="M4.4 13.6 H27 V15.8 H7.4 Z" fill={P.metallHell} />
+    <path d="M16 11 L24.6 3.4" stroke={P.holz} strokeWidth={3.2} strokeLinecap="round" />
+    <path d="M10.4 8.4 L16.2 3 L20 7 L14.2 12.4 Z" {...flaeche(P.metall, 1.6)} />
+  </Rahmen>
+);

@@ -172,13 +172,19 @@ export function insel(n: number, tief = false) {
   const oben = wegEnde(n) - 90;
   const unten = PLATZ_UNTEN + 40 + (tief ? ZELLE : 0);
   const R = 70;
+  // The shore widens softly into the square (24.12.2026: on the wide map it stepped out at a right angle).
+  const amPlatz = (sy: number) => {
+    const k = Math.min(1, Math.max(0, (sy - (WEG_START - 130)) / 100));
+    return k * k * (3 - 2 * k);
+  };
   const halb = (sy: number) => {
     const d = Math.min(sy - oben, unten - sy);
     if (d < 0) return 0;
-    const breit = sy > WEG_START - 30 ? 212 : 172 + 12 * Math.sin(sy / 85 + 1);
+    const k = amPlatz(sy);
+    const breit = (172 + 12 * Math.sin(sy / 85 + 1)) * (1 - k) + (208 + 5 * Math.sin(sy / 38)) * k;
     return d < R ? breit * Math.sqrt(1 - (1 - d / R) ** 2) : breit;
   };
-  const mitte = (sy: number) => (sy > WEG_START - 30 ? 0 : wegX(sy) * 0.6);
+  const mitte = (sy: number) => wegX(sy) * 0.6 * (1 - amPlatz(sy));
   const auf = (p: Pt, rand = 0) => Math.abs(p[0] - mitte(p[1])) <= halb(p[1]) - rand;
   const umriss: Pt[] = [];
   for (let sy = oben; sy <= unten; sy += 6) umriss.push([mitte(sy) + halb(sy), sy]);
@@ -186,12 +192,13 @@ export function insel(n: number, tief = false) {
   return { oben, unten, halb, mitte, auf, umriss };
 }
 
-/** The visible part of the map (viewBox): the full width, from above the island to below it. */
-export function rahmen(n: number, tief = false): [number, number, number, number] {
+/** The visible part of the map (viewBox): the full width, from above the island to below it. `breite`: more sea on both
+ *  sides (the village on the whole screen). */
+export function rahmen(n: number, tief = false, breite = KARTE_BREITE): [number, number, number, number] {
   const i = insel(n, tief);
   const y = Math.floor(i.oben - 40);
   // Dorf 4: room below the island for its cliff, the shallow water with foam, the ducks and the boat.
-  return [-KARTE_BREITE / 2, y, KARTE_BREITE, Math.ceil(i.unten + 64 - y)];
+  return [-breite / 2, y, breite, Math.ceil(i.unten + 64 - y)];
 }
 
 export type DekoArt = 'baum' | 'busch' | 'blume' | 'stein';
@@ -227,12 +234,32 @@ export function deko(n: number): { art: DekoArt; p: Pt; k: number }[] {
   return out;
 }
 
-/** Glints on the water around the island. */
-export function wasser(n: number, tief = false): Pt[] {
-  const [x0, y0, w, h] = rahmen(n, tief);
+/** What swims and stands in the open sea of a wide map: small islands, a lighthouse, sails, rocks and a whale in turns
+ *  left and right of the village, always the same; none on a narrow one. */
+export type MeerArt = 'eiland' | 'leuchtturm' | 'segel' | 'felsen' | 'wal';
+const MEER: MeerArt[] = ['segel', 'eiland', 'wal', 'leuchtturm', 'felsen', 'eiland', 'segel', 'felsen'];
+export function meer(n: number, tief: boolean, breite: number): { art: MeerArt; p: Pt }[] {
+  const [, y0, , h] = rahmen(n, tief, breite);
+  const rand = 250;
+  const frei = breite / 2 - rand - 60;
+  if (frei < 40) return [];
+  const out: { art: MeerArt; p: Pt }[] = [];
+  const zeilen = Math.max(1, Math.floor((h - 160) / 190));
+  for (let z = 0; z < zeilen; z++)
+    for (const seite of [-1, 1] as const) {
+      const k = z * 2 + (seite > 0 ? 1 : 0);
+      // From the bottom up, so the square's neighbours stay the same while the class grows.
+      out.push({ art: MEER[k % MEER.length], p: [seite * (rand + hash(k, 21) * Math.min(frei, 320)), y0 + h - 130 - z * 190 - hash(k, 5) * 70] });
+    }
+  return out;
+}
+
+/** Glints on the water around the island (fewer on the open sea of a wide map). */
+export function wasser(n: number, tief = false, breite = KARTE_BREITE): Pt[] {
+  const [x0, y0, w, h] = rahmen(n, tief, breite);
   const i = insel(n, tief);
   const out: Pt[] = [];
-  for (let k = 0; k < (w * h) / 2600; k++) {
+  for (let k = 0; k < Math.min(150, (w * h) / 2600); k++) {
     const p: Pt = [x0 + hash(k, 3) * w, y0 + hash(k, 11) * h];
     if (!i.auf(p, -14)) out.push(p);
   }

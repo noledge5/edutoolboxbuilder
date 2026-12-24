@@ -66,7 +66,7 @@ import { ansage, KartenSeite, schrittTun, type KartenKnopf, type KartenTun } fro
 import { Kopf } from './Kopf';
 import { Landschaft } from './Landschaft';
 import { Runde, type RundenUebung } from './Runde';
-import type { Meilenstein, Screen } from './screen';
+import { insDorf, type Meilenstein, type Screen } from './screen';
 import {
   allesWeg,
   hilfeGesehen,
@@ -94,6 +94,7 @@ import {
 } from './speicher';
 import { ton } from './ton';
 import { UebenSeite } from './Ueben';
+import { vollbildAus } from './vollbild';
 import { useZurueck } from './zurueck';
 
 /** The tabs of the bar from left to right (the direction a page slides in). */
@@ -647,12 +648,19 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const [zurueckTaste, setZurueckTaste] = useState(0);
   useZurueck(screen.kind !== 'karte', () => {
     if (screen.kind === 'runde' || screen.kind === 'geschichte') setZurueckTaste((t) => t + 1);
-    else if (screen.kind === 'zimmer') setScreen({ kind: 'klasse' });
+    else if (screen.kind === 'zimmer' || (screen.kind === 'schmiede' && screen.zurueck === 'klasse')) setScreen(insDorf(screen));
+    else if (screen.kind === 'klasse' && screen.gross !== undefined) setScreen({ kind: 'klasse' });
     else if (screen.kind === 'schmiede' || screen.kind === 'pfad') setScreen({ kind: screen.zurueck });
     else if (screen.kind === 'laden' || screen.kind === 'gutscheine') setScreen({ kind: 'held' });
     else if (screen.kind === 'truhe') setScreen({ kind: screen.zurueck });
     else setScreen({ kind: 'karte' });
   });
+
+  // The browser's full screen ends with the big village (and stays for the visits and the smithy opened from it).
+  const imVollbild = (screen.kind === 'klasse' && screen.gross !== undefined) || ((screen.kind === 'zimmer' || screen.kind === 'schmiede') && !!screen.gross);
+  useEffect(() => {
+    if (!imVollbild) vollbildAus();
+  }, [imVollbild]);
 
   const stand = daten?.stand;
   const allePakete = useMemo(() => Object.values(daten?.pakete ?? {}), [daten]);
@@ -1193,10 +1201,10 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     return rahmen(<HeldenpfadSeite stand={stand} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: screen.zurueck }, 'zurueck')} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} />);
   }
   if (screen.kind === 'schmiede') {
-    return rahmen(<SchmiedeSeite stand={stand} aktion={aktion} setStand={setStand} platz={screen.platz} zurueck={screen.zurueck === 'held' ? 'Zum Helden' : 'Zum Dorf'} onZurueck={() => wechseln({ kind: screen.zurueck }, 'zurueck')} />);
+    return rahmen(<SchmiedeSeite stand={stand} aktion={aktion} setStand={setStand} platz={screen.platz} zurueck={screen.zurueck === 'held' ? 'Zum Helden' : 'Zum Dorf'} onZurueck={() => wechseln(screen.zurueck === 'klasse' ? insDorf(screen) : { kind: 'held' }, 'zurueck')} />);
   }
   if (screen.kind === 'zimmer') {
-    return rahmen(<HausInnenSeite key={screen.platz} platz={screen.platz} stand={stand} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'klasse' }, 'zurueck')} />);
+    return rahmen(<HausInnenSeite key={screen.platz} platz={screen.platz} stand={stand} aktion={aktion} setStand={setStand} onZurueck={() => wechseln(insDorf(screen), 'zurueck')} />);
   }
   if (screen.kind === 'gutscheine') {
     return rahmen(<GutscheineSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held' }, 'zurueck')} />);
@@ -1245,7 +1253,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         dorfAn={!!dorfInfo?.an}
         aufgabe={<KlassenAufgabeBox stand={stand} />}
         dorf={(mitschueler) => (
-          <DorfBox aktion={aktion} stand={stand} setStand={setStand} mitschueler={mitschueler} zeltStart={!!screen.zelt} hausStart={!!screen.haus} onDorf={setDorfInfo} onZimmer={(platz) => hinein({ kind: 'zimmer', platz })} onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse' })} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} />
+          <DorfBox aktion={aktion} stand={stand} setStand={setStand} mitschueler={mitschueler} zeltStart={!!screen.zelt} hausStart={!!screen.haus} onDorf={setDorfInfo} onZimmer={(platz) => hinein({ kind: 'zimmer', platz, gross: screen.gross !== undefined })} onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse', gross: screen.gross !== undefined })} gross={screen.gross} onGross={(gross) => setScreen({ kind: 'klasse', gross })} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} />
         )}
       />,
     );

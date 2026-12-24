@@ -17,7 +17,9 @@ import {
   HUEHNER,
   insel,
   laternen,
+  KARTE_BREITE,
   MAUER,
+  meer,
   ORTE,
   plaetzchen,
   rahmen,
@@ -32,6 +34,7 @@ import {
 } from "../dorfplan";
 import { questbrett, ruft, schmetterling, schmiede, wolke } from "./dorfneu";
 import { baum, blume, boot, busch, ente, glitzer, huhn, laterne, rauch, stein, wimpel } from "./dorfdeko";
+import { meerBild } from "./dorfmeer";
 import type { GelaendeTeil } from "./gelaende";
 import { HAUS_GESTALTET, HAUS_HOEHE, HAUS_TEILE, hausMitGarten } from "./haeuser";
 import { BRUCH, HOLZ, isoStift, PUTZ, SCHIEFER, type Flaechen, type IsoStift } from "./iso";
@@ -718,6 +721,7 @@ export function DorfKarte({
   orte,
   onPlatz,
   onGebaeude,
+  breite = KARTE_BREITE,
 }: {
   fertig: string[];
   baustelle?: string | null;
@@ -745,6 +749,8 @@ export function DorfKarte({
   onPlatz?: (platz: number) => void;
   /** Tapping a community building. */
   onGebaeude?: (id: string) => void;
+  /** Width in map units: wider shows the whole island and the open sea around it (DorfGross.tsx). */
+  breite?: number;
 }) {
   const tief = !!orte;
   /** What was tapped last hops once: a building or an animal. */
@@ -758,7 +764,7 @@ export function DorfKarte({
   const n = anzahl(Math.max(plaetze, haeuser?.length ?? 0));
   const stufe = dorfStufe(new Set(fertig).size);
   const s = isoStift(0, 0, { schnee: winter, nacht: abend });
-  const [vx, vy, vw, vh] = rahmen(n, tief);
+  const [vx, vy, vw, vh] = rahmen(n, tief, breite);
   const ins = insel(n, tief);
   const plots = grundstuecke(n);
   const ende = wegEnde(n);
@@ -798,7 +804,7 @@ export function DorfKarte({
   const grund = (
     <g>
       <rect x={vx} y={vy} width={vw} height={vh} fill={winter ? P.wasserTief : P.wasser} />
-      {wasser(n, tief).map((p, i) => (
+      {wasser(n, tief, breite).map((p, i) => (
         <g key={i}>{glitzer(p, i, winter ? P.eisHell : P.wasserHell)}</g>
       ))}
       {!winter &&
@@ -876,6 +882,16 @@ export function DorfKarte({
       neu: !!bau && !!neu?.gebaeude?.includes(id),
     });
   }
+  meer(n, tief, breite).forEach((m, i) =>
+    dinge.push({
+      k: m.p[1],
+      node: (
+        <g className="lq-tippbar" onClick={() => tippen(`meer${i}`)}>
+          {huepf(`meer${i}`, meerBild(m.art, m.p, winter, abend), m.p)}
+        </g>
+      ),
+    }),
+  );
   const schilder: ReactNode[] = [];
   /** Invisible buttons over what can be entered, on top of everything (a tree in front never hides them). */
   const knoepfe: { key: string; x: number; y: number; hoehe: number; name: string; tun: () => void }[] = [];
@@ -1039,7 +1055,7 @@ export function DorfKarte({
             {abend ? imDunkeln(d.node, P.nachtTief, NACHT_DECKUNG) : d.node}
           </g>
         ))}
-      {orte && <g opacity={abend ? 0.25 : 1}>{[0.16, 0.45, 0.78].map((t, i) => wolke([vx - 20, vy + vh * t], 0.9 + (i % 2) * 0.3, i))}</g>}
+      {orte && <g opacity={abend ? 0.25 : 1}>{[0.16, 0.45, 0.78].map((t, i) => wolke([vx - 20, vy + vh * t], 0.9 + (i % 2) * 0.3, i, vw))}</g>}
       {schilder}
       {knoepfe.map((b) => (
         <g

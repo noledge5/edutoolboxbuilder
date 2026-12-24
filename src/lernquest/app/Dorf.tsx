@@ -17,9 +17,11 @@ import { heldenstufe, heute, mitZahl, tagNummer } from '../rules';
 import type { Avatar } from '../teile';
 import type { Stand } from '../types';
 import { Meldung, MuenzIcon, type Aktion } from './Held';
+import { DorfGross } from './DorfGross';
 import { MeinHaus } from './MeinHaus';
 import { ladeDorfGesehen, ladeSitzung, merkeDorfGesehen, type DorfGesehen } from './speicher';
 import { ton } from './ton';
+import { vollbildAn } from './vollbild';
 import './dorfzwei.css';
 
 const BETRAEGE = [10, 25, 50];
@@ -50,6 +52,8 @@ export function DorfBox({
   onZimmer,
   onSchmiede,
   onQuest,
+  gross,
+  onGross,
 }: {
   aktion: Aktion;
   stand: Stand;
@@ -65,6 +69,9 @@ export function DorfBox({
   onZimmer?: (platz: number) => void;
   onSchmiede?: (eigenerPlatz: number | null) => void;
   onQuest?: (q: Quest) => void;
+  /** The village on the whole screen, opened at this plot (null: the own one); undefined: the box on the page. */
+  gross?: number | null;
+  onGross?: (g: number | null | undefined) => void;
 }) {
   const [d, setD] = useState<Dorf | null>(null);
   // „Mein Haus“ as a dialog (28.11.2026): opened by tapping the own house on the map, or by the fox's tent button.
@@ -85,9 +92,11 @@ export function DorfBox({
   const neu = useMemo<DorfNeu>(() => (jetztStand ? dorfNeu(gesehen.current ?? null, jetztStand) : {}), [jetztStand]);
 
   // The map is taller than a phone: open it at the own plot (marked „Du“), else at the square at the bottom.
+  const istGross = gross !== undefined;
   useEffect(() => {
     const r = rahmen.current;
-    if (!r || !d?.an || gerollt.current) return;
+    if (istGross) gerollt.current = false;
+    if (!r || !d?.an || istGross || gerollt.current) return;
     gerollt.current = true;
     const du = r.querySelector('[data-ich]');
     if (!du) {
@@ -97,7 +106,7 @@ export function DorfBox({
     const a = r.getBoundingClientRect();
     const b = du.getBoundingClientRect();
     r.scrollTop += b.top + b.height / 2 + 40 - (a.top + a.height / 2);
-  }, [d]);
+  }, [d, istGross]);
 
   // What was built since the last look pops up (other children's houses too); then the new state is remembered.
   useEffect(() => {
@@ -123,6 +132,14 @@ export function DorfBox({
     // onDorf is new on every render of the app
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, zeltStart, hausStart]);
+
+  // Leaving the full screen (the phone's back key too) takes the dialog on it along.
+  const warGross = useRef(istGross);
+  useEffect(() => {
+    if (warGross.current && !istGross) setHaus(null);
+    warGross.current = istGross;
+    setNotiz('');
+  }, [istGross]);
 
   // Escape closes the dialog.
   useEffect(() => {
@@ -177,42 +194,79 @@ export function DorfBox({
     }
   };
 
+  /** The map; `breite` with more sea around it on the whole screen. */
+  const karte = (breite?: number) => (
+    <DorfKarte
+      breite={breite}
+      fertig={d.fertig.map((f) => f.gebaeude)}
+      baustelle={p?.gebaeude}
+      plaetze={haeuser ? haeuser.plaetze.length : JE_VIERTEL}
+      haeuser={haeuser?.plaetze}
+      ich={haeuser?.ich}
+      hinweis={haeuser ? undefined : 'Bald: eure Häuser'}
+      titel={`Euer ${DORF_STUFEN[stufe].name} mit ${d.fertig.map((f) => gebaeudeName(f.gebaeude)).join(', ') || 'noch keinem Gebäude'}`}
+      abend={istAbend(jetzt)}
+      winter={istWinter(jetzt)}
+      neu={neu}
+      held={<AvatarBild avatar={{ ...stand.avatar, hintergrund: '' }} lebendig />}
+      wanderer={unterwegs(mitschueler, heute()).map((a, i) => (
+        <AvatarBild key={i} avatar={{ ...a, hintergrund: '' }} />
+      ))}
+      onIch={haeuser && haeuser.ich !== null ? () => setHaus({ zelt: zeltLeer(d) }) : undefined}
+      {...(zwei
+        ? {
+            orte: { onSchmiede: () => onSchmiede?.(haeuser?.ich ?? null), onQuest: brett, ruft: lage?.art === 'bereit' },
+            onPlatz: haeuser ? (i: number) => onZimmer?.(i) : undefined,
+            onGebaeude: (id: string) => {
+              const f = d.fertig.find((x) => x.gebaeude === id);
+              setNotiz(f ? `${gebaeudeName(id)}: gebaut von ${f.stifter.length ? f.stifter.join(', ') : 'eurer Klasse'}.` : gebaeudeName(id));
+            },
+          }
+        : {})}
+    />
+  );
+
   return (
     <section className="lq-box lq-dorf">
       <div className="lq-zeile-zwischen">
         <h2>Unser Dorf</h2>
         <strong>{DORF_STUFEN[stufe].name}</strong>
       </div>
-      <div className="lq-dorf-rahmen" ref={rahmen}>
-        <DorfKarte
-          fertig={d.fertig.map((f) => f.gebaeude)}
-          baustelle={p?.gebaeude}
-          plaetze={haeuser ? haeuser.plaetze.length : JE_VIERTEL}
-          haeuser={haeuser?.plaetze}
-          ich={haeuser?.ich}
-          hinweis={haeuser ? undefined : 'Bald: eure Häuser'}
-          titel={`Euer ${DORF_STUFEN[stufe].name} mit ${d.fertig.map((f) => gebaeudeName(f.gebaeude)).join(', ') || 'noch keinem Gebäude'}`}
-          abend={istAbend(jetzt)}
-          winter={istWinter(jetzt)}
-          neu={neu}
-          held={<AvatarBild avatar={{ ...stand.avatar, hintergrund: '' }} lebendig />}
-          wanderer={unterwegs(mitschueler, heute()).map((a, i) => (
-            <AvatarBild key={i} avatar={{ ...a, hintergrund: '' }} />
-          ))}
-          onIch={haeuser && haeuser.ich !== null ? () => setHaus({ zelt: zeltLeer(d) }) : undefined}
-          {...(zwei
-            ? {
-                orte: { onSchmiede: () => onSchmiede?.(haeuser?.ich ?? null), onQuest: brett, ruft: lage?.art === 'bereit' },
-                onPlatz: haeuser ? (i: number) => onZimmer?.(i) : undefined,
-                onGebaeude: (id: string) => {
-                  const f = d.fertig.find((x) => x.gebaeude === id);
-                  setNotiz(f ? `${gebaeudeName(id)}: gebaut von ${f.stifter.length ? f.stifter.join(', ') : 'eurer Klasse'}.` : gebaeudeName(id));
-                },
-              }
-            : {})}
-        />
+      <div className="lqd-dorf-fenster">
+        <div className="lq-dorf-rahmen" ref={rahmen}>
+          {!istGross && karte()}
+        </div>
+        {onGross && !istGross && (
+          <button
+            type="button"
+            className="lqd-gross-auf"
+            onClick={() => {
+              ton('tipp');
+              vollbildAn();
+              onGross(null);
+            }}
+          >
+            <GrossIcon />
+            Vollbild
+          </button>
+        )}
       </div>
-      {notiz && (
+      {istGross && (
+        <DorfGross
+          stufe={DORF_STUFEN[stufe].name}
+          notiz={notiz}
+          zu={gross}
+          ich={haeuser?.ich}
+          haeuser={haeuser?.plaetze}
+          orte={zwei}
+          gesperrt={!!haus}
+          onPlatz={zwei && haeuser ? (i) => onZimmer?.(i) : undefined}
+          onZu={() => onGross?.(undefined)}
+        >
+          {karte}
+        </DorfGross>
+      )}
+      {notiz && !istGross && (
         <p className="lqd-notiz" role="status">
           {notiz}
         </p>
@@ -285,6 +339,13 @@ export function DorfBox({
     </section>
   );
 }
+
+/** Four corners pointing outwards. */
+const GrossIcon = () => (
+  <svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+  </svg>
+);
 
 /** Up to four classmates on the road today: a different few each day, the same all day long. */
 function unterwegs(mitschueler: Avatar[], tag: string): Avatar[] {
