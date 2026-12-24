@@ -4,31 +4,20 @@
 // phase a slide with the short instruction, the time, the work form and its steps (its timer starts by itself), the
 // material to look at first and the tasks of that phase for the discussion, their solutions under cards; at the end
 // the Merksatz. The teacher sees the suggestion as a list to tick (SuggestDialog) before the slides are made.
+import { entry, recallQuestions, slideText, warmupRows, type EarlierLesson } from '../model/abruf';
+import { exampleRows } from '../model/beispiel';
 import { BLOCK_TYPES, HOOK_KINDS } from '../model/blockTypes';
 import { jumble, statements } from '../model/language';
 import { sheetNumbers } from '../model/ops';
 import { createElement, createSlide, ITEM_LIMIT, type Slide } from '../model/slides';
 import { BOTH, crosswordClues, errorFixes, hiddenWords, NONE, printedSteps, sortCards, timelineEntries, timelineView } from '../model/moreTasks';
+import { hasValues } from '../model/tabelle';
 import { cellRows, choices, flowSteps, lines, matchNumbers, num, rows, str } from '../model/text';
 import { THEMES } from '../model/themes';
 import type { Block, Doc, Page, SheetType, WorkForm } from '../model/types';
 import { SHEET_TEXT } from '../sheet/lang';
 
-/** Worksheet markup as plain slide text: gaps become "…", answers and marks keep their words. */
-export const slideText = (s: string) =>
-  s
-    .replace(/\[\[(.*?)\]\]/g, '…')
-    .replace(/_{3,}/g, '…')
-    .replace(/\{\{(.*?)\}\}/g, '$1')
-    .replace(/\s+\n/g, '\n')
-    .trim();
-
-/** One line of an entry: no line breaks, and "|" only as the divider before the solution. */
-const entry = (s: string) =>
-  s
-    .replace(/\s*\n\s*/g, ' ')
-    .replace(/\|/g, '/')
-    .trim();
+/** An entry with its solution after "|". */
 const pair = (head: string, solution: string) => (solution.trim() ? `${entry(head)} | ${entry(solution)}` : entry(head));
 
 /** Gaps with their answers as plain words: "[[1492]]" is "1492". */
@@ -37,8 +26,6 @@ const answers = (s: string) => s.replace(/\[\[(.*?)\]\]/g, '$1').replace(/_{3,}/
 /** Entries per task slide; longer tasks go on to a second slide. */
 const TASK_ITEMS = 6;
 const WORD_ITEMS = 12;
-/** Questions on the recall slide. */
-const RECALL_ITEMS = 3;
 
 const TEXT = {
   de: {
@@ -248,6 +235,8 @@ function taskBody(b: Block, en: boolean): TaskBody {
       const sol = cellRows(p.solution);
       const has = sol.some((r) => r.some(Boolean));
       if (!has) return { items: [], solution: '' };
+      // Values to read stand on the slide from the start; a gap in them shows its word with the solution.
+      if (hasValues(p)) return { items: [cols.map(entry).join(' · '), ...lines(p.rows).map((r, k) => `${entry(r)}: ${(sol[k] ?? []).map(entry).join(' · ')}`)], solution: '' };
       return {
         items: lines(p.rows).map((r, k) => {
           const cells = (sol[k] ?? []).map((c, j) => (c && cols.length > 2 ? `${cols[j + 1] ?? ''}: ${c}`.replace(/^: /, '') : c)).filter(Boolean);
@@ -335,6 +324,10 @@ function taskBody(b: Block, en: boolean): TaskBody {
       return { items: errorFixes(p.fixes).map((f) => pair(f.wrong, f.right)), solution: '', notes: str(p.text).trim() };
     case 'crossword':
       return { items: crosswordClues(p).map((c) => pair(`${c.num} ${c.down ? t.down : t.across}: ${c.clue || '…'}`, c.answer)), solution: '' };
+    case 'warmup':
+      return { items: warmupRows(p.items).map((r) => pair(r.q, r.a)), solution: '' };
+    case 'example':
+      return { items: exampleRows(p).map((r) => pair(r.head || answers(r.done), answers(r.yours))), solution: '', notes: str(p.given).trim() };
     case 'wordsearch':
       // The words the grid hides (as printed: each once, none too long for it).
       return { items: [], solution: hiddenWords(p, b.id + str(p.mix)).join(' · ') };
@@ -355,7 +348,8 @@ function ownSlides(b: Block, en: boolean): Slide[] | null {
     case 'order': {
       // Ordnen without columns: the lines in the right order.
       const steps = lines(p.items).map(entry);
-      if (steps.length < 2 || steps.length > ITEM_LIMIT.sort!) return null;
+      // A program loses its indentation on this slide.
+      if (str(p.code) === '1' || steps.length < 2 || steps.length > ITEM_LIMIT.sort!) return null;
       return [{ ...createSlide('sort'), items: steps.join('\n') }];
     }
     case 'sort': {
@@ -409,14 +403,6 @@ function numberList(ns: number[], en: boolean): string {
 
 // — The suggestion —
 
-/** A worked-out lesson before this one, for the recall: "Stunde 2" or "Modul 1 · Stunde 4". */
-export interface EarlierLesson {
-  where: string;
-  /** Of the same module (else of an earlier module of the subject and grade). */
-  sameModule: boolean;
-  doc: Doc;
-}
-
 export interface SuggestOptions {
   /** Earlier lessons, the last one first. */
   earlier?: EarlierLesson[];
@@ -438,55 +424,6 @@ export interface SuggestSection {
   /** A hint under the section, e.g. why there is no recall slide. */
   note?: string;
   items: SuggestItem[];
-}
-
-/** Questions a lesson leaves for later: its recall questions, its Merksatz, tasks with a short answer. */
-export function questionsOf(doc: Doc): [string, string][] {
-  const all = doc.pages.flatMap((p) => p.blocks);
-  const out: [string, string][] = [];
-  for (const b of all.filter((x) => x.type === 'recall')) for (const [q = '', a = ''] of rows(b.props.items)) if (q.trim()) out.push([slideText(q), slideText(a)]);
-  for (const b of all.filter((x) => x.type === 'merksatz')) {
-    const text = str(b.props.text);
-    const gaps = [...text.matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1]);
-    if (gaps.length) out.push([`Ergänze: ${slideText(text)}`, gaps.join(' · ')]);
-  }
-  for (const b of all.filter((x) => BLOCK_TYPES[x.type]?.task)) {
-    const prompt = slideText(str(b.props.prompt));
-    if (!prompt) continue;
-    if (b.type === 'mc') {
-      const right = choices(b.props.options).filter((o) => o.correct);
-      if (right.length === 1) out.push([prompt, entry(right[0].text)]);
-    } else if (b.type === 'open') {
-      const sol = str(b.props.solution).trim();
-      if (sol && sol.length <= 80) out.push([prompt, entry(sol)]);
-    }
-  }
-  return out;
-}
-
-/**
- * Up to three questions from earlier lessons, spaced: one from the last lesson, one from an earlier lesson of the
- * module, one from an earlier module; more from the last lessons if some are missing.
- */
-export function recallQuestions(earlier: EarlierLesson[], seed = 0): { q: string; a: string; where: string }[] {
-  const pools = earlier.map((e) => ({ e, qs: questionsOf(e.doc) })).filter((p) => p.qs.length);
-  const used = new Set<string>();
-  const out: { q: string; a: string; where: string }[] = [];
-  const pickFrom = (p: (typeof pools)[number] | undefined) => {
-    if (!p || out.length >= RECALL_ITEMS) return false;
-    const free = p.qs.filter(([q]) => !used.has(q));
-    if (!free.length) return false;
-    const [q, a] = free[seed % free.length];
-    used.add(q);
-    out.push({ q, a, where: p.e.where });
-    return true;
-  };
-  const [last, ...rest] = pools;
-  pickFrom(last);
-  pickFrom(rest.find((p) => p.e.sameModule));
-  pickFrom(pools.find((p) => !p.e.sameModule));
-  for (const p of pools) while (out.length < RECALL_ITEMS && pickFrom(p));
-  return out;
 }
 
 export function suggestSlides(doc: Doc, lessonTitle: string, opts: SuggestOptions = {}): SuggestSection[] {

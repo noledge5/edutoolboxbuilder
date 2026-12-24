@@ -3,8 +3,11 @@
 import { useState, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { Icon } from '../icons';
+import { warmupRows } from '../model/abruf';
+import { exampleRows } from '../model/beispiel';
 import { jumble, statements } from '../model/language';
 import { crosswordClues, printedSteps, sortCards, timelineEntries, timelineView } from '../model/moreTasks';
+import { tableCells } from '../model/tabelle';
 import { lines, num, richParts, rows, segments, str } from '../model/text';
 import type { Block } from '../model/types';
 import { Marked } from '../sheet/parts';
@@ -282,6 +285,7 @@ function Body({ block, c }: { block: Block; c: Ctx }): ReactNode {
     }
     case 'table': {
       const cols = lines(p.cols);
+      const cells = tableCells(p);
       return (
         <div className="st-table-wrap">
           <table className="st-table">
@@ -299,8 +303,10 @@ function Body({ block, c }: { block: Block; c: Ctx }): ReactNode {
                 <tr key={k}>
                   <th>{r}</th>
                   {cols.slice(1).map((_, j) => (
-                    <td key={j}>
-                      <TextInput c={c} k={`t${k}-${j}`} wide />
+                    <td key={j} className={cells[k][j].open ? undefined : 'is-given'}>
+                      {/* Words around a gap stay beside its field. */}
+                      {cells[k][j].given && <Marked text={typo(cells[k][j].given.replace(/\[\[[^\]\n]*\]\]|_{3,}/g, '').trim(), c.lang)} />}
+                      {cells[k][j].open && <TextInput c={c} k={`t${k}-${j}`} wide />}
                     </td>
                   ))}
                 </tr>
@@ -310,6 +316,39 @@ function Body({ block, c }: { block: Block; c: Ctx }): ReactNode {
         </div>
       );
     }
+    case 'warmup':
+      return (
+        <div className="st-rows">
+          {warmupRows(p.items).map((r, i) => (
+            <div key={i} className="st-row">
+              <div className="st-row-text">
+                <Marked text={typo(r.q, c.lang)} />
+                {r.where && <small className="st-where"> {r.where}</small>}
+              </div>
+              <TextInput c={c} k={`q${i}`} wide area={c.slots.get(`q${i}`)?.kind === 'free'} />
+            </div>
+          ))}
+        </div>
+      );
+    case 'example':
+      return (
+        <div className="st-ex">
+          {(['given', 'own'] as const).map((side) => (
+            <section key={side} className={side === 'own' ? 'is-own' : undefined}>
+              <b>{side === 'own' ? c.t.yourTurn : c.t.example}</b>
+              <p><Marked text={typo(str(p[side]), c.lang)} /></p>
+              <ol>
+                {exampleRows(p).map((r, i) => (
+                  <li key={i}>
+                    {r.head && <span className="st-ex-head"><Marked text={typo(r.head, c.lang)} /></span>}
+                    <span>{side === 'own' ? <GapLine c={c} text={r.yours} start={0} prefix={`e${i}-`} /> : <Marked text={typo(r.done, c.lang)} />}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
+      );
     case 'open':
       return <TextInput c={c} k="a" wide area />;
     case 'mediation':
@@ -440,9 +479,7 @@ function Body({ block, c }: { block: Block; c: Ctx }): ReactNode {
           {printedSteps(p, block.id + str(p.mix)).map((s, k) => (
             <div key={k} className="st-row st-step">
               {s.given ? <span className="st-num is-given">{s.pos}</span> : <NumberPick c={c} k={`o${k}`} />}
-              <div className="st-row-text">
-                <Marked text={typo(s.text, c.lang)} />
-              </div>
+              <div className="st-row-text">{str(p.code) === '1' ? <code className="st-code-line">{s.text}</code> : <Marked text={typo(s.text, c.lang)} />}</div>
             </div>
           ))}
         </div>

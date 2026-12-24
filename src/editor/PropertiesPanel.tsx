@@ -1,13 +1,15 @@
-import { useId, useState, type ReactNode } from 'react';
-import { Archive, ClipboardCopy, Copy, File, ListChecks, Send, Trash2, X } from 'lucide-react';
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Archive, ChevronDown, ClipboardCopy, Copy, File, ListChecks, RefreshCw, Send, Trash2, X } from 'lucide-react';
 import { BLOCK_ICONS, Icon } from '../icons';
 import { BLOCK_TYPES, SPAN_OPTIONS, type FieldDef } from '../model/blockTypes';
+import type { Make } from '../model/daraus';
 import { blocksOf, frontOf, getBlock, pageLabel } from '../model/ops';
 import { num, str } from '../model/text';
 import { SHEET_TYPES, THEMES, VARIANT_OPTIONS, WORK_FORMS } from '../model/themes';
 import type { Block, Lang, NameField, SheetType, WorkForm } from '../model/types';
 import type { EditorApi } from './api';
-import { AreaField, AudioField, CompetenceField, IconPickerField, ImageField, IpaAreaField, NumberField, PicsField, PresetField, SegField, TextField } from './fields';
+import { AreaField, AudioField, CompetenceField, IconPickerField, ImageField, IpaAreaField, MoreButton, NumberField, PicsField, PresetField, SegField, TextField } from './fields';
+import { GapField } from './GapField';
 import { ImageSearchDialog, queryFromCaption } from './ImageSearchDialog';
 import type { ImageAspect } from '../ai/images';
 import type { LucideIcon } from 'lucide-react';
@@ -83,7 +85,9 @@ const KEY_HINTS: [string, string][] = [
   ['⌘D', 'dupliziert'],
   ['Pfeiltasten', 'wählen das nächste Element'],
   ['Alt+Pfeile', 'verschieben es'],
-  ['↵', 'bearbeitet den Text auf der Seite'],
+  ['/', 'fügt einen Baustein ein'],
+  ['↵', 'bearbeitet den Text auf der Seite; in Listen macht es die nächste Zeile'],
+  ['Tab', 'springt beim Schreiben zum nächsten Text'],
   ['1, 2, 3', 'setzt das Niveau'],
   ['⌘-Klick, ⇧-Klick', 'mehrere Bausteine; ⌘A wählt alle'],
   ['⌘C, ⌘V', 'in die Ablage (in der Toolbox), einfügen hinter der Auswahl, auch in einer anderen Stunde'],
@@ -92,30 +96,97 @@ const KEY_HINTS: [string, string][] = [
 /** The action symbol of a task: picked from its operator, chosen, or none. Keys with the picture and its word. */
 function SymbolField({ label, value, auto, onPick }: { label: string; value: string; auto: SymKey | null; onPick(v: string): void }) {
   const id = useId();
+  const key = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
   const current = value === 'none' || isSymKey(value) ? value : '';
   const options: { v: string; l: string; icon?: LucideIcon }[] = [
     { v: '', l: auto ? `Automatisch: ${symbolLabel(auto, 'de')}` : 'Automatisch', icon: auto ? SYMBOL_ICONS[auto] : undefined },
     ...SYMBOLS.map((s) => ({ v: s.key, l: s.de, icon: SYMBOL_ICONS[s.key] })),
     { v: 'none', l: 'Ohne' },
   ];
+  const now = options.find((o) => o.v === current)!;
+  // One row while it is as it should be; the fourteen pictures only when another one is wanted.
   return (
     <div className="field">
       <label id={id}>{label}</label>
-      <div className="ed-sym-grid" role="radiogroup" aria-labelledby={id}>
-        {options.map((o) => (
-          <button
-            key={o.v || 'auto'}
-            type="button"
-            role="radio"
-            aria-checked={current === o.v}
-            className={'seg-pill ed-sym-key' + (current === o.v ? ' is-on' : '') + (o.v === '' ? ' is-auto' : '')}
-            onClick={() => onPick(o.v)}
-          >
-            {o.icon && <Icon icon={o.icon} size={16} />}
-            <span>{o.l}</span>
-          </button>
-        ))}
+      <button ref={key} type="button" className={'seg-pill ed-sym-now' + (open ? ' is-open' : '')} aria-expanded={open} aria-describedby={id} onClick={() => setOpen((o) => !o)}>
+        {now.icon && <Icon icon={now.icon} size={16} />}
+        <span>{now.l}</span>
+        <Icon icon={ChevronDown} size={14} />
+      </button>
+      {open && (
+        <div className="ed-sym-grid" role="radiogroup" aria-labelledby={id}>
+          {options.map((o) => (
+            <button
+              key={o.v || 'auto'}
+              type="button"
+              role="radio"
+              aria-checked={current === o.v}
+              className={'seg-pill ed-sym-key' + (current === o.v ? ' is-on' : '') + (o.v === '' ? ' is-auto' : '')}
+              onClick={() => {
+                onPick(o.v);
+                setOpen(false);
+                key.current?.focus();
+              }}
+            >
+              {o.icon && <Icon icon={o.icon} size={16} />}
+              <span>{o.l}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** „Weißt du noch?“: questions from the lessons before, others with every press. */
+function RecallField({ recall, current, onPick }: { recall(n: number): string; current: string; onPick(items: string): void }) {
+  const [n, setN] = useState(0);
+  const found = useMemo(() => recall(0), []); // eslint-disable-line react-hooks/exhaustive-deps -- the lessons before do not change here
+  if (!found) return <p className="panel-note">Keine frühere Stunde hat Abruffragen, einen Merksatz oder kurze Aufgaben mit Lösung. Schreib die Fragen selbst.</p>;
+  // The next choice that is not what stands there already (a small pool repeats itself).
+  const next = () => {
+    for (let k = n + 1; k < n + 13; k++) {
+      const items = recall(k);
+      if (items !== current) {
+        setN(k);
+        return onPick(items);
+      }
+    }
+  };
+  return (
+    <div className="field">
+      <button type="button" className="btn btn-secondary ui-btn" onClick={next}>
+        <Icon icon={RefreshCw} />
+        Andere Fragen holen
+      </button>
+      <p className="panel-note">Aus der letzten Stunde, einer Stunde davor und einem früheren Modul. Was schon einmal dran war, kommt später.</p>
+    </div>
+  );
+}
+
+/** „Daraus machen“: tasks out of this block in one press. */
+function MakeField({ api, block }: { api: EditorApi; block: Block }) {
+  const all = api.makes(block);
+  if (!all.length) return null;
+  const row = (label: string, list: Make[]) =>
+    list.length > 0 && (
+      <div className="field" role="group" aria-label={label}>
+        <label>{label}</label>
+        <div className="ed-makes">
+          {list.map((m) => (
+            <button key={m.id} type="button" className="seg-pill" onClick={() => api.make(block.id, m)}>
+              <Icon icon={BLOCK_ICONS[m.type]} size={16} />
+              {m.label}
+            </button>
+          ))}
+        </div>
       </div>
+    );
+  return (
+    <div className="panel-section">
+      {row('Daraus machen, steht dann darunter', all.filter((m) => !m.instead))}
+      {row('Umwandeln in', all.filter((m) => m.instead))}
     </div>
   );
 }
@@ -140,10 +211,18 @@ interface ImageSearch {
   pick(file: File, credit: string): void;
 }
 
+/** What few tasks need, closed until it is asked for. */
+const RARE: Record<string, string> = { sym: 'Symbol', form: 'Sozialform', points: 'Punkte', langPoints: 'Punkte Sprache', competence: 'Kompetenz', tip: 'Tipp' };
+/** Opened once, it stays open for the next task. */
+let moreOpen = false;
+
 function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; close: ReactNode }) {
   const T = BLOCK_TYPES[block.type];
   const set = (key: string) => (v: string | number) => api.setProp(block.id, key, v);
   const [search, setSearch] = useState<ImageSearch | null>(null);
+  const [more, setMore] = useState(moreOpen);
+  /** What is set in the closed part, so nothing on the sheet is a riddle. */
+  const given = T.fields.flatMap((f) => (RARE[f.key] && str(block.props[f.key]).trim() && str(block.props[f.key]) !== '0' ? [RARE[f.key]] : []));
   const hasSource = T.fields.some((f) => f.key === 'source');
   /** The picture dialog for the block's image: search words, or Claude's description for a picture made with KI. */
   const imageSearch = (ai: boolean): ImageSearch => ({
@@ -161,6 +240,9 @@ function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; 
       case 'text':
         return <TextField key={f.key} label={f.label} value={str(v)} onChange={set(f.key)} />;
       case 'area':
+        // The text of a cloze: its gaps are made by tapping the words.
+        if (f.key === 'text' && (block.type === 'gap' || block.type === 'merksatz'))
+          return <GapField key={f.key} value={str(v)} lang={api.doc.lang} onChange={set(f.key)} onWordBank={block.type === 'gap' ? (words) => api.setWordBank(block.id, words) : undefined} />;
         return <AreaField key={f.key} label={f.label} value={str(v)} onChange={set(f.key)} />;
       case 'number':
         return <NumberField key={f.key} label={f.label} value={num(v, f.min)} min={f.min} max={f.max} onChange={set(f.key)} />;
@@ -251,9 +333,20 @@ function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; 
           onClose={() => setSearch(null)}
         />
       )}
+      <MakeField api={api} block={block} />
       <div className="panel-section">
         <SegField label="Breite im 12er-Raster" value={block.span} options={SPAN_OPTIONS} onPick={(v) => api.setSpan(block.id, v)} />
-        {T.fields.map(field)}
+        {block.type === 'warmup' && api.recall && <RecallField key={block.id} recall={api.recall} current={str(block.props.items)} onPick={set('items')} />}
+        {T.fields.filter((f) => !RARE[f.key]).map(field)}
+        {T.task && (
+          <>
+            <MoreButton open={more} onClick={() => setMore((moreOpen = !more))}>
+              Mehr zur Aufgabe
+              <small>{given.length ? given.join(', ') : 'Symbol, Sozialform, Punkte, Tipp'}</small>
+            </MoreButton>
+            {more && T.fields.filter((f) => RARE[f.key]).map(field)}
+          </>
+        )}
       </div>
       <div className="panel-row ed-block-actions">
         <button type="button" className="btn btn-secondary ui-btn" onClick={() => api.duplicateBlock(block.id)}>

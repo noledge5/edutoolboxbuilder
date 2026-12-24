@@ -12,8 +12,16 @@ export function firstCutBlock(body: HTMLElement): number | null {
   return k > 0 ? k : null;
 }
 
-/** Whether a page's content runs past its bottom (2 px of slack for rounding). */
-export const overflows = (body: HTMLElement) => body.scrollHeight > body.clientHeight + 2;
+/**
+ * Whether a page's content runs past its bottom (2 px of slack for rounding). While blocks glide to their place
+ * (useGlide), scrollHeight goes by where they are on the way; then only the place they are laid out at counts.
+ */
+export const overflows = (body: HTMLElement) => {
+  const room = body.clientHeight + 2;
+  const blocks = Array.from(body.children) as HTMLElement[];
+  if (blocks.some((b) => b.getAnimations?.().length)) return blocks.some((b) => b.offsetTop + b.offsetHeight > room);
+  return body.scrollHeight > room;
+};
 
 /**
  * The first page on the desk that is too full and can be split (`p`, cut before block `i`), and the pages that are too

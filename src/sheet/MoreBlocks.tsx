@@ -6,16 +6,20 @@ import { Scissors } from 'lucide-react';
 import { Icon } from '../icons';
 import { axisLabels, chartRows, climateAxis, climateStats, columnsPerTable, formatNum, rainOfScale, rainOnScale, textWidth, ticksOf, unreadable, valueAxis, type AxisLabels, type ChartKind, type ChartRow } from '../model/chart';
 import { blockWordSearch, BOTH, errorFixes, errorParts, NONE, printedSteps, searchSize, sortBank, sortCards, timelineEntries, timelineView } from '../model/moreTasks';
+import { warmupRows } from '../model/abruf';
+import { exampleRows, isWholeGap } from '../model/beispiel';
 import { crossword } from '../model/puzzles';
+import { controlEntries, controlLine, controlWords } from '../model/selbstkontrolle';
 import { lines, num, rows, str } from '../model/text';
 import type { Block, BlockType } from '../model/types';
 import { Editable } from './inlineEdit';
 import { answerClass, GapText, ImageBox, Marked } from './parts';
+import { WriteLines } from './WriteLines';
 import { SheetModeContext } from './sheetMode';
-import { typo, useSheetLang, useSheetText } from './lang';
+import { typo, useSheetDoc, useSheetLang, useSheetText } from './lang';
 
 /** Task types drawn here (the Diagramm is material, see ChartBlock). */
-export const MORE_TASKS = new Set<BlockType>(['order', 'sort', 'timeline', 'profile', 'errors', 'crossword', 'wordsearch']);
+export const MORE_TASKS = new Set<BlockType>(['order', 'sort', 'timeline', 'profile', 'errors', 'crossword', 'wordsearch', 'warmup', 'example']);
 
 interface BodyProps {
   block: Block;
@@ -52,9 +56,131 @@ export function MoreTaskBody(props: BodyProps) {
       return <CrosswordBody {...props} />;
     case 'wordsearch':
       return <WordSearchBody {...props} />;
+    case 'warmup':
+      return <WarmupBody {...props} />;
+    case 'example':
+      return <ExampleBody {...props} />;
     default:
       return null;
   }
+}
+
+/** Weißt du noch?: a question of an earlier lesson per row, where to look it up, and a line for the answer. */
+function WarmupBody({ block, target }: BodyProps) {
+  const lang = useSheetLang();
+  return (
+    <div className="ws-warm">
+      {warmupRows(block.props.items).map((r, k) => (
+        <div key={k} className="ws-warm-row">
+          <div className="ws-warm-q">
+            <Editable target={target(`items#${k}.0`)} value={r.q}>
+              <Marked text={typo(r.q, lang)} />
+            </Editable>
+            {r.where && (
+              <Editable as="span" className="ws-warm-where" target={target(`items#${k}.2`)} value={r.where}>
+                {r.where}
+              </Editable>
+            )}
+          </div>
+          {/* No answer given: an open question, so there is room for a sentence. */}
+          <WriteLines count={r.a && r.a.length <= 40 ? 1 : 2} answer={r.a} target={target(`items#${k}.1`)} oneLine />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Lösungsbeispiel: every step done in the example, beside it the same step for the pupils with its gaps. */
+function ExampleBody({ block, target }: BodyProps) {
+  const p = block.props;
+  const lang = useSheetLang();
+  const txt = useSheetText();
+  const { solutions } = useContext(SheetModeContext);
+  const head = (title: string, key: string) => (
+    <div>
+      <span className="ws-label">{title}</span>
+      <Editable className="ws-ex-task" target={target(key)} value={str(p[key])} multiline>
+        <Marked text={typo(str(p[key]), lang)} />
+      </Editable>
+    </div>
+  );
+  return (
+    <div className="ws-table ws-ex">
+      <div className="ws-table-head">
+        <div />
+        {head(txt.example, 'given')}
+        {head(txt.yourTurn, 'own')}
+      </div>
+      {exampleRows(p).map((r, k) => (
+        <div key={k} className="ws-table-row">
+          <div className="ws-table-label ws-ex-step">
+            <span className="ws-ex-num">{k + 1}</span>
+            <Editable as="span" target={target(`steps#${k}.0`)} value={r.head}>
+              <Marked text={typo(r.head, lang)} />
+            </Editable>
+          </div>
+          <Editable className="ws-table-cell ws-ex-cell" target={target(`steps#${k}.1`)} value={r.done}>
+            <Marked text={typo(r.done, lang)} />
+          </Editable>
+          <div className="ws-table-cell ws-ex-cell">
+            {isWholeGap(r.yours) ? (
+              <span className="ws-ex-line">{r.yours.startsWith('[[') && solutions !== 'hidden' && <span className={'has-answer' + answerClass(solutions)}>{r.yours.slice(2, -2)}</span>}</span>
+            ) : (
+              <GapText text={r.yours} blankClass="ws-blank" />
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Selbstkontrolle: the solutions of the tasks on this sheet, upside down with their numbers or as mixed words. */
+export function ControlBlock({ block, target, editing }: BodyProps) {
+  const p = block.props;
+  const doc = useSheetDoc();
+  const txt = useSheetText();
+  const lang = useSheetLang();
+  const mix = str(p.mode) === 'mix';
+  const entries = useMemo(() => (doc ? controlEntries(doc, block.id) : []), [doc, block.id]);
+  const words = useMemo(() => (doc && mix ? controlWords(doc, block) : null), [doc, mix, block]);
+  const filled = entries.filter((e) => e.answers.length);
+  const without = mix ? (words?.missing ?? []) : entries.filter((e) => !e.answers.length).map((e) => e.num);
+  const onTest = doc?.pages.some((pg) => pg.type === 'test' && pg.blocks.some((b) => b.id === block.id));
+  const notes: string[] = [];
+  if (onTest) notes.push('Auf einem Test verrät dieser Baustein die Lösungen.');
+  if (!filled.length) notes.push('Auf diesem Blatt gibt es noch keine Aufgabe mit hinterlegter Lösung.');
+  else if (without.length)
+    notes.push(`${without.length > 1 ? 'Nicht dabei sind die Aufgaben' : 'Nicht dabei ist Aufgabe'} ${without.join(', ')}: ${mix ? 'keine einzelnen Wörter zum Mischen. „Auf dem Kopf“ nimmt mehr mit.' : 'ohne Lösung oder zu lang.'}`);
+  return (
+    <div className={'ws-control' + (mix ? ' is-mix' : '')}>
+      <div className="ws-control-head">
+        <Editable as="span" className="ws-control-title" target={target('title')} value={str(p.title)} />
+        <span>
+          {mix ? txt.controlMix : txt.controlTurn}
+          {mix && words && words.left > 0 && ` ${txt.controlLeft(words.left)}`}
+        </span>
+      </div>
+      {mix ? (
+        <div className="ws-control-words">
+          {words?.words.map((w) => (
+            <span key={w} className="ws-word">
+              {typo(w, lang)}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className="ws-control-turned">
+          {filled.map((e, i) => (
+            <span key={i} className="ws-control-entry">
+              <b>{e.num || txt.merksatz}</b> {typo(controlLine(e.answers), lang)}
+            </span>
+          ))}
+        </div>
+      )}
+      {notes.length > 0 && <EditNote editing={editing}>{notes.join(' ')}</EditNote>}
+    </div>
+  );
 }
 
 /** Reihenfolge: the steps shuffled, a box for the number (or cards to cut out); the solution writes the numbers. */
@@ -64,6 +190,7 @@ function OrderBody({ block, target }: BodyProps) {
   const lang = useSheetLang();
   const steps = printedSteps(p, seedOf(block));
   const cut = str(p.show) === 'schneiden';
+  const code = str(p.code) === '1';
   return (
     <div className={'ws-order' + (cut ? ' is-cut' : '')}>
       {cut && (
@@ -76,9 +203,13 @@ function OrderBody({ block, target }: BodyProps) {
         return (
           <div key={k} className="ws-order-step">
             <span className={'ws-order-box' + (s.given ? ' is-given' : shown && s.pos ? ' has-answer' + answerClass(solutions) : '')}>{shown ? s.pos : null}</span>
-            <Editable as="span" className="ws-order-text" target={target(`items#${(s.pos ?? k + 1) - 1}`)} value={s.text}>
-              <Marked text={typo(s.text, lang)} />
-            </Editable>
+            {code ? (
+              <code className="ws-order-text ws-order-code">{s.text}</code>
+            ) : (
+              <Editable as="span" className="ws-order-text" target={target(`items#${(s.pos ?? k + 1) - 1}`)} value={s.text}>
+                <Marked text={typo(s.text, lang)} />
+              </Editable>
+            )}
           </div>
         );
       })}

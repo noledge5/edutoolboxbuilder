@@ -42,7 +42,7 @@ import { FieldVocabDialog, fieldSources } from './FieldVocabDialog';
 import { VocabAiDialog } from '../ai/VocabAiDialog';
 import { ModulePlanAiDialog } from '../ai/ModulePlanAiDialog';
 import type { ModulePlan } from '../ai/moduleplan';
-import { PagePreview } from '../ai/LessonAiDialog';
+import { PagePreview } from '../sheet/PagePreview';
 import type { Page } from '../model/types';
 import { IconPickerField, NumberField } from '../editor/fields';
 import { Menu, SlidesMenu } from '../editor/TopBar';
@@ -50,10 +50,11 @@ import { Icon } from '../icons';
 import { THEMES } from '../model/themes';
 import { topicIcon } from '../topicIcons';
 import { ModulePages, ModulePrint, usePageFit, type PrintKind } from './ModulePrint';
-import { competenceLessons, competenceLinks, docForLesson, isWorkedOut, lessonsOf, linkLabel, modulesOf, newCompetence, progressOf, progressText, takenOutOf, type CompetenceLink } from './model';
+import { competenceLessons, competenceLinks, docForLesson, earlierLessons, isWorkedOut, lessonsOf, linkLabel, modulesOf, newCompetence, progressOf, progressText, takenOutOf, type CompetenceLink } from './model';
 import { follow, settle, useFlip } from './drag';
 import { moveLesson, moveLessonTo, numbered, orderHints, putBack, takeOut } from './lessonorder';
 import { MoveLessonDialog } from './MoveLessonDialog';
+import { PracticeDialog } from './PracticeDialog';
 import { useUndo } from './useUndo';
 import { WordFields } from './WordFieldsTab';
 import { fieldsDraft, fieldsOf, mergeFields, moduleVocab, wordCount } from './wordfields';
@@ -91,6 +92,8 @@ interface ModuleViewProps {
   /** English words of the grade's vocabulary lists; with it, "Vokabelliste mit Claude" makes a lesson of `pages`. */
   knownVocab: string[];
   onVocabLesson(pages: Page[]): void;
+  /** A new lesson „Gemischte Übung“ with these pages. */
+  onPracticeLesson(pages: Page[]): void;
   /** Opens the lesson's slides and starts presenting. */
   onPresent(l: Lesson): void;
   onDeleteSlides(l: Lesson): void;
@@ -153,6 +156,7 @@ export function ModuleView(p: ModuleViewProps) {
   const [gridMode, setGridMode] = useState<'ansicht' | 'bearbeiten'>(m.competences.length ? 'ansicht' : 'bearbeiten');
   /** The lesson whose „Verschieben …“ dialog is open. */
   const [moving, setMoving] = useState<Lesson | null>(null);
+  const [practice, setPractice] = useState(false);
   // The Wortfelder have their own steps; taking one back changes only the Wortfelder of the module as it is now.
   const latest = useRef(m);
   latest.current = m;
@@ -306,6 +310,11 @@ export function ModuleView(p: ModuleViewProps) {
                     label: 'Klassenarbeit mit KI …',
                     icon: ClipboardCheck,
                     onClick: p.onAddExam,
+                  },
+                  {
+                    label: 'Gemischte Übung aus früheren Stunden …',
+                    icon: Shuffle,
+                    onClick: () => setPractice(true),
                   },
                   {
                     label: 'PDF als Stunde einpflegen …',
@@ -501,6 +510,17 @@ export function ModuleView(p: ModuleViewProps) {
             setListOf(null);
             const topic = picked.length === 1 ? picked[0].name.trim() || m.title : m.title;
             p.onVocabLesson(vocabPages(fieldsDraft(topic, picked), { lang: m.lang, kicker }));
+          }}
+        />
+      )}
+      {practice && (
+        <PracticeDialog
+          module={m}
+          earlier={earlierLessons(p.lib, m, Infinity)}
+          onClose={() => setPractice(false)}
+          onCreate={(pages) => {
+            setPractice(false);
+            p.onPracticeLesson(pages);
           }}
         />
       )}
@@ -1003,6 +1023,12 @@ function LessonList(p: LessonListProps) {
                     aria-label="Thema der Stunde"
                     data-lesson-title={l.id}
                     value={l.title}
+                    // Enter: the title is done, a second Enter opens the lesson.
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                      e.preventDefault();
+                      e.currentTarget.closest('.lrow')?.querySelector<HTMLButtonElement>('.lrow-actions .btn')?.focus();
+                    }}
                     onChange={(e) => {
                       const title = e.target.value;
                       // While the first sheet still carries the lesson's title (or none of its own), it follows.

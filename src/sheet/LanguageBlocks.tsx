@@ -3,12 +3,13 @@
 import { useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Headphones, ImagePlus, Lightbulb, Scissors, Star } from 'lucide-react';
 import { Icon } from '../icons';
-import { docPoints, docTips, glossary, gradeRanges, jumble, pointText, statements, thresholds } from '../model/language';
+import { docPoints, docTips, gradeRanges, jumble, pointText, statements, thresholds } from '../model/language';
 import { lines, num, rows, str } from '../model/text';
 import type { Block, Variant } from '../model/types';
-import { Editable } from './inlineEdit';
+import { Editable, InlineEditContext, Tick } from './inlineEdit';
 import { typo, useSheetDoc, useSheetLang, useSheetText } from './lang';
-import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps, WriteLines } from './parts';
+import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps } from './parts';
+import { WriteLines } from './WriteLines';
 import { SheetModeContext } from './sheetMode';
 import { useImageUrl } from '../storage/images';
 import { AudioPlayer } from '../ui/AudioPlayer';
@@ -23,11 +24,22 @@ const columnVars = (k: number) => {
 /** Text of a cell: gaps (___, [[answer]]), highlights ({{s}}) and typographic quotes. */
 const Cell = ({ text }: { text: string }) => <GapText text={text} blankClass="ws-blank" />;
 
-/** A line to write on; on the solution sheet it carries the answer. */
-function AnswerLine({ answer, className = '' }: { answer?: string; className?: string }) {
+/** A line to write on; on the solution sheet it carries the answer, in the editor (`target`) it is written there. */
+function AnswerLine({ answer = '', target }: { answer?: string; target?: string }) {
   const { solutions } = useContext(SheetModeContext);
   const lang = useSheetLang();
-  return <div className={'ws-wline ' + className}>{answer && solutions !== 'hidden' && <span className={'ws-wline-answer' + answerClass(solutions)}><Marked text={typo(answer, lang)} /></span>}</div>;
+  const edit = useContext(InlineEditContext);
+  const text = <Marked text={typo(answer, lang)} />;
+  const look = 'ws-wline-answer' + answerClass(solutions);
+  if (edit && target && solutions !== 'hidden')
+    return (
+      <div className="ws-wline">
+        <Editable className={look + ' is-write'} target={target} value={answer} hint="Lösung">
+          {text}
+        </Editable>
+      </div>
+    );
+  return <div className="ws-wline">{answer && solutions !== 'hidden' && <span className={look}>{text}</span>}</div>;
 }
 
 const withBrackets = (ipa: string) => (!ipa || /^[[/]/.test(ipa) ? ipa : `[${ipa}]`);
@@ -47,7 +59,7 @@ export function LanguageBlock({ block, target: t, editing, onPicFile }: BlockPro
       return (
         <VocabList
           title={str(p.title)}
-          titleTarget={t('title')}
+          target={t}
           rows={rows(p.rows)}
           picwords={str(p.picwords).split('\n')}
           pics={str(p.pics).split('\n')}
@@ -81,23 +93,23 @@ export function LanguageTaskBody({ block, target: t, editing, onPicFile }: Block
   const p = block.props;
   switch (block.type) {
     case 'foldtest':
-      return <FoldTest rows={rows(p.rows)} fold={str(p.mode) !== 'test'} />;
+      return <FoldTest target={t} rows={rows(p.rows)} fold={str(p.mode) !== 'test'} />;
     case 'picvocab':
-      return <PicVocab block={block} editing={editing} onPicFile={onPicFile} />;
+      return <PicVocab block={block} target={t} editing={editing} onPicFile={onPicFile} />;
     case 'wordweb':
-      return <WordWeb center={str(p.center)} centerTarget={t('center')} branches={rows(p.branches)} height={num(p.height, 250)} />;
+      return <WordWeb center={str(p.center)} target={t} branches={rows(p.branches)} height={num(p.height, 250)} />;
     case 'jumble':
-      return <Jumbles items={lines(p.items)} />;
+      return <Jumbles target={t} items={lines(p.items)} />;
     case 'transform':
-      return <Transforms items={rows(p.items)} />;
+      return <Transforms target={t} items={rows(p.items)} />;
     case 'syntax':
-      return <SyntaxTable cols={lines(p.cols)} rows={rows(p.rows)} />;
+      return <SyntaxTable target={t} cols={lines(p.cols)} rows={rows(p.rows)} />;
     case 'truefalse':
-      return <TrueFalse items={statements(str(p.items))} withNg={str(p.mode) !== 'tf'} />;
+      return <TrueFalse target={t} items={statements(str(p.items))} withNg={str(p.mode) !== 'tf'} />;
     case 'bingo':
-      return <Bingo items={lines(p.items)} cols={num(p.cols, 3)} find={str(p.mode) !== 'bingo'} />;
+      return <Bingo target={t} items={lines(p.items)} cols={num(p.cols, 3)} find={str(p.mode) !== 'bingo'} />;
     case 'writing':
-      return <WritingFrame starters={lines(p.starters)} lines={num(p.lines, 1)} checklist={lines(p.checklist)} />;
+      return <WritingFrame target={t} starters={lines(p.starters)} lines={num(p.lines, 1)} checklist={lines(p.checklist)} />;
     case 'mediation':
       return <Mediation block={block} target={t} />;
     default:
@@ -109,7 +121,7 @@ export function LanguageTaskBody({ block, target: t, editing, onPicFile }: Block
 
 interface VocabListProps {
   title: string;
-  titleTarget: string;
+  target(key: string): string;
   rows: string[][];
   /** Per row: search words for a picture; empty = no picture field. */
   picwords?: string[];
@@ -119,7 +131,7 @@ interface VocabListProps {
   onPicFile?: (index: number, file: File) => void;
 }
 
-function VocabList({ title, titleTarget, rows: data, picwords = [], pics = [], editing = false, onPicFile }: VocabListProps) {
+function VocabList({ title, target: t, rows: data, picwords = [], pics = [], editing = false, onPicFile }: VocabListProps) {
   const txt = useSheetText();
   const lang = useSheetLang();
   const hasIpa = data.some((r) => r[1]);
@@ -132,7 +144,7 @@ function VocabList({ title, titleTarget, rows: data, picwords = [], pics = [], e
   const template = { gridTemplateColumns: cols.map((c) => widths[c]).join(' ') };
   return (
     <div className="ws-vocab">
-      <Editable className="ws-vocab-title" target={titleTarget} value={title} />
+      <Editable className="ws-vocab-title" target={t('title')} value={title} />
       <div className="ws-vocab-row is-head" style={template}>
         {cols.map((c) => (
           <div key={c}>{c === 4 ? '' : txt.vocabCols[c]}</div>
@@ -146,9 +158,9 @@ function VocabList({ title, titleTarget, rows: data, picwords = [], pics = [], e
                 {(picOf(k).id || picOf(k).wanted) && <VocabPic id={picOf(k).id} editing={editing} onFile={onPicFile ? (f) => onPicFile(k, f) : undefined} />}
               </div>
             ) : (
-            <div key={c} className={c === 0 ? 'ws-vocab-en' : c === 1 ? 'ws-ipa' : c === 3 ? 'ws-vocab-example' : ''}>
-              {c === 1 ? withBrackets(r[1] ?? '') : <Marked text={typo(r[c] ?? '', lang)} />}
-            </div>
+              <Editable key={c} className={c === 0 ? 'ws-vocab-en' : c === 1 ? 'ws-ipa' : c === 3 ? 'ws-vocab-example' : ''} target={t(`rows#${k}.${c}`)} value={r[c] ?? ''}>
+                {c === 1 ? withBrackets(r[1] ?? '') : <Marked text={typo(r[c] ?? '', lang)} />}
+              </Editable>
             ),
           )}
         </div>
@@ -211,7 +223,7 @@ function VocabPic({ id, editing, onFile }: { id: string; editing: boolean; onFil
   );
 }
 
-function FoldTest({ rows: data, fold }: { rows: string[][]; fold: boolean }) {
+function FoldTest({ rows: data, fold, target: t }: { rows: string[][]; fold: boolean; target(key: string): string }) {
   const txt = useSheetText();
   const lang = useSheetLang();
   return (
@@ -227,12 +239,16 @@ function FoldTest({ rows: data, fold }: { rows: string[][]; fold: boolean }) {
       )}
       {data.map(([given = '', answer = ''], k) => (
         <div key={k} className="ws-fold-row">
-          <div className="ws-fold-given"><Marked text={typo(given, lang)} /></div>
-          <AnswerLine answer={fold ? undefined : answer} />
+          <Editable className="ws-fold-given" target={t(`rows#${k}.0`)} value={given}>
+            <Marked text={typo(given, lang)} />
+          </Editable>
+          <AnswerLine answer={fold ? undefined : answer} target={fold ? undefined : t(`rows#${k}.1`)} />
           {fold && (
             <>
               <div className="ws-fold-line" />
-              <div className="ws-fold-answer"><Marked text={typo(answer, lang)} /></div>
+              <Editable className="ws-fold-answer" target={t(`rows#${k}.1`)} value={answer}>
+                <Marked text={typo(answer, lang)} />
+              </Editable>
             </>
           )}
         </div>
@@ -241,7 +257,7 @@ function FoldTest({ rows: data, fold }: { rows: string[][]; fold: boolean }) {
   );
 }
 
-function PicVocab({ block, editing, onPicFile }: { block: Block; editing: boolean; onPicFile?: (index: number, file: File) => void }) {
+function PicVocab({ block, target: t, editing, onPicFile }: { block: Block; target(key: string): string; editing: boolean; onPicFile?: (index: number, file: File) => void }) {
   const p = block.props;
   const items = rows(p.items);
   const pics = str(p.pics).split('\n');
@@ -260,7 +276,7 @@ function PicVocab({ block, editing, onPicFile }: { block: Block; editing: boolea
                 {pic}
               </div>
             )}
-            <AnswerLine answer={word} />
+            <AnswerLine answer={word} target={t(`items#${k}.1`)} />
           </div>
         );
       })}
@@ -268,7 +284,7 @@ function PicVocab({ block, editing, onPicFile }: { block: Block; editing: boolea
   );
 }
 
-function WordWeb({ center, centerTarget, branches, height }: { center: string; centerTarget: string; branches: string[][]; height: number }) {
+function WordWeb({ center, target: t, branches, height }: { center: string; target(key: string): string; branches: string[][]; height: number }) {
   const n = branches.length;
   // Branches sit on an ellipse around the centre, starting at the top.
   const spots = branches.map((_, i) => {
@@ -282,22 +298,24 @@ function WordWeb({ center, centerTarget, branches, height }: { center: string; c
           <line key={i} x1="50" y1="50" x2={s.x} y2={s.y} vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      <Editable className="ws-web-center" target={centerTarget} value={center} />
+      <Editable className="ws-web-center" target={t('center')} value={center} />
       {branches.map(([label = '', words = ''], i) => (
         // Words go on the side away from the centre, so the connecting line does not run through them.
         <div key={i} className={'ws-web-branch' + (spots[i].y < 40 ? ' is-up' : '')} style={{ left: `${spots[i].x}%`, top: `${spots[i].y}%` }}>
-          <div className="ws-web-label">
+          <Editable className="ws-web-label" target={t(`branches#${i}.0`)} value={label}>
             <Cell text={label} />
-          </div>
-          {words
-            .split(',')
-            .map((w) => w.trim())
-            .filter(Boolean)
-            .map((w, k) => (
-              <div key={k} className="ws-web-word">
-                <Cell text={w} />
-              </div>
-            ))}
+          </Editable>
+          <Editable className="ws-web-words" target={t(`branches#${i}.1`)} value={words}>
+            {words
+              .split(',')
+              .map((w) => w.trim())
+              .filter(Boolean)
+              .map((w, k) => (
+                <div key={k} className="ws-web-word">
+                  <Cell text={w} />
+                </div>
+              ))}
+          </Editable>
         </div>
       ))}
     </div>
@@ -330,13 +348,13 @@ function GrammarBox({ block, target: t }: { block: Block; target(key: string): s
       {signal.length > 0 && (
         <div className="ws-grammar-part">
           <div className="ws-label">{txt.signal}</div>
-          <div className="ws-grammar-signal">
+          <Editable className="ws-grammar-signal" target={t('signal')} value={str(p.signal)}>
             {signal.map((w, k) => (
               <span key={k} className="ws-word">
                 <Marked text={w} />
               </span>
             ))}
-          </div>
+          </Editable>
         </div>
       )}
       {examples.length > 0 && (
@@ -344,9 +362,9 @@ function GrammarBox({ block, target: t }: { block: Block; target(key: string): s
           <div className="ws-label">{txt.examples}</div>
           <ul className="ws-grammar-examples">
             {examples.map((e, k) => (
-              <li key={k}>
+              <Editable as="li" key={k} target={t(`examples#${k}`)} value={e}>
                 <Marked text={typo(e, lang)} />
-              </li>
+              </Editable>
             ))}
           </ul>
         </div>
@@ -371,16 +389,18 @@ function FormsTable({ block, target: t }: { block: Block; target(key: string): s
         {cols.some(Boolean) && (
           <div className="ws-forms-row is-head" style={template}>
             {Array.from({ length: n }, (_, k) => (
-              <div key={k}>{cols[k] ?? ''}</div>
+              <Editable key={k} target={t(`cols!${k}`)} value={cols[k] ?? ''}>
+                {cols[k] ?? ''}
+              </Editable>
             ))}
           </div>
         )}
         {data.map((r, k) => (
           <div key={k} className="ws-forms-row" style={template}>
             {Array.from({ length: n }, (_, j) => (
-              <div key={j} className={j === 0 ? 'ws-forms-person' : ''}>
+              <Editable key={j} className={j === 0 ? 'ws-forms-person' : ''} target={t(`rows#${k}.${j}`)} value={r[j] ?? ''}>
                 <Cell text={r[j] ?? ''} />
-              </div>
+              </Editable>
             ))}
           </div>
         ))}
@@ -389,7 +409,7 @@ function FormsTable({ block, target: t }: { block: Block; target(key: string): s
   );
 }
 
-function Jumbles({ items }: { items: string[] }) {
+function Jumbles({ items, target: t }: { items: string[]; target(key: string): string }) {
   const lang = useSheetLang();
   return (
     <ol className="ws-jumbles">
@@ -397,13 +417,14 @@ function Jumbles({ items }: { items: string[] }) {
         const j = jumble(line);
         return (
           <li key={k} className="ws-jumble">
-            <div className="ws-jumble-parts">
+            {/* Written as the right sentence; the sheet shuffles it. */}
+            <Editable className="ws-jumble-parts" target={t(`items#${k}`)} value={line}>
               {j.parts.map((part, i) => (
                 <span key={i} className="ws-jumble-part">
                   <Marked text={typo(part, lang)} />
                 </span>
               ))}
-            </div>
+            </Editable>
             <AnswerLine answer={j.solution} />
           </li>
         );
@@ -412,33 +433,39 @@ function Jumbles({ items }: { items: string[] }) {
   );
 }
 
-function Transforms({ items }: { items: string[][] }) {
+function Transforms({ items, target: t }: { items: string[][]; target(key: string): string }) {
   const lang = useSheetLang();
   return (
     <ol className="ws-transforms">
       {items.map(([from = '', to = '', answer = ''], k) => (
         <li key={k} className="ws-transform">
           <div className="ws-transform-from">
-            <span><Marked text={typo(from, lang)} /></span>
-            {to && <span className="ws-transform-to">→ {to}</span>}
+            <Editable as="span" target={t(`items#${k}.0`)} value={from}>
+              <Marked text={typo(from, lang)} />
+            </Editable>
+            {to && (
+              <Editable as="span" className="ws-transform-to" target={t(`items#${k}.1`)} value={to}>
+                → {to}
+              </Editable>
+            )}
           </div>
-          <AnswerLine answer={answer} />
+          <AnswerLine answer={answer} target={t(`items#${k}.2`)} />
         </li>
       ))}
     </ol>
   );
 }
 
-function SyntaxTable({ cols, rows: data }: { cols: string[]; rows: string[][] }) {
+function SyntaxTable({ cols, rows: data, target: t }: { cols: string[]; rows: string[][]; target(key: string): string }) {
   const n = Math.max(cols.length, ...data.map((r) => r.length), 1);
   const template = { gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` };
   return (
     <div className="ws-syntax">
       <div className="ws-syntax-row is-head" style={template}>
         {Array.from({ length: n }, (_, k) => (
-          <div key={k} style={columnVars(k)}>
+          <Editable key={k} style={columnVars(k)} target={t(`cols#${k}`)} value={cols[k] ?? ''}>
             <Marked text={cols[k] ?? ''} />
-          </div>
+          </Editable>
         ))}
       </div>
       {data.map((r, k) => (
@@ -447,9 +474,9 @@ function SyntaxTable({ cols, rows: data }: { cols: string[]; rows: string[][] })
             const cell = r[j] ?? '';
             // An empty cell is a gap to write in.
             return (
-              <div key={j} style={columnVars(j)}>
-                {cell ? <Cell text={cell} /> : null}
-              </div>
+              <Editable key={j} style={columnVars(j)} target={t(`rows#${k}.${j}`)} value={cell}>
+                {cell ? <Cell text={cell} /> : ''}
+              </Editable>
             );
           })}
         </div>
@@ -481,7 +508,11 @@ function Listening({ block, target: t, editing }: { block: Block; target(key: st
         <div className="ws-listen-text">
           <div className="ws-listen-head">
             {stage && <span className="ws-listen-stage">{stage}</span>}
-            {str(p.track).trim() && <span className="ws-listen-track">{str(p.track)}</span>}
+            {str(p.track).trim() && (
+              <Editable as="span" className="ws-listen-track" target={t('track')} value={str(p.track)}>
+                {str(p.track)}
+              </Editable>
+            )}
           </div>
           <Editable className="ws-listen-note" target={t('note')} value={str(p.note)} multiline />
         </div>
@@ -510,10 +541,11 @@ function Reading({ block, target: t }: { block: Block; target(key: string): stri
   const lang = useSheetLang();
   const text = str(p.text);
   const every = Math.max(0, num(p.numbers, 5));
-  const gloss = glossary(str(p.glossary));
+  // With the number of its line, to write it right here (a line without a word is left out).
+  const gloss = rows(p.glossary).map(([word = '', meaning = ''], k) => ({ word, meaning, k })).filter((g) => g.word);
   const box = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<{ count: number; lineHeight: number; wordLines: (number | null)[] }>({ count: 0, lineHeight: 0, wordLines: [] });
-  const key = text + '|' + gloss.map((g) => g[0]).join('|');
+  const key = text + '|' + gloss.map((g) => g.word).join('|');
   // Line numbers and the lines of glossary words come from the laid-out text, so they are right at any width.
   useLayoutEffect(() => {
     const el = box.current;
@@ -526,7 +558,7 @@ function Reading({ block, target: t }: { block: Block; target(key: string): stri
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       const nodes: Text[] = [];
       for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
-      const wordLines = gloss.map(([word]) => {
+      const wordLines = gloss.map(({ word }) => {
         const re = new RegExp(`(^|[^\\p{L}])(${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'iu');
         for (const node of nodes) {
           const m = re.exec(node.data);
@@ -568,14 +600,19 @@ function Reading({ block, target: t }: { block: Block; target(key: string): stri
       </div>
       {gloss.length > 0 && (
         <div className="ws-reading-gloss">
-          {gloss.map(([word, meaning = ''], k) => (
+          {gloss.map(({ word, meaning, k }, i) => (
             <span key={k} className="ws-gloss">
-              {layout.wordLines[k] && (
+              {layout.wordLines[i] && (
                 <span className="ws-gloss-line">
-                  {txt.line} {layout.wordLines[k]}
+                  {txt.line} {layout.wordLines[i]}
                 </span>
               )}
-              <b>{word}</b> <Marked text={typo(meaning, lang)} />
+              <Editable as="b" target={t(`glossary#${k}.0`)} value={word}>
+                {word}
+              </Editable>{' '}
+              <Editable as="span" target={t(`glossary#${k}.1`)} value={meaning}>
+                <Marked text={typo(meaning, lang)} />
+              </Editable>
             </span>
           ))}
         </div>
@@ -584,7 +621,7 @@ function Reading({ block, target: t }: { block: Block; target(key: string): stri
   );
 }
 
-function TrueFalse({ items, withNg }: { items: ReturnType<typeof statements>; withNg: boolean }) {
+function TrueFalse({ items, withNg, target: t }: { items: ReturnType<typeof statements>; withNg: boolean; target(key: string): string }) {
   const txt = useSheetText();
   const lang = useSheetLang();
   const { solutions } = useContext(SheetModeContext);
@@ -600,10 +637,12 @@ function TrueFalse({ items, withNg }: { items: ReturnType<typeof statements>; wi
       </div>
       {items.map((s, k) => (
         <div key={k} className="ws-tf-row" style={template}>
-          <div><Marked text={typo(s.text, lang)} /></div>
+          <Editable target={t(`items#${k}.0`)} value={s.text}>
+            <Marked text={typo(s.text, lang)} />
+          </Editable>
           {keys.map((key) => (
             <div key={key}>
-              <span className={'ws-check' + (solutions !== 'hidden' && s.answer === key ? ' is-correct' + answerClass(solutions) : '')} />
+              <Tick target={t(`items#${k}`)} answer={key} on={solutions !== 'hidden' && s.answer === key} className={answerClass(solutions)} />
             </div>
           ))}
         </div>
@@ -621,8 +660,12 @@ function Phrases({ block, target: t }: { block: Block; target(key: string): stri
       <Editable className="ws-phrases-title" target={t('title')} value={str(p.title)} />
       {rows(p.items).map(([en = '', de = ''], k) => (
         <div key={k} className="ws-phrase">
-          <span className="ws-phrase-en"><Marked text={typo(en, 'en')} /></span>
-          <span className="ws-phrase-de"><Marked text={typo(de, lang === 'en' ? 'de' : lang)} /></span>
+          <Editable as="span" className="ws-phrase-en" target={t(`items#${k}.0`)} value={en}>
+            <Marked text={typo(en, 'en')} />
+          </Editable>
+          <Editable as="span" className="ws-phrase-de" target={t(`items#${k}.1`)} value={de}>
+            <Marked text={typo(de, lang === 'en' ? 'de' : lang)} />
+          </Editable>
         </div>
       ))}
     </div>
@@ -637,13 +680,13 @@ function RoleCards({ block, target: t }: { block: Block; target(key: string): st
         <Icon icon={Scissors} size={13} />
       </span>
       <Editable className="ws-role-title" target={t('title' + side)} value={str(p['title' + side])} />
-      <div className="ws-role-text">
+      <Editable className="ws-role-text" target={t('text' + side)} value={str(p['text' + side])} multiline>
         {str(p['text' + side])
           .split('\n')
           .map((l, k) => (
             <div key={k}>{l.trim() ? <Cell text={l} /> : ' '}</div>
           ))}
-      </div>
+      </Editable>
     </div>
   );
   return (
@@ -654,7 +697,7 @@ function RoleCards({ block, target: t }: { block: Block; target(key: string): st
   );
 }
 
-function Bingo({ items, cols, find }: { items: string[]; cols: number; find: boolean }) {
+function Bingo({ items, cols, find, target: t }: { items: string[]; cols: number; find: boolean; target(key: string): string }) {
   const txt = useSheetText();
   const lang = useSheetLang();
   const n = Math.min(5, Math.max(2, cols));
@@ -662,7 +705,9 @@ function Bingo({ items, cols, find }: { items: string[]; cols: number; find: boo
     <div className={'ws-bingo' + (find ? ' is-find' : '')} style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
       {items.map((item, k) => (
         <div key={k} className="ws-bingo-cell">
-          <div className="ws-bingo-text"><Marked text={typo(item, lang)} /></div>
+          <Editable className="ws-bingo-text" target={t(`items#${k}`)} value={item}>
+            <Marked text={typo(item, lang)} />
+          </Editable>
           {find && (
             <div className="ws-bingo-name">
               <span>{txt.nameLine}:</span>
@@ -675,7 +720,7 @@ function Bingo({ items, cols, find }: { items: string[]; cols: number; find: boo
   );
 }
 
-function WritingFrame({ starters, lines: per, checklist }: { starters: string[]; lines: number; checklist: string[] }) {
+function WritingFrame({ starters, lines: per, checklist, target: t }: { starters: string[]; lines: number; checklist: string[]; target(key: string): string }) {
   const txt = useSheetText();
   const lang = useSheetLang();
   const extra = Math.max(0, Math.min(6, per) - 1);
@@ -684,7 +729,9 @@ function WritingFrame({ starters, lines: per, checklist }: { starters: string[];
       {starters.map((s, k) => (
         <div key={k} className="ws-starter">
           <div className="ws-starter-first">
-            <span><Marked text={typo(s, lang)} /></span>
+            <Editable as="span" target={t(`starters#${k}`)} value={s}>
+              <Marked text={typo(s, lang)} />
+            </Editable>
             <div className="ws-wline" />
           </div>
           {Array.from({ length: extra }, (_, j) => (
@@ -698,7 +745,9 @@ function WritingFrame({ starters, lines: per, checklist }: { starters: string[];
           {checklist.map((c, k) => (
             <div key={k} className="ws-checklist-item">
               <span className="ws-box" />
-              <Marked text={typo(c, lang)} />
+              <Editable as="span" target={t(`checklist#${k}`)} value={c}>
+                <Marked text={typo(c, lang)} />
+              </Editable>
             </div>
           ))}
         </div>
@@ -716,7 +765,7 @@ function Mediation({ block, target: t }: { block: Block; target(key: string): st
         <div className="ws-label">{txt.source}</div>
         <Editable target={t('source')} value={str(p.source)} multiline />
       </div>
-      <WriteLines count={Math.min(20, Math.max(0, num(p.lines, 4)))} answer={str(p.solution)} />
+      <WriteLines count={Math.min(20, Math.max(0, num(p.lines, 4)))} answer={str(p.solution)} target={t('solution')} />
     </div>
   );
 }

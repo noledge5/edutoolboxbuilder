@@ -40,6 +40,8 @@ const de = {
   down: 'Senkrecht',
   letters: (n: number) => `${n} Buchstaben`,
   stepNumber: 'Nummer',
+  example: 'So geht es',
+  yourTurn: 'Jetzt du',
 };
 
 const en: typeof de = {
@@ -81,6 +83,8 @@ const en: typeof de = {
   down: 'Down',
   letters: (n: number) => `${n} letters`,
   stepNumber: 'Number',
+  example: 'How to do it',
+  yourTurn: 'Your turn',
 };
 
 export const STUDENT_TEXT: Record<Lang, typeof de> = { de, en };

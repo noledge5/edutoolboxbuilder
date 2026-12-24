@@ -44,7 +44,7 @@ import { SlidesAiDialog } from '../ai/SlidesAiDialog';
 import type { SlidesAiContext } from '../ai/slides';
 import { Menu } from '../editor/TopBar';
 import { markFound, pulse, type SearchFocus } from '../library/highlight';
-import { SearchButton } from '../library/SearchDialog';
+import { SearchButton } from '../library/SearchButton';
 import { Icon } from '../icons';
 import { uid } from '../model/ops';
 import {
@@ -85,7 +85,8 @@ import { storeImageFile } from '../storage/images';
 import { topicIcon } from '../topicIcons';
 import { suggestSlides, type SuggestOptions, type SuggestSection } from './fromDoc';
 import { SuggestDialog } from './SuggestDialog';
-import { enterFullscreen, Presenter } from './Presenter';
+import { enterFullscreen } from './fullscreen';
+import { Presenter } from './Presenter';
 import { PptxDialog, PptxImportDialog } from './PptxDialog';
 import { openSpeakerWindows, type SpeakerWindows } from './speaker';
 import type { PptxRead } from './pptxImport';

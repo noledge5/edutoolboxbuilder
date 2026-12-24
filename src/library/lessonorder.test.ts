@@ -139,7 +139,7 @@ describe('order of lessons', () => {
     // Earlier lessons (the recall on the slides) leave it out.
     const worked = (l: Lesson): Lesson => ({ ...l, doc: { ...l.doc, pages: [{ ...l.doc.pages[0], blocks: [createBlock('text')] }] } });
     const all = { ...library, lessons: [worked(lesson(m1, 1)), worked(taken), worked(lesson(m1, 3))] };
-    expect(earlierLessons(all, m1, all.lessons[2]).map((x) => x.where)).toEqual(['Stunde 1']);
+    expect(earlierLessons(all, m1, all.lessons[2].number).map((x) => x.where)).toEqual(['Stunde 1']);
   });
 
   it('hints at an order that looks wrong for teaching, without stopping it', () => {

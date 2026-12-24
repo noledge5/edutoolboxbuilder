@@ -49,8 +49,8 @@ export function insertBlocks(doc: Doc, p: number, i: number, blocks: Block[]): D
 /** Index a dropped block ends up at on the target page, before removing it from its old place. */
 const dropIndex = (t: DropTarget): number => (t.pos === 'after' ? t.i + 1 : t.i);
 
-export function dropNewBlock(doc: Doc, type: BlockType, target: DropTarget): { doc: Doc; id: string } {
-  const block = createBlock(type);
+export function dropNewBlock(doc: Doc, type: BlockType, target: DropTarget, props?: BlockProps): { doc: Doc; id: string } {
+  const block = createBlock(type, props);
   return { doc: insertBlock(doc, target.p, dropIndex(target), block), id: block.id };
 }
 
@@ -209,6 +209,53 @@ export function flowRest(doc: Doc, p: number, i: number): { doc: Doc; to: FlowTo
 /** All blocks in reading order, for moving the selection with the arrow keys. */
 export const allBlockIds = (doc: Doc): string[] => doc.pages.flatMap((pg) => pg.blocks.map((b) => b.id));
 
+/** The sheets of a document as ranges of pages: a front with the back pages that belong to it. */
+export function sheetRanges(doc: Doc): { from: number; to: number }[] {
+  const out: { from: number; to: number }[] = [];
+  doc.pages.forEach((pg, p) => {
+    if (pg.back && out.length) out[out.length - 1].to = p;
+    else out.push({ from: p, to: p });
+  });
+  return out;
+}
+
+/** Moves the sheet of page `p` (front and back together) before sheet `to` of the others; `p`: where the page is then. */
+export function moveSheet(doc: Doc, p: number, to: number): { doc: Doc; p: number } {
+  const ranges = sheetRanges(doc);
+  const at = ranges.findIndex((r) => p >= r.from && p <= r.to);
+  if (at < 0) return { doc, p };
+  const [own] = ranges.splice(at, 1);
+  const k = Math.max(0, Math.min(to, ranges.length));
+  if (k === at) return { doc, p };
+  ranges.splice(k, 0, own);
+  const order = ranges.flatMap((r) => Array.from({ length: r.to - r.from + 1 }, (_, j) => r.from + j));
+  return {
+    doc: produce(doc, (d) => {
+      d.pages = order.map((j) => doc.pages[j]);
+    }),
+    p: order.indexOf(p),
+  };
+}
+
+/** A copy of page `p` as a sheet of its own, right after the sheet it stands on. */
+export function duplicatePage(doc: Doc, p: number): { doc: Doc; p: number } {
+  const range = sheetRanges(doc).find((r) => p >= r.from && p <= r.to);
+  if (!range) return { doc, p };
+  const { back, ...page } = doc.pages[p];
+  const copy: Page = {
+    ...page,
+    // A back page has neither a title of its own nor a name field: the copy takes them from its front.
+    ...(back ? { title: doc.pages[range.from].title, kicker: doc.pages[range.from].kicker, nameField: doc.pages[range.from].nameField } : {}),
+    blocks: copyBlocks(doc.pages[p].blocks),
+  };
+  return {
+    doc: produce(doc, (d) => {
+      d.pages.splice(range.to + 1, 0, copy);
+    }),
+    p: range.to + 1,
+  };
+}
+
 export function deletePage(doc: Doc, p: number): Doc {
   if (doc.pages.length <= 1 || !doc.pages[p]) return doc;
   return produce(doc, (d) => {
@@ -238,6 +285,19 @@ export function frontOf(pages: Page[], p: number): number | null {
   if (!pages[p]?.back) return null;
   for (let k = p - 1; k >= 0; k--) if (!pages[k].back) return k;
   return null;
+}
+
+/** Task number (1, 2, 3 …) of each block on the page, or null for non-task blocks; a back page goes on from `start`. */
+export function taskNumbers(page: Page, start = 0): (number | null)[] {
+  let n = start;
+  return page.blocks.map((b) => (BLOCK_TYPES[b.type]?.task ? ++n : null));
+}
+
+/** Where a page's task numbers start: a back page goes on from the tasks of the pages before it on the same sheet. */
+export function taskStart(pages: Page[], p: number): number {
+  let n = 0;
+  for (let k = p - 1; k >= 0 && pages[k + 1]?.back; k--) n += pages[k].blocks.filter((b) => BLOCK_TYPES[b.type]?.task).length;
+  return n;
 }
 
 /** "Seite 2", "Seite 2 · Rückseite", or "Für die Lehrkraft" for a teacher page (numbered if there are several). */

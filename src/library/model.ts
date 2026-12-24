@@ -6,7 +6,7 @@ import { seedDoc, seedSlides } from '../model/seed';
 import { vocabOf } from '../model/language';
 import type { BlockType, Doc, Lang, Page } from '../model/types';
 import { DEFAULT_TOPIC_ICON } from '../topicIcons';
-import type { EarlierLesson } from '../slides/fromDoc';
+import type { EarlierLesson } from '../model/abruf';
 import type { SlideContext } from '../slides/SlideView';
 import type { Competence, Lesson, LessonVersion, Library, Module, Settings, TrashEntry } from './types';
 
@@ -95,16 +95,16 @@ export const isWorkedOut = (l: Lesson) => l.doc.pages.some((p) => p.blocks.lengt
 
 /**
  * Worked-out lessons before this one, the last first: those of its module, then those of earlier modules of the same
- * subject and grade (for the recall of earlier lessons on the slides).
+ * subject and grade (for the recall of earlier lessons and the Gemischte Übung). `before`: the lesson's number.
  */
-export function earlierLessons(lib: Library, m: Module, l: Lesson): EarlierLesson[] {
-  const before = lib.modules.filter((x) => x.subject === m.subject && x.grade === m.grade && x.number < m.number).sort((a, b) => b.number - a.number);
+export function earlierLessons(lib: Library, m: Module, before: number): EarlierLesson[] {
+  const modules = lib.modules.filter((x) => x.subject === m.subject && x.grade === m.grade && x.number < m.number).sort((a, b) => b.number - a.number);
   const lessons = (mod: Module) => lessonsOf(lib, mod.id).filter(isWorkedOut).reverse();
   return [
     ...lessons(m)
-      .filter((x) => x.number < l.number)
+      .filter((x) => x.number < before)
       .map((x) => ({ where: `Stunde ${x.number}`, sameModule: true, doc: docForLesson(m, x) })),
-    ...before.flatMap((mod) => lessons(mod).map((x) => ({ where: `Modul ${mod.number} · Stunde ${x.number}`, sameModule: false, doc: docForLesson(mod, x) }))),
+    ...modules.flatMap((mod) => lessons(mod).map((x) => ({ where: `Modul ${mod.number} · Stunde ${x.number}`, sameModule: false, doc: docForLesson(mod, x) }))),
   ];
 }
 
@@ -544,6 +544,12 @@ export function lessonSize(l: Lesson): string {
 /** English words in the vocabulary lists of a subject and grade (what the class has already met). */
 export const gradeVocab = (lib: Library, m: Pick<Module, 'subject' | 'grade'>): string[] =>
   vocabOf(lib.lessons.filter((l) => !l.takenOut && lib.modules.some((x) => x.id === l.moduleId && x.subject === m.subject && x.grade === m.grade)).map((l) => l.doc)).map((w) => w.en);
+
+/** A new lesson „Gemischte Übung“ with the given pages (PracticeDialog). */
+export const practiceLesson = (lib: Library, m: Module, pages: Page[]): Lesson => {
+  const l = newLesson(lib, m, pages[0]?.title);
+  return { ...l, doc: { ...l.doc, pages } };
+};
 
 /** A new lesson "Vocabulary" with the given pages (made with Claude from the unit's worksheets). */
 export function vocabLesson(lib: Library, m: Module, pages: Page[]): Lesson {

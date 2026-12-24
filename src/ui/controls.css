@@ -93,3 +93,7 @@ textarea.input { border-radius: var(--ui-radius-box); }
   .ui-btn, .seg-pill { transition: none; }
   .ui-btn:active:not(:disabled), .seg-pill:active { transform: none; }
 }
+
+/* A view on its way (ui/spaet.tsx): nothing at first, so a quick one does not flicker. */
+.view-wait { flex: 1; display: grid; place-items: center; min-height: 60vh; color: var(--ui-muted); font: 400 15px var(--ui-font); opacity: 0; animation: view-wait 0.2s ease 0.4s forwards; }
+@keyframes view-wait { to { opacity: 1; } }

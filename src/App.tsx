@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Editor, errorText } from './editor/Editor';
 import {
   changedSince,
   docForLesson,
@@ -19,49 +18,38 @@ import {
   vocabTestLesson,
   gradeVocab,
   inOrder,
+  practiceLesson,
   vocabLesson,
   changedByMe,
 } from './library/model';
 import { noteRecent } from './library/recent';
 import type { Here, SearchEntry } from './library/search';
-import { SearchContext, SearchDialog } from './library/SearchDialog';
-import { TrashDialog } from './library/TrashDialog';
+import { SearchContext } from './library/SearchButton';
 import { handoutPages, handoutTitle, type AssignmentPage, type Handout } from './share/assignment';
-import { EvaluationView } from './share/EvaluationView';
-import { LernquestView } from './lernquest/teacher/LernquestView';
-import { ShareDialog } from './share/ShareDialog';
-import { VersionsDialog } from './library/VersionsDialog';
 import { whenText } from './library/when';
-import { SlidesView } from './slides/SlidesView';
-import { enterFullscreen } from './slides/Presenter';
-import { CanvaDialog } from './canva/CanvaDialog';
+import { enterFullscreen } from './slides/fullscreen';
 import type { Slide } from './model/slides';
 import { subjectColor, subjectTint } from './library/subjectColor';
 import { Shell } from './shell/Shell';
-import { Sidebar } from './shell/Sidebar';
-import { ModuleView } from './library/ModuleView';
+import { Sidebar, SIDEBAR_DIALOGS } from './shell/Sidebar';
 import { Overview } from './library/Overview';
-import { SyncDialog } from './library/SyncDialog';
 import { go, useRoute } from './library/router';
 import { addPackage, type ImportResult, type ParsedPackage } from './library/package';
 import type { ExtraPaket, Figur, Lesson, LessonVersion, Library, MeineFassung, Mitschrift, Module, Nachbereitung, Settings, TrashEntry } from './library/types';
-import { FigurenView } from './library/FigurenView';
 import { figurName } from './library/figuren';
 import { asMine, makeMine, mineOf, newsText, orphanMines, sharedNews, withMine } from './library/meinefassung';
 import { mitschriftenOf, orphanMitschriften, thisDevice, withMitschrift } from './library/mitschrift';
 import type { MineBarProps } from './library/MineBar';
 import { dayOf, REVIEW_AFTER_MS, reviewBefore, reviewId, reviewOf, reviewText, withReview } from './library/nachbereitung';
-import { NachbereitungDialog } from './library/NachbereitungDialog';
 import type { Block, Doc } from './model/types';
 import { createPackageFile, createPlanFile, downloadBlob, packageFileName, readAnyFile, safeFileName, type OpenedFile } from './storage/backup';
-import { YearPlanView } from './library/YearPlanView';
 import { BW_2026_27 } from './library/yearplan';
 import { insertLesson, putBack, takeOut } from './library/lessonorder';
 import { lessonContext } from './ai/context';
-import { recallQuestions } from './slides/fromDoc';
-import { AiGradeContext } from './ai/ImageAiPane';
+import { recallQuestions, warmupItems } from './model/abruf';
+import { subjectBlocks } from './model/geruest';
+import { AiGradeContext } from './ai/gradeContext';
 import { classNotes, ClassNotesContext } from './ai/classNotes';
-import { applyModulePlan } from './ai/moduleplan';
 import { forgetShared, lockKey, ROOM_KEY_ENTRY, sharedKeyOf } from './ai/shared';
 import { vocabCsv, vocabTestRows } from './model/language';
 import { fieldsOf, mergeFields, moduleVocab } from './library/wordfields';
@@ -71,10 +59,41 @@ import type { Material } from './library/types';
 import { requestPersistentStorage } from './storage/db';
 import { AutoSync, type SyncStatus } from './sync/engine';
 import { GEMEINSAM_SICHTBAR, setShared, sharedOf, useGemeinsam } from './sync/gemeinsam';
-import { GemeinsamDialog } from './sync/GemeinsamDialog';
 import { personName } from './library/read';
 import type { MergeResult } from './sync/merge';
 import * as store from './storage/library';
+import { errorText } from './ui/errorText';
+import { spaet, vorladen } from './ui/spaet';
+
+/** While a view is on its way; the text shows only when it takes a moment. */
+const Warten = (
+  <div className="view-wait" aria-busy="true">
+    Lädt …
+  </div>
+);
+
+// The start shows the overview; every other view and dialog is fetched when it opens, or before, once the app is idle.
+const Editor = spaet(async () => (await import('./editor/Editor')).Editor, Warten);
+const ModuleView = spaet(async () => (await import('./library/ModuleView')).ModuleView, Warten);
+const SlidesView = spaet(async () => (await import('./slides/SlidesView')).SlidesView, Warten);
+const YearPlanView = spaet(async () => (await import('./library/YearPlanView')).YearPlanView, Warten);
+const EvaluationView = spaet(async () => (await import('./share/EvaluationView')).EvaluationView, Warten);
+const LernquestView = spaet(async () => (await import('./lernquest/teacher/LernquestView')).LernquestView, Warten);
+const FigurenView = spaet(async () => (await import('./library/FigurenView')).FigurenView, Warten);
+const SearchDialog = spaet(async () => (await import('./library/SearchDialog')).SearchDialog);
+const ShareDialog = spaet(async () => (await import('./share/ShareDialog')).ShareDialog);
+const NachbereitungDialog = spaet(async () => (await import('./library/NachbereitungDialog')).NachbereitungDialog);
+const VersionsDialog = spaet(async () => (await import('./library/VersionsDialog')).VersionsDialog);
+const TrashDialog = spaet(async () => (await import('./library/TrashDialog')).TrashDialog);
+const SyncDialog = spaet(async () => (await import('./library/SyncDialog')).SyncDialog);
+const GemeinsamDialog = spaet(async () => (await import('./sync/GemeinsamDialog')).GemeinsamDialog);
+const CanvaDialog = spaet(async () => (await import('./canva/CanvaDialog')).CanvaDialog);
+/** In the order they are likely to be opened. */
+const SPAETER = [ModuleView, Editor, SearchDialog, SlidesView, YearPlanView, ShareDialog, NachbereitungDialog, LernquestView, EvaluationView, VersionsDialog, TrashDialog, SyncDialog, GemeinsamDialog, CanvaDialog, FigurenView];
+// Opened by a link or a reload in a lesson: its part is fetched together with the library, not after it.
+if (/^#\/stunde\//.test(location.hash)) void Editor.laden().catch(() => {});
+else if (/^#\/modul\//.test(location.hash)) void ModuleView.laden().catch(() => {});
+else if (/^#\/folien\//.test(location.hash)) void SlidesView.laden().catch(() => {});
 
 /** Where a hit of the search is to be shown: a block on the worksheet or a slide, with the words to mark. */
 export interface Jump {
@@ -151,6 +170,8 @@ export function App() {
   };
   /** What is being handed out digitally (from the editor). */
   const [sharing, setSharing] = useState<{ lessonId: string; pages: AssignmentPage[]; title: string } | null>(null);
+  const started = lib !== null;
+  useEffect(() => (started ? vorladen([...SPAETER, ...SIDEBAR_DIALOGS]) : undefined), [started]);
   const openSearch = useCallback(() => setSearchOpen(true), []);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
   const route = useRoute();
@@ -944,7 +965,8 @@ export function App() {
           return r ? { label: `Stunde ${r.lesson.number}${r.lesson.moduleId !== lesson.moduleId ? ` (Modul ${lib.modules.find((x) => x.id === r.lesson.moduleId)?.number ?? '?'})` : ''}`, text: reviewText(r.review), status: r.review.status } : undefined;
         })()}
         onReview={() => setReviewing({ lessonId: lesson.id })}
-        favorites={{ label: `Oft in ${m.subject}`, types: favoriteBlocks(lib, m.subject) }}
+        favorites={{ label: `Oft in ${m.subject}`, types: [...new Set([...favoriteBlocks(lib, m.subject), ...subjectBlocks(m.subject)])].slice(0, 6) }}
+        recall={(n) => warmupItems(recallQuestions(earlierLessons(libRef.current!, m, lesson.number), lesson.number + n), m.lang)}
         pdf={pendingPdf?.lessonId === lesson.id ? pendingPdf.file : undefined}
         onPdfTaken={takePdf}
         startAi={pendingAi === lesson.id}
@@ -1023,7 +1045,7 @@ export function App() {
         ctx={slideContext(m, lesson, lib.settings)}
         doc={docForLesson(m, lesson)}
         lessonTitle={lesson.title}
-        suggest={{ earlier: earlierLessons(lib, m, lesson), lessonNumber: lesson.number }}
+        suggest={{ earlier: earlierLessons(lib, m, lesson.number), lessonNumber: lesson.number }}
         place={`${m.subject} · Klasse ${m.grade} · Modul ${m.number} · Stunde ${lesson.number}: ${lesson.title}`}
         onChange={(slides) => putContent(lesson.id, mine, { slides }).catch(failed)}
         onVersions={mine ? undefined : () => setVersionsOf(lesson.id)}
@@ -1051,7 +1073,7 @@ export function App() {
             help: m.help,
             plan: lessonContext(cur, m, lesson),
             notes: classNotes(cur.settings, m.subject, m.grade),
-            recall: recallQuestions(earlierLessons(cur, m, lesson), lesson.number),
+            recall: recallQuestions(earlierLessons(cur, m, lesson.number), lesson.number),
             pool: (cur.modules.find((x) => x.id === m.id)?.material ?? []).filter((x) => x.kind === 'bild' && x.file).map((x) => ({ id: x.file, name: x.name })),
           };
         }}
@@ -1214,6 +1236,11 @@ export function App() {
           putLesson(l).catch(failed);
           go({ view: 'lesson', id: l.id });
         }}
+        onPracticeLesson={(pages) => {
+          const l = practiceLesson(libRef.current!, m, pages);
+          putLesson(l).catch(failed);
+          go({ view: 'lesson', id: l.id });
+        }}
         onDeleteSlides={(l) => deleteSlides(l.id)}
         onChangeLesson={(l) => putLesson(l).catch(failed)}
         onDuplicateLesson={(l) => putLesson(duplicateLesson(lib, m, l)).catch(failed)}
@@ -1247,8 +1274,10 @@ export function App() {
           go({ view: 'lesson', id: l.id });
         }}
         lib={lib}
-        onApplyPlan={(plan) => {
-          const done = applyModulePlan(libRef.current!, m, plan);
+        onApplyPlan={async (plan) => {
+          const plans = await import('./ai/moduleplan').catch(() => setNotice('Der Plan ließ sich nicht übernehmen: Ein Teil der App fehlt. Prüf das Internet und lade die Seite neu.'));
+          if (!plans) return;
+          const done = plans.applyModulePlan(libRef.current!, m, plan);
           // First the trash (it sets the whole library), then the module and its lessons on top.
           if (done.remove.length) remove([], done.remove.map((l) => l.id), done.remove.length === 1 ? 'Eine Stunde der alten Planung' : `Die alte Planung (${done.remove.length} Stunden)`);
           putModule(done.module);

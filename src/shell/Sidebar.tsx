@@ -4,18 +4,22 @@ import { useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Blocks, CalendarRange, FlaskConical, FolderSync, Lock, Map as MapIcon, Plus, Search, Settings as SettingsIcon, Sparkles, Trash2, UsersRound, X } from 'lucide-react';
 import { Icon } from '../icons';
-import { ClaudeDialog } from '../library/ClaudeDialog';
 import { modulesOf, subjectsOf } from '../library/model';
 import { showsFiguren } from '../library/figuren';
 import { go, type Route } from '../library/router';
-import { SearchContext } from '../library/SearchDialog';
+import { SearchContext } from '../library/SearchButton';
 import { subjectColor, subjectTint } from '../library/subjectColor';
 import { GRADES, type Library, type Settings } from '../library/types';
 import { useSperre } from '../sperre/SperreRahmen';
 import { statusText } from '../sync/AutoSyncPanel';
 import type { SyncStatus } from '../sync/engine';
 import { placeOf } from './place';
-import { SettingsDialog } from './SettingsDialog';
+import { spaet } from '../ui/spaet';
+
+const ClaudeDialog = spaet(async () => (await import('../library/ClaudeDialog')).ClaudeDialog);
+const SettingsDialog = spaet(async () => (await import('./SettingsDialog')).SettingsDialog);
+/** Fetched in the background after the start (App.tsx). */
+export const SIDEBAR_DIALOGS = [SettingsDialog, ClaudeDialog];
 
 interface SidebarProps {
   lib: Library;

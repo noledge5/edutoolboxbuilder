@@ -98,6 +98,8 @@ export const hasOperator = (prompt: string): boolean =>
 /** What a task does when its instruction names no operator. */
 const BY_TYPE: Partial<Record<BlockType, SymKey>> = {
   open: 'schreiben',
+  warmup: 'schreiben',
+  example: 'schreiben',
   mc: 'ankreuzen',
   truefalse: 'ankreuzen',
   gap: 'ergaenzen',

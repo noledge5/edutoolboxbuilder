@@ -211,3 +211,41 @@ describe('several blocks', () => {
     expect(ops.copyBlocks([block])[0].props.competence).toBe('k1');
   });
 });
+
+describe('sheets and their pages', () => {
+  const four = (): Doc => {
+    const d = seedDoc();
+    const page = (title: string, back?: boolean) => ({ ...d.pages[0], title, blocks: [ops.createBlock('text', { text: title })], ...(back ? { back: true } : {}) });
+    return { ...d, pages: [page('A'), page('A hinten', true), page('B'), page('C')] };
+  };
+  const titles = (d: Doc) => d.pages.map((p) => p.title);
+
+  it('moves a sheet with its back', () => {
+    const d = four();
+    expect(ops.sheetRanges(d)).toEqual([{ from: 0, to: 1 }, { from: 2, to: 2 }, { from: 3, to: 3 }]);
+    // Taken by its back page, the whole sheet goes behind B.
+    const r = ops.moveSheet(d, 1, 1);
+    expect(titles(r.doc)).toEqual(['B', 'A', 'A hinten', 'C']);
+    expect(r.p).toBe(2);
+    expect(titles(ops.moveSheet(d, 3, 0).doc)).toEqual(['C', 'A', 'A hinten', 'B']);
+  });
+
+  it('changes nothing when the sheet stays where it is or the page is unknown', () => {
+    const d = four();
+    expect(ops.moveSheet(d, 2, 1).doc).toBe(d);
+    expect(ops.moveSheet(d, 9, 0).doc).toBe(d);
+    expect(titles(ops.moveSheet(d, 0, 99).doc)).toEqual(['B', 'C', 'A', 'A hinten']);
+  });
+
+  it('copies a page behind its sheet, with blocks of their own', () => {
+    const d = four();
+    const front = ops.duplicatePage(d, 0);
+    expect(titles(front.doc)).toEqual(['A', 'A hinten', 'A', 'B', 'C']);
+    expect(front.p).toBe(2);
+    expect(front.doc.pages[2].blocks[0].id).not.toBe(d.pages[0].blocks[0].id);
+    // The copy of a back page is a sheet of its own, with the front's title and name field.
+    const back = ops.duplicatePage(d, 1);
+    expect(back.doc.pages[2]).toMatchObject({ title: 'A', nameField: d.pages[0].nameField });
+    expect(back.doc.pages[2].back).toBeUndefined();
+  });
+});

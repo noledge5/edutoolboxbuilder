@@ -107,6 +107,24 @@ nicht nur beschreiben, sondern beim Bauen von selbst einhalten oder daran erinne
    10,5 cm. Vorschlag: längere Texte in Zweidrittel-Breite neben ein Bild oder Material setzen (Anleitung für Claude).
 4. **Schreiblinien** für Klasse 5 und 6 etwas weiter (heute etwa 7 mm).
 
+## 8. Lernen: was der Baukasten dafür tut (24.12.2026)
+
+Die Blätter waren sauber gestaltet, aber vier gut belegte Dinge fehlten. Sie sind jetzt Bausteine. Die Effektstärke g
+sagt, wie stark etwas im Mittel wirkt: 0,2 klein, 0,5 mittel, 0,8 groß.
+
+| Was wirkt | Befund | Im Baukasten |
+|---|---|---|
+| Aus dem Kopf abrufen | Yang u. a. 2021: g = 0,50 im Unterricht, 222 Studien, über 48 000 Lernende | „Weißt du noch?“ (`src/model/abruf.ts`): eine Frage aus der letzten Stunde, eine von davor, eine aus einem früheren Modul; was noch nie dran war, zuerst. In Englisch im Wechsel mit Vokabeln |
+| Verteilt statt am Stück | Kim & Webb 2022 (Fremdsprachen): mittlere bis große Wirkung, längere Abstände besser für später | dieselbe Auswahl; Vokabeln früherer Stunden als Knicktest in der gemischten Übung |
+| Vormachen, dann selbst | Barbieri u. a. 2023: g = 0,48 für Lösungsbeispiele (untersucht in Mathematik, die Übertragung auf Grammatik, Diagramme und Programme ist eine Annahme) | „Lösungsbeispiel“ (`src/model/beispiel.ts`): Schritte vorgemacht, daneben „Jetzt du“ mit Lücken oder nur Linien; Startinhalt je Fach |
+| Mischen statt blockweise | Brunmair & Richter 2019: g = 0,42 | „Gemischte Übung“ (`src/model/uebung.ts`): Aufgaben mit Lösung aus früheren Stunden, Thema und Aufgabenart wechseln; was nur mit dem alten Blatt geht, bleibt draußen |
+| Rückmeldung | Wisniewski, Zierer & Hattie 2020: d = 0,48 | „Selbstkontrolle“ (`src/model/selbstkontrolle.ts`): Lösungen auf dem Kopf oder gemischt am Blattende, rechnet sich aus den Aufgaben |
+| Programmzeilen ordnen | Übersichten zu „Parsons Problems“: ähnlich viel gelernt wie beim Schreiben von Code, meist in weniger Zeit | „Reihenfolge“ mit Zeilen „Programm“ (Einrückung bleibt) |
+
+Der **Lern-Check** (`src/model/lerncheck.ts`) sagt je Blatt in einem Satz, was fehlt, und setzt es mit einem Tippen ein.
+Er ist keine Note: die Zeit ist geschätzt, und nicht jedes Blatt braucht alles. Ob die Klassen damit mehr behalten, ist
+nicht gemessen; belegt sind nur die Wege, nicht diese Umsetzung.
+
 ## Quellen
 
 - Neumann, Günther (2012): Gestaltung von Arbeitsblättern für den Einsatz im Unterricht. ISB Bayern.
@@ -133,3 +151,15 @@ nicht nur beschreiben, sondern beim Bauen von selbst einhalten oder daran erinne
   Handbook of Multimedia Learning.
 - W3C WAI: Icons (Making Content Usable for People with Cognitive and Learning Disabilities).
   https://www.w3.org/WAI/WCAG2/supplemental/patterns/o1p07-icons-used
+- Yang, C. u. a. (2021): Testing (quizzing) boosts classroom learning. Psychological Bulletin 147.
+  https://scholars.hkbu.edu.hk/en/publications/testing-quizzing-boosts-classroom-learning-a-systematic-and-meta-/
+- Kim, S. K. & Webb, S. (2022): The effects of spaced practice on second language learning. Language Learning 72.
+  https://ir.lib.uwo.ca/etd/8600/
+- Barbieri, C. A. u. a. (2023): A meta-analysis of the worked examples effect on mathematics performance. Educational
+  Psychology Review 35. https://link.springer.com/content/pdf/10.1007/s10648-023-09745-1.pdf
+- Brunmair, M. & Richter, T. (2019): Similarity matters: a meta-analysis of interleaved learning. Psychological
+  Bulletin 145. https://pubmed.ncbi.nlm.nih.gov/31556629/
+- Wisniewski, B., Zierer, K. & Hattie, J. (2020): The power of feedback revisited. Frontiers in Psychology 10.
+  https://www.frontiersin.org/articles/10.3389/fpsyg.2019.03087/full
+- Parsons Problems and Beyond: Übersicht zu Aufgaben, in denen Programmzeilen geordnet werden.
+  https://arxiv.org/html/2311.18115v1

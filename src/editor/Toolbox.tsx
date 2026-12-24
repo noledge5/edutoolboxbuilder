@@ -30,7 +30,8 @@ interface ToolboxProps {
   lang: Lang;
   /** The blocks most used in this subject, shown first: "Oft in Englisch". */
   favorites?: { label: string; types: BlockType[] };
-  onAdd(type: BlockType): void;
+  /** `write`: the cursor goes into the new block's first text at once. */
+  onAdd(type: BlockType, write: boolean): void;
   /** The Ablage: blocks put aside, newest first. */
   clips: Clip[];
   /** Pastes an entry of the Ablage after the selection. */
@@ -52,8 +53,11 @@ export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste,
   const [query, setQuery] = useState('');
   const found = findBlockTypes(query);
   const isClosed = (g: { label: string; lang?: boolean }) => closed[g.label] ?? (!!g.lang && lang !== 'en');
-  const toggle = (g: { label: string; lang?: boolean }) => {
-    const next = { ...closed, [g.label]: !isClosed(g) };
+  // An empty tray takes no more room than its name; it opens by itself with its first entry.
+  const ablageClosed = closed[ABLAGE] ?? !clips.length;
+  const poolClosed = closed[POOL] ?? !usable.length;
+  const toggle = (g: { label: string; lang?: boolean }, was = isClosed(g)) => {
+    const next = { ...closed, [g.label]: !was };
     setClosed(next);
     try {
       localStorage.setItem(CLOSED_KEY, JSON.stringify(next));
@@ -82,7 +86,11 @@ export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste,
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && found[0]) onAdd(found[0]);
+              if (e.key === 'Enter' && found[0]) {
+                e.preventDefault();
+                setQuery('');
+                onAdd(found[0], true);
+              }
               else if (e.key === 'Escape') {
                 e.stopPropagation();
                 setQuery('');
@@ -110,12 +118,12 @@ export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste,
         </div>
       ) : (
         <>
-          <div className={'tb-group is-ablage' + (closed[ABLAGE] ? ' is-closed' : '')}>
-            <button type="button" className="tb-group-label" aria-expanded={!closed[ABLAGE]} onClick={() => toggle({ label: ABLAGE })} title="Zwischenablage zum Kopieren, nur auf diesem Gerät, höchstens 20">
+          <div className={'tb-group is-ablage' + (ablageClosed ? ' is-closed' : '')}>
+            <button type="button" className="tb-group-label" aria-expanded={!ablageClosed} onClick={() => toggle({ label: ABLAGE }, ablageClosed)} title="Zwischenablage zum Kopieren, nur auf diesem Gerät, höchstens 20">
               {clips.length ? `Ablage (${clips.length})` : 'Ablage'}
               <Icon icon={ChevronDown} size={14} />
             </button>
-            {!closed[ABLAGE] &&
+            {!ablageClosed &&
               (clips.length ? (
                 <>
                   {clips.map((c) => (
@@ -130,15 +138,15 @@ export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste,
               ))}
           </div>
           {pool && (
-            <div className={'tb-group is-pool' + (closed[POOL] ? ' is-closed' : '') + (poolDrop ? ' is-drop' : '')} data-pool-drop="1">
-              <button type="button" className="tb-group-label" aria-expanded={!closed[POOL]} onClick={() => toggle({ label: POOL })} title="Was zum Modul gehört, aber in keiner Stunde steht; auf allen Geräten">
+            <div className={'tb-group is-pool' + (poolClosed ? ' is-closed' : '') + (poolDrop ? ' is-drop' : '')} data-pool-drop="1">
+              <button type="button" className="tb-group-label" aria-expanded={!poolClosed} onClick={() => toggle({ label: POOL }, poolClosed)} title="Was zum Modul gehört, aber in keiner Stunde steht; auf allen Geräten">
                 {usable.length ? `Materialpool (${usable.length})` : 'Materialpool'}
                 <Icon icon={ChevronDown} size={14} />
               </button>
               {poolDrop ? (
                 <div className="tb-pool-drop">Hier loslassen: vom Blatt in den Materialpool des Moduls</div>
               ) : (
-                !closed[POOL] &&
+                !poolClosed &&
                 (usable.length ? (
                   usable.map((x) => <PoolItem key={x.id} x={x} onInsert={() => onInsertPool?.(x.id)} />)
                 ) : (
@@ -183,7 +191,7 @@ export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste,
   );
 }
 
-function ToolboxItem({ type, onAdd, favorite }: { type: BlockType; onAdd(type: BlockType): void; favorite?: boolean }) {
+function ToolboxItem({ type, onAdd, favorite }: { type: BlockType; onAdd(type: BlockType, write: boolean): void; favorite?: boolean }) {
   const data: DragItem = { kind: 'new', type };
   // The same block can also stand in the favourites group: each draggable needs its own id.
   const { setNodeRef, listeners, attributes } = useDraggable({ id: 'new:' + type + (favorite ? ':oft' : ''), data });
@@ -193,11 +201,12 @@ function ToolboxItem({ type, onAdd, favorite }: { type: BlockType; onAdd(type: B
       className="tb-item"
       {...attributes}
       {...listeners}
-      onClick={() => onAdd(type)}
+      // With a mouse writing starts at once; on a touch screen the keyboard would cover the new block.
+      onClick={() => onAdd(type, window.matchMedia('(pointer: fine)').matches)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onAdd(type);
+          onAdd(type, true);
         }
       }}
     >

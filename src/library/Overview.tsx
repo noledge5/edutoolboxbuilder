@@ -4,8 +4,8 @@ import { memo, useState, type DragEvent } from 'react';
 import { CalendarRange, Plus, Users, UsersRound } from 'lucide-react';
 import { Icon } from '../icons';
 import { topicIcon } from '../topicIcons';
-import { PagePreview } from '../ai/LessonAiDialog';
-import { ClassNotesDialog } from '../ai/ClassNotesDialog';
+import { PagePreview } from '../sheet/PagePreview';
+import { spaet } from '../ui/spaet';
 import { statusText } from '../sync/AutoSyncPanel';
 import type { SyncStatus } from '../sync/engine';
 import { docForLesson, isWorkedOut, lastChange, lessonCode, lessonsOf, modulesOf, progressOf } from './model';
@@ -15,6 +15,8 @@ import type { Doc } from '../model/types';
 import { subjectColor, subjectTint } from './subjectColor';
 import { boardPlace } from '../shell/place';
 import './board.css';
+
+const ClassNotesDialog = spaet(async () => (await import('../ai/ClassNotesDialog')).ClassNotesDialog);
 
 interface OverviewProps {
   lib: Library;

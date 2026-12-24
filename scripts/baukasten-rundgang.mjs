@@ -6,13 +6,15 @@
 // the year plan a module dragged to another place and longer, then taken back with ⌘Z, and in the module a lesson
 // dragged to the top and one moved down with the keyboard, both taken back. Every screen is checked for sideways
 // scrolling, things sticking out to the right, pages that are too full and errors in the console. On every device it
-// then presents a lesson (scripts/baukasten-rundgang-praesentieren.mjs): turning slides, pencil, mouse and finger,
+// then builds a sheet (scripts/baukasten-rundgang-bauen.mjs) from an empty page: a structure of the subject, writing with
+// Tab and Enter, „+“ and "/", pulling lines and width, gaps by tapping, the pages as small pictures; and it presents a lesson (scripts/baukasten-rundgang-praesentieren.mjs): turning slides, pencil, mouse and finger,
 // Rückgängig, a blank board, the Mitschrift saved while writing, kept and opened again after reloading, „Weiter, wo du
 // warst?“ after a reload while presenting, the Referentenansicht.
 // Chromium runs all of it. WebKit (the engine of Safari) runs the screens of every device, the Figurenrunde and
 // Präsentieren; the Mac's long tour stays in Chromium (Playwright's WebKit keeps no files in the browser's storage, so
 // audio and pictures fail there, and it would add a good minute). BK_ENGINE=chromium or BK_ENGINE=webkit runs one of
-// them (default: chromium,webkit); WebKit needs `npx playwright install webkit` once.
+// them (default: chromium,webkit); WebKit needs `npx playwright install webkit` once. BK_GERAET=mac (or ipad-quer, ipad)
+// runs only these devices, e.g. several runs side by side.
 // `npm run rundgang:baukasten [ordner]` starts its own demo server on port 5191, or on BK_PORT (two runs at once need
 // two ports and two folders); BK_URL points at a running demo dev server instead (`npm run demo`: the walkthrough
 // writes its lessons through the app's modules, which a built app does not offer). Screenshots go to the folder
@@ -23,6 +25,7 @@ import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { bauen } from "./baukasten-rundgang-bauen.mjs";
 import { praesentieren, schliessen } from "./baukasten-rundgang-praesentieren.mjs";
 
 const require = createRequire(import.meta.url);
@@ -40,7 +43,9 @@ const GERAETE = [
   ["ipad", 820, 1180],
 ];
 /** Every device in every engine, engine by engine. */
-const LAEUFE = ENGINES.flatMap((engine) => GERAETE.map((g) => [engine, ...g]));
+const NUR = (process.env.BK_GERAET || "").split(",").filter(Boolean);
+const LAEUFE = ENGINES.flatMap((engine) => GERAETE.filter(([g]) => !NUR.length || NUR.includes(g)).map((g) => [engine, ...g]));
+if (!LAEUFE.length) throw new Error(`BK_GERAET: „${process.env.BK_GERAET}“ gibt es nicht (${GERAETE.map(([g]) => g).join(", ")})`);
 const MODUL = "demo-geo9-m1";
 /** A short tone as a WAV file (8 kHz, 16 bit, mono) for the Materialpool. */
 function ton(seconds = 2, rate = 8000) {
@@ -377,6 +382,33 @@ async function main() {
           await schau("modul-nachbereitung");
           await page.locator(".nb-dialog").getByRole("button", { name: "Abbrechen" }).click();
 
+          // Lern-Check: names what is missing, puts it on the sheet with one tap, and counts it
+          await zu("#/stunde/demo-geo9-m1-s2", ".lc-button");
+          await page.waitForTimeout(1200);
+          const stand = async () => Number(/(\d) von/.exec(await page.locator(".lc-button").innerText())?.[1]);
+          const vorCheck = await stand();
+          for (const was of ["„Weißt du noch?“ einfügen", "Selbstkontrolle einfügen"]) {
+            await page.locator(".lc-button").click();
+            if (was.startsWith("„")) await schau("lerncheck");
+            await page.locator(".lc-acts").getByRole("button", { name: was }).click({ timeout: 5000 });
+            await page.waitForTimeout(700);
+          }
+          if ((await stand()) !== vorCheck + 2) funde.push(`${geraet} lerncheck: Zwei Verbesserungen zählen nicht (${vorCheck} → ${await stand()})`);
+          if (!(await page.locator(".canvas .ws-control").allInnerTexts()).join(" ").includes("Glas B")) funde.push(`${geraet} lerncheck: Die Selbstkontrolle holt die Lösung von Aufgabe „Vorhersage“ nicht`);
+          await schau("lerncheck-danach");
+
+          // Gemischte Übung: a sheet of earlier tasks, with recall, words and the solutions to compare
+          await zu("#/modul/demo-eng6-m1", ".mod-main");
+          await page.locator(".mod-main").getByRole("button", { name: "Modul", exact: true }).click();
+          await page.getByRole("menuitem", { name: /Gemischte Übung aus früheren Stunden/ }).click();
+          await page.waitForSelector(".practice-dialog", { timeout: 5000 });
+          await schau("gemischte-uebung");
+          await page.locator(".practice-dialog").getByRole("button", { name: "Als neue Stunde anlegen" }).click();
+          await page.waitForSelector(".canvas .ws-control", { timeout: 15000 }).catch(() => funde.push(`${geraet} gemischte übung: Das Blatt endet nicht mit der Selbstkontrolle`));
+          await page.waitForTimeout(1200);
+          for (const [was, ort] of [["„Do you remember?“", ".ws-warm"], ["Knicktest", ".ws-fold"]]) if (!(await page.locator(`.canvas ${ort}`).count())) funde.push(`${geraet} gemischte übung: ${was} fehlt auf dem Blatt`);
+          await schau("gemischte-uebung-blatt");
+
           // Wortfelder of an English module: paste a list into the first field, take it back
           await zu("#/modul/demo-eng6-m2", ".mod-tabs");
           await page.getByRole("tab", { name: /Wortfelder/ }).click();
@@ -630,6 +662,7 @@ async function main() {
       } finally {
         await schliessen(ctx);
       }
+      await bauen({ browser, vorsatz, geraet, w, h, url, ordner: ORDNER, funde, pruefen, beobachten }).catch((e) => funde.push(`${geraet} bauen: abgebrochen – ${e.message.split("\n")[0]}`));
       await praesentieren({ browser, engine, vorsatz, geraet, w, h, url, ordner: ORDNER, vorlage: STUNDE, funde, bekannt, pruefen, beobachten }).catch((e) =>
         funde.push(`${geraet} präsentieren: abgebrochen – ${e.message.split("\n")[0]}`),
       );

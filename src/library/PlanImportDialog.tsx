@@ -2,7 +2,7 @@
 // (Word, Excel, notes) as text. Shows beforehand which modules are new and which get completed.
 import { useMemo, useRef, useState } from 'react';
 import { CalendarPlus, FolderOpen } from 'lucide-react';
-import { errorText } from '../editor/Editor';
+import { errorText } from '../ui/errorText';
 import { Icon } from '../icons';
 import { jsonFromPaste } from './ClaudeDialog';
 import { addPackage, readPackage, type ImportResult, type ParsedPackage } from './package';

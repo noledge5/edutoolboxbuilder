@@ -1,10 +1,21 @@
+import type { Make } from '../model/daraus';
+import type { Scaffold } from '../model/geruest';
 import type { Block, BlockProps, BlockType, Doc, DropTarget, Page, PropValue, Selection } from '../model/types';
+import type { Caret } from './useWriting';
+
+/** A place on a page for a new block: before block `i`. */
+export interface Place {
+  p: number;
+  i: number;
+}
 
 /** State and actions the editor hands to its parts (canvas, panel, toolbox). */
 export interface EditorApi {
   doc: Doc;
   sel: Selection;
   editing: boolean;
+  /** Toolbox and panel lie over the desk (tablet, narrow window). */
+  compact: boolean;
   drop: DropTarget | null;
   /** Icon and code come from the module in the library (not edited per worksheet). */
   codeLocked: boolean;
@@ -25,9 +36,28 @@ export interface EditorApi {
   toPool?(ids: string[]): void;
   /** Hands out blocks digitally (in the library only). */
   share?(ids: string[]): void;
-  /** Starts editing a text right on the page (see sheet/inlineEdit.tsx), selecting its block or page. */
-  startEdit(target: string, s: Selection): void;
-  addBlock(type: BlockType): void;
+  /** Starts editing a text right on the page (see useWriting.ts), selecting its block or page. */
+  startEdit(target: string, s?: Selection, caret?: Caret): void;
+  /** Marks the answer beside a circle to tick as right, or takes that back. */
+  tick(target: string, answer?: string): void;
+  /** A text on the page is open for writing. */
+  writing: boolean;
+  /** Puts a new block in after the selection or at a place; `write`: its first text is open for writing at once. */
+  addBlock(type: BlockType, opts?: { at?: Place; write?: boolean }): void;
+  /** The place the insert menu is open for. */
+  inserting: Place | null;
+  /** Opens the insert menu for a place, beside `anchor` (default: where the place is on the screen). */
+  openInsert(at: Place, anchor?: DOMRect): void;
+  /** Puts in what was copied in another app (text, table, picture). */
+  insertCopied(at: Place): void;
+  /** Puts a ready-made structure for this subject on an empty page. */
+  startWith(s: Scaffold, p: number): void;
+  /** A width or a height is being pulled with the mouse. */
+  shaping: boolean;
+  /** Shows a block as it is being pulled; null ends it, and `keep` makes it one step to undo. */
+  shape(change: { id: string; patch: { span?: number; props?: BlockProps } } | null, keep?: boolean): void;
+  /** The lines of a „Weißt du noch?“ with questions of earlier lessons, others for another `n`; '' when there are none. */
+  recall?(n: number): string;
   duplicateBlock(id: string): void;
   deleteBlock(id: string): void;
   moveBlock(id: string, dir: -1 | 1): void;
@@ -41,12 +71,21 @@ export interface EditorApi {
   setProps(id: string, props: BlockProps): void;
   /** Stores an image as picture `index` of a picture grid (prop "pics", one id per line). */
   setPic(id: string, index: number, file: File): void;
+  /** Puts words into a word bank in front of block `id`, or into the one that stands there. */
+  setWordBank(id: string, words: string[]): void;
+  /** What can be made out of a block („Daraus machen“), and making it: below the block, or in its place. */
+  makes(b: Block): Make[];
+  make(id: string, m: Make): void;
   setPage(p: number, patch: Partial<Omit<Page, 'blocks'>>): void;
   setMeta(patch: Partial<Pick<Doc, 'icon' | 'footer' | 'code' | 'lang' | 'help'>>): void;
   addPage(): void;
   deletePage(p: number): void;
+  /** Moves the sheet of page `p` (front and back) before sheet `to` of the others. */
+  moveSheet(p: number, to: number): void;
+  duplicatePage(p: number): void;
   /** Moves blocks `i`… of page `p` to a new page right after it (its back while that is free). */
-  splitPage(p: number, i: number): void;  /** Puts `blocks` right after block `id` (one undo step) and selects them. */
+  splitPage(p: number, i: number): void;
+  /** Puts `blocks` right after block `id` (one undo step) and selects them. */
   insertAfter(id: string, blocks: Block[]): void;
   /** Puts `blocks` in place of block `id` (one undo step). */
   replaceBlock(id: string, blocks: Block[]): void;

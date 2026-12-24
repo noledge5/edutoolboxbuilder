@@ -1,6 +1,6 @@
 // Search across all subjects and grades (⌘K or the magnifier in every top bar): titles and contents of modules,
 // lessons, blocks and slides. With an empty field it shows the lessons opened last.
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { FileText, Presentation, Search, X } from 'lucide-react';
 import { BLOCK_ICONS, Icon } from '../icons';
 import { topicIcon } from '../topicIcons';
@@ -8,21 +8,6 @@ import { recentLessons } from './recent';
 import { findWords, hitPlace, queryWords, searchIndex, searchLibrary, type Here, type SearchEntry, type Snippet } from './search';
 import type { Library } from './types';
 import { useDialog } from '../ui/useDialog';
-
-/** Opens the search; provided by the App, used by the magnifier buttons. */
-export const SearchContext = createContext<(() => void) | null>(null);
-
-/** The magnifier in a top bar. */
-export function SearchButton() {
-  const open = useContext(SearchContext);
-  if (!open) return null;
-  return (
-    <button type="button" className="btn btn-secondary ui-btn search-btn" onClick={open} title="Suchen (⌘K)" aria-label="Suchen">
-      <Icon icon={Search} />
-      <span className="btn-label">Suchen</span>
-    </button>
-  );
-}
 
 function Marked({ text, marks }: Snippet) {
   const out = [];
