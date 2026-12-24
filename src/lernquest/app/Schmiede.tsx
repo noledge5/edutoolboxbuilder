@@ -98,7 +98,7 @@ export function SchmiedeSeite({ stand, aktion, setStand, platz, onZurueck, zurue
 
   const tippen = (id: string, kachel?: HTMLElement) => {
     if (phase === 'schlag') return;
-    ton('tipp');
+    ton(wahl.includes(id) ? 'zuruecklegen' : 'moebel');
     setMsg('');
     if (phase === 'da') setPhase('legen');
     const da = wahl.includes(id);
@@ -120,7 +120,7 @@ export function SchmiedeSeite({ stand, aktion, setStand, platz, onZurueck, zurue
     nach(TREFFER, () => {
       const b = buehne.current;
       setSchlaege(n);
-      ton('muenze');
+      ton('hammer', n - 1);
       brumm(14 + n * 8, tonAn());
       b?.stoss(3 + n * 1.6);
       b?.wirf(

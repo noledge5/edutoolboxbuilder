@@ -14,6 +14,7 @@ import { RUHIG, spiele } from './feder';
 import { Fuchs } from './Fuchs';
 import { nurAlsBild } from './heldVektor';
 import { Laeufer } from './RundenSzene';
+import { ton } from './ton';
 import { WeltSzene, type WeltGriff } from './WeltSzene';
 
 export type Feind = { art: 'waechter'; welt: WeltId } | { art: 'boss'; boss: number };
@@ -66,9 +67,12 @@ export interface KampfSzeneProps {
   className?: string;
   style?: CSSProperties;
   titel?: string;
+  /** No sounds: on the phones of a class the projector alone is heard. */
+  stumm?: boolean;
 }
 
-export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = false, quelle, entkommt = false, jubelt = false, fuchs = null, blatt, davor, className, style, titel }: KampfSzeneProps) {
+export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = false, quelle, entkommt = false, jubelt = false, fuchs = null, blatt, davor, className, style, titel, stumm = false }: KampfSzeneProps) {
+  const klang: typeof ton = (art, stufe) => !stumm && ton(art, stufe);
   const w = WELTEN[welt] ?? WELTEN.wiese;
   const { figur, ruhe } = bild(feind);
   const breite = feind.art === 'boss' ? 188 : 148;
@@ -98,6 +102,7 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
     spiele(feind1.current, [{ transform: 'translateY(-420px) scale(0.94, 1.08)' }, { transform: 'translateY(0) scale(0.96, 1.05)', offset: 0.62 }, { transform: 'scale(1.1, 0.86)', offset: 0.74 }, { transform: 'scale(0.97, 1.04)', offset: 0.88 }, { transform: 'none' }], RUHIG, { duration: 760, delay: 420, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' });
     nach(610, () => machen(klasse ? undefined : 'ankommen'));
     nach(420 + 470, () => {
+      klang('wucht');
       szene.current?.stoss(7);
       staub(platz.current - 40, 8, 190);
       staub(platz.current + 40, 8, -10);
@@ -111,6 +116,7 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
   const getroffen = (g: Angriff, neu: number, letzter: boolean, schaden?: number) => {
     const [x, y] = [platz.current - breite * 0.16, -breite * 0.46];
     setKnall((v) => ({ nr: (v?.nr ?? 0) + 1, farbe: g.hell, x, y }));
+    klang('treffer', letzter && neu <= 0 ? 0 : 1);
     szene.current?.stoss(letzter && neu <= 0 ? 10 : 5);
     szene.current?.wirf(
       { art: 'splitter', n: 9, x, y, winkel: -110, faecher: 70, tempo: 330, r: 6, farben: [g.farbe, g.hell], farbe2: g.farbe, leben: 0.9, grund: 6 },
@@ -127,6 +133,7 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
       feindMacht('treffer');
       spiele(feind1.current, [{ transform: 'none' }, { transform: 'translate(20px, -46px) rotate(9deg)', offset: 0.35 }, { transform: 'translate(8px, 0) scale(1.12, 0.84)', offset: 0.7 }, { transform: 'none' }], RUHIG, { duration: 700, easing: 'ease-in-out' });
       nach(480, () => {
+        klang('wucht');
         szene.current?.stoss(9);
         staub(platz.current - 50, 10, 195, 150);
         staub(platz.current + 50, 10, -15, 150);
@@ -159,6 +166,7 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
           gross: 1.1,
         })),
       );
+      for (let i = 0; i < n; i += 3) nach(i * SALVE_TAKT_MS, () => klang('zauber', i / 3));
       for (let i = 0; i < n; i++) nach(i * SALVE_TAKT_MS + FLUG_MS + 60, () => getroffen(art(i), neu, i === n - 1, schaden));
       if (dann) nach(salveNach(n) + PAUSE_MS, erleiden);
       return;
@@ -168,11 +176,13 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
       const hin = Math.max(20, platz.current - breite * 0.36 - 62);
       spiele(held1.current, [{ transform: 'none' }, { transform: `translate(${hin * 0.55}px, -34px)`, offset: 0.16 }, { transform: `translateX(${hin}px)`, offset: 0.3 }, { transform: `translateX(${hin}px)`, offset: 0.66 }, { transform: `translate(${hin * 0.45}px, -30px)`, offset: 0.83 }, { transform: 'none' }], RUHIG, { duration: 1220, easing: 'linear' });
       nach(ANLAUF_MS, () => machen('schlag'));
+      nach(SCHLAG_MS - 150, () => klang('hieb'));
       nach(SCHLAG_MS, () => getroffen(g, neu, true, schaden));
       nach(1200, () => staub(0, 4, -90));
       nach(neu <= 0 ? 3400 : 1230, () => machen());
     } else {
       machen(angriffZug(g));
+      nach(ZAUBER_MS - 60, () => klang('zauber'));
       nach(ZAUBER_MS - 20, () => setSchuesse([{ id: performance.now(), g, von: [44, -56], nach: [platz.current - breite * 0.16, -breite * 0.46], warte: 0, gross: 1 }]));
       nach(ZAUBER_MS + FLUG_MS, () => getroffen(g, neu, true, schaden));
       nach(neu <= 0 ? 3400 : 1150, () => machen());
@@ -183,6 +193,7 @@ export function KampfSzene({ welt, feind, held, leben, von, schlag, klasse = fal
     if (ruhig()) return;
     feindMacht('angriff');
     nach(SLAM_MS, () => {
+      klang('wucht');
       szene.current?.stoss(8);
       staub(platz.current - breite * 0.3, 8, 185, 220);
       staub(platz.current * 0.5, 6, -120, 120);

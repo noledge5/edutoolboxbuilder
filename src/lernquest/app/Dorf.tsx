@@ -212,11 +212,12 @@ export function DorfBox({
       wanderer={unterwegs(mitschueler, heute()).map((a, i) => (
         <AvatarBild key={i} avatar={{ ...a, hintergrund: '' }} />
       ))}
+      onTipp={(was) => ton(was.startsWith('huhn') ? 'tier' : /^(wasser|meer)/.test(was) ? 'wasser' : 'dumpf')}
       onIch={haeuser && haeuser.ich !== null ? () => setHaus({ zelt: zeltLeer(d) }) : undefined}
       {...(zwei
         ? {
             orte: { onSchmiede: () => onSchmiede?.(haeuser?.ich ?? null), onQuest: brett, ruft: lage?.art === 'bereit' },
-            onPlatz: haeuser ? (i: number) => onZimmer?.(i) : undefined,
+            onPlatz: haeuser ? (i: number) => (ton('tuer'), onZimmer?.(i)) : undefined,
             onGebaeude: (id: string) => {
               const f = d.fertig.find((x) => x.gebaeude === id);
               setNotiz(f ? `${gebaeudeName(id)}: gebaut von ${f.stifter.length ? f.stifter.join(', ') : 'eurer Klasse'}.` : gebaeudeName(id));
@@ -241,7 +242,7 @@ export function DorfBox({
             type="button"
             className="lqd-gross-auf"
             onClick={() => {
-              ton('tipp');
+              ton('auf');
               vollbildAn();
               onGross(null);
             }}

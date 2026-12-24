@@ -8,7 +8,7 @@ import { anteilRichtig, frageMerken, prozent, rueckblickWeiter, schwersteFragen,
 import { beitrittsLink } from '../karte';
 import { loadLehrkraft } from '../lehrkraft';
 import { BOSS_HERZEN, BOSS_ZEIT_MS, PUNKTE_BOSS } from '../rules';
-import { musikAn, musikStarten, musikStoppen, setzeMusik, wecken } from './musik';
+import { musikAn, musikStarten, musikStoppen, setzeMusik, setzeSpannung, wecken } from './musik';
 import { bossAntworten, bossBeamer, bossBeenden, bossStand, bossWeiter, LqError, lqText, type BossBeamerStand, type BossKindStand, type BossStand } from '../server';
 import { PAUSE_MS, salveNach, SLAM_MS, trefferNach } from './angriff';
 import { useLangsam } from './BossBild';
@@ -213,6 +213,9 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
     if (musik && phase && phase !== 'ende') musikStarten();
     else musikStoppen();
   }, [musik, phase]);
+  // The music grows with the fight: quiet while the class joins, everything in the last third of the boss's life.
+  const spannung = phase === 'warten' ? 0 : s?.lpMax && s.lp * 3 <= s.lpMax ? 2 : 1;
+  useEffect(() => setzeSpannung(spannung), [spannung]);
   useEffect(() => {
     // Browsers start audio only after an input on this page (it was opened from the teacher's page).
     const w = () => wecken();
@@ -675,6 +678,7 @@ export function BossKind({ token, id, klasse, onFertig, onTruhe, fail, held }: K
   return (
     <main className="lq-app lq-nacht lq-boss-handy">
       <KampfSzene
+        stumm
         className="lq-boss-arena"
         welt={BOSSE[s.boss]?.welt ?? 'wiese'}
         feind={{ art: 'boss', boss: s.boss }}

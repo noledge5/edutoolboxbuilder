@@ -721,6 +721,7 @@ export function DorfKarte({
   orte,
   onPlatz,
   onGebaeude,
+  onTipp,
   breite = KARTE_BREITE,
 }: {
   fertig: string[];
@@ -749,13 +750,18 @@ export function DorfKarte({
   onPlatz?: (platz: number) => void;
   /** Tapping a community building. */
   onGebaeude?: (id: string) => void;
+  /** Whatever hops when tapped („huhn2“, „wasser0“, a building): for its sound. */
+  onTipp?: (was: string) => void;
   /** Width in map units: wider shows the whole island and the open sea around it (DorfGross.tsx). */
   breite?: number;
 }) {
   const tief = !!orte;
   /** What was tapped last hops once: a building or an animal. */
   const [hops, setHops] = useState<{ was: string; mal: number } | null>(null);
-  const tippen = (was: string) => setHops((h) => ({ was, mal: (h?.mal ?? 0) + 1 }));
+  const tippen = (was: string) => {
+    setHops((h) => ({ was, mal: (h?.mal ?? 0) + 1 }));
+    onTipp?.(was);
+  };
   const huepf = (was: string, node: ReactNode, mitte: Pt) => (
     <g key={hops?.was === was ? hops.mal : 0} className={hops?.was === was ? "lq-hopst" : undefined} style={{ transformOrigin: `${mitte[0]}px ${mitte[1]}px` }}>
       {node}

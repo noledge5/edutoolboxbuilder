@@ -176,7 +176,7 @@ export function Raum({ innen, n, avatar, gast, titel: name, gewaehlt, frisch, ab
     while (leute.length && m.platz === 'boden' && d[1] + m.groesse[0] / 2 + d[2] + m.groesse[1] / 2 > leute[0].vorn) teile.push(leute.shift()!.el);
     const tippen = () => {
       setHops(([, k]) => [d[0], k + 1]);
-      ton('tipp');
+      ton(m.platz === 'teppich' ? 'stoff' : 'dumpf');
       onDing?.(d[0]);
     };
     const [mx, my] = umriss(d).reduce(([a, b], [x, y]) => [a + x / 4, b + y / 4], [0, 0]);
@@ -307,7 +307,7 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
 
   const stellen = (d: Ding) => {
     brumm(12, tonAn());
-    ton('muenze');
+    ton('moebel');
     const schonDa = innen.dinge.some((e) => e[0] === d[0]);
     setFrisch(d[0]);
     dinge(schonDa ? innen.dinge.map((e) => (e[0] === d[0] ? d : e)) : [...innen.dinge, d]);
@@ -321,7 +321,7 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
     const d = ersterPlatz(innen.dinge, m.id, n);
     if (!d) return setMsg('Dafür ist kein Platz frei. Räum erst etwas weg.');
     brumm(12, tonAn());
-    ton('muenze');
+    window.setTimeout(() => ton('moebel'), 240);
     dinge([...innen.dinge, d]);
     setFrisch(m.id);
     setGewaehlt(m.id);
@@ -335,7 +335,7 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
   const draussen = (m: Moebel, i: 0 | 1) => {
     const neu: Aussen = [aussen[0] === m.id ? null : aussen[0], aussen[1] === m.id ? null : aussen[1], aussen[2], aussen[3]];
     if (aussen[i] !== m.id) neu[i] = m.id;
-    ton('tipp');
+    ton(neu[i] ? 'moebel' : 'zuruecklegen');
     aendern({ ...raum, aussen: neu });
   };
   /** An annex or roof piece: tap to build it on, tap again to take it down. */
@@ -343,7 +343,7 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
     const i = m.platz === 'anbau' ? 2 : 3;
     const neu: Aussen = [...aussen];
     neu[i] = aussen[i] === m.id ? null : m.id;
-    ton(neu[i] ? 'stern' : 'tipp');
+    ton(neu[i] ? 'bauen' : 'zuruecklegen');
     aendern({ ...raum, aussen: neu });
   };
   const kaufen = async (m: Moebel) => {
@@ -450,7 +450,7 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
               <legend>{name}</legend>
               <div className="lq-gestalten-wahl">
                 {wahl.map((w, k) => (
-                  <button key={w.name} type="button" className="lq-wahl" aria-pressed={innen[teil] === k} disabled={w.ab > b.haus} onClick={() => (ton('tipp'), aendern({ ...raum, innen: { ...innen, [teil]: k } }))}>
+                  <button key={w.name} type="button" className="lq-wahl" aria-pressed={innen[teil] === k} disabled={w.ab > b.haus} onClick={() => (ton('stoff'), aendern({ ...raum, innen: { ...innen, [teil]: k } }))}>
                     <span className="lq-muster" style={{ background: `linear-gradient(90deg, ${RAUM_MUSTER[teil][k][0]} 50%, ${RAUM_MUSTER[teil][k][1]} 50%)` }} aria-hidden />
                     <span>{w.name}</span>
                     {w.ab > b.haus && <small>ab {HAUS_STUFEN[w.ab].name}</small>}
@@ -575,7 +575,7 @@ function Besucht({ b, setB, stand, aktion }: { b: Besuch; setB: (b: Besuch) => v
     setMsg('');
     try {
       setB(await aktion((t) => gruessen(t, b.platz, art)));
-      ton('stern');
+      ton('sticker');
       salveAus(box.current, 24);
     } catch (e) {
       const text = e instanceof Error && /grenze/.test(`${(e as { code?: string }).code ?? ''}${e.message}`) ? 'Für heute hast du genug Sticker verteilt. Morgen geht es weiter.' : lqText(e);

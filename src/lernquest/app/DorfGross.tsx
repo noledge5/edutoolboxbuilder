@@ -239,7 +239,7 @@ export function DorfGross({
 
   const nachbarn = onPlatz ? haeuser.map((h, i) => ({ ...h, i })).filter((h) => h.i !== ich && h.stufe !== null && h.name) : [];
   const sprung = (wahl: string) => () => {
-    ton('tipp');
+    ton('auf');
     setListe(false);
     hin(wahl);
   };

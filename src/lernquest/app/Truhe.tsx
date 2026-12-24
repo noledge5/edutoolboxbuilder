@@ -22,10 +22,12 @@ import { HeldFigur, nurAlsBild } from './heldVektor';
 import { HELD_RUHE, useRuheBewegung } from './lebendig';
 import { moebelVorholen, Schaustueck } from './Schaustueck';
 import { tonAn, type Daten } from './speicher';
-import { ton } from './ton';
+import { ton, type TonArt } from './ton';
 import { Zaehler } from './Zaehler';
 import './truhe.css';
 
+/** What a thing sounds like when it lands. */
+const TON_VON: Partial<Record<Stoffart, TonArt>> = { stoff: 'stoff', haar: 'stoff', teppich: 'stoff', bild: 'stoff', tier: 'tier', magie: 'funkeln', moebel: 'moebel', wand: 'moebel', bau: 'bauen', muenzen: 'muenze' };
 /** `zu`: chances and „Öffnen“ · `fallen`: the next chest drops in · `klopfen` · `halten`: waits for the server · `raus`: the
  *  thing comes out · `da`: name and buttons · `an`: the hero puts it on. */
 type Phase = 'zu' | 'fallen' | 'klopfen' | 'halten' | 'raus' | 'da' | 'an';
@@ -256,7 +258,7 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
     setStufe(muenzen ? MUENZLICHT : r.seltenheit);
     setDing(kommt ? 'kommt' : 'steht');
     if (!kommt) {
-      ton(muenzen || r.seltenheit < 2 ? 'richtig' : 'truhe');
+      ton(muenzen || r.seltenheit < 2 ? 'stern' : 'truhe');
       buehne.current?.kamera(1);
       setPhase('da');
     }
@@ -274,12 +276,13 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
     b?.kamera(1, { grund: voll(), ms: 420, kurve: 'cubic-bezier(0.2, 1.4, 0.4, 1)' });
     b?.stoss(6);
     brumm([12, 30, 24], tonAn());
+    ton('deckel');
     const funken = (stufe: number, n: number) => b?.wirf({ art: 'funke', n, x: 206, y: 300, winkel: -90, faecher: 46, tempo: 420, r: 7, farben: [LICHT[stufe][1], LICHT[stufe][2]], breite: 50 });
     funken(muenzen ? MUENZLICHT : 0, 10);
     for (let i = 1; i <= s; i++)
       nach(110 + i * LICHT_STUFE, () => {
         setStufe(i);
-        ton('richtig', i);
+        ton('licht', i);
         funken(i, 8 + i * 4);
       });
     // A spring of coins, in three gushes; the heap in front of the chest grows out of it (auftritte.ts).
@@ -321,7 +324,7 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
         if (k < ab) return;
         nach((k - ab) * 1000, () => setKlopf(i));
         nach((k - ab) * 1000 + 190, () => {
-          ton('tipp');
+          ton('klopfen', i);
           brumm(10 + i * 6, tonAn());
           b?.stoss(2 + i * 1.5);
           for (const seite of [-1, 1]) b?.wirf({ art: 'staub', n: 3 + i, x: 206 + seite * 84, y: 388, winkel: seite > 0 ? -28 : -152, faecher: 24, tempo: 130, r: 6, farben: [P.kammerHell, P.grau] });
@@ -333,7 +336,7 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
     else if (naechste) {
       setPhase('fallen');
       nach(FALLEN, () => {
-        ton('tipp');
+        ton('klopfen');
         buehne.current?.stoss(7);
         buehne.current?.wirf({ art: 'staub', n: 14, x: 206, y: 388, faecher: 88, tempo: 190, r: 8, farben: [P.kammerHell, P.grau], breite: 90 });
         klopfen(ZWEITE_AB);
@@ -398,6 +401,7 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
     if (was === 'plumps') b?.stoss(6 * kraft);
     if (was === 'klang' && art === 'metall') b?.stoss(4 * kraft);
     if (was === 'funken') b?.wirf({ art: 'funke', n: Math.round(14 * kraft), x: wo.x, y: wo.y, faecher: 180, tempo: 330, r: 7, farben: [l[1], l[2], P.weiss] });
+    ton(was === 'funken' ? 'funkeln' : was === 'klang' ? 'metall' : TON_VON[art] ?? 'dumpf');
     if (was !== 'funken') brumm(Math.round(8 * kraft), tonAn());
   };
 

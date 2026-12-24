@@ -14,6 +14,7 @@ import { RUHIG, spiele } from './feder';
 import { Herzen } from './Held';
 import { HeldFigur, nurAlsBild } from './heldVektor';
 import { KreuzIcon } from './icons';
+import { ton } from './ton';
 import { DAVOR, WeltSzene, type WeltGriff } from './WeltSzene';
 
 /** One stretch of the way, in units of the picture, and how long the hero runs for it. */
@@ -64,6 +65,7 @@ export function RundenSzene({ welt = 'wiese', held, n, fertig, serie, herzen, vo
   useEffect(() => {
     if (ruhig()) return;
     machen('rennen');
+    ton('schritte');
     spiele(laeufer.current, [{ transform: 'translateX(-240px)' }, { transform: 'none' }], RUHIG, { duration: 720, easing: 'cubic-bezier(0.3, 0.4, 0.5, 1)' });
     nach(680, () => {
       machen('ankommen');
@@ -81,6 +83,7 @@ export function RundenSzene({ welt = 'wiese', held, n, fertig, serie, herzen, vo
     if (ruhig()) return;
     laeuft.current = true;
     machen('rennen');
+    ton('schritte');
     staub(6);
     nach(LAUF_MS * 0.45, () => staub(4));
     nach(LAUF_MS - 60, () => {
@@ -104,7 +107,10 @@ export function RundenSzene({ welt = 'wiese', held, n, fertig, serie, herzen, vo
       else machen('huepfen');
     } else {
       machen('stolpern');
-      nach(420, () => staub(7, -90));
+      nach(420, () => {
+        staub(7, -90);
+        ton('landen');
+      });
       nach(1250, () => (fertig > ort ? los(fertig, false) : machen()));
     }
     // The answer alone starts a move.

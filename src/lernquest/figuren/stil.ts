@@ -74,7 +74,7 @@ export const P = {
   nachtHell: '#7A55A8',
   nachtTief: '#2E1A47',
   /** The veil over the map in the evening (it multiplies). */
-  abend: '#6C6FC8',
+  abend: '#6E77B6',
   schatten: '#4A2414',
 
   // The hero (held.tsx, Stufe E Teil 4): skin tones in the order of HAUT in src/lernquest/teile.ts, hair in the order

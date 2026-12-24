@@ -705,6 +705,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
 
   /** Into a round: it opens as a circle out of the place the child tapped (22.12.2026). */
   const hinein = (s: Screen) => {
+    ton('auf');
     const w = document.documentElement;
     w.style.setProperty('--tipp-x', `${letzterTipp.x}px`);
     w.style.setProperty('--tipp-y', `${letzterTipp.y}px`);
@@ -712,7 +713,10 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   };
 
   /** Out of it again: the circle closes where the station was, or in the middle. */
-  const heraus = (s: Screen) => wechseln(s, 'heraus');
+  const heraus = (s: Screen) => {
+    ton('zu');
+    wechseln(s, 'heraus');
+  };
 
   // A new page starts at its top, the map at the current station (not where the page before was scrolled to).
   const inhalt = useRef<HTMLDivElement>(null);

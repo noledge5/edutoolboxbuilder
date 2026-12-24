@@ -172,7 +172,7 @@ const Bild = memo(function Bild({
       <path d={plan.pfad} fill="none" stroke={welt.weg} strokeWidth={22} strokeLinecap="round" />
       <path d={plan.pfad} fill="none" stroke={welt.wegLinie} strokeWidth={4} strokeLinecap="round" strokeDasharray="2 12" />
       {stehend.map((s) => (
-        <g key={s.key} data-ding>
+        <g key={s.key} data-ding={/baum|tanne|palme|busch|blume|kaktus/i.test(s.key) ? 'laub' : 'fest'}>
           {s.el}
         </g>
       ))}
@@ -203,7 +203,7 @@ function anstupsen(e: MouseEvent<SVGSVGElement>) {
   const ding = (e.target as Element).closest('[data-ding]');
   if (!ding) return;
   spiele(ding, [{ transform: 'none' }, { transform: 'rotate(-5deg) scale(1.03, 0.97)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-2deg)' }, { transform: 'none' }], RUHIG, { duration: 560, easing: 'ease-out' });
-  ton('tipp');
+  ton((ding as SVGElement).dataset.ding === 'laub' ? 'laub' : 'dumpf');
 }
 
 /** Worlds with butterflies by day. */

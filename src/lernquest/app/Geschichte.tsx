@@ -15,11 +15,14 @@ import { Fuchs } from './Fuchs';
 import { TruheIcon } from './Held';
 import { Jubel } from './Jubel';
 import { Runde } from './Runde';
-import { ton } from './ton';
+import { sprechen, ton } from './ton';
 import { spiele } from './feder';
 import './dorfzwei.css';
 
 const nr = (q: Quest) => QUESTS.indexOf(q) + 1;
+
+/** How high someone speaks (MIDI). */
+const STIMMLAGE: Record<PersonId, number> = { alma: 62, bruno: 50, lale: 64, noor: 66, juri: 57, runa: 60, nebel: 45, fuchs: 71 };
 
 /** What someone does while saying a line: read from the line itself. */
 const geste = (text: string, n: number) => (/!/.test(text) ? (n % 2 ? 'huepfen' : 'hallo') : /\?/.test(text) ? 'umschauen' : /…|leider|fehl|verloren|vergess/i.test(text) ? 'seufzen' : 'nicken');
@@ -116,6 +119,14 @@ export function Geschichte({ quest, stand: standJetzt, pakete, extra, tag, herze
     setPhase('lohn');
   };
 
+  const gut = letzte.filter(Boolean).length * 2 >= letzte.length;
+  const reden: Zeile[] = phase === 'vorher' || phase === 'wahl' ? s.vorher : phase === 'nachher' ? [gut ? s.gut : s.schwer] : quest.ende;
+  const jetzt = reden[Math.min(zeile, reden.length - 1)];
+  // Whoever speaks murmurs along, each in their own pitch.
+  useEffect(() => {
+    if (phase !== 'runde' && phase !== 'lohn' && phase !== 'wahl') sprechen(mitThema(jetzt.text, ruhig, paketVon), STIMMLAGE[jetzt.wer]);
+  }, [phase, jetzt.text]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (phase === 'runde')
     return (
       <Runde
@@ -192,9 +203,6 @@ export function Geschichte({ quest, stand: standJetzt, pakete, extra, tag, herze
     );
   }
 
-  const gut = letzte.filter(Boolean).length * 2 >= letzte.length;
-  const reden: Zeile[] = phase === 'vorher' || phase === 'wahl' ? s.vorher : phase === 'nachher' ? [gut ? s.gut : s.schwer] : quest.ende;
-  const jetzt = reden[Math.min(zeile, reden.length - 1)];
   const letzteZeile = zeile >= reden.length - 1;
   const weiter = () => {
     ton('tipp');

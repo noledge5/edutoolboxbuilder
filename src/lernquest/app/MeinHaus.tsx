@@ -56,7 +56,8 @@ export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = f
       const r = await aktion((t) => hausBauen(t, ziel));
       setDorf(r.dorf);
       setStand(r.stand);
-      ton('fertig');
+      ton('bauen');
+      window.setTimeout(() => ton('fertig'), 700);
       setFreude(ziel === 0 ? 'Dein Zelt steht! Jetzt kannst du es ausbauen.' : `Geschafft! Du hast jetzt ${HAUS_MIT_ARTIKEL[ziel]}. Mit „Haus gestalten“ machst du es zu deinem.`);
       setQuiz(false);
       setSicher(false);
@@ -86,7 +87,7 @@ export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = f
             try {
               const r = await aktion((t) => hausGestalten(t, a));
               setDorf(r.dorf);
-              ton('richtig');
+              ton('bauen');
               setFreude('Dein Haus sieht jetzt so aus. Schau es dir im Dorf an!');
               setGestalten(false);
             } catch (e) {
