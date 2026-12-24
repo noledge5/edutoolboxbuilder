@@ -149,7 +149,6 @@ export function SheetPage({ doc, page, index, editing, headerSelected, onHeaderC
               ))}
             </div>
           )}
-          {editing && page.blocks.length === 0 && <div className="ws-empty">Element aus der Toolbox hierher ziehen</div>}
           {children}
           {dropEnd && <div className="ws-drop-end" />}
         </div>

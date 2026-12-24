@@ -16,7 +16,7 @@ export const BLOCK_WORDS: Record<BlockType, string> = {
   qr: 'QR Link Video Internet',
   code: 'Code Programm Python Informatik Quelltext Algorithmus',
   open: 'Offene Frage Schreiblinien Antwort Linien Frage',
-  mc: 'Ankreuzen Multiple Choice Quiz Auswahl Antworten',
+  mc: 'Ankreuzen MC Multiple Choice Quiz Auswahl Antworten',
   gap: 'Lückentext Lücken Cloze fill in gaps',
   table: 'Tabelle Raster Spalten Zeilen',
   match: 'Zuordnen verbinden Linien Paare matching',

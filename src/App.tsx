@@ -47,6 +47,7 @@ import { BW_2026_27 } from './library/yearplan';
 import { insertLesson, putBack, takeOut } from './library/lessonorder';
 import { lessonContext } from './ai/context';
 import { recallQuestions, warmupItems } from './model/abruf';
+import { subjectBlocks } from './model/geruest';
 import { AiGradeContext } from './ai/gradeContext';
 import { classNotes, ClassNotesContext } from './ai/classNotes';
 import { forgetShared, lockKey, ROOM_KEY_ENTRY, sharedKeyOf } from './ai/shared';
@@ -964,7 +965,7 @@ export function App() {
           return r ? { label: `Stunde ${r.lesson.number}${r.lesson.moduleId !== lesson.moduleId ? ` (Modul ${lib.modules.find((x) => x.id === r.lesson.moduleId)?.number ?? '?'})` : ''}`, text: reviewText(r.review), status: r.review.status } : undefined;
         })()}
         onReview={() => setReviewing({ lessonId: lesson.id })}
-        favorites={{ label: `Oft in ${m.subject}`, types: favoriteBlocks(lib, m.subject) }}
+        favorites={{ label: `Oft in ${m.subject}`, types: [...new Set([...favoriteBlocks(lib, m.subject), ...subjectBlocks(m.subject)])].slice(0, 6) }}
         recall={(n) => warmupItems(recallQuestions(earlierLessons(libRef.current!, m, lesson.number), lesson.number + n), m.lang)}
         pdf={pendingPdf?.lessonId === lesson.id ? pendingPdf.file : undefined}
         onPdfTaken={takePdf}

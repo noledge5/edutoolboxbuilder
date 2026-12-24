@@ -13,7 +13,8 @@ import { controlEntries, controlLine, controlWords } from '../model/selbstkontro
 import { lines, num, rows, str } from '../model/text';
 import type { Block, BlockType } from '../model/types';
 import { Editable } from './inlineEdit';
-import { answerClass, GapText, ImageBox, Marked, WriteLines } from './parts';
+import { answerClass, GapText, ImageBox, Marked } from './parts';
+import { WriteLines } from './WriteLines';
 import { SheetModeContext } from './sheetMode';
 import { typo, useSheetDoc, useSheetLang, useSheetText } from './lang';
 
@@ -82,7 +83,7 @@ function WarmupBody({ block, target }: BodyProps) {
             )}
           </div>
           {/* No answer given: an open question, so there is room for a sentence. */}
-          <WriteLines count={r.a && r.a.length <= 40 ? 1 : 2} answer={r.a} />
+          <WriteLines count={r.a && r.a.length <= 40 ? 1 : 2} answer={r.a} target={target(`items#${k}.1`)} oneLine />
         </div>
       ))}
     </div>

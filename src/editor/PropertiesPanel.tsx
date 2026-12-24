@@ -1,5 +1,5 @@
-import { useId, useMemo, useState, type ReactNode } from 'react';
-import { Archive, ClipboardCopy, Copy, File, ListChecks, RefreshCw, Send, Trash2, X } from 'lucide-react';
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Archive, ChevronDown, ClipboardCopy, Copy, File, ListChecks, RefreshCw, Send, Trash2, X } from 'lucide-react';
 import { BLOCK_ICONS, Icon } from '../icons';
 import { BLOCK_TYPES, SPAN_OPTIONS, type FieldDef } from '../model/blockTypes';
 import { blocksOf, frontOf, getBlock, pageLabel } from '../model/ops';
@@ -8,6 +8,7 @@ import { SHEET_TYPES, THEMES, VARIANT_OPTIONS, WORK_FORMS } from '../model/theme
 import type { Block, Lang, NameField, SheetType, WorkForm } from '../model/types';
 import type { EditorApi } from './api';
 import { AreaField, AudioField, CompetenceField, IconPickerField, ImageField, IpaAreaField, NumberField, PicsField, PresetField, SegField, TextField } from './fields';
+import { GapField } from './GapField';
 import { ImageSearchDialog, queryFromCaption } from './ImageSearchDialog';
 import type { ImageAspect } from '../ai/images';
 import type { LucideIcon } from 'lucide-react';
@@ -83,7 +84,9 @@ const KEY_HINTS: [string, string][] = [
   ['⌘D', 'dupliziert'],
   ['Pfeiltasten', 'wählen das nächste Element'],
   ['Alt+Pfeile', 'verschieben es'],
-  ['↵', 'bearbeitet den Text auf der Seite'],
+  ['/', 'fügt einen Baustein ein'],
+  ['↵', 'bearbeitet den Text auf der Seite; in Listen macht es die nächste Zeile'],
+  ['Tab', 'springt beim Schreiben zum nächsten Text'],
   ['1, 2, 3', 'setzt das Niveau'],
   ['⌘-Klick, ⇧-Klick', 'mehrere Bausteine; ⌘A wählt alle'],
   ['⌘C, ⌘V', 'in die Ablage (in der Toolbox), einfügen hinter der Auswahl, auch in einer anderen Stunde'],
@@ -92,30 +95,45 @@ const KEY_HINTS: [string, string][] = [
 /** The action symbol of a task: picked from its operator, chosen, or none. Keys with the picture and its word. */
 function SymbolField({ label, value, auto, onPick }: { label: string; value: string; auto: SymKey | null; onPick(v: string): void }) {
   const id = useId();
+  const key = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
   const current = value === 'none' || isSymKey(value) ? value : '';
   const options: { v: string; l: string; icon?: LucideIcon }[] = [
     { v: '', l: auto ? `Automatisch: ${symbolLabel(auto, 'de')}` : 'Automatisch', icon: auto ? SYMBOL_ICONS[auto] : undefined },
     ...SYMBOLS.map((s) => ({ v: s.key, l: s.de, icon: SYMBOL_ICONS[s.key] })),
     { v: 'none', l: 'Ohne' },
   ];
+  const now = options.find((o) => o.v === current)!;
+  // One row while it is as it should be; the fourteen pictures only when another one is wanted.
   return (
     <div className="field">
       <label id={id}>{label}</label>
-      <div className="ed-sym-grid" role="radiogroup" aria-labelledby={id}>
-        {options.map((o) => (
-          <button
-            key={o.v || 'auto'}
-            type="button"
-            role="radio"
-            aria-checked={current === o.v}
-            className={'seg-pill ed-sym-key' + (current === o.v ? ' is-on' : '') + (o.v === '' ? ' is-auto' : '')}
-            onClick={() => onPick(o.v)}
-          >
-            {o.icon && <Icon icon={o.icon} size={16} />}
-            <span>{o.l}</span>
-          </button>
-        ))}
-      </div>
+      <button ref={key} type="button" className={'seg-pill ed-sym-now' + (open ? ' is-open' : '')} aria-expanded={open} aria-describedby={id} onClick={() => setOpen((o) => !o)}>
+        {now.icon && <Icon icon={now.icon} size={16} />}
+        <span>{now.l}</span>
+        <Icon icon={ChevronDown} size={14} />
+      </button>
+      {open && (
+        <div className="ed-sym-grid" role="radiogroup" aria-labelledby={id}>
+          {options.map((o) => (
+            <button
+              key={o.v || 'auto'}
+              type="button"
+              role="radio"
+              aria-checked={current === o.v}
+              className={'seg-pill ed-sym-key' + (current === o.v ? ' is-on' : '') + (o.v === '' ? ' is-auto' : '')}
+              onClick={() => {
+                onPick(o.v);
+                setOpen(false);
+                key.current?.focus();
+              }}
+            >
+              {o.icon && <Icon icon={o.icon} size={16} />}
+              <span>{o.l}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -187,6 +205,9 @@ function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; 
       case 'text':
         return <TextField key={f.key} label={f.label} value={str(v)} onChange={set(f.key)} />;
       case 'area':
+        // The text of a cloze: its gaps are made by tapping the words.
+        if (f.key === 'text' && (block.type === 'gap' || block.type === 'merksatz'))
+          return <GapField key={f.key} value={str(v)} lang={api.doc.lang} onChange={set(f.key)} onWordBank={block.type === 'gap' ? (words) => api.setWordBank(block.id, words) : undefined} />;
         return <AreaField key={f.key} label={f.label} value={str(v)} onChange={set(f.key)} />;
       case 'number':
         return <NumberField key={f.key} label={f.label} value={num(v, f.min)} min={f.min} max={f.max} onChange={set(f.key)} />;

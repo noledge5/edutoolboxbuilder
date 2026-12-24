@@ -6,7 +6,8 @@
 // the year plan a module dragged to another place and longer, then taken back with ⌘Z, and in the module a lesson
 // dragged to the top and one moved down with the keyboard, both taken back. Every screen is checked for sideways
 // scrolling, things sticking out to the right, pages that are too full and errors in the console. On every device it
-// then presents a lesson (scripts/baukasten-rundgang-praesentieren.mjs): turning slides, pencil, mouse and finger,
+// then builds a sheet (scripts/baukasten-rundgang-bauen.mjs) from an empty page: a structure of the subject, writing with
+// Tab and Enter, „+“ and "/", pulling lines and width, gaps by tapping, the pages as small pictures; and it presents a lesson (scripts/baukasten-rundgang-praesentieren.mjs): turning slides, pencil, mouse and finger,
 // Rückgängig, a blank board, the Mitschrift saved while writing, kept and opened again after reloading, „Weiter, wo du
 // warst?“ after a reload while presenting, the Referentenansicht.
 // Chromium runs all of it. WebKit (the engine of Safari) runs the screens of every device, the Figurenrunde and
@@ -24,6 +25,7 @@ import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { bauen } from "./baukasten-rundgang-bauen.mjs";
 import { praesentieren, schliessen } from "./baukasten-rundgang-praesentieren.mjs";
 
 const require = createRequire(import.meta.url);
@@ -660,6 +662,7 @@ async function main() {
       } finally {
         await schliessen(ctx);
       }
+      await bauen({ browser, vorsatz, geraet, w, h, url, ordner: ORDNER, funde, pruefen, beobachten }).catch((e) => funde.push(`${geraet} bauen: abgebrochen – ${e.message.split("\n")[0]}`));
       await praesentieren({ browser, engine, vorsatz, geraet, w, h, url, ordner: ORDNER, vorlage: STUNDE, funde, bekannt, pruefen, beobachten }).catch((e) =>
         funde.push(`${geraet} präsentieren: abgebrochen – ${e.message.split("\n")[0]}`),
       );

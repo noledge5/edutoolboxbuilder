@@ -26,6 +26,7 @@ import {
   Sparkles,
   Trash2,
   Undo2,
+  GalleryThumbnails,
 } from 'lucide-react';
 import { Icon } from '../icons';
 import { SearchButton } from '../library/SearchButton';
@@ -190,10 +191,18 @@ export function TopBar(p: TopBarProps) {
 
 /** The desk's foot: how many pages the lesson has, and the zoom (smaller, the zoom, larger, fit the page). It sits
  *  under the desk, so it never covers a page. */
-export function ZoomDock({ zoom, pages, left, onZoom, onFit }: { zoom: number; pages: number; left?: ReactNode; onZoom(dir: -1 | 1): void; onFit(): void }) {
+export function ZoomDock({ zoom, pages, strip, onStrip, left, onZoom, onFit }: { zoom: number; pages: number; strip?: boolean; onStrip?(): void; left?: ReactNode; onZoom(dir: -1 | 1): void; onFit(): void }) {
+  const count = pages === 1 ? '1 Seite' : `${pages} Seiten`;
   return (
     <div className="desk-bar" data-noprint="1">
-      <span className="desk-count">{pages === 1 ? '1 Seite' : `${pages} Seiten`}</span>
+      {onStrip ? (
+        <button type="button" className={'desk-pages' + (strip ? ' is-on' : '')} aria-expanded={strip} onClick={onStrip} title="Seiten als Miniaturen: springen, umordnen, duplizieren">
+          <Icon icon={GalleryThumbnails} size={16} />
+          {count}
+        </button>
+      ) : (
+        <span className="desk-count">{count}</span>
+      )}
       {left}
       <div className="zoom-dock" role="group" aria-label="Zoom">
         <button type="button" className="iconbtn" onClick={() => onZoom(-1)} title="Verkleinern" aria-label="Verkleinern">

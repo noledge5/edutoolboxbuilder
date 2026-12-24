@@ -159,7 +159,6 @@ export function vocabTestRows(entries: VocabEntry[], count: number, direction: T
 }
 
 /** Glossary lines "word | explanation" of a reading text. */
-export const glossary = (x: string) => rows(x).filter(([w]) => w);
 
 /** Statement lines "text | T" for true/false tasks; the answer is T, F or NG (also R/F, richtig/falsch). */
 export function statements(x: string): { text: string; answer: 'T' | 'F' | 'NG' | '' }[] {

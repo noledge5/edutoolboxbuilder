@@ -1023,6 +1023,12 @@ function LessonList(p: LessonListProps) {
                     aria-label="Thema der Stunde"
                     data-lesson-title={l.id}
                     value={l.title}
+                    // Enter: the title is done, a second Enter opens the lesson.
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                      e.preventDefault();
+                      e.currentTarget.closest('.lrow')?.querySelector<HTMLButtonElement>('.lrow-actions .btn')?.focus();
+                    }}
                     onChange={(e) => {
                       const title = e.target.value;
                       // While the first sheet still carries the lesson's title (or none of its own), it follows.

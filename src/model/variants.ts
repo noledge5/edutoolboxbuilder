@@ -86,7 +86,7 @@ function shuffleBlock(b: Block): Block {
       const ol = order(left.length, `${b.id}:l`);
       const or = order(right.length, `${b.id}:r`);
       const newNumber = new Map(ol.map((old, k) => [old + 1, k + 1]));
-      const solution = sol.length ? or.map((r) => newNumber.get(sol[r]) ?? '').join(', ') : str(p.solution);
+      const solution = sol.length ? or.map((r) => newNumber.get(sol[r]) ?? 0).join(', ') : str(p.solution);
       return { ...b, props: { ...p, left: pick(left, ol).join('\n'), right: pick(right, or).join('\n'), solution } };
     }
     default:

@@ -5,8 +5,9 @@ import { Icon, BLOCK_ICONS } from '../icons';
 import { FLOW_COLORS } from '../model/themes';
 import { cellRows, choices, flowSteps, lines, matchNumbers, num, rows, str } from '../model/text';
 import type { Block, Variant } from '../model/types';
-import { Editable } from './inlineEdit';
-import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps, WriteLines } from './parts';
+import { Editable, Tick } from './inlineEdit';
+import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps } from './parts';
+import { WriteLines } from './WriteLines';
 import { SheetModeContext, type SolutionView } from './sheetMode';
 import { CompetenceNamesContext } from './competences';
 import { BLOCK_TYPES, HOOK_KINDS, LEVEL_NAMES } from '../model/blockTypes';
@@ -123,7 +124,7 @@ function BlockBody({ block, taskNum, editing, onImageFile, onPicFile }: BlockCon
     case 'chart':
       return <ChartBlock block={block} target={t} editing={editing} />;
     case 'code':
-      return <CodeBlock code={str(p.code)} python={str(p.language) !== 'plain'} />;
+      return <CodeBlock code={str(p.code)} python={str(p.language) !== 'plain'} target={t('code')} />;
     case 'qr':
       return <QrBlock url={str(p.url)} caption={str(p.caption)} editing={editing} captionTarget={t('caption')} />;
     case 'plan':
@@ -363,15 +364,16 @@ function TaskBody({ block, target }: { block: Block; target(key: string): string
   switch (block.type) {
     case 'open':
       return (
-        <WriteLines count={Math.min(20, Math.max(0, num(p.lines, 3)))} answer={str(p.solution)} />
+        <WriteLines count={Math.min(20, Math.max(0, num(p.lines, 3)))} answer={str(p.solution)} target={target('solution')} />
       );
     case 'mc':
       return (
         <div className="ws-options">
           {choices(p.options).map((o, k) => (
             <div key={k} className="ws-option">
-              <span className={'ws-check' + (answers && o.correct ? ' is-correct' + answerClass(solutions) : '')} />
-              <Editable as="span" target={target(`options#${k}`)} value={lines(p.options)[k]}>
+              <Tick target={target(`options#${k}`)} on={answers && o.correct} className={answerClass(solutions)} />
+              {/* Without its star: the circle says which one is right. */}
+              <Editable as="span" target={target(`options#${k}`)} value={o.text}>
                 <Marked text={o.text} />
               </Editable>
             </div>
@@ -572,13 +574,13 @@ function pyLine(line: string): ReactNode[] {
 }
 
 /** Program code with line numbers (block "code"). */
-function CodeBlock({ code, python }: { code: string; python: boolean }) {
+function CodeBlock({ code, python, target }: { code: string; python: boolean; target: string }) {
   const lines = code.replace(/\t/g, '    ').replace(/\n+$/, '').split('\n');
   return (
-    <pre className="ws-code">
+    <Editable as="pre" className="ws-code" target={target} value={code} multiline code>
       {lines.map((l, k) => (
         <span key={k}>{!l ? ' ' : python ? pyLine(l) : l}</span>
       ))}
-    </pre>
+    </Editable>
   );
 }

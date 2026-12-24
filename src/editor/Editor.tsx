@@ -10,9 +10,9 @@ import { BLOCK_TYPES } from '../model/blockTypes';
 import { addClip, clipLabel, type Clip } from '../model/clips';
 import { historyReducer, initHistory } from '../model/history';
 import * as ops from '../model/ops';
-import type { Block, BlockType, Doc, DragItem, DropTarget, Selection } from '../model/types';
+import type { Block, BlockProps, BlockType, Doc, DragItem, DropTarget, Selection } from '../model/types';
 import { blockText } from '../library/search';
-import { InlineEditContext, type InlineEdit } from '../sheet/inlineEdit';
+import { InlineEditContext } from '../sheet/inlineEdit';
 import { SheetModeContext, type SheetMode } from '../sheet/sheetMode';
 import { CompetenceNamesContext } from '../sheet/competences';
 import { PAGE_W } from '../sheet/SheetPage';
@@ -32,7 +32,7 @@ import { fixWishesOf } from '../ai/check';
 import type { Finding } from '../ai/check';
 import { PdfImportDialog } from '../ai/PdfImportDialog';
 import { vocabOf } from '../model/language';
-import type { EditorApi } from './api';
+import type { EditorApi, Place } from './api';
 import { Canvas } from './Canvas';
 import { nextCut } from './fit';
 import { dropTargetAt, sameDrop } from './drop';
@@ -40,8 +40,10 @@ import { ghostBesideCursor } from './ghostModifier';
 import { errorText } from '../ui/errorText';
 import { coherence } from '../model/coherence';
 import { subjectStart } from '../model/fachstart';
+import { buildScaffold, unfilled } from '../model/geruest';
 import { addForLearning, warmupProps, type Sign } from '../model/lerncheck';
 import { LernCheckBar } from './LernCheck';
+import { InsertMenu, type Anchor } from './InsertMenu';
 import { JsonDialog } from './JsonDialog';
 import { KeysDialog } from './KeysDialog';
 import { DEFAULT_PRINT, PrintDialog, type PrintMode } from './PrintDialog';
@@ -50,11 +52,13 @@ import { GradingSheets } from './GradingSheets';
 import { hasLevels, hasShuffle, levelCode, variantDoc } from '../model/variants';
 import { markFound, pulse, type SearchFocus } from '../library/highlight';
 import type { Handout } from '../share/assignment';
+import { PageStrip } from './PageStrip';
 import { PropertiesPanel } from './PropertiesPanel';
 import { DragGhost, Toolbox } from './Toolbox';
 import { TopBar, ZoomDock } from './TopBar';
+import { firstTarget, WRITABLE } from './target';
 import { useMediaQuery } from './useMediaQuery';
-import { setPart, str } from '../model/text';
+import { useWriting } from './useWriting';
 import './editor.css';
 
 const ZOOM_MIN = 0.4;
@@ -85,12 +89,15 @@ function validSelection(doc: Doc, sel: Selection): Selection {
 
 const isTyping = (el: Element | null) => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el as HTMLElement).isContentEditable);
 
+/** A place for a new block, as the place where something is let go. */
+const dropAt = (doc: Doc, { p, i }: Place): DropTarget => (i < doc.pages[p].blocks.length ? { p, i, pos: 'before' } : { p, i, pos: 'end' });
+
 /** Delete/Backspace and the arrow keys only act on the page, not while a button in the panel or toolbox has focus. */
 const focusOnCanvas = (el: Element | null) => !el || el === document.body || !!el.closest('.canvas');
 
 /** Numbers of the pages whose content is cut off at the bottom. */
 const fullPages = () =>
-  Array.from(document.querySelectorAll<HTMLElement>('[data-page-body]'))
+  Array.from(document.querySelectorAll<HTMLElement>('.canvas [data-page-body]'))
     .filter((b) => b.scrollHeight > b.clientHeight + 2)
     .map((b) => Number(b.dataset.pageBody));
 
@@ -255,9 +262,6 @@ export function Editor({
   const fitted = useRef<{ splits: { page: string; where: string }[]; stuck: Set<number> }>({ splits: [], stuck: new Set() });
   const [toolboxOpen, setToolboxOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [inline, setInline] = useState<string | null>(null);
-  /** A line emptied on the page, removed when its editing ends. */
-  const emptied = useRef<string | null>(null);
   const [printMode, setPrintMode] = useState<PrintMode>(DEFAULT_PRINT);
   const [printOpen, setPrintOpen] = useState(false);
   /** Choosing several blocks by tapping them (iPad), started from a block's toolbar. */
@@ -271,7 +275,16 @@ export function Editor({
   const competenceNames = useMemo(() => new Map(competences.map((c) => [c.id, c.area])), [competences]);
   const sheetMode: SheetMode = editing ? { solutions: 'ghost', bw: false } : { solutions: printMode.solutions ? 'shown' : 'hidden', bw: printMode.bw, group: printMode.group };
   // The preview and print show the chosen version: some levels only, or test group B.
-  const shownDoc = useMemo(() => (editing ? doc : variantDoc(doc, printMode)), [editing, doc, printMode]);
+  /** A block while its width or height is being pulled: shown at once, one step to undo when it is let go. */
+  const [shaped, setShaped] = useState<{ id: string; patch: { span?: number; props?: BlockProps } } | null>(null);
+  const shownDoc = useMemo(() => {
+    if (!editing) return variantDoc(doc, printMode);
+    return shaped ? ops.updateBlock(doc, shaped.id, shaped.patch) : doc;
+  }, [editing, doc, printMode, shaped]);
+  /** The pages as small pictures under the desk. */
+  const [stripOpen, setStripOpen] = useState(false);
+  /** The place the insert menu is open for, and where it stands on the screen. */
+  const [inserting, setInserting] = useState<{ at: Place; anchor: Anchor | null } | null>(null);
   const canvasRef = useRef<HTMLElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -305,8 +318,14 @@ export function Editor({
     if (opts && 'select' in opts) setSel(opts.select ?? null);
   }, []);
 
+  /** Writing right on the page: the open text, the cursor, Tab and Enter. */
+  const writing = useWriting({ latest, canvas: canvasRef, commit, select: setSel });
+  const inline = writing.target;
+  const stopWriting = useRef(writing.stop);
+  stopWriting.current = writing.stop;
+
   const undo = useCallback((redo = false) => {
-    setInline(null);
+    stopWriting.current();
     // Undo goes back to pages as they were; nothing moves on by itself after it.
     flowAfter.current = false;
     dispatch({ type: redo ? 'redo' : 'undo' });
@@ -314,7 +333,7 @@ export function Editor({
 
   const select = useCallback((s: Selection) => {
     setSel(s);
-    setInline(null);
+    stopWriting.current();
     setPanelOpen(s !== null);
     if (s?.kind === 'block') anchor.current = s.id;
   }, []);
@@ -359,7 +378,7 @@ export function Editor({
     commit(target ? ops.dropBlocks(doc, blocks, target) : ops.insertBlocks(doc, at.p, at.i, blocks), { select: ops.selectionOf(blocks.map((b) => b.id)) });
     anchor.current = blocks[0].id;
     setPicking(false);
-    setInline(null);
+    stopWriting.current();
   };
 
   /** Moves blocks from the sheet into the module's Materialpool (a copy stays there when the move is undone). */
@@ -386,7 +405,7 @@ export function Editor({
     commit(target ? ops.dropBlocks(doc, blocks, target) : ops.insertBlocks(doc, at.p, at.i, blocks), { select: ops.selectionOf(blocks.map((b) => b.id)) });
     anchor.current = blocks[0].id;
     setPicking(false);
-    setInline(null);
+    stopWriting.current();
   };
 
   /** The selected blocks removed. */
@@ -418,27 +437,13 @@ export function Editor({
       next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
       anchor.current = id;
     }
-    setInline(null);
+    stopWriting.current();
     setSel(ops.selectionOf(ops.blocksOf(doc, next).map((b) => b.id)));
   };
 
   const endPicking = () => {
     setPicking(false);
     setSel(null);
-  };
-
-  /** Opens a text of the page for editing in place. */
-  const startEdit = (target: string, s: Selection) => {
-    // Render the text field synchronously and focus it inside the tap, or iPadOS will not open the keyboard.
-    flushSync(() => {
-      setSel(s);
-      setInline(target);
-    });
-    const el = document.querySelector<HTMLTextAreaElement>('[data-inline-input]');
-    if (el) {
-      el.focus();
-      el.setSelectionRange(el.value.length, el.value.length);
-    }
   };
 
   /** Sets the level (G/M/E, '' none) of the selected tasks. */
@@ -449,8 +454,8 @@ export function Editor({
   };
 
   // For the keyboard listener, registered once.
-  const actions = useRef({ toAblage, paste, deleteSelected, duplicateSelected, startEdit, setLevel });
-  actions.current = { toAblage, paste, deleteSelected, duplicateSelected, startEdit, setLevel };
+  const actions = useRef({ toAblage, paste, deleteSelected, duplicateSelected, startEdit: writing.start, setLevel, insert: () => openInsert(ops.insertionPoint(latest.current.doc, latest.current.sel)) });
+  actions.current = { toAblage, paste, deleteSelected, duplicateSelected, startEdit: writing.start, setLevel, insert: () => openInsert(ops.insertionPoint(latest.current.doc, latest.current.sel)) };
 
   const setZoom = useCallback((z: number) => {
     const next = clampZoom(z);
@@ -485,10 +490,36 @@ export function Editor({
   /** What a new block starts with when the library knows better than its example: „Weißt du noch?“ takes real questions. */
   const freshProps = (type: BlockType) => (type === 'warmup' ? warmupProps(doc.lang, recall?.(0) ?? '') : subjectStart(type, doc.sheet?.subject ?? '', doc.lang));
 
+  /** Opens the first text of one of these new blocks; on a touch screen the keyboard would cover it, so not there. */
+  const writeFirst = (blocks: Block[], always = false) => {
+    if (!always && !window.matchMedia('(pointer: fine)').matches) return;
+    const root = canvasRef.current;
+    // The questions of „Weißt du noch?“ are ready: writing starts with the block after it.
+    for (const b of blocks) {
+      const target = root && (b.type !== 'warmup' || blocks.length === 1) && firstTarget(b, root);
+      if (target) return writing.start(target, { kind: 'block', id: b.id }, 'all');
+    }
+  };
+
+  /** Brings a page to the top of the desk. */
+  const showPage = (p: number) => canvasRef.current?.querySelectorAll('.page-frame')[p]?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+
+  const openInsert = (at: Place, anchor?: DOMRect) => {
+    stopWriting.current();
+    if (anchor) return setInserting({ at, anchor });
+    // Opened with the key "/": the place shows on the page first, the menu stands beside it.
+    flushSync(() => setInserting({ at, anchor: null }));
+    const before = latest.current.doc.pages[at.p].blocks[at.i - 1];
+    const el = canvasRef.current?.querySelector('.po .is-open, .po .is-free') ?? (before && canvasRef.current?.querySelector(`[data-block-id="${CSS.escape(before.id)}"]`));
+    el?.scrollIntoView({ block: 'nearest' });
+    setInserting({ at, anchor: el?.getBoundingClientRect() ?? { left: window.innerWidth / 2 - 160, top: 120, bottom: 120 } });
+  };
+
   const api: EditorApi = {
     doc: shownDoc,
     sel,
     editing,
+    compact,
     drop,
     codeLocked: !!codeLocked,
     competences,
@@ -498,7 +529,7 @@ export function Editor({
     pickBlock,
     startPicking: (id) => {
       setPicking(true);
-      setInline(null);
+      stopWriting.current();
       setPanelOpen(false);
       setSel({ kind: 'block', id });
       anchor.current = id;
@@ -506,12 +537,32 @@ export function Editor({
     toAblage: (ids) => toAblage(ids),
     toPool: onAddMaterial && ((ids) => toPool(ids)),
     share: onShare && ((ids) => onShare(latest.current.doc, ids)),
-    startEdit,
+    startEdit: writing.start,
+    tick: writing.tick,
     recall,
-    addBlock: (type) => {
-      const at = ops.insertionPoint(doc, sel);
+    writing: inline !== null,
+    addBlock: (type, { at = ops.insertionPoint(doc, sel), write } = {}) => {
       const block = ops.createBlock(type, freshProps(type));
-      commit(ops.insertBlock(doc, at.p, at.i, block), { select: { kind: 'block', id: block.id } });
+      flushSync(() => commit(ops.insertBlock(doc, at.p, at.i, block), { select: { kind: 'block', id: block.id } }));
+      if (write) writeFirst([block], true);
+    },
+    inserting: inserting?.at ?? null,
+    openInsert,
+    startWith: (s, p) => {
+      const blocks = buildScaffold(s, doc.sheet?.subject ?? '', doc.lang, recall?.(0));
+      flushSync(() => commit(ops.insertBlocks(ops.updatePage(doc, p, { type: s.sheet }), p, 0, blocks), { select: { kind: 'block', id: blocks[0].id } }));
+      setNotice('Das Gerüst steht. Tab springt zum nächsten Text, Rückgängig nimmt alles wieder heraus.');
+      writeFirst(blocks);
+    },
+    shaping: shaped !== null,
+    shape: (change, keep) => {
+      if (change) return setShaped((s) => ({ ...change, patch: { ...(s?.id === change.id ? s.patch : {}), ...change.patch } }));
+      setShaped(null);
+      const b = keep && shaped ? ops.getBlock(doc, shaped.id) : null;
+      // Pulled and back again is no change, so nothing to undo either.
+      if (!b || !shaped) return;
+      const { span, props = {} } = shaped.patch;
+      if ((span !== undefined && span !== b.span) || Object.entries(props).some(([k, v]) => b.props[k] !== v)) commit(ops.updateBlock(doc, shaped.id, shaped.patch));
     },
     insertAfter: (id, blocks) => {
       const loc = ops.findBlock(doc, id);
@@ -563,55 +614,39 @@ export function Editor({
         })
         .catch((e) => window.alert('Das Bild konnte nicht gespeichert werden: ' + errorText(e)));
     },
+    setWordBank: (id, words) => {
+      const loc = ops.findBlock(doc, id);
+      if (!loc) return;
+      const props = { words: words.join('\n') };
+      const before = doc.pages[loc.p].blocks[loc.i - 1];
+      const there = before?.type === 'wordbank';
+      commit(there ? ops.updateBlock(doc, before.id, { props }) : ops.insertBlock(doc, loc.p, loc.i, ops.createBlock('wordbank', props)));
+      setNotice(there ? 'Der Wortspeicher über dem Lückentext hat jetzt diese Wörter.' : 'Der Wortspeicher steht jetzt über dem Lückentext.');
+    },
     setPage: (p, patch) => commit(ops.updatePage(doc, p, patch), { mergeKey: `page${p}.${Object.keys(patch).join()}` }),
     setMeta: (patch) => commit(ops.updateDocMeta(doc, patch), { mergeKey: `meta.${Object.keys(patch).join()}` }),
     addPage: () => {
       // The new page takes over the header settings of the selected page (or the last one).
       const like = sel ? (sel.kind === 'page' ? sel.p : ops.insertionPoint(doc, sel).p) : doc.pages.length - 1;
-      commit(ops.addPage(doc, like), { select: { kind: 'page', p: doc.pages.length } });
+      flushSync(() => commit(ops.addPage(doc, like), { select: { kind: 'page', p: doc.pages.length } }));
+      showPage(doc.pages.length);
+    },
+    moveSheet: (p, to) => {
+      const r = ops.moveSheet(doc, p, to);
+      if (r.doc === doc) return;
+      flushSync(() => commit(r.doc, { select: { kind: 'page', p: r.p } }));
+      showPage(r.p);
+    },
+    duplicatePage: (p) => {
+      const r = ops.duplicatePage(doc, p);
+      flushSync(() => commit(r.doc, { select: { kind: 'page', p: r.p } }));
+      showPage(r.p);
     },
     deletePage: (p) => commit(ops.deletePage(doc, p), { select: { kind: 'page', p: Math.max(0, p - 1) } }),
     splitPage: (p, i) => {
       const back = ops.splitsToBack(doc, p);
       commit(ops.splitPage(doc, p, i), { select: { kind: 'page', p: p + 1 } });
       setNotice(`Der Rest von ${ops.pageLabel(doc, p)} steht jetzt ${back ? 'auf der Rückseite' : 'auf einem neuen Blatt'}.`);
-    },
-  };
-
-  // Text edited right on the page goes through the same operations as the panel, so undo works.
-  const inlineEdit: InlineEdit = {
-    target: editing ? inline : null,
-    change: (target, value) => {
-      const d = latest.current.doc;
-      const page = /^page(\d+):(\w+)$/.exec(target);
-      if (page) {
-        const p = Number(page[1]);
-        commit(ops.updatePage(d, p, { [page[2]]: value }), { mergeKey: `page${p}.${page[2]}` });
-        return;
-      }
-      const cut = target.lastIndexOf(':');
-      const id = target.slice(0, cut);
-      // "options#2": the third line of a field, "rows#1.2": a cell of it; "!" counts empty lines too.
-      const [, key, mark, line, cell] = /^(\w+)(?:([#!])(\d+)(?:\.(\d+))?)?$/.exec(target.slice(cut + 1)) ?? [];
-      if (!key) return;
-      // An emptied line would vanish under the cursor and the next one slide in: it goes when editing ends.
-      emptied.current = mark && !cell && !value.trim() ? target : null;
-      if (emptied.current) return;
-      const next = mark ? setPart(str(ops.blocksOf(d, [id])[0]?.props[key]), Number(line), value, cell === undefined ? undefined : Number(cell), mark === '!') : value;
-      const patch = { props: { [key]: next } };
-      commit(ops.updateBlock(d, id, patch), { mergeKey: `${id}.${target.slice(cut + 1)}`, rebase: (b) => ops.updateBlock(b, id, patch) });
-    },
-    done: () => {
-      const target = emptied.current;
-      emptied.current = null;
-      if (target) {
-        const cut = target.lastIndexOf(':');
-        const [, key, mark, line] = /^(\w+)([#!])(\d+)$/.exec(target.slice(cut + 1)) ?? [];
-        const id = target.slice(0, cut);
-        const d = latest.current.doc;
-        if (key) commit(ops.updateBlock(d, id, { props: { [key]: setPart(str(ops.blocksOf(d, [id])[0]?.props[key]), Number(line), '', undefined, mark === '!') } }));
-      }
-      setInline(null);
     },
   };
 
@@ -720,7 +755,14 @@ export function Editor({
   // ends: moving it now would take the cursor away.
   useLayoutEffect(() => {
     if (!flowAfter.current || autoFit || !editing || !canvasRef.current) return;
-    if (document.fonts && document.fonts.status !== 'loaded') return;
+    if (document.fonts && document.fonts.status !== 'loaded') {
+      // A letter shape used for the first time is still on its way: measure again once it is in.
+      let alive = true;
+      document.fonts.ready.then(() => alive && setFitTick((t) => t + 1));
+      return () => {
+        alive = false;
+      };
+    }
     const { cut } = nextCut(canvasRef.current);
     if (!cut || flows.current >= 30) {
       flowAfter.current = false;
@@ -734,7 +776,7 @@ export function Editor({
     setNotice(`${ops.pageLabel(doc, cut.p)} ist voll: Der Rest steht jetzt ${flowWhere(r.doc, cut.p, r.to)}.`);
     const s = latest.current.sel;
     if (s?.kind === 'block' && moved.includes(s.id)) requestAnimationFrame(() => document.querySelector(`[data-block-id="${s.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
-  }, [doc, inline, autoFit, editing, commit]);
+  }, [doc, inline, autoFit, editing, fitTick, commit]);
 
   // Material from the module's Materialpool („In eine Stunde …“): put in once the pages were fitted on opening, as
   // one step of Rückgängig; a page that runs full then passes the rest on like after any change.
@@ -782,7 +824,7 @@ export function Editor({
   useEffect(() => {
     if (!focus || !ops.findBlock(latest.current.doc, focus.id)) return;
     setPreview(false);
-    setInline(null);
+    stopWriting.current();
     setSel({ kind: 'block', id: focus.id });
     const t = setTimeout(() => {
       const el = document.querySelector(`[data-block-id="${CSS.escape(focus.id)}"]`);
@@ -826,11 +868,14 @@ export function Editor({
       } else if (mod && key === 'p' && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         setPrintOpen(true);
+      } else if (e.key === '/' && !mod && editing && !document.querySelector('.dialog')) {
+        e.preventDefault();
+        actions.current.insert();
       } else if (e.key === '?' && !mod) {
         e.preventDefault();
         setKeysOpen(true);
       } else if (e.key === 'Enter' && !mod && !e.defaultPrevented && editing && block && onCanvas) {
-        const target = document.querySelector(`[data-block-id="${block}"] [data-edit]`)?.getAttribute('data-edit');
+        const target = document.querySelector(`[data-block-id="${block}"]`)?.querySelector(WRITABLE)?.getAttribute('data-edit');
         if (target) {
           e.preventDefault();
           actions.current.startEdit(target, { kind: 'block', id: block });
@@ -963,7 +1008,7 @@ export function Editor({
     const pt = 'touches' in ev ? (ev as TouchEvent).touches[0] : (ev as MouseEvent);
     pointer.current = pt ? { x: pt.clientX, y: pt.clientY } : null;
     latest.current.dragItem = item;
-    setInline(null);
+    stopWriting.current();
     setDragItem(item);
     // On narrow screens the toolbox covers the page: get it out of the way while dragging.
     if (compact) {
@@ -1019,7 +1064,7 @@ export function Editor({
     setPrintOpen(false);
     setPreview(true);
     setSel(null);
-    setInline(null);
+    stopWriting.current();
     setPanelOpen(false);
     setToolboxOpen(false);
   };
@@ -1175,8 +1220,8 @@ export function Editor({
               compact={compact}
               lang={doc.lang}
               favorites={favorites}
-              onAdd={(type) => {
-                api.addBlock(type);
+              onAdd={(type, write) => {
+                api.addBlock(type, { write });
                 // On a narrow screen the drawer covers the page: close it, so the new block shows.
                 if (compact) setToolboxOpen(false);
               }}
@@ -1197,7 +1242,7 @@ export function Editor({
             />
           )}
           <div className="canvas-wrap">
-            <InlineEditContext.Provider value={editing ? inlineEdit : null}>
+            <InlineEditContext.Provider value={editing ? writing.edit : null}>
               <SheetModeContext.Provider value={sheetMode}>
                 <CompetenceNamesContext.Provider value={competenceNames}>
                   {!editing && printMode.what === 'grading' ? (
@@ -1255,9 +1300,29 @@ export function Editor({
                 </button>
               </div>
             )}
+            {editing && stripOpen && (
+              <PageStrip
+                api={api}
+                onShow={(p) => {
+                  select({ kind: 'page', p });
+                  // On a tablet the panel would lie over the small pictures.
+                  if (compact) setPanelOpen(false);
+                  showPage(p);
+                }}
+              />
+            )}
             <ZoomDock
               zoom={zoom}
               pages={shownDoc.pages.length}
+              strip={stripOpen}
+              onStrip={
+                editing
+                  ? () => {
+                      if (compact) setPanelOpen(false);
+                      setStripOpen((o) => !o);
+                    }
+                  : undefined
+              }
               left={editing && <LernCheckBar doc={doc} canRecall={canRecall} onAdd={addLearning} onShow={showBlock} />}
               onZoom={(dir) => setZoom(zoom + dir * 0.1)}
               onFit={fitZoom}
@@ -1272,10 +1337,28 @@ export function Editor({
             hasLevels={hasLevels(doc)}
             canShuffle={hasShuffle(doc)}
             canGrade={grading(doc, competenceNames).rows.length > 0}
+            unfilled={unfilled(doc).filter((x) => doc.pages[x.p].type !== 'lehrkraft').map((x) => ops.pageLabel(doc, x.p))}
             emptyImages={doc.pages.flatMap((pg, k) => (pg.type === 'lehrkraft' ? [] : pg.blocks.filter((b) => b.type === 'image' && !String(b.props.image ?? '').trim()).map(() => ops.pageLabel(doc, k))))}
             onPreview={showPreview}
             onPrint={print}
             onClose={() => setPrintOpen(false)}
+          />
+        )}
+        {inserting?.anchor && editing && (
+          <InsertMenu
+            anchor={inserting.anchor}
+            lang={doc.lang}
+            favorites={favorites}
+            clip={clips[0]}
+            onAdd={(type) => {
+              setInserting(null);
+              api.addBlock(type, { at: inserting.at, write: window.matchMedia('(pointer: fine)').matches });
+            }}
+            onPaste={(id) => {
+              setInserting(null);
+              paste(id, dropAt(doc, inserting.at));
+            }}
+            onClose={() => setInserting(null)}
           />
         )}
         {keysOpen && <KeysDialog onClose={() => setKeysOpen(false)} />}

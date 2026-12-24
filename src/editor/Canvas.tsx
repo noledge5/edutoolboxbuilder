@@ -1,17 +1,20 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Ref, type CSSProperties } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import { ChevronDown, ChevronUp, ClipboardCopy, Copy, FilePlus2, ListChecks, Plus, Send, Trash2 } from 'lucide-react';
+import { FilePlus2, Plus } from 'lucide-react';
 import { Icon } from '../icons';
-import { canMoveBy, pageLabel, sheetNumbers, splitsToBack } from '../model/ops';
-import type { Block, DragItem, Page } from '../model/types';
+import { pageLabel, sheetNumbers, splitsToBack } from '../model/ops';
+import type { Block, DragItem, Page, Selection } from '../model/types';
 import { BlockContent } from '../sheet/BlockContent';
 import { PAGE_H, PAGE_W, SheetPage, taskNumbers, taskStart } from '../sheet/SheetPage';
 import { SheetModeContext } from '../sheet/sheetMode';
 import type { EditorApi } from './api';
 import { firstCutBlock, overflows } from './fit';
+import { BlockBar, PageOverlay } from './PageOverlay';
+import { caretAt } from './target';
+import { useGlide } from './useGlide';
 
 interface CanvasProps {
-  ref: Ref<HTMLElement>;
+  ref: RefObject<HTMLElement | null>;
   api: EditorApi;
   zoom: number;
   draggingId: string | null;
@@ -20,6 +23,7 @@ interface CanvasProps {
 
 export function Canvas({ ref, api, zoom, draggingId, onBackgroundClick }: CanvasProps) {
   const mode = useContext(SheetModeContext);
+  useGlide(ref, api.doc, !api.editing || api.writing);
   return (
     <main className="canvas" ref={ref} onClick={onBackgroundClick}>
       <div className="pages">
@@ -54,13 +58,23 @@ interface PageFrameProps {
   draggingId: string | null;
 }
 
-/** The text field under a click, if it is one that can be edited on the page. */
-const editTarget = (e: MouseEvent) => (e.target as Element).closest('[data-edit]')?.getAttribute('data-edit') ?? null;
-
+/** Opens the text under a click for writing, with the cursor where the click was, or ticks the circle there; false when there is neither. */
+function writeHere(api: EditorApi, e: MouseEvent, s: Selection): boolean {
+  const circle = (e.target as Element).closest<HTMLElement>('[data-tick]');
+  if (circle) {
+    api.tick(circle.dataset.tick!, circle.dataset.answer);
+    return true;
+  }
+  const el = (e.target as Element).closest<HTMLElement>('[data-edit]');
+  if (!el) return false;
+  api.startEdit(el.dataset.edit!, s, caretAt(el, e.clientX, e.clientY) ?? 'end');
+  return true;
+}
 
 function PageFrame({ api, page, p, zoom, draggingId }: PageFrameProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
+  const [beside, setBeside] = useState(false);
 
   // "Seite ist voll": compare the body's content height with its box after every change,
   // and whenever a block resizes (images and fonts load late).
@@ -85,9 +99,7 @@ function PageFrame({ api, page, p, zoom, draggingId }: PageFrameProps) {
   const onHeaderClick = (e: MouseEvent) => {
     e.stopPropagation();
     if (!api.editing || api.picking) return;
-    const target = editTarget(e);
-    if (target && (headerSelected || e.detail > 1)) api.startEdit(target, { kind: 'page', p });
-    else api.select({ kind: 'page', p });
+    if (!((headerSelected || e.detail > 1) && writeHere(api, e, { kind: 'page', p }))) api.select({ kind: 'page', p });
   };
   const moveOverflow = () => {
     const i = bodyRef.current ? firstCutBlock(bodyRef.current) : null;
@@ -124,9 +136,10 @@ function PageFrame({ api, page, p, zoom, draggingId }: PageFrameProps) {
           style={{ transform: `scale(${zoom})`, '--zoom': zoom } as CSSProperties}
         >
           {page.blocks.map((b, i) => (
-            <BlockFrame key={b.id} api={api} block={b} p={p} i={i} taskNum={nums[i]} dragging={draggingId === b.id} />
+            <BlockFrame key={b.id} api={api} block={b} p={p} i={i} taskNum={nums[i]} dragging={draggingId === b.id} ownBar={!beside} />
           ))}
         </SheetPage>
+        {api.editing && <PageOverlay api={api} page={page} p={p} zoom={zoom} bodyRef={bodyRef} onBeside={setBeside} />}
       </div>
     </div>
   );
@@ -139,9 +152,11 @@ interface BlockFrameProps {
   i: number;
   taskNum: number | null;
   dragging: boolean;
+  /** No room beside the sheet: the block carries its bar itself. */
+  ownBar: boolean;
 }
 
-function BlockFrame({ api, block, p, i, taskNum, dragging }: BlockFrameProps) {
+function BlockFrame({ api, block, p, i, taskNum, dragging, ownBar }: BlockFrameProps) {
   const { editing, drop } = api;
   const sel = api.sel;
   /** The only selected block: it has the toolbar, and a second click edits its text. */
@@ -165,10 +180,6 @@ function BlockFrame({ api, block, p, i, taskNum, dragging }: BlockFrameProps) {
   const here = !!drop && drop.p === p && drop.i === i && drop.pos !== 'end';
   const partial = block.span < 12;
   const bar = here ? (partial ? (drop.pos === 'before' ? 'is-left' : 'is-right') : drop.pos === 'before' ? 'is-top' : 'is-bottom') : null;
-  const stop = (fn: () => void) => (e: MouseEvent) => {
-    e.stopPropagation();
-    fn();
-  };
 
   return (
     <div
@@ -190,9 +201,8 @@ function BlockFrame({ api, block, p, i, taskNum, dragging }: BlockFrameProps) {
           return;
         }
         // A second click (or tap) on a text of the selected block edits it right on the page.
-        const target = editTarget(e);
-        if (target && (selected || e.detail > 1)) api.startEdit(target, { kind: 'block', id: block.id });
-        else api.select({ kind: 'block', id: block.id });
+        const own: Selection = { kind: 'block', id: block.id };
+        if (!((selected || e.detail > 1) && writeHere(api, e, own))) api.select(own);
       }}
       onKeyDown={(e) => {
         if (editing && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
@@ -209,39 +219,7 @@ function BlockFrame({ api, block, p, i, taskNum, dragging }: BlockFrameProps) {
         onImageFile={block.type === 'image' || block.type === 'hook' || block.type === 'profile' ? (f) => api.setImage(block.id, f) : undefined}
         onPicFile={block.type === 'picvocab' || block.type === 'vocab' ? (i, f) => api.setPic(block.id, i, f) : undefined}
       />
-      {selected && !api.picking && (
-        <div
-          className={'ed-toolbar' + (toolbarBelow ? ' is-below' : '')}
-          data-noprint="1"
-          onMouseDown={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
-          <button type="button" title="Nach oben" aria-label="Nach oben" disabled={!canMoveBy(api.doc, block.id, -1)} onClick={stop(() => api.moveBlock(block.id, -1))}>
-            <Icon icon={ChevronUp} />
-          </button>
-          <button type="button" title="Nach unten" aria-label="Nach unten" disabled={!canMoveBy(api.doc, block.id, 1)} onClick={stop(() => api.moveBlock(block.id, 1))}>
-            <Icon icon={ChevronDown} />
-          </button>
-          <button type="button" title="Duplizieren" aria-label="Duplizieren" onClick={stop(() => api.duplicateBlock(block.id))}>
-            <Icon icon={Copy} />
-          </button>
-          <button type="button" title="In die Ablage (⌘C), zum Einfügen hier oder in einer anderen Stunde" aria-label="In die Ablage" onClick={stop(() => api.toAblage([block.id]))}>
-            <Icon icon={ClipboardCopy} />
-          </button>
-          <button type="button" title="Mehrere auswählen (⌘-Klick, ⇧-Klick)" aria-label="Mehrere auswählen" onClick={stop(() => api.startPicking(block.id))}>
-            <Icon icon={ListChecks} />
-          </button>
-          {api.share && (
-            <button type="button" title="Digital austeilen (Link und QR-Code)" aria-label="Digital austeilen" onClick={stop(() => api.share!([block.id]))}>
-              <Icon icon={Send} />
-            </button>
-          )}
-          <button type="button" className="is-danger" title="Löschen" aria-label="Löschen" onClick={stop(() => api.deleteBlock(block.id))}>
-            <Icon icon={Trash2} />
-          </button>
-        </div>
-      )}
+      {selected && ownBar && !api.picking && <BlockBar api={api} id={block.id} below={toolbarBelow} />}
     </div>
   );
 }

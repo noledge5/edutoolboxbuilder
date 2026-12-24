@@ -29,6 +29,8 @@ interface PrintDialogProps {
   canShuffle: boolean;
   /** Pages (labels) with a picture block that has no picture yet: it prints as an empty space. */
   emptyImages?: string[];
+  /** Pages (labels) with a block that still has the sample text of a scaffold or an untouched new line. */
+  unfilled?: string[];
   /** Tasks have points: a Korrekturbogen can be printed. */
   canGrade?: boolean;
   onPreview(mode: PrintMode): void;
@@ -43,7 +45,7 @@ const LEVELS = [
 ];
 
 /** Choose student or solution sheet, colour or black-and-white copy master, levels and test group before printing. */
-export function PrintDialog({ mode, hasTeacherPages, hasLevels, canShuffle, emptyImages = [], canGrade = false, onPreview, onPrint, onClose }: PrintDialogProps) {
+export function PrintDialog({ mode, hasTeacherPages, hasLevels, canShuffle, emptyImages = [], unfilled = [], canGrade = false, onPreview, onPrint, onClose }: PrintDialogProps) {
   const [m, setM] = useState(mode);
   const levelsId = useId();
   useDialog(() => onClose());
@@ -71,6 +73,11 @@ export function PrintDialog({ mode, hasTeacherPages, hasLevels, canShuffle, empt
         {!grading && emptyImages.length > 0 && (
           <p className="dialog-body print-warn" role="status">
             {emptyImages.length === 1 ? 'Ein Bildfeld ist' : `${emptyImages.length} Bildfelder sind`} noch leer ({[...new Set(emptyImages)].join(', ')}). Auf dem Blatt bleibt dort eine leere Fläche.
+          </p>
+        )}
+        {!grading && unfilled.length > 0 && (
+          <p className="dialog-body print-warn" role="status">
+            {unfilled.length === 1 ? 'Ein Baustein hat' : `${unfilled.length} Bausteine haben`} noch den Platzhalter-Text ({[...new Set(unfilled)].join(', ')}).
           </p>
         )}
         {!grading && (
