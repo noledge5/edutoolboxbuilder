@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { WEG_BREITE, wegPlan } from './weg';
+import { type Deko, umland, WEG_BREITE, wegPlan, welle } from './weg';
+
+const gross = (d: Deko) => d.art === 'baum' || d.art === 'tanne';
+/** Pairs that disturb the picture: two trees one above the other, or something small inside a tree's crown. */
+const gestoert = (deko: Deko[]) => {
+  const paare: string[] = [];
+  for (const a of deko)
+    for (const b of deko) {
+      if (a === b || a.y > b.y) continue;
+      const dx = Math.abs(a.x - b.x);
+      const dy = b.y - a.y;
+      if (gross(a) && gross(b) && dx < 16 && dy < 70) paare.push(`${a.art} über ${b.art}`);
+      if (!gross(a) && gross(b) && dx < 20 && dy < 60 * b.s) paare.push(`${a.art} hinter ${b.art}`);
+    }
+  return paare;
+};
 
 describe('wegPlan', () => {
   it('puts the waypoints top to bottom inside the picture, swinging left and right', () => {
@@ -48,10 +63,57 @@ describe('wegPlan', () => {
     expect(wegPlan(6, true, 'modul-8').deko).not.toEqual(w.deko);
   });
 
+  it('leads the path round the boss castle to its gate instead of into its back', () => {
+    for (const n of [2, 3, 4, 5, 6]) {
+      const w = wegPlan(n, true, 'boss');
+      const tor = w.boss!;
+      const letzter = w.punkte[n - 1];
+      // the gate stays in sight above the button, a short piece of road joins the two
+      expect(letzter.y - tor.y).toBeGreaterThanOrEqual(44);
+      expect(w.pfad).toContain(`M${tor.x} ${tor.y} L${letzter.x} ${letzter.y}`);
+      // no point of the road lies on the castle (165 wide, 140 high)
+      const aufBurg = w.probe.filter((q) => Math.abs(q.x - tor.x) < 88 && q.y > tor.y - 135 && q.y < tor.y - 4);
+      expect(aufBurg, `${n} Punkte`).toEqual([]);
+      for (const q of w.probe) expect(q.x > 12 && q.x < WEG_BREITE - 12).toBe(true);
+    }
+  });
+
+  it('plants a loose wood: no trees stacked in columns, nothing small hidden behind a tree', () => {
+    for (const saat of ['m1', 'm2', 'm3', 'extra-wortschatz-5']) {
+      const w = wegPlan(6, true, saat);
+      const u = umland(saat, { links: -400, rechts: 760, oben: -120, unten: w.hoehe, wegEnde: w.hoehe, fest: w.deko });
+      expect(gestoert([...w.deko, ...u.deko]), saat).toEqual([]);
+      expect(w.deko.length).toBeGreaterThan(12);
+      // no crown over the road
+      for (const d of w.deko.filter(gross)) expect(w.probe.some((q) => Math.abs(q.x - d.x) < 22 * d.s && q.y < d.y && q.y > d.y - 76 * d.s), saat).toBe(false);
+    }
+  });
+
   it('copes with an empty region', () => {
     const w = wegPlan(0, false, 'leer');
     expect(w.punkte).toEqual([]);
     expect(w.pfad).toBe(`M${w.burg.x} ${w.burg.y}`);
     expect(w.hoehe).toBeGreaterThan(w.burg.y);
+  });
+});
+
+describe('umland', () => {
+  const grenzen = { links: -300, rechts: 660, oben: -120, unten: 900, wegEnde: 700 };
+  it('plants the country beside the path and leaves the path alone', () => {
+    const u = umland('m1', grenzen);
+    expect(u.deko.length).toBeGreaterThan(20);
+    for (const d of u.deko) {
+      expect(d.x > 0 && d.x < WEG_BREITE && d.y < 700).toBe(false);
+      expect(d.y).toBeLessThan(900);
+    }
+    expect(u.flecken.length).toBeGreaterThan(3);
+  });
+  it('shows more of the same country in a wider window', () => {
+    const schmal = umland('m1', { ...grenzen, links: -100, rechts: 460 }).deko;
+    const breit = umland('m1', grenzen).deko;
+    for (const d of schmal) expect(breit).toContainEqual(d);
+  });
+  it('draws a wave over the whole width', () => {
+    expect(welle(-300, 660, 0)).toMatch(/^M-?\d+ 0( q)/);
   });
 });

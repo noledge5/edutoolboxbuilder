@@ -9,11 +9,14 @@ import '@fontsource/nunito/latin-ext-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-ext-800.css';
 import './lernquest.css';
+import './karte.css';
+import './runde.css';
 import { LernquestApp } from './LernquestApp';
 import { BilderRahmen } from './hochgeladen';
-import { ruhigAn, setzeRuhig } from './speicher';
+import { leichtAn, ruhigAn, setzeLeicht, setzeRuhig } from './speicher';
 
 setzeRuhig(ruhigAn());
+setzeLeicht(leichtAn());
 
 const zeigen = () =>
   createRoot(document.getElementById('root')!).render(

@@ -6,7 +6,9 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { AUGEN_ARTEN, FIGUREN, FigurBild, FRISUR_ARTEN, held, ITEMS, ItemBild, KLEIDUNG, MUND_ARTEN } from '.';
+import { AUGEN_ARTEN, FIGUREN, FigurBild, FRISUR_ARTEN, held, ITEMS, ItemBild, KLEIDUNG, MUND_ARTEN, WAECHTER } from '.';
+import { MoebelBild, hatBild, RaumBild } from './moebel';
+import { MOEBEL, START_RAUM } from '../moebel';
 import { DORF_GEBAEUDE } from '../dorf';
 import { Landkarte } from '../app/Landkarte';
 import { Landschaft } from '../app/Landschaft';
@@ -78,7 +80,7 @@ it.skipIf(!ziel)(
       const regionen: [string, number][] = [...MODUL_WELTEN.map((_, i): [string, number] => [`m${i + 1}`, i + 1]), ['extra-wortschatz-5', 1], ['extra-grammatik-5', 1]];
       for (const [id, n] of regionen.filter(([id]) => gewaehlt(id)))
         teile.push(
-          `<figure style="width:300px">${renderToStaticMarkup(<Landkarte id={id} nummer={n} kopf={id} punkte={[1, 2, 3, 4].map((k) => ({ key: `${k}`, inhalt: k }))} mitBoss />)}<figcaption>${id}</figcaption></figure>`,
+          `<figure style="width:400px">${renderToStaticMarkup(<Landkarte raum={400} id={id} nummer={n} kopf={id} punkte={[1, 2, 3, 4].map((k) => ({ key: `${k}`, inhalt: k }))} mitBoss />)}<figcaption>${id}</figcaption></figure>`,
         );
       for (const t of [...GELAENDE, ...WELT_TEILE].filter((x) => gewaehlt(x.id))) {
         const [x, y, w, h] = t.rahmen;
@@ -105,6 +107,15 @@ it.skipIf(!ziel)(
       for (const f of FIGUREN.filter((x) => (nur ? nur.includes(x.id) : teil === 'fuchs' ? x.id === 'fuchs' : x.art === 'held')))
         for (const p of Object.keys(f.posen))
           teile.push(`<figure>${renderToStaticMarkup(<FigurBild figur={f} pose={p} zeit={0} lebendig={false} breite={200} />)}<figcaption>${f.id} · ${p}</figcaption></figure>`);
+    if (teil === 'moebel') {
+      teile.push(`<figure style="width:420px">${renderToStaticMarkup(<RaumBild innen={START_RAUM} n={5} />)}<figcaption>Zimmer am Anfang</figcaption></figure>`);
+      for (const id of MOEBEL.map((m) => m.id).filter((x) => hatBild(x) && gewaehlt(x)))
+        teile.push(`<figure style="width:130px"><div style="display:grid;height:120px;place-items:center">${renderToStaticMarkup(<MoebelBild id={id} />).replace('<svg', '<svg width="120" height="120"')}</div><figcaption>${id}</figcaption></figure>`);
+    }
+    if (teil === 'boss')
+      for (const f of [...FIGUREN.filter((x) => x.art === 'boss' && x.id !== WAECHTER.wiese.id), ...Object.values(WAECHTER)].filter((x) => gewaehlt(x.id)))
+        for (const p of Object.keys(f.posen).slice(0, nur ? 9 : 2))
+          teile.push(`<figure>${renderToStaticMarkup(<FigurBild figur={f} pose={p} zeit={0} lebendig={false} breite={210} />)}<figcaption>${f.id} · ${p}</figcaption></figure>`);
     if (teil === 'eigen') {
       const HELM = process.env.VORSCHAU_ITEM ?? 'e97c799d057';
       const bg = HINTERGRUENDE.find((h) => h.id === 'e57ef47f771')!;
@@ -145,14 +156,14 @@ it.skipIf(!ziel)(
           ),
         );
     }
-    const html = `<!doctype html><meta charset="utf-8"><style>body{font:14px system-ui;background:#f3efe6;display:flex;flex-wrap:wrap;gap:12px;margin:12px}figure{margin:0;background:#fff;padding:8px;border-radius:12px}.reihe{display:flex;gap:8px;align-items:end}figcaption{text-align:center}.karte svg{display:block;width:100%;height:auto;flex:none}.lq-landkarte-flaeche{position:relative}.lq-landkarte-flaeche svg{display:block;width:100%}.lq-wegpunkte{margin:0;padding:0}.lq-wegpunkt{position:absolute;list-style:none;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 0 #0003}</style>${teile.join('')}`;
+    const html = `<!doctype html><meta charset="utf-8"><style>body{font:14px system-ui;background:#f3efe6;display:flex;flex-wrap:wrap;gap:12px;margin:12px}figure{margin:0;background:#fff;padding:8px;border-radius:12px}.reihe{display:flex;gap:8px;align-items:end}figcaption{text-align:center}.karte svg{display:block;width:100%;height:auto;flex:none}.lq-landkarte{position:relative;overflow:hidden}.lq-landkarte-bild{position:absolute;inset:0;width:100%;height:100%}.lq-landkarte-kopf{position:absolute;left:12px}.lq-wegpunkte{margin:0;padding:0}.lq-wegpunkt{position:absolute;list-style:none;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 0 #0003}</style>${teile.join('')}`;
     mkdirSync(ziel!, { recursive: true });
     const datei = join(ziel!, `vorschau-${teil}.html`);
     writeFileSync(datei, html);
     // The preinstalled Playwright (global, not a dependency of the project).
     const { chromium } = createRequire(import.meta.url)('playwright') as { chromium: { launch: (o?: object) => Promise<any> } };
     const b = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
-    const s = await b.newPage({ viewport: { width: 1400, height: 900 } });
+    const s = await b.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: Number(process.env.VORSCHAU_DPR ?? 1) });
     await s.goto(`file://${datei}`);
     await s.screenshot({ path: join(ziel!, `vorschau-${teil}.png`), fullPage: true });
     await b.close();

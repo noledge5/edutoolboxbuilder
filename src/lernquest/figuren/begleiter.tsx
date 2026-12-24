@@ -717,6 +717,30 @@ function KleinerWaechter({ zeit }: { zeit: number }) {
   );
 }
 
+/** The little fog of „Der Nebel des Vergessens“ (23.12.2026), a friend at last: a round cloud with a small lantern light
+ *  inside. It floats and swells softly. */
+export function Nebelchen({ zeit }: { zeit: number }) {
+  const hoch = (Math.sin(zeit * 2) * 3).toFixed(2);
+  const b = (1 + Math.sin(zeit * 2.6) * 0.03).toFixed(3);
+  return (
+    <g>
+      <ellipse cx={0} cy={0} rx={17} ry={4} fill={P.schatten} opacity={0.15} />
+      <g transform={`translate(0 ${hoch}) scale(${b} 1)`}>
+        <Pf d="M-20 -12 Q-34 -14 -31 -28 Q-29 -38 -18 -38 Q-14 -56 4 -55 Q21 -54 23 -38 Q35 -36 33 -23 Q31 -13 20 -13 Q15 -4 6 -10 Q0 -2 -8 -9 Q-15 -4 -20 -12 Z" f={P.lilaHell} />
+        <Pf d="M23 -38 Q35 -36 33 -23 Q31 -13 20 -13 Q15 -4 6 -10 Q22 -20 23 -38 Z" f={P.lila} b={0} o={0.55} />
+        <Ov cx={-10} cy={-45} rx={6} ry={4} f={P.weiss} o={0.75} />
+        <ellipse cx={-3} cy={-30} rx={3.4} ry={4.6} fill={P.auge} />
+        <ellipse cx={12} cy={-30} rx={3.4} ry={4.6} fill={P.auge} />
+        <circle cx={-2} cy={-32} r={1.3} fill={P.weiss} />
+        <circle cx={13} cy={-32} r={1.3} fill={P.weiss} />
+        <Ov cx={-10} cy={-23} rx={4} ry={2.4} f={P.backe} o={0.7} />
+        <Ov cx={18} cy={-23} rx={4} ry={2.4} f={P.backe} o={0.7} />
+        <path d="M1 -23 Q5 -18 9 -23" fill="none" stroke={P.auge} strokeWidth={2.5} strokeLinecap="round" />
+      </g>
+    </g>
+  );
+}
+
 export const BEGLEITER_ITEMS: Item[] = [
   tier('schnecke', 'Schnecke', 1, rahmen(-33, -65, 70, 67), () => <Schnecke />),
   tier('hamster', 'Hamster', 1, rahmen(-31, -62, 66, 65), () => <Hamster />),
@@ -745,4 +769,6 @@ export const BEGLEITER_ITEMS: Item[] = [
   tier('leuchtqualle', 'Leuchtqualle', 5, rahmen(-34, -96, 68, 98), (zeit) => <Leuchtqualle zeit={zeit} />, true),
   // 28.11.2026 (20261210_lernquest_burg_teile.sql): a small guard like the guards of the regions
   tier('waechterchen', 'Kleiner Wächter', 4, rahmen(-23, -78, 52, 80), (zeit) => <KleinerWaechter zeit={zeit} />, true),
+  // 23.12.2026 (20261214_lernquest_dorf_zwei.sql): from „Der Nebel des Vergessens“
+  tier('nebelchen', 'Nebelchen', 4, rahmen(-36, -62, 74, 68), (zeit) => <Nebelchen zeit={zeit} />, true),
 ];

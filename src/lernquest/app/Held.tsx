@@ -1,13 +1,14 @@
 // Stufe 2 „Held und Beute“ for the children (docs/design/lernquest/Held.dc.html, Truhe.dc.html): the hero with parts
 // to wear, chests, the shop and the class. Coins, chests and parts come from the server only (`server.ts`); this page
 // shows them and sends what the child chooses.
-import { useContext, useEffect, useRef, useState } from 'react';
-import { SymbolMuenze } from '../figuren/symbole';
+import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { SymbolFlamme, SymbolMuenze, SymbolStufe } from '../figuren/symbole';
+import { moebel } from '../moebel';
+import { bonusMit } from '../talente';
 import { heldenstufe, ladenAb, mitZahl, titel } from '../rules';
 import { avatarSetzen, kaufen, klasseAnsicht, lqText, truheOeffnen, type KlasseAnsicht, type TruheInhalt } from '../server';
 import {
   bonusText,
-  bonusVon,
   CHANCEN,
   frisurAusTeil,
   frisurTeil,
@@ -31,6 +32,7 @@ import {
   type Avatar,
   type Slot,
   type Teil,
+  ausGeschichte,
 } from '../teile';
 import type { Stand } from '../types';
 import { AvatarBild, KopfBild, TeilBild } from './avatar';
@@ -49,6 +51,9 @@ import { brumm } from './feder';
 import { konfettiHolen, salveAus } from './konfetti';
 import { ladeMeilensteine, tonAn, type Daten } from './speicher';
 import { ton } from './ton';
+
+/** Drawn only when a chest holds furniture. */
+const MoebelBild = lazy(async () => ({ default: (await import('../figuren/moebel')).MoebelBild }));
 
 /** What the hero does when tapped on the stage, in turn. */
 const TIPP_BEWEGUNG = ['hallo', 'huepfen', 'jubeln', 'nicken'];
@@ -72,7 +77,7 @@ export function Muenzen({ n, label = 'Münzen', zaehlen = false }: { n: number; 
     if (zaehlen) zuletztGezeigt = n;
   }, [n, zaehlen]);
   return (
-    <span className="lq-muenzen" aria-label={`${n} ${label}`}>
+    <span className="lq-muenzen" role="img" aria-label={`${n} ${label}`}>
       <MuenzIcon />
       <span aria-hidden>{zaehlen && von !== n ? <Zaehler key={`${von}-${n}`} von={von} wert={n} verzoegerung={250} klang={n > von} /> : n}</span>
     </span>
@@ -140,9 +145,12 @@ interface HeldProps {
   /** The place of the wardrobe to open with (coming back from the shop). */
   startFach?: Fach;
   onGutscheine: () => void;
+  /** Dorf 2.0 (23.12.2026): shown once the server knows them. */
+  onPfad?: () => void;
+  onSchmiede?: () => void;
 }
 
-export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutscheine, startFach }: HeldProps) {
+export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutscheine, onPfad, onSchmiede, startFach }: HeldProps) {
   const { stand } = daten;
   const [msg, setMsg] = useState('');
   const [tipp, setTipp] = useState(0);
@@ -158,7 +166,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   const letzte = useRef(0);
   const kette = useRef<Promise<unknown>>(Promise.resolve());
   const h = heldenstufe(stand.xp);
-  const bonus = bonusText(bonusVon(stand.avatar));
+  const bonus = bonusText(bonusMit(stand.avatar, stand.talente));
   // Decided in the Varianten-Labor (05.12.2026, „Umkleide“): dressing and treasures in two tabs; while dressing the hero
   // stays in view, every place to put on in one row that wraps. Before, one page over six phone screens.
   const [reiter, setReiter] = useState<'anziehen' | 'schaetze'>('anziehen');
@@ -241,7 +249,8 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   const raster = (s: Slot) => {
     const liste = teileVon(s);
     const meine = liste.filter((t) => hat(stand.inventar, t));
-    const rest = liste.length - meine.length;
+    // What only a story gives is no goal for the shop.
+    const rest = liste.filter((t) => !hat(stand.inventar, t) && !ausGeschichte(t)).length;
     const eigene = meine.filter((t) => !t.start).length;
     return (
       <>
@@ -272,6 +281,12 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
         </span>
       </div>
       {bonus && <span className="lq-buehne-bonus">Bonus im Spiel: {bonus}</span>}
+      {stand.pfad !== undefined && onPfad && (
+        <button type="button" className="lq-knopf lq-hell lq-pfad-knopf" onClick={onPfad}>
+          <SymbolStufe groesse={26} /> Heldenpfad
+          {h.stufe > Math.max(1, stand.pfad) && <span className="lq-zahl lq-zahl-gold" role="img" aria-label="Belohnungen warten">{h.stufe - Math.max(1, stand.pfad)}</span>}
+        </button>
+      )}
     </div>
   );
   const schaetze = (
@@ -289,6 +304,18 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
           Laden
         </button>
       </section>
+      {stand.moebel && onSchmiede && (
+        <section className="lq-truhen-leiste lq-eine-zeile">
+          <SymbolFlamme groesse={44} />
+          <div>
+            <strong>Schmiede</strong>
+            <span className="lq-klein">Aus zwei Dingen wird ein selteneres</span>
+          </div>
+          <button type="button" className="lq-knopf lq-hell" onClick={onSchmiede}>
+            Hingehen
+          </button>
+        </section>
+      )}
       <GutscheinLeiste punkte={stand.klassenpunkte ?? 0} onOeffnen={onGutscheine} />
       <AbzeichenKarte stand={stand} pakete={Object.values(daten.pakete)} />
       <WaechterRegal stand={stand} pakete={Object.values(daten.pakete)} besteHier={ladeMeilensteine()} />
@@ -409,7 +436,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
           <button type="button" role="tab" aria-selected={reiter === 'schaetze'} className={reiter === 'schaetze' ? 'an' : ''} onClick={() => setReiter('schaetze')}>
             Schätze
             {stand.truhen > 0 && (
-              <span className="lq-zahl lq-zahl-gold" aria-label={`${stand.truhen} ${stand.truhen === 1 ? 'Truhe' : 'Truhen'} bereit`}>
+              <span className="lq-zahl lq-zahl-gold" role="img" aria-label={`${stand.truhen} ${stand.truhen === 1 ? 'Truhe' : 'Truhen'} bereit`}>
                 {stand.truhen}
               </span>
             )}
@@ -663,7 +690,7 @@ export function LadenSeite({ daten, aktion, setStand, onZurueck, start }: { date
 }
 
 /** A part's picture, or for a hairstyle the head with that hair. */
-function WareBild({ teil: t, avatar, className = 'lq-teil-bild' }: { teil: Teil; avatar: Avatar; className?: string }) {
+export function WareBild({ teil: t, avatar, className = 'lq-teil-bild' }: { teil: Teil; avatar: Avatar; className?: string }) {
   const f = frisurAusTeil(t.id);
   if (!f) return <TeilBild teil={t} avatar={avatar} className={className} />;
   return (
@@ -697,7 +724,7 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
   useEffect(() => {
     if (phase === 'auf' && inhalt && (zeitUm || uebersprungen)) {
       setPhase('da');
-      ton(inhalt.teil && inhalt.seltenheit >= 2 ? 'truhe' : 'richtig');
+      ton((inhalt.teil || inhalt.moebel) && inhalt.seltenheit >= 2 ? 'truhe' : 'richtig');
     }
   }, [phase, inhalt, zeitUm, uebersprungen]);
 
@@ -709,7 +736,7 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
     setPhase('auf');
     const timer = window.setTimeout(() => setZeitUm(true), ZEIT_TRUHE);
     try {
-      const r = await aktion(truheOeffnen);
+      const r = await aktion((t) => truheOeffnen(t, !!stand.moebel));
       setInhalt(r);
       setStand(r.stand);
     } catch (e) {
@@ -743,12 +770,13 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
   useEffect(() => {
     if (unbekannt) neuLaden();
   }, [unbekannt, neuLaden]);
-  const nurMuenzen = !!inhalt && !inhalt.teil;
+  const m = moebel(inhalt?.moebel);
+  const nurMuenzen = !!inhalt && !inhalt.teil && !m;
   return (
     <main className="lq-app lq-nacht lq-truhe" data-phase={phase}>
       <span className="lq-truhe-kicker">{phase === 'da' ? 'Aus deiner Truhe' : stand.truhen > 1 ? `${stand.truhen} Truhen warten` : 'Deine Truhe'}</span>
       <div
-        className={`lq-truhe-buehne ${phase}${inhalt ? (inhalt.teil ? ` lq-glanz-s-${inhalt.seltenheit}` : ' lq-glanz-muenzen') : ''}`}
+        className={`lq-truhe-buehne ${phase}${inhalt ? (!nurMuenzen ? ` lq-glanz-s-${inhalt.seltenheit}` : ' lq-glanz-muenzen') : ''}`}
         onClick={() => (phase === 'auf' ? setUebersprungen(true) : phase === 'zu' && stand.truhen > 0 && void oeffnen())}
         aria-busy={phase === 'auf'}
         role={phase === 'auf' ? 'button' : undefined}
@@ -764,6 +792,12 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
         </svg>
         {phase === 'da' && t ? (
           <WareBild teil={t} avatar={stand.avatar} className="lq-truhe-teil" />
+        ) : phase === 'da' && m ? (
+          <span className="lq-truhe-teil">
+            <Suspense fallback={null}>
+              <MoebelBild id={m.id} />
+            </Suspense>
+          </span>
         ) : phase === 'da' && nurMuenzen ? (
           <MuenzHaufen />
         ) : (
@@ -771,14 +805,14 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
         )}
         {/* The reveal (Belohnungen): a flash, the light in the rarity's colour, sparkles from „Selten“ on. */}
         {phase === 'da' && <span className="lq-truhe-blitz" aria-hidden />}
-        {phase === 'da' && t && inhalt && inhalt.seltenheit >= 2 && (
+        {phase === 'da' && (t || m) && inhalt && inhalt.seltenheit >= 2 && (
           <span className="lq-truhe-funken" aria-hidden>
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <i key={i} style={{ ['--w' as string]: `${i * 60 + 20}deg`, ['--v' as string]: `${i * 150}ms` }} />
             ))}
           </span>
         )}
-        {phase === 'da' && t && inhalt && inhalt.seltenheit >= 2 && <Jubel stark={inhalt.seltenheit >= 3} />}
+        {phase === 'da' && (t || m) && inhalt && inhalt.seltenheit >= 2 && <Jubel stark={inhalt.seltenheit >= 3} />}
         {phase === 'da' && (
           <span className="lq-truhe-fuchs" aria-hidden>
             <Fuchs pose="jubeln" groesse={84} />
@@ -787,15 +821,15 @@ export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten
       </div>
       <div aria-live="polite" className="lq-truhe-text">
         {phase === 'auf' && <p className="lq-klein">{zeitUm ? 'Einen Moment …' : 'Tippen zum Überspringen'}</p>}
-        {phase === 'da' && t && inhalt && (
+        {phase === 'da' && (t || m) && inhalt && (
           <>
             <span className={`lq-badge lq-s-${inhalt.seltenheit}`}>
               <Seltenheit s={inhalt.seltenheit} />
             </span>
-            <h1>{t.name}</h1>
+            <h1>{(t ?? m)!.name}</h1>
             <p>
-              {fr ? 'Frisur' : slotName(t.slot)}
-              {bonusText(t) ? ` · Bonus im Spiel: ${bonusText(t)}` : ''}
+              {m ? 'Für dein Haus im Dorf' : fr ? 'Frisur' : slotName(t!.slot)}
+              {t && bonusText(t) ? ` · Bonus im Spiel: ${bonusText(t)}` : ''}
             </p>
             {inhalt.doppelt && <p className="lq-truhe-doppelt">Hast du schon – dafür bekommst du {inhalt.muenzen} Münzen.</p>}
           </>

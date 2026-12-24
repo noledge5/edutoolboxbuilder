@@ -16,7 +16,8 @@ import { useAiSettings } from '../../ai/useAi';
 import type { Lesson, Module, Settings } from '../../library/types';
 import { imageForClaude, useImageUrl } from '../../storage/images';
 import { RUNDE_MAX, RUNDEN_MAX } from '../rules';
-import { ablenkerVon, bilderDerStunde, bilderFuerClaude, frueherVon, lueckeAus, lueckeText, mitZusatz, neueEintraege, neueId, NIVEAUS, POOL_MAX, poolAnfrage, poolAusAntwort, poolPrompt, poolSystem, POOL_ZIEL, PUNKTE, punktAufgabe, readUebung, reihenfolgeAus } from '../fragenpool';
+import { markierenAus, markiertText, zahlText } from '../formate';
+import { ablenkerVon, denkfehlerAus, denkfehlerText, mitDenkfehler, bilderDerStunde, bilderFuerClaude, frueherVon, lueckeAus, lueckeText, mitZusatz, neueEintraege, neueId, NIVEAUS, POOL_MAX, poolAnfrage, poolAusAntwort, poolPrompt, poolSystem, POOL_ZIEL, PUNKTE, punktAufgabe, readUebung, reihenfolgeAus } from '../fragenpool';
 import { BILD_KEY, buildPaket, KARTE_KEY, mitBildern } from '../paket';
 import { AlsKind } from './AlsKind';
 import { bildVorschau } from './senden';
@@ -33,6 +34,9 @@ const ARTEN: Record<UebungsArt, string> = {
   bild: 'Bild wählen',
   punkt: 'Punkte im Bild',
   schreiben: 'Selbst schreiben',
+  zahlenstrahl: 'Zahlenstrahl',
+  markieren: 'Wörter markieren',
+  buchstaben: 'Buchstaben legen',
 };
 /** Exercises the rounds of one station show at most (3 rounds × 10). */
 const RUNDEN_PLATZ = RUNDEN_MAX * RUNDE_MAX;
@@ -424,8 +428,31 @@ function Vorschau({ u }: { u: Uebung }) {
           {u.loesungen.length > 1 && <span className="lqt-pool-neben"> · auch richtig: {u.loesungen.slice(1).join(', ')}</span>}
         </p>
       )}
+      {u.art === 'zahlenstrahl' && (
+        <p>
+          {u.aussage && `${u.aussage} → `}
+          <b>{zahlText(u.richtig)}</b>
+          <span className="lqt-pool-neben">
+            {' '}
+            · Zahlenstrahl von {zahlText(u.von)} bis {zahlText(u.bis)}, ein Strich ist {zahlText(u.schritt)}
+          </span>
+        </p>
+      )}
+      {u.art === 'markieren' && <p>{markiertText(u)}</p>}
+      {u.art === 'buchstaben' && (
+        <p>
+          {u.aussage && `${u.aussage} → `}
+          <b>{u.wort}</b>
+          {u.extra && <span className="lqt-pool-neben"> · Buchstaben zu viel: {[...u.extra].join(', ')}</span>}
+        </p>
+      )}
       {u.tipp && <p className="lqt-pool-neben">Tipp: {u.tipp}</p>}
       {u.erklaerung && <p className="lqt-pool-neben">Erklärung: {u.erklaerung}</p>}
+      {u.denkfehler?.map((d) => (
+        <p key={d.antwort} className="lqt-pool-neben">
+          Bei „{d.antwort}“: {d.satz}
+        </p>
+      ))}
     </div>
   );
 }
@@ -433,12 +460,15 @@ function Vorschau({ u }: { u: Uebung }) {
 /** Text changes of one exercise; the right answers can be changed too, the number of options cannot. */
 function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): void; onCancel(): void }) {
   const [d, setD] = useState<Uebung>(u);
-  const [satz, setSatz] = useState(u.art === 'luecke' ? lueckeText(u) : '');
+  const [satz, setSatz] = useState(u.art === 'luecke' ? lueckeText(u) : u.art === 'markieren' ? markiertText(u) : '');
+  /** The four numbers of a number line as typed (von, bis, schritt, richtig); a comma is fine. */
+  const [zahlen, setZahlen] = useState(() => (u.art === 'zahlenstrahl' ? [u.von, u.bis, u.schritt, u.richtig].map(zahlText) : []));
   const [ablenker, setAblenker] = useState(u.art === 'luecke' ? ablenkerVon(u).join(', ') : '');
   const [loesungen, setLoesungen] = useState(u.art === 'schreiben' ? u.loesungen.join(' / ') : '');
   // Kept apart from the exercise: gap and word order are built anew on saving and would lose them.
   const [erklaerung, setErklaerung] = useState(u.erklaerung ?? '');
   const [tipp, setTipp] = useState(u.tipp ?? '');
+  const [denkfehler, setDenkfehler] = useState(denkfehlerText(u));
   const [niveau, setNiveau] = useState<Niveau | undefined>(u.niveau);
   const [fehler, setFehler] = useState('');
   const set = (patch: Partial<Uebung>) => setD((x) => ({ ...x, ...patch }) as Uebung);
@@ -448,13 +478,24 @@ function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): voi
     if (d.art === 'luecke') next = lueckeAus(d.id, d.frage, satz, ablenker.split(','));
     if (d.art === 'reihenfolge') next = reihenfolgeAus(d.id, d.frage, d.loesung, d.hinweis.trim());
     if (d.art === 'schreiben') next = { ...d, loesungen: loesungen.split(/\s+\/\s+/).map((l) => l.trim()).filter(Boolean) };
-    const ok = next && tipp.length <= 200 && mitZusatz(next, erklaerung, niveau, tipp);
+    if (d.art === 'markieren') next = markierenAus(d.id, d.frage, satz);
+    if (d.art === 'zahlenstrahl') {
+      const [von, bis, schritt, richtig] = zahlen.map((z) => (z.trim() ? Number(z.trim().replace(',', '.').replace('−', '-')) : NaN));
+      next = { ...d, von, bis, schritt, richtig };
+    }
+    const ok = next && tipp.length <= 200 && mitZusatz(next, erklaerung, niveau, tipp, denkfehlerAus(denkfehler));
     if (!ok) {
       setFehler(
         tipp.length > 200
           ? 'Der Tipp darf höchstens 200 Zeichen haben.'
           : erklaerung.length > 240
           ? 'Die Erklärung darf höchstens 240 Zeichen haben.'
+          : d.art === 'zahlenstrahl'
+            ? 'So geht der Zahlenstrahl nicht: Er braucht 4 bis 20 gleiche Schritte, und die Lösung muss auf einem Strich liegen.'
+            : d.art === 'markieren'
+            ? 'Schreib die richtigen Wörter (1 bis 5) in eckige Klammern, z. B. „The dog [runs].“'
+            : d.art === 'buchstaben'
+            ? 'Das Wort braucht 2 bis 12 Buchstaben ohne Leerzeichen, dazu höchstens 4 Buchstaben zu viel.'
           : d.art === 'schreiben'
             ? 'Schreib 1 bis 4 richtige Schreibweisen, mit Leerzeichen und Schrägstrich getrennt, z. B. „sister / the sister“.'
             : d.art === 'luecke'
@@ -463,6 +504,11 @@ function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): voi
               ? 'Der Satz braucht 2 bis 14 Wörter.'
               : 'So geht die Aufgabe nicht: Kein Feld darf leer sein, Texte höchstens 240 Zeichen, jede Gruppe braucht eine Karte.',
       );
+      return;
+    }
+    // A sentence for an answer the exercise does not have would be dropped without a word.
+    if (mitDenkfehler(ok) && denkfehler.split('\n').filter((z) => z.trim()).length !== (ok.denkfehler?.length ?? 0)) {
+      setFehler('Bei den Sätzen zu falschen Antworten passt etwas nicht: höchstens 5 Zeilen, jede „falsche Antwort = Satz“, die Antwort genau wie in der Aufgabe, der Satz höchstens 160 Zeichen.');
       return;
     }
     onSave(ok);
@@ -550,8 +596,28 @@ function PoolEditor({ u, onSave, onCancel }: { u: Uebung; onSave(u: Uebung): voi
           {feld('Richtige Schreibweisen, mit „ / “ getrennt (die erste wird gezeigt)', loesungen, setLoesungen)}
         </>
       )}
+      {d.art === 'zahlenstrahl' && (
+        <>
+          {feld('Zahl oder Aufgabe (freiwillig)', d.aussage ?? '', (aussage) => set({ aussage }))}
+          {['Anfang des Strahls', 'Ende des Strahls', 'Ein Strich ist', 'Richtige Zahl'].map((name, i) => feld(name, zahlen[i], (v) => setZahlen(zahlen.map((z, k) => (k === i ? v : z))), name))}
+        </>
+      )}
+      {d.art === 'markieren' && feld('Satz, richtige Wörter in [eckigen Klammern]', satz, setSatz)}
+      {d.art === 'buchstaben' && (
+        <>
+          {feld('Was gesucht wird (freiwillig)', d.aussage ?? '', (aussage) => set({ aussage }))}
+          {feld('Wort', d.wort, (wort) => set({ wort: wort.trim() }))}
+          {feld('Buchstaben zu viel (höchstens 4)', d.extra, (extra) => set({ extra: extra.replace(/[\s,]/g, '') }))}
+        </>
+      )}
       {feld('Tipp vor dem Antworten (verrät nicht die Lösung)', tipp, setTipp)}
       {feld('Erklärung nach einem Fehler (freiwillig)', erklaerung, setErklaerung)}
+      {mitDenkfehler(d) && (
+        <label className="lqt-pool-feld">
+          <span>Satz zu einer bestimmten falschen Antwort (freiwillig, je Zeile „falsche Antwort = Satz“)</span>
+          <textarea className="input" rows={3} value={denkfehler} placeholder="am = am passt nur zu I." onChange={(e) => setDenkfehler(e.target.value)} />
+        </label>
+      )}
       <label className="lqt-pool-feld">
         <span>Schwierigkeit</span>
         <select className="input" value={niveau ?? ''} onChange={(e) => setNiveau(e.target.value ? (Number(e.target.value) as Niveau) : undefined)}>

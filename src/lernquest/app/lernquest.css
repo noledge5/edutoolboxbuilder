@@ -279,19 +279,6 @@ mark {
   color: var(--lq-primary-tief);
   letter-spacing: 0.5px;
 }
-.lq-karte-box {
-  background: var(--lq-karte);
-  border-radius: var(--lq-r);
-  padding: var(--lq-a-5) var(--lq-a-4);
-  box-shadow: var(--lq-shadow);
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-3);
-}
-.lq-karte-box p {
-  margin: 0;
-  color: var(--lq-gedaempft);
-}
 .lq-code {
   font:
     600 var(--lq-t-h2)/1.2 Fredoka,
@@ -428,108 +415,12 @@ mark {
   font-size: var(--lq-t-klein);
   color: var(--lq-gedaempft);
 }
-.lq-woche-punkte {
-  display: flex;
-  gap: var(--lq-a-1);
-}
-.lq-woche-punkte span {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--lq-gold-tief);
-}
-.lq-woche-punkte span.an {
-  background: var(--lq-gold);
-}
-.lq-offline {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: var(--lq-t-klein);
-  color: var(--lq-gedaempft);
-}
 
 /* — Map — */
-
-.lq-wiederholen {
-  border: 0;
-  border-radius: var(--lq-r);
-  background: var(--lq-primary-flaeche);
-  box-shadow:
-    inset 0 0 0 2px var(--lq-primary),
-    0 4px 0 color-mix(in srgb, var(--lq-primary) 45%, transparent);
-  padding: var(--lq-a-3) var(--lq-a-4);
-  font:
-    600 var(--lq-t-knopf) Fredoka,
-    sans-serif;
-  color: var(--lq-primary);
-  text-align: left;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: var(--lq-a-3);
-}
-.lq-wiederholen small {
-  grid-column: 2;
-  font:
-    600 var(--lq-t-klein) Nunito,
-    sans-serif;
-  color: var(--lq-gedaempft);
-}
-.lq-wiederholen:disabled {
-  background: var(--lq-karte);
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-  color: var(--lq-gedaempft);
-  cursor: default;
-}
-.lq-faecher {
-  display: flex;
-  gap: var(--lq-a-2);
-  overflow-x: auto;
-}
-.lq-faecher button {
-  border: 0;
-  border-radius: var(--lq-r-pille);
-  padding: var(--lq-a-2) var(--lq-a-4);
-  background: var(--lq-karte);
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-  white-space: nowrap;
-}
-.lq-faecher button.an {
-  background: var(--lq-primary-tief);
-  color: var(--lq-auf-farbe);
-  box-shadow: none;
-}
 .lq-leer {
   text-align: center;
   color: var(--lq-gedaempft);
   padding: var(--lq-a-6) var(--lq-a-2);
-}
-.lq-region {
-  background: var(--lq-karte);
-  border-radius: var(--lq-r);
-  padding: var(--lq-a-4);
-}
-.lq-region h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--lq-a-3);
-  font-size: var(--lq-t-h3);
-}
-.lq-region h2 small {
-  display: block;
-  font:
-    600 var(--lq-t-klein) Nunito,
-    sans-serif;
-  color: var(--lq-gedaempft);
-}
-.lq-region-icon {
-  width: 42px;
-  height: 42px;
-  flex: none;
-  border-radius: var(--lq-r-klein);
-  background: var(--lq-primary-tief);
-  color: var(--lq-auf-farbe);
-  display: grid;
-  place-items: center;
 }
 .lq-pfad {
   list-style: none;
@@ -545,12 +436,6 @@ mark {
   gap: var(--lq-a-1);
   width: 62%;
   text-align: center;
-}
-.lq-station-links {
-  align-self: flex-start;
-}
-.lq-station-rechts {
-  align-self: flex-end;
 }
 .lq-knoten {
   width: 72px;
@@ -613,89 +498,11 @@ mark {
   }
 }
 
-/* — Station — */
-
-.lq-station {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-2);
-}
-.lq-station .lq-link {
-  align-self: flex-start;
-  padding-left: 0;
-}
-.lq-kicker {
-  margin: 0;
-  color: var(--lq-gedaempft);
-}
-.lq-station h1 {
-  font-size: var(--lq-t-h2);
-}
-.lq-runden {
-  list-style: none;
-  margin: var(--lq-a-3) 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-3);
-}
-.lq-runde {
-  width: 100%;
-  border: 0;
-  border-radius: var(--lq-r);
-  background: var(--lq-karte);
-  box-shadow:
-    inset 0 0 0 2px var(--lq-linie),
-    var(--lq-shadow);
-  display: flex;
-  align-items: center;
-  gap: var(--lq-a-3);
-  padding: var(--lq-a-3) var(--lq-a-4);
-  font-size: var(--lq-t-gross);
-  text-align: left;
-}
-.lq-runde small {
-  color: var(--lq-gedaempft);
-  font-size: var(--lq-t-klein);
-}
-.lq-runde-nr {
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--lq-grund);
-  font:
-    600 var(--lq-t-knopf) Fredoka,
-    sans-serif;
-}
-.lq-runde.geschafft .lq-runde-nr {
-  background: var(--lq-ok-flaeche);
-  color: var(--lq-ok);
-}
-.lq-runde.naechste {
-  box-shadow:
-    inset 0 0 0 3px var(--lq-primary),
-    var(--lq-shadow);
-}
 
 /* — A round — */
 
 .lq-spiel {
   gap: var(--lq-a-5);
-}
-.lq-fortschritt {
-  display: flex;
-  align-items: center;
-  gap: var(--lq-a-3);
-}
-.lq-fortschritt .lq-balken {
-  flex: 1;
-  height: 16px;
-}
-.lq-fortschritt .lq-balken > span {
-  background: var(--lq-primary);
 }
 .lq-x {
   border: 0;
@@ -871,19 +678,6 @@ mark {
   color: var(--lq-primary-tief);
   animation: lq-plopp var(--lq-dauer-lang) ease;
 }
-.lq-gross-zahl {
-  font:
-    600 var(--lq-t-h3) Fredoka,
-    sans-serif;
-  margin: 0;
-}
-.lq-xp-plus {
-  margin: 0;
-  font:
-    600 var(--lq-t-h3) Fredoka,
-    sans-serif;
-  color: var(--lq-gold-schrift);
-}
 
 @media (min-width: 700px) {
   .lq-app {
@@ -915,13 +709,6 @@ mark {
 }
 .lq-platz {
   flex: 1;
-}
-.lq-kicker {
-  font-size: var(--lq-t-klein);
-  font-weight: 800;
-  color: var(--lq-primary);
-  text-transform: uppercase;
-  letter-spacing: 1px;
 }
 
 /* — Start (Stufe E): landscape with the fox on top, the sign-in below on cream — */
@@ -1213,30 +1000,6 @@ mark {
   flex-direction: column;
   gap: var(--lq-a-4);
 }
-.lq-leiste {
-  display: flex;
-  background: var(--lq-karte);
-  border-top: 2px solid var(--lq-linie);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.lq-leiste button {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--lq-a-1);
-  padding: var(--lq-a-2) 0 var(--lq-a-3);
-  font:
-    700 var(--lq-t-klein) Nunito,
-    sans-serif;
-  color: var(--lq-gedaempft);
-  border: 0;
-  background: none;
-  position: relative;
-}
-.lq-leiste button.an {
-  color: var(--lq-primary);
-}
 .lq-zahl {
   position: absolute;
   top: 4px;
@@ -1302,18 +1065,8 @@ mark {
 .lq-tage span.ok.heute {
   color: var(--lq-auf-gold);
 }
-.lq-wiederholen-box .lq-knopf {
-  margin-top: var(--lq-a-1);
-}
 
 /* — Map — */
-.lq-region {
-  background: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-2);
-}
 .lq-region-band {
   background: var(--lq-primary);
   color: var(--lq-auf-farbe);
@@ -1438,14 +1191,6 @@ mark {
   filter: drop-shadow(0 4px 0 var(--lq-gold-tief));
 }
 
-/* — Round — */
-.lq-fortschritt .lq-balken > span {
-  background: var(--lq-gold);
-  box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--lq-schrift) 12%, transparent);
-}
-.lq-spiel .lq-kicker {
-  margin-bottom: calc(-1 * var(--lq-a-3));
-}
 .lq-x {
   display: grid;
   place-items: center;
@@ -1454,19 +1199,6 @@ mark {
   display: flex;
   align-items: center;
   gap: var(--lq-a-3);
-}
-.lq-zeichen {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: var(--lq-auf-farbe);
-  background: var(--lq-ok);
-  flex: none;
-}
-.lq-fuss.nein .lq-zeichen {
-  background: var(--lq-fehler);
 }
 
 /* — Result — */
@@ -1484,40 +1216,6 @@ mark {
   margin: 0;
   font-size: var(--lq-t-gross);
   color: var(--lq-gedaempft);
-}
-.lq-kacheln-ergebnis {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--lq-a-3);
-  width: 100%;
-  margin-top: var(--lq-a-2);
-}
-.lq-kacheln-ergebnis div {
-  background: var(--lq-karte);
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-  border-radius: var(--lq-r);
-  padding: var(--lq-a-3) var(--lq-a-2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--lq-a-1);
-}
-.lq-kacheln-ergebnis span {
-  font-size: var(--lq-t-klein);
-  font-weight: 800;
-  color: var(--lq-gedaempft);
-  text-transform: uppercase;
-}
-.lq-kacheln-ergebnis strong {
-  font:
-    600 var(--lq-t-h3) Fredoka,
-    sans-serif;
-}
-.lq-violett {
-  color: var(--lq-primary);
-}
-.lq-gruen {
-  color: var(--lq-ok);
 }
 .lq-hinweis-gold {
   width: 100%;
@@ -1564,6 +1262,7 @@ mark {
 .lq-link,
 .lq-name,
 .lq-faecher button,
+.lq-karten-faecher button,
 .lq-leiste button {
   min-height: var(--lq-tippen);
 }
@@ -1650,14 +1349,6 @@ mark {
 }
 
 /* The map: one column on a phone, two from 1024 px. */
-.lq-karte-raster,
-.lq-karte-seite,
-.lq-karte-haupt {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-4);
-  min-width: 0;
-}
 
 /* Phone held sideways: a slimmer header, nothing cut off. */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -1683,25 +1374,8 @@ mark {
   }
 }
 
-/* iPad landscape and laptop: map with a side column; a round stays one column in the middle. */
+/* iPad landscape and laptop */
 @media (min-width: 1024px) {
-  .lq-mit-leiste {
-    max-width: 1040px;
-  }
-  .lq-karte-raster {
-    display: grid;
-    grid-template-columns: minmax(280px, 340px) 1fr;
-    align-items: start;
-    gap: var(--lq-a-6);
-  }
-  .lq-karte-seite {
-    position: sticky;
-    top: 0;
-  }
-  .lq-spiel,
-  .lq-ergebnis {
-    max-width: 720px;
-  }
   /* The wide map column: bigger stations so the path does not look lost. */
   .lq-pfad {
     gap: var(--lq-a-6);
@@ -1959,14 +1633,14 @@ mark {
   font-size: var(--lq-t-gross);
 }
 
+/* 23.12.2026: even columns instead of cards as wide as their word. */
 .lq-frisur {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
   gap: var(--lq-a-2);
 }
 .lq-frisur .lq-klein {
-  width: 100%;
+  grid-column: 1 / -1;
   text-align: center;
 }
 .lq-frisur button {
@@ -1974,8 +1648,8 @@ mark {
   flex-direction: column;
   align-items: center;
   gap: var(--lq-a-1);
-  min-width: var(--lq-tippen);
-  padding: var(--lq-a-1) var(--lq-a-2);
+  min-width: 0;
+  padding: var(--lq-a-2) var(--lq-a-1);
   border: 0;
   border-radius: var(--lq-r-klein);
   background: var(--lq-karte);
@@ -2097,17 +1771,6 @@ button.lq-teil:active {
   width: 64px;
   height: 56px;
 }
-.lq-fragezeichen {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--lq-karte);
-  font:
-    600 var(--lq-t-h3) Fredoka,
-    sans-serif;
-}
 .lq-teil .lq-seltenheit {
   flex-direction: column;
   gap: 0;
@@ -2160,15 +1823,6 @@ button.lq-teil:active {
 .lq-hinweis-gold .lq-knopf {
   margin-top: var(--lq-a-2);
 }
-.lq-hinweis-gold.lq-mit-icon {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--lq-a-4);
-}
-.lq-hinweis-gold.lq-mit-icon > div {
-  display: flex;
-  flex-direction: column;
-}
 
 /* — A chest: dark ground, at most 2 s, tap to skip — */
 .lq-truhe {
@@ -2184,8 +1838,6 @@ button.lq-teil:active {
 .lq-truhe-kicker {
   font-size: var(--lq-t-klein);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   color: var(--lq-primary-nacht);
   padding-top: var(--lq-a-4);
 }
@@ -2282,8 +1934,6 @@ button.lq-teil:active {
 }
 .lq-badge .lq-seltenheit {
   color: var(--lq-auf-farbe);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 .lq-badge .lq-punkte i {
   background: color-mix(in srgb, var(--lq-auf-farbe) 35%, transparent);
@@ -2782,8 +2432,6 @@ button.lq-teil:active {
 .lq-beamer-kicker {
   font-size: var(--lq-t-klein);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
   color: var(--lq-nacht-gedaempft);
 }
 .lq-beamer-mitmachen {
@@ -3023,16 +2671,6 @@ button.lq-teil:active {
 }
 .lq-anfrage .lq-link {
   min-height: var(--lq-tippen);
-}
-.lq-punkte-plus {
-  display: flex;
-  align-items: center;
-  gap: var(--lq-a-2);
-  margin: 0;
-  padding: var(--lq-a-3) var(--lq-a-4);
-  border-radius: var(--lq-r);
-  background: var(--lq-primary-flaeche);
-  text-align: left;
 }
 
 /* ===== Offene Übungen (#probe=…): stations and a mixed test without signing in ===== */
@@ -3293,23 +2931,6 @@ button.lq-teil:active {
 }
 
 /* — The round rebuilt (Stufe A): the hero in the feedback, the reason after a mistake, „Runde beenden?“ — */
-.lq-held-kopf {
-  width: 56px;
-  height: 48px;
-  flex: none;
-  display: grid;
-  place-items: center;
-}
-.lq-held-kopf svg {
-  width: 100%;
-  height: 100%;
-}
-.lq-held-kopf.freut {
-  animation: lq-huepfen var(--lq-dauer-lang) var(--lq-feder);
-}
-.lq-held-kopf.schuettelt {
-  animation: lq-wackeln var(--lq-dauer);
-}
 @keyframes lq-huepfen {
   40% {
     transform: translateY(-10px) scale(1.08);
@@ -3425,34 +3046,10 @@ button.lq-teil:active {
   background: radial-gradient(circle, var(--lq-linie) 3.5px, transparent 4px) center bottom / 8px 12px repeat-y;
   transform-origin: bottom center;
 }
-.lq-pfad li.lq-weg-r::before {
-  transform: rotate(28deg);
-}
-.lq-pfad li.lq-weg-l::before {
-  transform: rotate(-28deg);
-}
 
 /* Stars of a region on its band. */
 .lq-region-band {
   position: relative;
-}
-.lq-region-sterne {
-  position: absolute;
-  top: var(--lq-a-3);
-  right: var(--lq-a-3);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lq-a-1);
-  padding: var(--lq-a-1) var(--lq-a-2);
-  border-radius: var(--lq-r-pille);
-  background: color-mix(in srgb, var(--lq-auf-farbe) 18%, transparent);
-  font-size: var(--lq-t-klein);
-  font-weight: 800;
-}
-.lq-region-sterne svg {
-  width: 16px;
-  height: 16px;
-  color: var(--lq-stern);
 }
 
 /* Next chest: three stars to fill. */
@@ -3498,48 +3095,6 @@ button.lq-teil:active {
 }
 
 /* A station: its stars and what each one needs. */
-.lq-sterne-regeln {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-2);
-}
-.lq-sterne-regeln ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-1);
-}
-.lq-sterne-regeln li {
-  display: flex;
-  align-items: center;
-  gap: var(--lq-a-2);
-  font-size: var(--lq-t-klein);
-  color: var(--lq-gedaempft);
-}
-.lq-sterne-regeln li > span:first-child {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--lq-linie);
-  color: var(--lq-stern-aus);
-  flex: none;
-}
-.lq-sterne-regeln li svg {
-  width: 14px;
-  height: 14px;
-}
-.lq-sterne-regeln li.an {
-  color: var(--lq-schrift);
-  font-weight: 700;
-}
-.lq-sterne-regeln li.an > span:first-child {
-  background: var(--lq-ok);
-  color: var(--lq-auf-farbe);
-}
 
 /* Result: one dot per exercise, right or wrong. */
 .lq-punkte-reihe {
@@ -3586,10 +3141,6 @@ button.lq-teil:active {
 }
 
 /* „Wiederholen“: why something is due today, and what comes tomorrow. */
-.lq-wdh-hinweis {
-  margin: 0;
-  color: var(--lq-gedaempft);
-}
 
 
 /* „Selbst schreiben“: the typed answer; large enough that an iPhone does not zoom in. */
@@ -3643,39 +3194,6 @@ button.lq-teil:active {
 }
 
 /* Stufe D: daily tasks beside the weekly goal, the own hero beside the current station. */
-.lq-tagesaufgaben ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--lq-a-2);
-}
-.lq-tagesaufgaben li {
-  display: grid;
-  grid-template-columns: 28px 1fr auto;
-  align-items: center;
-  gap: var(--lq-a-2);
-}
-.lq-tagesaufgaben li.ok > span:nth-child(2) {
-  color: var(--lq-gedaempft);
-}
-.lq-aufgabe-haken {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-}
-.lq-tagesaufgaben li.ok .lq-aufgabe-haken {
-  background: var(--lq-gold);
-  color: var(--lq-auf-gold);
-  box-shadow: none;
-}
-.lq-aufgabe-haken svg {
-  width: 18px;
-  height: 18px;
-}
 .lq-pfad-held {
   position: absolute;
   width: 72px;
@@ -3700,49 +3218,7 @@ button.lq-teil:active {
   height: 14px;
 }
 
-/* ── Stufe E, Teil 2: the map as a landscape (app/Landkarte.tsx, layout src/lernquest/weg.ts) ─────────────── */
-.lq-landkarte {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.lq-landkarte-kopf {
-  position: relative;
-  z-index: 2;
-  margin-bottom: calc(-1 * var(--lq-a-4));
-  max-width: 340px;
-  width: 100%;
-}
-.lq-landkarte .lq-region-band {
-  background: var(--lq-karte);
-  border-radius: var(--lq-r);
-  box-shadow: var(--lq-shadow);
-  padding: var(--lq-a-3) var(--lq-a-6);
-  text-align: center;
-  color: var(--lq-schrift);
-  align-items: center;
-}
-.lq-landkarte .lq-region-band span {
-  color: var(--lq-primary-tief);
-}
-.lq-landkarte .lq-region-band .lq-klein {
-  margin: var(--lq-a-1) 0 0;
-  color: var(--lq-gedaempft);
-}
-.lq-landkarte-flaeche {
-  position: relative;
-  width: 100%;
-  max-width: 480px;
-}
-.lq-landkarte-flaeche > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  border-radius: var(--lq-r);
-  box-shadow: var(--lq-shadow);
-}
+/* ── Stufe E, Teil 2: the map as a landscape (app/Landkarte.tsx; its frame and the dock: karte.css) ── */
 .lq-wegpunkte {
   list-style: none;
   margin: 0;
@@ -3917,26 +3393,18 @@ button.lq-teil:active {
   left: auto;
   right: calc(50% + 40px);
 }
-.lq-karte-haupt > .lq-fuchs-sagt {
-  max-width: 480px;
-  margin-inline: auto;
-  width: 100%;
-}
-.lq-karte-haupt .lq-region + .lq-region {
-  margin-top: var(--lq-a-5);
-}
 
 /* Class events (src/lernquest/event.ts): the banner over the map in the event's colour, the same colour on the
    region bands, pennants across each region (Landkarte.tsx). */
-.lq-karte-raster.event-vokabeltest {
+.lq-karte.event-vokabeltest {
   --lq-event: var(--lq-event-vokabel);
   --lq-event-flaeche: var(--lq-event-vokabel-flaeche);
 }
-.lq-karte-raster.event-klassenarbeit {
+.lq-karte.event-klassenarbeit {
   --lq-event: var(--lq-event-arbeit);
   --lq-event-flaeche: var(--lq-event-arbeit-flaeche);
 }
-.lq-karte-raster.event-eigenes {
+.lq-karte.event-eigenes {
   --lq-event: var(--lq-event-eigen);
   --lq-event-flaeche: var(--lq-event-eigen-flaeche);
 }
@@ -3991,67 +3459,12 @@ button.lq-teil:active {
   color: var(--lq-event);
 }
 /* The banner comes first: on a phone above the chest, from 1024 px over the map with the chest beside both. */
-@media (min-width: 1024px) {
-  .lq-karte-raster.ist-event > .lq-event-banner {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .lq-karte-raster.ist-event > .lq-karte-seite {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-  }
-  .lq-karte-raster.ist-event > .lq-karte-haupt {
-    grid-column: 2;
-    grid-row: 2;
-  }
-}
-
-/* The bar at the bottom as in the mockup: a floating white card, the current tab as a green pill. */
-.lq-leiste {
-  margin: 0 var(--lq-a-3) var(--lq-a-3);
-  border: 0;
-  border-radius: var(--lq-r);
-  box-shadow: var(--lq-shadow);
-  padding: var(--lq-a-1) var(--lq-a-1) calc(var(--lq-a-1) + env(safe-area-inset-bottom));
-}
-.lq-leiste button {
-  border-radius: var(--lq-r-klein);
-}
-.lq-leiste button {
-  isolation: isolate;
-}
-.lq-leiste button.an {
-  color: var(--lq-primary-tief);
-}
-/* The green frame of the tab is its own element: when a page changes it glides to the new tab (View Transitions). */
-.lq-tab-pille {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: var(--lq-r-klein);
-  background: var(--lq-primary-flaeche);
-  box-shadow: inset 0 0 0 2px var(--lq-primary-nacht);
-  view-transition-name: lq-tab-pille;
-}
 
 .lq-ruhig .lq-landkarte .lq-knoten.aktuell::after {
   opacity: 0.6;
   transform: scale(1.1);
 }
 
-/* — Stufe E, Teil 3: the round in the mockup look — */
-/* A green bar with a light stripe, like the mockup's level bar. */
-.lq-fortschritt .lq-balken {
-  height: 18px;
-  background: var(--lq-primary-flaeche);
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-}
-.lq-fortschritt .lq-balken > span {
-  background: var(--lq-primary);
-  box-shadow:
-    inset 0 -4px 0 var(--lq-primary-tief),
-    inset 0 4px 0 color-mix(in srgb, var(--lq-auf-farbe) 30%, transparent);
-}
 /* Chosen answer: a green card with a round tick in the corner. */
 .lq-option {
   position: relative;
@@ -4184,14 +3597,6 @@ button.lq-teil:active {
 }
 
 /* — Stufe E, Teil 5: tasks (Heute / Woche) as quest cards — */
-.lq-aufgaben-seite {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-4);
-  width: 100%;
-  max-width: 720px;
-  align-self: center;
-}
 .lq-umschalter {
   display: flex;
   gap: var(--lq-a-1);
@@ -4221,21 +3626,6 @@ button.lq-teil:active {
   background: var(--lq-primary);
   color: var(--lq-auf-farbe);
 }
-.lq-tagesaufgaben li {
-  grid-template-columns: 48px 1fr auto;
-  gap: var(--lq-a-3);
-  padding: var(--lq-a-3);
-  border-radius: var(--lq-r);
-  background: var(--lq-grund);
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-}
-.lq-tagesaufgaben li.ok {
-  background: var(--lq-primary-flaeche);
-  box-shadow: inset 0 0 0 2px var(--lq-primary);
-}
-.lq-tagesaufgaben li.ok > span:nth-child(2) {
-  color: var(--lq-schrift);
-}
 .lq-aufgabe-icon {
   width: 48px;
   height: 48px;
@@ -4245,11 +3635,6 @@ button.lq-teil:active {
   background: var(--lq-gold-flaeche);
   color: var(--lq-gold-schrift);
   box-shadow: inset 0 0 0 2px var(--lq-gold);
-}
-.lq-tagesaufgaben li.ok .lq-aufgabe-icon {
-  background: var(--lq-primary);
-  color: var(--lq-auf-farbe);
-  box-shadow: none;
 }
 .lq-aufgabe-text {
   display: flex;
@@ -4261,19 +3646,6 @@ button.lq-teil:active {
 .lq-aufgabe-text small {
   color: var(--lq-gedaempft);
   font-weight: 400;
-}
-.lq-aufgabe-balken {
-  display: block;
-  height: 10px;
-  border-radius: var(--lq-r-pille);
-  background: var(--lq-linie);
-  overflow: hidden;
-}
-.lq-aufgabe-balken > span {
-  display: block;
-  height: 100%;
-  border-radius: var(--lq-r-pille);
-  background: var(--lq-primary);
 }
 
 /* The fox cheers beside what the chest held (Stufe E, Teil 5). */
@@ -4395,12 +3767,6 @@ button.lq-teil:active {
 .lq-hilfe-dialog {
   max-height: 85vh;
   overflow-y: auto;
-}
-.lq-so-gehts {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lq-a-2);
 }
 
 /* Klassendorf (Stufe 1 „Dorfkasse“) on the class page. */
@@ -4797,14 +4163,6 @@ button.lq-teil:active {
 .lq-platte.lq-s-4 {
   background: var(--lq-selten-5-flaeche);
 }
-.lq-platte .lq-fragezeichen {
-  display: grid;
-  place-items: center;
-  font:
-    600 var(--lq-t-h2) Fredoka,
-    sans-serif;
-  color: var(--lq-gedaempft);
-}
 .lq-teil {
   padding: var(--lq-a-2) var(--lq-a-2) var(--lq-a-3);
 }
@@ -4845,16 +4203,6 @@ button.lq-teil:active {
 }
 
 /* Daily tasks: rows inside the card are separated by a line, not boxed again. */
-.lq-tagesaufgaben li,
-.lq-tagesaufgaben li.ok {
-  background: none;
-  box-shadow: none;
-  border-radius: 0;
-  padding: var(--lq-a-3) 0;
-}
-.lq-tagesaufgaben li + li {
-  border-top: 2px solid var(--lq-linie);
-}
 
 
 /* Ducks and the boat on the village water bob gently (Dorf 4). */
@@ -4935,11 +4283,6 @@ button.lq-teil:active {
   50% {
     transform: scale(1.25);
   }
-}
-.lq-kacheln-ergebnis strong {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lq-a-1);
 }
 
 /* The chest: its light takes the colour of the rarity as soon as the server has answered. */
@@ -5081,22 +4424,6 @@ button.lq-teil:active {
 }
 
 /* The counted value in a result tile keeps the tile's big number style (the labels are spans too). */
-.lq-kacheln-ergebnis .lq-wert {
-  font-style: normal;
-}
-.lq-kacheln-ergebnis .lq-wert span {
-  font-size: inherit;
-  font-weight: inherit;
-  color: inherit;
-  text-transform: none;
-}
-.lq-kacheln-ergebnis .lq-wert {
-  white-space: nowrap;
-}
-.lq-kacheln-ergebnis .lq-einheit {
-  margin-left: var(--lq-a-1);
-  font-size: var(--lq-t-text);
-}
 
 /* Task screens with more life (27.11.2026): bigger figures on the feedback card, a moment for a streak, a shine in the
    progress bar, the fox beside the hero after a round. „Bewegung reduzieren“ stops all of it (.lq-ruhig). */
@@ -5132,42 +4459,6 @@ button.lq-teil:active {
 .lq-serie-neu {
   align-self: flex-start;
   animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) both;
-}
-.lq-fortschritt .lq-balken > span {
-  position: relative;
-  overflow: hidden;
-}
-/* a light stripe along the top of the fill, like a glossy tube */
-.lq-fortschritt .lq-balken > span::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: var(--lq-a-2);
-  right: var(--lq-a-2);
-  height: 4px;
-  border-radius: var(--lq-r-pille);
-  background: color-mix(in srgb, var(--lq-auf-farbe) 40%, transparent);
-}
-.lq-balken-glanz {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 30%;
-  background: color-mix(in srgb, var(--lq-auf-farbe) 45%, transparent);
-  transform: translateX(-150%) skewX(-20deg);
-  animation: lq-balken-glanz 0.7s ease-out 0.15s;
-}
-@keyframes lq-balken-glanz {
-  to {
-    transform: translateX(450%) skewX(-20deg);
-  }
-}
-.lq-ergebnis-paar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: var(--lq-a-1);
 }
 .lq-ergebnis-fuchs {
   margin-bottom: var(--lq-a-1);
@@ -5390,14 +4681,6 @@ button.lq-teil:active {
     opacity: 0;
   }
 }
-.lq-serie-zeile {
-  margin: 0;
-  display: flex;
-  justify-content: center;
-}
-.lq-serie-zeile .lq-serie-marke {
-  animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) 0.5s both;
-}
 
 /* A wrong answer shakes once; a lost heart wobbles red, then empties (27.11.2026). */
 .lq-option.nein,
@@ -5509,14 +4792,6 @@ button.lq-teil:active {
     700 var(--lq-t-gross) Fredoka,
     sans-serif;
 }
-.lq-aufstieg-abzeichen {
-  width: 56px;
-  height: 56px;
-  animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) 0.3s both;
-}
-.lq-aufstieg-abzeichen b {
-  font-size: var(--lq-t-gross);
-}
 
 /* Badges (27.11.2026): a round medal, its ring in the tier's metal (grey while open), the symbol in the middle. */
 .lq-medaille {
@@ -5599,18 +4874,6 @@ button.lq-teil:active {
   background: var(--lq-stern-aus);
 }
 
-/* The combo beside the hearts (27.11.2026): a flame with the count of right answers in a row. */
-.lq-combo {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lq-a-1);
-  flex: none;
-  font:
-    700 var(--lq-t-text) Fredoka,
-    sans-serif;
-  color: var(--lq-gold-schrift);
-  animation: lq-combo-plopp 0.45s var(--lq-feder);
-}
 @keyframes lq-combo-plopp {
   from {
     transform: scale(0.4);
@@ -5859,10 +5122,6 @@ button.lq-teil:active {
   font-size: var(--lq-t-h3);
 }
 /* The fox's invitation into the village: the button sits in the speech bubble. */
-.lq-umzug-knopf {
-  align-self: flex-start;
-  margin-top: var(--lq-a-2);
-}
 .lq-sprech p b {
   color: var(--lq-schrift);
 }
@@ -5898,56 +5157,10 @@ button.lq-teil:active {
   padding: 0;
   overflow: hidden;
 }
-.lq-advent-band {
-  display: flex;
-  align-items: center;
-  gap: var(--lq-a-3);
-  width: 100%;
-  padding: var(--lq-a-3) var(--lq-a-4);
-  border: 0;
-  background: var(--lq-nacht);
-  color: var(--lq-nacht-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.lq-advent-stern {
-  display: grid;
-  place-items: center;
-  flex: none;
-  animation: lq-advent-funkeln 2.4s ease-in-out infinite;
-}
 @keyframes lq-advent-funkeln {
   50% {
     transform: rotate(12deg) scale(1.12);
   }
-}
-.lq-advent-text {
-  display: grid;
-  gap: var(--lq-a-1);
-  min-width: 0;
-  flex: 1;
-}
-.lq-advent-text strong {
-  font:
-    600 var(--lq-t-gross) Fredoka,
-    sans-serif;
-}
-.lq-advent-text span {
-  font-size: var(--lq-t-klein);
-  color: var(--lq-nacht-gedaempft);
-}
-.lq-advent-zahl {
-  flex: none;
-  padding: var(--lq-a-1) var(--lq-a-3);
-  border-radius: var(--lq-r-pille);
-  background: var(--lq-gold);
-  color: var(--lq-auf-gold);
-  font-size: var(--lq-t-klein);
-}
-.lq-advent-band:focus-visible {
-  outline: 3px solid var(--lq-gold);
-  outline-offset: -3px;
 }
 .lq-advent-fenster {
   width: min(100%, 520px);
@@ -5983,8 +5196,8 @@ button.lq-teil:active {
   min-height: 52px;
   border: 0;
   border-radius: var(--lq-r-klein);
-  background: var(--lq-herz);
-  color: var(--lq-gold);
+  background: var(--lq-fehler);
+  color: var(--lq-auf-farbe);
   font:
     600 var(--lq-t-gross) Fredoka,
     sans-serif;
@@ -6072,7 +5285,6 @@ button.lq-teil:active {
   animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .lq-advent-stern,
   .lq-tuer.heute,
   .lq-tuer.offen.neu,
   .lq-tuer-tier,
@@ -6102,11 +5314,11 @@ button.lq-teil:active {
   width: 30px;
   height: 36px;
   border-radius: var(--lq-r-klein) var(--lq-r-klein) var(--lq-a-1) var(--lq-a-1);
-  background: var(--lq-herz);
-  color: var(--lq-gold);
+  background: var(--lq-fehler);
+  color: var(--lq-auf-farbe);
   box-shadow:
     inset 0 0 0 2px color-mix(in srgb, var(--lq-gold) 70%, transparent),
-    0 3px 0 color-mix(in srgb, var(--lq-herz) 55%, var(--lq-schrift));
+    0 3px 0 color-mix(in srgb, var(--lq-fehler) 55%, var(--lq-schrift));
   font:
     600 var(--lq-t-gross) Fredoka,
     sans-serif;
@@ -6282,6 +5494,24 @@ button.lq-teil:active {
   right: var(--lq-a-3);
 }
 /* Every place in one row that wraps: nothing hides to the right. */
+.lq-faecher {
+  display: flex;
+  gap: var(--lq-a-2);
+  overflow-x: auto;
+}
+.lq-faecher button {
+  border: 0;
+  border-radius: var(--lq-r-pille);
+  padding: var(--lq-a-2) var(--lq-a-4);
+  background: var(--lq-karte);
+  box-shadow: inset 0 0 0 2px var(--lq-linie);
+  white-space: nowrap;
+}
+.lq-faecher button.an {
+  background: var(--lq-primary-tief);
+  color: var(--lq-auf-farbe);
+  box-shadow: none;
+}
 .lq-faecher-alle {
   flex-wrap: wrap;
   overflow: visible;
@@ -6458,7 +5688,8 @@ button.lq-teil:active {
 }
 
 /* Pages slide by the direction of the tab: only the content moves, top and bottom bar switch at once. */
-.lq-inhalt {
+.lq-inhalt,
+.lq-welt {
   view-transition-name: lq-inhalt;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -6601,17 +5832,6 @@ button.lq-teil:active {
 .lq-fuchs-satz .lq-fuchs {
   flex: none;
 }
-.lq-rekord {
-  width: fit-content;
-  margin: var(--lq-a-2) auto 0;
-  padding: var(--lq-a-1) var(--lq-a-4);
-  border-radius: var(--lq-r-pille);
-  background: var(--lq-gold-flaeche);
-  color: var(--lq-gold-schrift);
-  font-weight: 800;
-  text-align: center;
-  animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) both;
-}
 /* „Ich kann …“: the competences with a tick where they sit. */
 .lq-ich-kann h2 {
   margin-top: 0;
@@ -6645,9 +5865,6 @@ button.lq-teil:active {
   background: var(--lq-ok);
   color: var(--lq-auf-farbe);
 }
-.lq-ich-kann-band {
-  margin-top: var(--lq-a-2);
-}
 /* The band's own label style (uppercase) must not reach the list. */
 .lq-region-band .lq-kann-text {
   font-size: inherit;
@@ -6659,18 +5876,6 @@ button.lq-teil:active {
 }
 .lq-region-band .lq-kann-marke {
   opacity: 1;
-}
-.lq-ich-kann-band summary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--lq-tippen);
-  color: var(--lq-primary-tief);
-  font-weight: 800;
-  cursor: pointer;
-}
-.lq-ich-kann-band[open] summary {
-  margin-bottom: var(--lq-a-2);
 }
 /* The weekly promise. */
 .lq-zusage-wahl {
@@ -6735,9 +5940,6 @@ button.lq-teil:active {
   background: var(--lq-gold-flaeche);
   color: var(--lq-gold-schrift);
 }
-.lq-hut-neu .lq-fuchs {
-  flex: none;
-}
 /* „Du gegen dich“. */
 .lq-selbst dl {
   margin: 0;
@@ -6784,6 +5986,7 @@ button.lq-teil:active {
 .lq-teil,
 .lq-lautsprecher,
 .lq-faecher button,
+.lq-karten-faecher button,
 .lq-leiste button svg,
 .lq-zahnrad,
 .lq-avatar {
@@ -6802,6 +6005,7 @@ button.lq-teil:active {
 .lq-teil:active:not(:disabled),
 .lq-lautsprecher:active,
 .lq-faecher button:active,
+.lq-karten-faecher button:active,
 .lq-zahnrad:active,
 .lq-avatar:active,
 .lq-leiste button:active svg {
@@ -6811,12 +6015,8 @@ button.lq-teil:active {
 
 /* Bars fill on a spring and swing in a little. */
 .lq-xp > span,
-.lq-balken > span,
-.lq-aufgabe-balken > span {
+.lq-balken > span {
   transition: width var(--lq-dauer-lang) var(--lq-feder-echt);
-}
-.lq-fortschritt .lq-balken {
-  transform-origin: left center;
 }
 
 /* Tiles fly (useFlug in feder.ts): the field they fly in, and room above everything else while they do. */
@@ -6928,15 +6128,9 @@ button.lq-teil:active {
   transform: translateX(-50%);
 }
 
-/* The tabs share the bar by the length of their names: „Wiederholen“ no longer touches its frame. */
-.lq-leiste button {
-  flex: 1 1 auto;
-  padding-inline: var(--lq-a-1);
-}
-
 /* Into a round: it opens as a circle from the place that was tapped. */
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-lq-richtung='hinein'] :is(.lq-inhalt, .lq-tab-pille) {
+  :root[data-lq-richtung='hinein'] :is(.lq-inhalt, .lq-welt, .lq-tab-pille) {
     view-transition-name: none;
   }
   :root[data-lq-richtung='hinein']::view-transition-old(root) {
@@ -6954,4 +6148,177 @@ button.lq-teil:active {
       clip-path: circle(142vmax at var(--tipp-x, 50vw) var(--tipp-y, 50vh));
     }
   }
+}
+
+/* The smithy's way in on the hero page: one button, so it stays beside the words (23.12.2026). */
+.lq-truhen-leiste.lq-eine-zeile {
+  flex-wrap: nowrap;
+}
+
+/* — Three more formats (23.12.2026): number line, words in a sentence, letter tiles. — */
+.lq-strahl {
+  padding: var(--lq-a-6) var(--lq-a-5) 0;
+}
+.lq-strahl-flaeche {
+  position: relative;
+  height: 116px;
+  touch-action: none;
+  cursor: pointer;
+  border-radius: var(--lq-r-klein);
+}
+.lq-strahl-linie {
+  position: absolute;
+  inset: 64px calc(-1 * var(--lq-a-4)) auto;
+  height: 4px;
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-schrift);
+}
+.lq-strahl-strich {
+  position: absolute;
+  top: 56px;
+  width: 2px;
+  height: 20px;
+  margin-left: -1px;
+  background: var(--lq-gedaempft);
+}
+.lq-strahl-strich.gross {
+  top: 50px;
+  width: 4px;
+  height: 32px;
+  margin-left: -2px;
+  background: var(--lq-schrift);
+}
+.lq-strahl-strich b {
+  position: absolute;
+  top: 38px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--lq-t-text);
+}
+.lq-nadel {
+  position: absolute;
+  top: 12px;
+  width: 40px;
+  margin-left: -20px;
+  color: var(--lq-primary);
+  transition: left var(--lq-dauer-kurz) ease-out;
+  pointer-events: none;
+  animation: lq-nadel-faellt 0.25s ease-out;
+}
+.lq-nadel svg {
+  display: block;
+  transform-origin: 50% 100%;
+  transition: transform var(--lq-dauer-kurz) ease-out;
+}
+.lq-strahl-flaeche.zieht .lq-nadel svg {
+  transform: scale(1.2);
+}
+.lq-nadel-auge {
+  fill: var(--lq-karte);
+}
+.lq-nadel.ok {
+  color: var(--lq-ok);
+}
+.lq-nadel.nein {
+  color: var(--lq-fehler);
+  opacity: 0.75;
+}
+@keyframes lq-nadel-faellt {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+.lq-strahl-knoepfe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lq-a-3);
+  text-align: center;
+}
+.lq-strahl-knoepfe .lq-option {
+  flex: none;
+  width: 60px;
+  text-align: center;
+  font-size: var(--lq-t-gross);
+}
+
+.lq-wortsatz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lq-a-1);
+  margin: 0;
+}
+.lq-wortteil {
+  min-height: 44px;
+  min-width: 44px;
+  padding: var(--lq-a-1) var(--lq-a-2);
+  border: 0;
+  border-radius: var(--lq-r-klein);
+  background: none;
+  color: var(--lq-schrift);
+  font: inherit;
+  font-size: var(--lq-t-gross);
+  box-shadow: inset 0 -2px 0 var(--lq-linie);
+  cursor: pointer;
+  transition:
+    transform var(--lq-dauer-feder) var(--lq-feder-echt),
+    background-color var(--lq-dauer-kurz) ease-out;
+}
+.lq-wortteil:active {
+  transform: scale(0.94);
+}
+.lq-wortteil.an {
+  background: var(--lq-primary-flaeche);
+  box-shadow: inset 0 0 0 2px var(--lq-primary);
+}
+.lq-wortteil.ok {
+  background: var(--lq-ok-flaeche);
+  color: var(--lq-ok);
+  box-shadow: inset 0 0 0 2px var(--lq-ok);
+}
+.lq-wortteil.ok[aria-pressed='true'] {
+  animation: lq-stimmt 0.5s ease-out;
+}
+.lq-wortteil.nein {
+  background: var(--lq-fehler-flaeche);
+  color: var(--lq-fehler);
+  box-shadow: inset 0 0 0 2px var(--lq-fehler);
+}
+
+.lq-wortfeld {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--lq-a-2);
+}
+.lq-luecke.lq-stelle {
+  flex: 0 1 44px;
+  min-width: 44px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--lq-t-gross);
+  background: var(--lq-karte);
+}
+.lq-luecke.lq-stelle.voll:not(.ok, .nein) {
+  background: var(--lq-primary-flaeche);
+}
+.lq-luecke.lq-stelle.ok {
+  background: var(--lq-ok-flaeche);
+}
+.lq-luecke.lq-stelle.nein {
+  background: var(--lq-fehler-flaeche);
+}
+.lq-buchstaben {
+  justify-content: center;
+}
+.lq-buchstaben .lq-kachel {
+  min-width: 48px;
+  min-height: 48px;
+  padding: var(--lq-a-2);
+}
+.lq-kacheln.lq-buchstaben {
+  gap: var(--lq-a-2);
 }

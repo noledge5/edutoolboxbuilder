@@ -29,39 +29,6 @@ export interface Element {
 
 export const ELEMENTE: Element[] = [
   {
-    id: 'ergebnis',
-    name: 'Ergebnis nach der Runde',
-    probe: { text: 'Eine Runde spielen. Am deutlichsten auf einem kleinen Handy oder quer: dort verdecken die Knöpfe heute die Belohnungen.' },
-    regler: [
-      {
-        id: 'ergebnis-knoepfe',
-        entschieden: '05.12.2026',
-        name: 'Knöpfe unten',
-        optionen: [
-          { id: 'untereinander', name: 'Untereinander', text: 'Wie heute: „Truhe öffnen“, „Nächste Runde“, „Zur Karte“ übereinander – auf kleinen Handys halb so hoch wie der Bildschirm.' },
-          { id: 'nebeneinander', name: 'Nebeneinander', text: 'Der Hauptknopf über die ganze Breite, die hellen („Nächste Runde“, „Zur Karte“) zusammen in einer Reihe darunter.' },
-          { id: 'kompakt', name: 'Nebeneinander und kompakt', text: 'Wie „Nebeneinander“, dazu auf kleinen Bildschirmen kleinere Figuren und Sterne – Erfahrung, Münzen und Woche sind ohne Scrollen zu sehen.' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'feinschliff',
-    name: 'Feinschliff',
-    probe: { text: 'Runde („Station 1 · …“), Station, Karte („Englisch · Region 1“), Truhe, Ergebnis.' },
-    regler: [
-      {
-        id: 'kleine-titel',
-        entschieden: '05.12.2026',
-        name: 'Kleine Überschriften',
-        optionen: [
-          { id: 'gross', name: 'GROSS gesperrt', text: 'Wie heute: „STATION 1 · AT SCHOOL“, „ERFAHRUNG“, „DEINE TRUHE“ in Großbuchstaben mit Abstand.' },
-          { id: 'normal', name: 'Normal geschrieben', text: '„Station 1 · At school“, „Erfahrung“ – liest sich leichter, besonders für Leseanfänger.' },
-        ],
-      },
-    ],
-  },
-  {
     id: 'laden',
     name: 'Laden',
     probe: { text: 'Held → bei „Kleidung“ die Kachel „noch zu finden“ (oder Schätze → „Laden“).' },
@@ -73,32 +40,6 @@ export const ELEMENTE: Element[] = [
         optionen: [
           { id: 'reihe', name: 'Eine Reihe', text: 'Wie heute: eine Reihe zum Wischen; auf dem Handy sind Werkzeug, Begleiter, Hintergrund und Frisur rechts verdeckt.' },
           { id: 'umbrechen', name: 'Alle sichtbar', text: 'Alle Bereiche in zwei Zeilen, mit Reihenfolge und Namen wie in der Umkleide (Haare, Augen, Hüte …).' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'truhe',
-    name: 'Nächste Truhe',
-    probe: { text: 'Karte und Aufgaben → Heute.' },
-    regler: [
-      {
-        id: 'truhe-platz',
-        entschieden: '05.12.2026',
-        name: 'Wo die Karte steht',
-        optionen: [
-          { id: 'beide', name: 'Karte und Aufgaben', text: 'Wie heute: oben auf der Karte und unter den Tagesaufgaben – zweimal dasselbe.' },
-          { id: 'aufgaben', name: 'Nur bei Aufgaben', text: 'Unter den Tagesaufgaben; auf der Karte nur, wenn eine Truhe zum Öffnen wartet.' },
-          { id: 'karte', name: 'Nur auf der Karte', text: 'Oben auf der Karte; „Heute“ zeigt nur die Tagesaufgaben.' },
-        ],
-      },
-      {
-        id: 'truhe-bereit',
-        entschieden: '05.12.2026',
-        name: 'Wenn eine Truhe wartet',
-        optionen: [
-          { id: 'zaehlen', name: 'Nächste Truhe', text: 'Wie heute: „Nächste Truhe · Noch 3 Sterne“ und daneben „Öffnen“ – zwei Botschaften auf einmal.' },
-          { id: 'bereit', name: 'Truhe bereit!', text: '„Truhe bereit!“ mit „Öffnen“, darunter klein „Danach noch 3 Sterne“; die Truhe wackelt ab und zu.' },
         ],
       },
     ],
@@ -169,17 +110,8 @@ export const ELEMENTE: Element[] = [
   {
     id: 'advent',
     name: 'Adventskalender',
-    probe: { text: 'Auf der Karte, vom 1. bis 24. Dezember. Die Testdaten haben Lerntage am 1. und 3.; spiel eine Runde, dann geht das heutige Türchen auf.' },
+    probe: { text: 'Das Türchen oben in der Leiste der Karte, vom 1. bis 24. Dezember. Die Testdaten haben Lerntage am 1. und 3.; spiel eine Runde, dann geht das heutige Türchen auf.' },
     regler: [
-      {
-        id: 'advent-platz',
-        entschieden: '05.12.2026',
-        name: 'Wo der Kalender sitzt',
-        optionen: [
-          { id: 'kopf', name: 'Türchen oben', text: 'Wie heute: ein kleines rotes Türchen in der oberen Leiste, immer zu sehen; es wackelt, wenn eins zum Auspacken wartet.' },
-          { id: 'band', name: 'Band über der Truhe', text: 'Ein Band mit „3/24“ über der Truhe; auf dem Handy erst nach oben scrollen.' },
-        ],
-      },
       {
         id: 'advent-regel',
         entschieden: '05.12.2026',
@@ -198,36 +130,6 @@ export const ELEMENTE: Element[] = [
           { id: 'reihe', name: '1 bis 24', text: 'Der Reihe nach – das heutige findet man sofort.' },
         ],
       },
-      {
-        id: 'advent-band',
-        entschieden: '05.12.2026',
-        name: 'Farbe des Bands',
-        text: 'Nur bei „Band über der Truhe“.',
-        optionen: [
-          { id: 'nacht', name: 'Winternacht', text: 'Wie heute: dunkelblau mit Goldstern, wie der Nachthimmel.' },
-          { id: 'rot', name: 'Weihnachtsrot', text: 'Rot mit Goldstern, wie Geschenkpapier.' },
-          { id: 'gold', name: 'Gold', text: 'Golden mit dunkler Schrift, leuchtet am meisten.' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'station-ring',
-    name: 'Station auf der Karte',
-    probe: {
-      text: 'Auf der Karte eine Station antippen, die schon angefangen oder geschafft ist. Höchstens 3 Runden je Station gilt in allen Fassungen (06.12.2026).',
-    },
-    regler: [
-      {
-        id: 'station-ring',
-        entschieden: '06.12.2026',
-        name: 'Runden einer Station',
-        text: 'Deine Idee: ein Kreis auf dem Symbol, der sich füllt, statt einer Extraseite.',
-        optionen: [
-          { id: 'ring', name: 'Ring, sofort los', text: 'Wie heute (seit 06.12.): Ein Ring aus 3 Teilen um das Symbol füllt sich golden, Runde für Runde. Antippen startet gleich die nächste Runde, ohne Extraseite.' },
-          { id: 'seite', name: 'Stationsseite', text: 'Wie bis 05.12.: Eine geschaffte Station öffnet ihre eigene Seite mit den Runden zum Auswählen.' },
-        ],
-      },
     ],
   },
   {
@@ -237,37 +139,6 @@ export const ELEMENTE: Element[] = [
       text: 'Erst „Testdaten neu“. Dann die Karte (Geographie, Region „Unser Planet Erde“), Aufgaben → Woche, und eine Runde „Himmelsrichtungen“ spielen: Rückmeldung, Ergebnis, Wochenziel. Die Testdaten haben zwei Lerntage diese Woche, so erreicht eine Runde das Wochenziel.',
     },
     regler: [
-      {
-        id: 'ich-kann',
-        entschieden: '06.12.2026',
-        name: '„Ich kann …“',
-        text: 'Die Lernziele aus dem Kompetenzraster des Moduls, so wie du sie geschrieben hast.',
-        optionen: [
-          { id: 'sieg', name: 'Als Belohnung', text: 'Wie heute (seit 06.12.): Nach der letzten Runde einer Station und nach dem Sieg über den Wächter: „Das kannst du jetzt“ mit Haken.' },
-          { id: 'aus', name: 'Aus', text: 'Wie bis 05.12.: Die Kinder sehen keine Lernziele.' },
-          { id: 'karte', name: 'Belohnung und Karte', text: 'Dazu im Kopf jeder Region „Ich kann: 2 von 6“ zum Aufklappen, mit Haken bei dem, was schon geschafft ist.' },
-        ],
-      },
-      {
-        id: 'selbst-vergleich',
-        entschieden: '06.12.2026',
-        name: 'Du gegen dich',
-        text: 'Fortschritt gegen dich selbst statt Rangliste.',
-        optionen: [
-          { id: 'karte-ergebnis', name: 'Karte und „Neuer Rekord!“', text: 'Wie heute (seit 06.12.): Unter Aufgaben → Woche die Karte „Du gegen dich“, und nach einer Runde „Neuer Rekord“, wenn du dich selbst übertriffst.' },
-          { id: 'aus', name: 'Aus', text: 'Wie bis 05.12.: keine Rekorde.' },
-          { id: 'karte', name: 'Rekord-Karte', text: 'Nur die Karte unter Aufgaben → Woche, ohne „Neuer Rekord“ nach der Runde.' },
-        ],
-      },
-      {
-        id: 'wochen-zusage',
-        entschieden: '06.12.2026',
-        name: 'Wochenziel zusagen',
-        optionen: [
-          { id: 'zusagen', name: 'Versprechen', text: 'Wie heute (seit 06.12.): Unter Aufgaben → Woche wählst du 3, 4 oder 5 Lerntage und siehst, wie weit du bist. Belohnt wird weiter ab 3 Tagen.' },
-          { id: 'aus', name: 'Aus', text: 'Wie bis 05.12.: Das Wochenziel ist 3 Tage, ohne Versprechen.' },
-        ],
-      },
       {
         id: 'fuchs-saetze',
         entschieden: '06.12.2026',

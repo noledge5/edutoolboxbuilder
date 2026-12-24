@@ -28,9 +28,10 @@ export const KOPF_ITEMS: Item[] = [
         <Tief d="M14 -41 Q38 -34 36 -4 L18 -4 Q22 -24 14 -41 Z" farbe={P.rotTief} />
         <Hell d="M-24 -12 Q-22 -30 -8 -38" farbe={P.backe} />
         <rect x={-42} y={-12} width={84} height={20} rx={10} {...flaeche(P.rotTief)} />
-        {/* the pompom: white, with a grey shade lower right so it stands out on cream */}
-        <circle cx={3} cy={-49} r={11} {...flaeche(P.grauHell)} />
-        <circle cx={0} cy={-52} r={11} {...flaeche(P.weiss)} />
+        {/* the pompom: a light grey ball with its light top left, so it stands out on white and on cream */}
+        <circle cx={0} cy={-51} r={11.5} {...flaeche(P.wolkeTief)} />
+        <circle cx={-2} cy={-53} r={9.5} {...flaeche(P.wolke, 2)} />
+        <circle cx={-5} cy={-56} r={3.5} fill={P.weiss} />
       </g>
     ),
   },
@@ -207,11 +208,13 @@ export const KOPF_ITEMS: Item[] = [
       <g>
         <path d="M26 -34 Q28 -48 32 -58" {...GEIST} stroke={P.metallTief} strokeWidth={6} />
         <circle cx={32} cy={-62} r={6.5} {...flaeche(P.rot, 2.5)} />
-        <path d="M-40 6 Q-44 -38 0 -42 Q44 -38 40 6 Z" {...flaeche(P.grau)} transform="translate(3 3)" />
-        <path d="M-40 6 Q-44 -38 0 -42 Q44 -38 40 6 Z" {...flaeche(P.weiss)} />
-        {/* the visor: one big blue window */}
-        <path d="M-26 -28 Q0 -34 26 -28 Q30 -14 24 -6 Q0 -2 -24 -6 Q-30 -14 -26 -28 Z" {...flaeche(P.blau, 2.5)} />
-        <Hell d="M-19 -22 Q-10 -25 -4 -24" farbe={P.blauHell} breite={3.5} />
+        <path d="M-40 6 Q-44 -38 0 -42 Q44 -38 40 6 Z" {...flaeche(P.wolke)} />
+        <Tief d="M20 -40 Q44 -34 40 6 L24 4 Q34 -18 20 -40 Z" farbe={P.metallTief} />
+        <Hell d="M-32 -18 Q-29 -32 -16 -36" farbe={P.weiss} />
+        {/* the visor: one big blue window in a dark rim */}
+        <path d="M-28 -27 Q0 -34 28 -27 Q32 -14 26 -4 Q0 0 -26 -4 Q-32 -14 -28 -27 Z" {...flaeche(P.dunkel, 2.5)} />
+        <path d="M-23 -23 Q0 -29 23 -23 Q26 -14 21 -8 Q0 -4 -21 -8 Q-26 -14 -23 -23 Z" {...flaeche(P.blau, 2)} />
+        <Hell d="M-17 -18 Q-9 -21 -3 -20" farbe={P.blauHell} breite={3.5} />
         <path d="M-42 -2 Q0 -10 42 -2 L42 10 Q0 2 -42 10 Z" {...flaeche(P.metall)} />
       </g>
     ),
@@ -588,6 +591,34 @@ export const KOPF_ITEMS: Item[] = [
         <circle cx={30} cy={-24} r={4.5} {...flaeche(P.lila, 1.5)} />
         <Funkeln x={-30} y={-56} r={6} zeit={zeit} />
         <Funkeln x={32} y={-58} r={5} zeit={zeit} versatz={2.4} />
+      </g>
+    ),
+  },
+  // 23.12.2026 (20261214_lernquest_dorf_zwei.sql): the reward of the last chapter of „Der Nebel des Vergessens“
+  {
+    id: 'lichtkrone',
+    name: 'Lichtkrone',
+    platz: 'hut',
+    seltenheit: 5,
+    bewegt: true,
+    rahmen: [-50, -76, 100, 86],
+    weite: 68,
+    zeichnung: (zeit) => (
+      <g>
+        {/* rays of light behind the crown, turning slowly to and fro */}
+        <g transform={`translate(0 -34) rotate(${(Math.sin(zeit * 1.2) * 6).toFixed(2)})`}>
+          {[-60, -30, 0, 30, 60].map((w) => (
+            <path key={w} d="M-4 -14 L0 -38 L4 -14 Z" fill={P.gelbHell} transform={`rotate(${w})`} />
+          ))}
+        </g>
+        <path d="M-33 6 L-36 -22 L-19 -12 L0 -38 L19 -12 L36 -22 L33 6 Q0 12 -33 6 Z" {...flaeche(P.gold)} />
+        <Tief d="M19 -12 L36 -22 L33 6 Q24 9 14 9 Q20 -2 19 -12 Z" farbe={P.goldTief} />
+        <Hell d="M-27 -2 L-28 -10" farbe={P.goldHell} />
+        <path d="M0 -26 l9 12 -9 12 -9 -12 Z" {...flaeche(P.tuerkisHell, 2)} />
+        <path d="M0 -26 l9 12 -9 12 Z" fill={P.tuerkis} />
+        {[-36, 0, 36].map((x) => (
+          <circle key={x} cx={x} cy={x ? -25 : -42} r={x ? 5 : 6.5} fill={P.gelbHell} />
+        ))}
       </g>
     ),
   },

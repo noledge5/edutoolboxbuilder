@@ -90,7 +90,7 @@ function Tor({ f, gesicht }: { f: Farben } & Stand) {
     return (
       <g>
         <path d={TUER} {...flaeche(P.mund, 2.5)} />
-        <path d="M84 158 L90 168 L96 152 L102 168 L108 152 L114 168 L118 160 Q110 146 100 144 Q90 146 84 158 Z" fill={f.hell} />
+        <path d="M84 158 L90 168 L96 152 L102 168 L108 152 L114 168 L118 160 Q110 146 100 144 Q90 146 84 158 Z" fill={P.wolke} />
       </g>
     );
   if (gesicht === 'au' || gesicht === 'besiegt') return <path d="M88 188 V170 Q100 154 112 170 V188 Q100 191 88 188 Z" {...flaeche(P.mund, 2.5)} />;

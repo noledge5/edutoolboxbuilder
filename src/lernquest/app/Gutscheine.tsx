@@ -21,7 +21,7 @@ const punkteWort = (n: number) => (n === 1 ? 'Klassenpunkt' : 'Klassenpunkte');
 
 export function Punkte({ n }: { n: number }) {
   return (
-    <span className="lq-klassenpunkte" aria-label={`${n} ${punkteWort(n)}`}>
+    <span className="lq-klassenpunkte" role="img" aria-label={`${n} ${punkteWort(n)}`}>
       <TicketIcon />
       <span aria-hidden>{n}</span>
     </span>

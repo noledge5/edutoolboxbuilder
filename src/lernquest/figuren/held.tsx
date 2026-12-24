@@ -1364,6 +1364,13 @@ function arm(seite: 'l' | 'r', k: Kleid, haut: Ton): Teil {
             <path d={`M${x - 5} ${hand[1] - 4} q3 -3 6 -2`} fill="none" stroke={h.hell} strokeWidth={2.5} strokeLinecap="round" />
           </g>
         ),
+        // The fist round a held thing: the hand once more, with the gaps between the fingers.
+        griff: () => (
+          <g>
+            <circle cx={hand[0]} cy={hand[1] + 1} r={10.5} {...flaeche(h.farbe)} />
+            <path d={`M${x - 7} ${hand[1] - 3} q7 -3.5 14 0 M${x - 8} ${hand[1] + 2.5} q8 -3.5 16 0 M${x - 6.5} ${hand[1] + 8} q6.5 -3 13 0`} fill="none" stroke={h.tief} strokeWidth={2.2} strokeLinecap="round" />
+          </g>
+        ),
         anker: { [seite === 'l' ? 'hand-links' : 'hand-rechts']: hand },
         // Held things a fifth larger on the broader hero.
         ankerSkala: { [seite === 'l' ? 'hand-links' : 'hand-rechts']: 1.2 },

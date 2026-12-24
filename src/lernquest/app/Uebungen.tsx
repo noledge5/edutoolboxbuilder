@@ -1,11 +1,15 @@
 // The exercises on screen: tap, listen and tap, true/false, pairs, gap with tiles, word order, sort into groups, pick
 // the picture, tap the places on a picture. Each reports its answer to the round (`onChange`), which checks it when the child taps „Prüfen“ (pairs
 // and places check themselves when all are done). In English packages a speaker reads statements and words aloud.
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { richParts } from '../../model/text';
 import { gemischt, gleich, gleicheAntwort, nurZahlen, punktTrifft, satz, type Antwort } from '../rules';
+import { beschriftet, buchstabenKacheln, schritte, strichVon, wertAn, zahlText } from '../formate';
+import { emojiTeile } from '../emoji';
+import { Emoji, MitEmojis } from './Emoji';
 import type { Uebung } from '../types';
 import { auftritt, brumm, useFlug } from './feder';
+import { HakenIcon, KreuzIcon } from './icons';
 import { tonAn } from './speicher';
 import { ton as klang } from './ton';
 import { kannVorlesen, tonVorladen, vorlesen } from './vorlesen';
@@ -23,12 +27,16 @@ export function Rich({ text }: { text: string }) {
       {richParts(text).map((p, i) =>
         p.mark ? (
           <mark key={i} className={p.bold ? 'lq-b' : undefined}>
-            {p.text}
+            <MitEmojis text={p.text} />
           </mark>
         ) : p.bold ? (
-          <b key={i}>{p.text}</b>
+          <b key={i}>
+            <MitEmojis text={p.text} />
+          </b>
         ) : (
-          <span key={i}>{p.text}</span>
+          <span key={i}>
+            <MitEmojis text={p.text} />
+          </span>
         ),
       )}
     </>
@@ -91,7 +99,7 @@ export function UebungView(props: Props) {
   // The answers come in one after the other, once per exercise (22.12.2026).
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (el.current) auftritt(el.current.querySelectorAll(':is(.lq-optionen, .lq-bilder, .lq-rf, .lq-paare > div, .lq-kacheln, .lq-gruppen) > *'));
+    if (el.current) auftritt(el.current.querySelectorAll(':is(.lq-optionen, .lq-bilder, .lq-rf, .lq-paare > div, .lq-kacheln, .lq-gruppen, .lq-wortsatz) > *'));
   }, []);
   return (
     <div className="lq-uebung" ref={el}>
@@ -107,6 +115,9 @@ export function UebungView(props: Props) {
       {u.art === 'bild' && <Bild {...props} u={u} />}
       {u.art === 'punkt' && <Punkt {...props} u={u} />}
       {u.art === 'schreiben' && <Schreiben {...props} u={u} />}
+      {u.art === 'zahlenstrahl' && <Zahlenstrahl {...props} u={u} />}
+      {u.art === 'markieren' && <Markieren {...props} u={u} />}
+      {u.art === 'buchstaben' && <Buchstaben {...props} u={u} />}
     </div>
   );
 }
@@ -179,10 +190,10 @@ function RichtigFalsch({ u, locked, onChange, lang }: P<'richtigfalsch'>) {
       <Aussage text={u.aussage} lang={lang} />
       <div className="lq-rf">
         <button type="button" className={`lq-option lq-gross ${cls(true)}`} aria-pressed={wert === true} onClick={() => tap(true)}>
-          ✓ richtig
+          <HakenIcon /> richtig
         </button>
         <button type="button" className={`lq-option lq-gross ${cls(false)}`} aria-pressed={wert === false} onClick={() => tap(false)}>
-          ✗ falsch
+          <KreuzIcon /> falsch
         </button>
       </div>
     </>
@@ -319,7 +330,7 @@ function Luecke({ u, seed, locked, onChange }: P<'luecke'>) {
       <div className="lq-kacheln">
         {tiles.map((t, k) => (
           <button key={k} type="button" data-flug={gelegt.includes(k) ? undefined : k} aria-hidden={gelegt.includes(k) || undefined} className={`lq-kachel ${gelegt.includes(k) ? 'weg' : ''}`} disabled={gelegt.includes(k)} onClick={() => put(k)}>
-            {t}
+            <MitEmojis text={t} />
           </button>
         ))}
       </div>
@@ -349,7 +360,7 @@ function Reihenfolge({ u, seed, locked, onChange }: P<'reihenfolge'>) {
       <div className="lq-kacheln">
         {tiles.map((t, k) => (
           <button key={k} type="button" data-flug={gelegt.includes(k) ? undefined : k} aria-hidden={gelegt.includes(k) || undefined} className={`lq-kachel ${gelegt.includes(k) ? 'weg' : ''}`} disabled={gelegt.includes(k)} onClick={() => put(k)}>
-            {t}
+            <MitEmojis text={t} />
           </button>
         ))}
       </div>
@@ -415,6 +426,12 @@ function Gruppen({ u, seed, locked, onChange }: P<'gruppen'>) {
   );
 }
 
+/** The picture of an answer: one emoji large, several (or one without a picture) as text. */
+function BildEmoji({ text }: { text: string }) {
+  const teile = emojiTeile(text.trim());
+  return teile.length === 1 && teile[0].emoji ? <Emoji className="lq-emoji-bild" zeichen={teile[0].text} stumm /> : <span className="lq-emoji">{text}</span>;
+}
+
 function Bild({ u, seed, locked, onChange, lang, bilder = {} }: P<'bild'>) {
   const order = useMemo(
     () =>
@@ -444,7 +461,7 @@ function Bild({ u, seed, locked, onChange, lang, bilder = {} }: P<'bild'>) {
           const state = locked ? (i === u.richtig ? 'ok' : chosen === i ? 'nein' : '') : chosen === i ? 'an' : '';
           return (
             <button key={i} type="button" className={`lq-option lq-bild ${state}`} aria-pressed={chosen === i} aria-label={`Bild ${n + 1}`} onClick={() => tap(i)}>
-              {src ? <img src={src} alt="" /> : <span className="lq-emoji">{b}</span>}
+              {src ? <img src={src} alt="" /> : <BildEmoji text={b} />}
             </button>
           );
         })}
@@ -481,6 +498,172 @@ function Schreiben({ u, locked, onChange, lang, onEnter }: P<'schreiben'>) {
         onKeyDown={(e) => e.key === 'Enter' && !locked && onEnter?.()}
       />
     </>
+  );
+}
+
+/** The pin that shows a place on the number line. */
+const Nadel = ({ stelle, klasse = '' }: { stelle: number; klasse?: string }) => (
+  <span className={`lq-nadel ${klasse}`} style={{ left: `${stelle}%` }} aria-hidden>
+    <svg viewBox="0 0 40 52" width="40" height="52">
+      <path d="M20 51C16 41 5 33 5 19a15 15 0 0 1 30 0c0 14-11 22-15 32z" fill="currentColor" />
+      <circle cx="20" cy="19" r="6" className="lq-nadel-auge" />
+    </svg>
+  </span>
+);
+
+/** A number line: tap or drag to set the pin, arrow keys or the two buttons to move it mark by mark. */
+function Zahlenstrahl({ u, locked, onChange, lang }: P<'zahlenstrahl'>) {
+  const n = schritte(u.von, u.bis, u.schritt) ?? 1;
+  const [strich, setStrich] = useState<number | null>(null);
+  const [zieht, setZieht] = useState(false);
+  const ziel = strichVon(u, u.richtig);
+  const zahlen = useMemo(() => beschriftet(u), [u]);
+  const setze = (i: number) => {
+    const neu = Math.max(0, Math.min(n, i));
+    if (locked || neu === strich) return;
+    ton('tipp');
+    setStrich(neu);
+    onChange({ art: 'zahlenstrahl', wert: wertAn(u, neu) });
+  };
+  // Without a pin yet, the first step starts in the middle.
+  const weiter = (d: number) => setze(strich === null ? Math.round(n / 2) : strich + d);
+  const nach = (e: PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setze(Math.round((n * (e.clientX - r.left)) / Math.max(1, r.width)));
+  };
+  const taste = (e: KeyboardEvent) => {
+    const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5 }[e.key];
+    if (d === undefined && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    if (d !== undefined) weiter(d);
+    else setze(e.key === 'Home' ? 0 : n);
+  };
+  const richtig = locked && strich === ziel;
+  return (
+    <>
+      {u.aussage && <Aussage text={u.aussage} lang={lang} />}
+      <div className="lq-strahl">
+        <div
+          className={`lq-strahl-flaeche ${zieht ? 'zieht' : ''}`}
+          role="slider"
+          tabIndex={0}
+          aria-label={`Zahlenstrahl von ${zahlText(u.von)} bis ${zahlText(u.bis)}, ein Strich ist ${zahlText(u.schritt)}`}
+          aria-valuemin={0}
+          aria-valuemax={n}
+          aria-valuenow={strich ?? 0}
+          aria-valuetext={strich === null ? 'noch keine Nadel' : `${strich}. Strich nach ${zahlText(u.von)}`}
+          aria-disabled={locked}
+          onKeyDown={taste}
+          onPointerDown={(e) => {
+            if (locked) return;
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            setZieht(true);
+            nach(e);
+          }}
+          onPointerMove={(e) => zieht && nach(e)}
+          onPointerUp={() => setZieht(false)}
+          onPointerCancel={() => setZieht(false)}
+        >
+          <span className="lq-strahl-linie" />
+          {Array.from({ length: n + 1 }, (_, i) => (
+            <span key={i} className={`lq-strahl-strich ${zahlen.includes(i) ? 'gross' : ''}`} style={{ left: `${(100 * i) / n}%` }}>
+              {zahlen.includes(i) && <b>{zahlText(wertAn(u, i))}</b>}
+            </span>
+          ))}
+          {locked && !richtig && ziel !== null && <Nadel stelle={(100 * ziel) / n} klasse="ok" />}
+          {strich !== null && <Nadel stelle={(100 * strich) / n} klasse={locked ? (richtig ? 'ok' : 'nein') : ''} />}
+        </div>
+      </div>
+      <div className="lq-strahl-knoepfe">
+        <button type="button" className="lq-option" aria-label="Einen Strich nach links" disabled={locked || strich === 0} onClick={() => weiter(-1)}>
+          ←
+        </button>
+        <span className="lq-hinweis">{strich === null ? 'Tippe auf den Strahl oder zieh die Nadel.' : 'Ein Strich weiter oder zurück'}</span>
+        <button type="button" className="lq-option" aria-label="Einen Strich nach rechts" disabled={locked || strich === n} onClick={() => weiter(1)}>
+          →
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Tap the words asked for; with all places taken, the oldest choice makes room. */
+function Markieren({ u, locked, onChange, lang }: P<'markieren'>) {
+  const [gewaehlt, setGewaehlt] = useState<number[]>([]);
+  const n = u.richtig.length;
+  const tap = (i: number) => {
+    if (locked) return;
+    ton('tipp');
+    const next = gewaehlt.includes(i) ? gewaehlt.filter((x) => x !== i) : [...gewaehlt, i].slice(-n);
+    setGewaehlt(next);
+    onChange(next.length === n ? { art: 'markieren', gewaehlt: next } : null);
+  };
+  return (
+    <>
+      <p className="lq-hinweis" aria-live="polite">
+        {n === 1 ? 'Tippe ein Wort an.' : `Tippe ${n} Wörter an: ${gewaehlt.length} von ${n}.`}
+      </p>
+      <p className="lq-wortsatz" lang={lang}>
+        {u.woerter.map((w, i) => {
+          const an = gewaehlt.includes(i);
+          return (
+            <button key={i} type="button" className={`lq-wortteil ${locked ? (u.richtig.includes(i) ? 'ok' : an ? 'nein' : '') : an ? 'an' : ''}`} aria-pressed={an} onClick={() => tap(i)}>
+              {w}
+            </button>
+          );
+        })}
+      </p>
+    </>
+  );
+}
+
+/** Spell a word with letter tiles; on a keyboard the letters can be typed. */
+function Buchstaben({ u, seed, locked, onChange, lang }: P<'buchstaben'>) {
+  const tiles = useMemo(() => buchstabenKacheln(u, seed), [u, seed]);
+  const wort = [...u.wort];
+  const { gelegt, put, take } = useTiles(tiles, wort.length, locked, (w) => onChange(w ? { art: 'buchstaben', text: w.join('') } : null));
+  const feld = useFlug<HTMLDivElement>();
+  useEffect(() => {
+    const taste = (e: globalThis.KeyboardEvent) => {
+      if (locked || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[aria-modal]')) return;
+      if (e.key === 'Backspace') return take(gelegt.findLastIndex((x) => x !== null));
+      const frei = tiles.flatMap((t, k) => (!gelegt.includes(k) && t.toLowerCase() === e.key.toLowerCase() ? [k] : []));
+      // The capital only when it was typed as one, as long as both are there.
+      if (frei.length) put(frei.find((k) => tiles[k] === e.key) ?? frei[0]);
+    };
+    window.addEventListener('keydown', taste);
+    return () => window.removeEventListener('keydown', taste);
+  });
+  return (
+    <div className="lq-flugfeld" ref={feld}>
+      {u.aussage && <Aussage text={u.aussage} lang={lang === 'en' ? 'de' : lang} />}
+      <div className="lq-wortfeld" role="group" aria-label="Dein Wort">
+        {gelegt.map((k, pos) => (
+          <button
+            key={pos}
+            type="button"
+            className={`lq-luecke lq-stelle ${k !== null ? 'voll' : ''} ${locked ? (k !== null && tiles[k].toLowerCase() === wort[pos].toLowerCase() ? 'ok' : 'nein') : ''}`}
+            aria-label={k === null ? `Stelle ${pos + 1}, leer` : `Stelle ${pos + 1}: ${tiles[k]}`}
+            onClick={() => take(pos)}
+          >
+            {k !== null ? (
+              <span className="lq-luecke-wort" data-flug={k}>
+                {tiles[k]}
+              </span>
+            ) : (
+              ' '
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="lq-kacheln lq-buchstaben">
+        {tiles.map((t, k) => (
+          <button key={k} type="button" data-flug={gelegt.includes(k) ? undefined : k} aria-hidden={gelegt.includes(k) || undefined} className={`lq-kachel ${gelegt.includes(k) ? 'weg' : ''}`} disabled={gelegt.includes(k)} onClick={() => put(k)}>
+            <MitEmojis text={t} />
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

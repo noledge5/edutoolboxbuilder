@@ -3,7 +3,7 @@ import { createBlock, createPage } from '../model/ops';
 import { readLesson } from '../library/read';
 import type { Lesson, Module } from '../library/types';
 import { fragenAus } from './boss';
-import { ablenkerVon, bilderDerStunde, freigegeben, mitZusatz, punktAufgabe, lueckeAus, lueckeText, neueId, poolAnfrage, poolAusAntwort, poolPrompt, readPool, readUebung, reihenfolgeAus, seitenJson, bilderFuerClaude, stundenText } from './fragenpool';
+import { ablenkerVon, bilderDerStunde, denkfehlerAus, denkfehlerText, poolSystem, POOL_FORMAT, freigegeben, mitZusatz, punktAufgabe, lueckeAus, lueckeText, neueId, poolAnfrage, poolAusAntwort, poolPrompt, readPool, readUebung, reihenfolgeAus, seitenJson, bilderFuerClaude, stundenText } from './fragenpool';
 import { buildPaket, exercisesOf, KARTE_SEITE, KARTEN_MAX, mitBildern, readPaket } from './paket';
 import { istRichtig, loesungText, punktTrifft, richtigeAntwort } from './rules';
 import type { PoolEintrag, Uebung } from './types';
@@ -391,5 +391,36 @@ describe('Lösbare Fragen aus dem Blatt (20.11.2026)', () => {
     expect(r.neu[1]).toMatchObject({ richtig: 1 });
     // Without the lesson's pictures no own picture comes through.
     expect(() => poolAusAntwort({ uebungen: [bild(['img:praep-1', 'img:box-1'])] }, [], true)).toThrow();
+  });
+});
+
+describe('Sätze zu falschen Antworten (23.12.2026)', () => {
+  const u = { art: 'waehlen', id: 'a', frage: 'She ___ here.', optionen: ['is', 'am', 'are'], richtig: [0] };
+  it('keeps only sentences for wrong answers the exercise really has', () => {
+    const denkfehler = [
+      { antwort: 'AM', satz: ' am passt nur zu I. ' },
+      { antwort: 'am', satz: 'doppelt' },
+      { antwort: 'is', satz: 'stimmt ja' },
+      { antwort: 'be', satz: 'gibt es hier nicht' },
+      { antwort: 'are', satz: 'x'.repeat(161) },
+      'kaputt',
+    ];
+    expect(readUebung({ ...u, denkfehler })).toMatchObject({ denkfehler: [{ antwort: 'AM', satz: 'am passt nur zu I.' }] });
+    expect(readUebung({ ...u, denkfehler: 'nein' })).not.toHaveProperty('denkfehler');
+    expect(readUebung({ art: 'richtigfalsch', id: 'r', frage: 'Stimmt das?', aussage: 'x', richtig: true, denkfehler })).not.toHaveProperty('denkfehler');
+  });
+  it('takes what children often write wrong for typed answers', () => {
+    const s = { art: 'schreiben', id: 's', frage: 'Schreib es.', loesungen: ['sister'], denkfehler: [{ antwort: 'sistar', satz: 'Am Ende steht er.' }, { antwort: 'Sister', satz: 'richtig' }] };
+    expect(readUebung(s)?.denkfehler).toEqual([{ antwort: 'sistar', satz: 'Am Ende steht er.' }]);
+  });
+  it('comes from Claude and survives the teacher’s editor', () => {
+    const [neu] = poolAusAntwort({ format: POOL_FORMAT, uebungen: [{ ...u, denkfehler: [{ antwort: 'am', satz: 'am passt nur zu I.' }] }] }, [], true).neu;
+    expect(neu.denkfehler).toHaveLength(1);
+    expect(denkfehlerText(neu)).toBe('am = am passt nur zu I.');
+    expect(mitZusatz(neu, '', undefined, '', denkfehlerAus('am = Nur bei I.\n\nare = Nur bei you, we, they.'))?.denkfehler).toEqual([
+      { antwort: 'am', satz: 'Nur bei I.' },
+      { antwort: 'are', satz: 'Nur bei you, we, they.' },
+    ]);
+    expect(poolSystem()).toContain('"denkfehler"');
   });
 });

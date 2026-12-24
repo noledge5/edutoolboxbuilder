@@ -3,6 +3,7 @@
 // and edge cases (long texts, listening, several right answers, pictures, numbers). A new format needs an entry in
 // FORMATE (TypeScript enforces it) and at least two samples here; formate.test.tsx says what else it needs.
 import { lueckeAus, readUebung, reihenfolgeAus } from '../fragenpool';
+import { markierenAus } from '../formate';
 import type { Antwort } from '../rules';
 import type { Uebung, UebungsArt } from '../types';
 
@@ -18,6 +19,9 @@ export const FORMATE: Record<UebungsArt, { name: string; prompt: boolean; boss: 
   bild: { name: 'Bild wählen', prompt: true, boss: false },
   punkt: { name: 'Orte im Bild', prompt: false, boss: false },
   schreiben: { name: 'Schreiben', prompt: true, boss: false },
+  zahlenstrahl: { name: 'Zahlenstrahl', prompt: true, boss: false },
+  markieren: { name: 'Wörter markieren', prompt: true, boss: false },
+  buchstaben: { name: 'Buchstaben legen', prompt: true, boss: false },
 };
 
 export interface Beispiel {
@@ -94,6 +98,13 @@ export const BEISPIELE: Beispiel[] = [
   }),
   b('schreiben-zahl', 'Zahl (Zahlentastatur)', 'de', { art: 'schreiben', id: 'schreiben-zahl', frage: 'Rechne.', aussage: '7 · 12', loesungen: ['84'], niveau: 2 }),
   b('schreiben-komma', 'Kommazahl', 'de', { art: 'schreiben', id: 'schreiben-komma', frage: 'Schreib als Dezimalzahl.', aussage: 'ein Viertel', loesungen: ['0,25'], niveau: 3 }),
+  b('strahl-hundert', 'Bis 100', 'de', { art: 'zahlenstrahl', id: 'strahl-hundert', frage: 'Wo liegt die Zahl?', aussage: '35', von: 0, bis: 100, schritt: 5, richtig: 35, tipp: 'Such zuerst die Mitte: Das ist 50.', niveau: 1 }),
+  b('strahl-komma', 'Dezimalzahlen', 'de', { art: 'zahlenstrahl', id: 'strahl-komma', frage: 'Wo liegt ein Viertel?', von: 0, bis: 1, schritt: 0.05, richtig: 0.25, erklaerung: 'Ein Viertel ist 0,25 – die Hälfte von der Hälfte.', niveau: 3 }),
+  b('strahl-minus', 'Negative Zahlen', 'de', { art: 'zahlenstrahl', id: 'strahl-minus', frage: 'Es sind 3 Grad und es wird 7 Grad kälter. Wie kalt ist es dann?', von: -10, bis: 10, schritt: 1, richtig: -4, niveau: 2 }),
+  b('markieren-verben', 'Zwei Wörter', 'en', markierenAus('markieren-verben', 'Tippe die Verben an.', 'The dog [runs] and the cat [sleeps] on the sofa.')),
+  b('markieren-lang', 'Langer Satz, ein Begriff', 'de', markierenAus('markieren-lang', 'Welches Wort nennt den Fachbegriff für das Verdunsten durch Pflanzen?', 'Bäume geben durch ihre Blätter Wasser ab, das nennt man [Transpiration], und so entstehen über dem Regenwald Wolken.')),
+  b('buchstaben-wort', 'Vokabel mit zwei Buchstaben zu viel', 'en', { art: 'buchstaben', id: 'buchstaben-wort', frage: 'Leg das Wort auf Englisch.', aussage: 'die Schwester', wort: 'sister', extra: 'ae', niveau: 2 }),
+  b('buchstaben-lang', 'Zwölf Buchstaben', 'de', { art: 'buchstaben', id: 'buchstaben-lang', frage: 'Wie heißt der Fachbegriff?', aussage: 'Pflanzen machen mit Licht Zucker: Foto…', wort: 'Fotosynthese', extra: 'v', niveau: 3 }),
 ];
 
 /** A wrong answer for any exercise, so every sample (and every pasted one) can be played wrong too. */
@@ -120,5 +131,11 @@ export function falscheAntwort(u: Uebung): Antwort {
       return { art: 'punkt', getippt: u.punkte.map((_, ziel) => ({ ziel, x: 0, y: 0 })) };
     case 'schreiben':
       return { art: 'schreiben', text: 'xyz' };
+    case 'zahlenstrahl':
+      return { art: 'zahlenstrahl', wert: u.richtig === u.von ? u.bis : u.von };
+    case 'markieren':
+      return { art: 'markieren', gewaehlt: [u.woerter.findIndex((_, i) => !u.richtig.includes(i)), ...u.richtig.slice(1)] };
+    case 'buchstaben':
+      return { art: 'buchstaben', text: [...u.wort].reverse().join('') + 'x' };
   }
 }

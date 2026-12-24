@@ -1,6 +1,7 @@
 // Walkthrough of the Lernquest kid app with Playwright: plays it like a child (map, class with village, hero, shop,
 // tasks, review, a chest, a round with a wrong and a right answer, result) on four screens and checks every screen for
-// sideways scrolling, cut text, buttons under 40 px, answers hidden under the check bar and console errors.
+// sideways scrolling, cut text, buttons under 40 px, answers hidden under the check bar and console errors, and with
+// axe-core for barriers (contrast, names, roles).
 // Also the projector of a boss fight (16:9 and 4:3). The boss fight goes through waiting, a question, the answer, the reveal and the win with faked server answers,
 // then the Boss-Rückblick by keyboard (Page Down starts it, Enter shows the solution, „Fertig“ goes back to the result).
 // Run `npm run spieltest` first, then `npm run rundgang [ordner]` (screenshots go there; default: the system's temp
@@ -20,6 +21,8 @@ const HIER = dirname(fileURLToPath(import.meta.url));
 const URL = process.env.LQ_URL || "http://localhost:4174/lernquest/";
 const ORDNER = process.argv[2] || join(tmpdir(), "lernquest-rundgang");
 const DATEN = readFileSync(join(HIER, "spieltest-daten.js"), "utf8");
+const WELT = readFileSync(join(HIER, "spieltest-welt.js"), "utf8");
+const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const HELFER = readFileSync(join(HIER, "spieltest-helfer.js"), "utf8");
 const GERAETE = [
   ["handy", 390, 844],
@@ -27,6 +30,22 @@ const GERAETE = [
   ["ipad", 820, 1180],
   ["quer", 1180, 820],
 ];
+
+/** Everything that is checked on a page: our own rules (seitenpruefung.mjs) and, on the phone and the wide iPad, axe-core
+ *  (contrast, names of buttons, roles; WCAG 2.2 A and AA). One rule of axe is off (experimental there): it wants every drawn
+ *  number of a button, like the count on a badge, word for word in the button's spoken name. The damage over the boss is left
+ *  out: it is always caught fading away. */
+async function seite(p, geraet) {
+  const befunde = await p.evaluate(pruefen);
+  if (geraet !== "handy" && geraet !== "quer") return befunde;
+  if (!(await p.evaluate(() => !!window.axe))) await p.evaluate(AXE);
+  const axe = await p.evaluate(async () => {
+    const r = await window.axe.run({ exclude: [".lq-schaden"] }, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"], rules: { "label-content-name-mismatch": { enabled: false } }, resultTypes: ["violations"] });
+    return r.violations.flatMap((v) => v.nodes.slice(0, 3).map((n) => `axe ${v.id}: ${n.target.join(" ")} (${(n.any[0]?.message || n.all[0]?.message || v.help).slice(0, 160)})`));
+  });
+  return [...befunde, ...axe];
+}
+
 /** What the dead server (127.0.0.1:9) answers in this walkthrough. */
 const KLASSE = {
   lq_klasse_ansicht: {
@@ -233,7 +252,7 @@ async function beamerRundgang(browser, [geraet, w, h]) {
           `${geraet}-${String(++n).padStart(2, "0")}-${name}.png`,
         ),
       });
-      for (const b of await p.evaluate(pruefen)) befunde.push(`${name}: ${b}`);
+      for (const b of await seite(p, geraet)) befunde.push(`${name}: ${b}`);
       if (erwartet && !(await p.locator(".lq-beamer").innerText()).includes(erwartet))
         befunde.push(`${name}: „${erwartet}“ fehlt`);
       if (knopf?.startsWith("Taste:")) {
@@ -260,6 +279,7 @@ async function rundgang(browser, [geraet, w, h]) {
     isMobile: w < 600,
   });
   const p = await ctx.newPage();
+  p.setDefaultTimeout(4000);
   const befunde = [];
   p.on("pageerror", (e) => befunde.push("Fehler: " + e));
   p.on(
@@ -333,7 +353,7 @@ async function rundgang(browser, [geraet, w, h]) {
         ),
         fullPage: ganz,
       });
-      for (const b of await p.evaluate(pruefen)) befunde.push(`${name}: ${b}`);
+      for (const b of await seite(p, geraet)) befunde.push(`${name}: ${b}`);
     } catch (e) {
       befunde.push(`${name}: ging nicht (${String(e).split("\n")[0]})`);
     }
@@ -374,10 +394,8 @@ async function rundgang(browser, [geraet, w, h]) {
     ganz: true,
     warte: 1200,
   });
-  await schritt("aufgaben", () => tab("Aufgaben").click(), { ganz: true });
-  await schritt("wiederholen", () => tab("Wiederholen").click(), {
-    ganz: true,
-  });
+  await schritt("ueben", () => tab("Üben").click(), { ganz: true });
+  await schritt("woche", () => knopf("Woche", true).click(), { ganz: true });
   await schritt("menue", () => p.locator(".lq-avatar").first().click(), {
     warte: 600,
   });
@@ -389,7 +407,7 @@ async function rundgang(browser, [geraet, w, h]) {
   await schritt("boss-karte", null, { ganz: true });
   await schritt(
     "boss-warten",
-    () => p.locator(".lq-boss-band").first().click(),
+    () => p.locator(".lq-karten-knopf.ist-boss, .lq-boss-band").first().click(),
     { warte: 1800 },
   );
   await schritt("boss-frage", () => (boss.phase = "frage"), { warte: 1600 });
@@ -447,9 +465,211 @@ async function rundgang(browser, [geraet, w, h]) {
   // The weekly goal clip (05.12.2026), when the round reached the goal and there are clips: seen, then „Weiter“.
   if (await p.locator(".lq-video-grund").count())
     await schritt("wochenvideo-weiter", () => p.locator(".lq-video-grund").getByRole("button", { name: "Weiter", exact: true }).click(), { warte: 800 });
-  await schritt("karte-danach", () => knopf("Zur Karte").click(), {
-    warte: 1800,
+  // The result leads on by itself („Weiter: …“); the map is a button there unless a chest waits too.
+  if (await knopf("Zur Karte").count())
+    await schritt("karte-danach", () => knopf("Zur Karte").click(), { warte: 1800 });
+  await ctx.close();
+  return befunde;
+}
+
+/** A child in the middle of the year (spieltest-welt.js): the long map in every subject, „Üben“, then „Leichter lesen“ from the
+ *  menu and the same pages and a round once more, where the larger text must still fit. */
+async function weltRundgang(browser, [geraet, w, h]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: w < 600 });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(3000);
+  const befunde = [];
+  p.on("pageerror", (e) => befunde.push("Fehler: " + e));
+  p.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text()) && befunde.push("Konsole: " + m.text()));
+  await p.route("http://127.0.0.1:9/**", (r) => r.abort());
+  let n = 0;
+  const schritt = async (name, tun, warte = 700) => {
+    try {
+      if (tun) await tun();
+      await p.waitForTimeout(warte);
+      await p.screenshot({ path: join(ORDNER, `${geraet}-welt-${String(++n).padStart(2, "0")}-${name}.png`) });
+      for (const b of await seite(p, geraet)) befunde.push(`welt ${name}: ${b}`);
+    } catch (e) {
+      befunde.push(`welt ${name}: ging nicht (${String(e).split("\n")[0]})`);
+    }
+  };
+  const knopf = (t, exact = false) => p.getByRole("button", { name: t, exact }).first();
+  const tab = (t) => p.locator(".lq-leiste button", { hasText: t }).first();
+  const rollen = (anteil) => p.locator(".lq-inhalt-karte").evaluate((e, a) => e.scrollTo(0, (e.scrollHeight - e.clientHeight) * a), anteil);
+  await p.goto(URL);
+  await p.evaluate(DATEN);
+  await p.evaluate(WELT);
+  await p.reload();
+  await p.waitForTimeout(1500);
+  await schritt("karte");
+  await schritt("karte-oben", () => rollen(0));
+  await schritt("karte-unten", () => rollen(1));
+  for (const f of ["Geographie", "Mathematik"]) await schritt("karte-" + f.toLowerCase(), () => knopf(f, true).click());
+  await schritt("ueben", () => tab("Üben").click());
+  await schritt("menue", () => p.locator(".lq-avatar").first().click());
+  await schritt("leicht-menue", () => p.getByRole("switch", { name: /Leichter lesen/ }).click());
+  await p.keyboard.press("Escape");
+  await schritt("leicht-ueben");
+  await schritt("leicht-woche", () => knopf("Woche", true).click());
+  await schritt("leicht-held", () => tab("Held").click(), 1000);
+  await schritt("leicht-karte", () => tab("Karte").click());
+  await knopf("Englisch", true).click();
+  await p.evaluate(HELFER);
+  await schritt("leicht-runde", () => p.locator(".lq-wegpunkt button:not([disabled])").first().click(), 1300);
+  for (let i = 0; i < 24 && !(await p.locator(".lq-ergebnis").count()); i++) {
+    await p.evaluate((r) => T.solve(r), i !== 1).catch(() => {});
+    await p.waitForTimeout(200);
+    if (await p.getByRole("button", { name: "Prüfen" }).count()) await knopf("Prüfen").click().catch(() => {});
+    if (i < 6) await schritt(`leicht-aufgabe-${i + 1}`, null, 500);
+    const weiter = p.locator(".lq-fuss").getByRole("button", { name: "Weiter", exact: true });
+    if (await weiter.count()) await weiter.click().catch(() => {});
+    await p.waitForTimeout(350);
+  }
+  await schritt("leicht-ergebnis", async () => {
+    if (!(await p.locator(".lq-ergebnis").count())) throw new Error("kein Ende");
+  }, 3000);
+  await ctx.close();
+  return befunde;
+}
+
+/** Dorf 2.0 (23.12.2026): what a server with supabase/migrations/20261214_lernquest_dorf_zwei.sql answers (taken from a
+ *  local run of that migration). Without these fields the app stays as it was – the walkthrough above plays that. */
+const DORF_ZWEI = {
+  stand: {
+    xp: 5000, muenzen: 2400, truhen: 3, pfad: 9, talente: { fleiss: 1 }, quests: [],
+    inventar: ["wollmuetze", "stirnband", "entdeckerhut"],
+    moebel: ["m-korb", "m-fass", "m-globus", "m-thron", "m-spiegel", "m-goldbaum", "m-vogelhaus"],
+  },
+  haus: (ich, platz) => ({
+    ich, platz, haus: ich ? 2 : 4, name: ich ? "Mia K." : "Ben", rest: 4, gegruesst: false, heldenstufe: 13,
+    innen: ich
+      ? { wand: 0, boden: 0, dinge: [["m-bett", 0, 0], ["m-kiste", 2, 0], ["m-tisch", 2, 2], ["m-hocker", 3, 2]] }
+      : { wand: 5, boden: 3, dinge: [["m-bett", 0, 0], ["m-thron", 3, 3], ["m-globus", 5, 1], ["m-spiegel", -1, 4], ["m-weltentor", 2, 6]] },
+    aussen: ich ? [null, null] : ["m-goldbaum", null],
+    avatar: ich ? { kopf: "wollmuetze", frisur: "zoepfe" } : { haut: 3, kopf: "kappe", frisur: "locken", kleidung: "kapuzenpulli" },
+    aussehen: null, quests: 1, sammlung: 15, waechter: 0,
+    gruesse: ich ? [{ von: "Ben", art: "stern", tag: "2026-12-22" }] : [],
+  }),
+};
+DORF_ZWEI.dorf = {
+  ...KLASSE.lq_dorf,
+  haeuser: {
+    an: true, ich: 0, gruesse: 1,
+    plaetze: [2, 4, 1, 3, null].map((stufe, i) => ({ stufe, aussehen: null, aussen: stufe === null ? null : [i === 1 ? "m-goldbaum" : null, null] })),
+  },
+};
+
+/** The new pages of Dorf 2.0, played like a child: hero path, room, visit, smithy, a story chapter. */
+async function dorfZweiRundgang(browser, [geraet, w, h]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: w < 600 });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(3000);
+  const befunde = [];
+  p.on("pageerror", (e) => befunde.push("Fehler: " + e));
+  p.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text()) && befunde.push("Konsole: " + m.text()));
+  let stand = {};
+  const kopf = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  await p.route("http://127.0.0.1:9/**", (r) => {
+    if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: kopf });
+    const fn = r.request().url().split("/rpc/")[1];
+    const a = JSON.parse(r.request().postData() || "{}");
+    const neu = (x) => (stand = { ...stand, ...x });
+    const body = {
+      lq_klasse_ansicht: () => KLASSE.lq_klasse_ansicht,
+      lq_dorf: () => DORF_ZWEI.dorf,
+      lq_besuch: () => DORF_ZWEI.haus(a.p_platz === 0, a.p_platz),
+      lq_gruessen: () => ({ ...DORF_ZWEI.haus(false, a.p_platz), gegruesst: true, rest: 3 }),
+      lq_haus_einrichten: () => ({ dorf: DORF_ZWEI.dorf }),
+      lq_pfad_holen: () => ({ muenzen: 80, truhen: 1, stand: neu({ pfad: 13, muenzen: stand.muenzen + 80, truhen: stand.truhen + 1 }) }),
+      lq_talente_setzen: () => neu({ talente: a.p_talente }),
+      lq_moebel_kaufen: () => neu({ moebel: [...stand.moebel, a.p_moebel] }),
+      lq_schmieden: () => ({ teil: "kescher", moebel: null, seltenheit: 1, stand: neu({ inventar: [...stand.inventar.filter((t) => t !== a.p_a && t !== a.p_b), "kescher"] }) }),
+      lq_truhe_oeffnen: () => ({ teil: null, moebel: "m-kerzen", seltenheit: 0, doppelt: false, muenzen: 0, stand: neu({ truhen: stand.truhen - 1, moebel: [...stand.moebel, "m-kerzen"] }) }),
+    }[fn]?.();
+    return body === undefined ? r.abort() : r.fulfill({ status: 200, contentType: "application/json", headers: kopf, body: JSON.stringify(body) });
   });
+  let n = 0;
+  const schritt = async (name, tun, warte = 900) => {
+    try {
+      if (tun) await tun();
+      await p.waitForTimeout(warte);
+      await p.screenshot({ path: join(ORDNER, `${geraet}-dorf2-${String(++n).padStart(2, "0")}-${name}.png`) });
+      for (const b of await seite(p, geraet)) befunde.push(`dorf2 ${name}: ${b}`);
+    } catch (e) {
+      befunde.push(`dorf2 ${name}: ging nicht (${String(e).split("\n")[0]})`);
+    }
+  };
+  const knopf = (t, exact = false) => p.getByRole("button", { name: t, exact }).first();
+  const tab = (t) => p.locator(".lq-leiste button", { hasText: t }).first();
+  await p.goto(URL);
+  await p.evaluate(DATEN);
+  stand = await p.evaluate((neu) => {
+    const d = JSON.parse(localStorage.getItem("lernquest:daten"));
+    // the story opens once enough exercises are known
+    const tag = Math.floor(Date.now() / 86400000);
+    const gelernt = ["s1", "s2"].flatMap((s) => d.pakete[s].uebungen.filter((u) => u.art !== "punkt").map((u, i) => [`${s}/${u.id}`, [1 + (i % 3), tag + (i % 4) - 1]]));
+    d.stand = { ...d.stand, ...neu, leitner: Object.fromEntries(gelernt) };
+    localStorage.setItem("lernquest:daten", JSON.stringify(d));
+    return d.stand;
+  }, DORF_ZWEI.stand);
+  await p.reload();
+  await p.waitForTimeout(1500);
+  await schritt("karte");
+  // since 23.12.2026 path and story are buttons on the map, and cards under „Üben“
+  await schritt("pfad", () => p.locator(".lq-karten-knopf", { hasText: "Pfad" }).click());
+  await schritt("pfad-geholt", () => knopf("Abholen").click());
+  await schritt("dorf", () => tab("Klasse").click(), 2300);
+  await schritt("mein-haus", () => knopf("Mein Haus: ansehen").click());
+  await schritt("zimmer", () => p.locator(".lq-dialog").getByRole("button", { name: "Hineingehen" }).click(), 1300);
+  await schritt("zimmer-stellen", async () => {
+    await p.locator(".lqd-ware", { hasText: "Korb" }).first().click();
+    await p.waitForTimeout(300);
+    await p.locator(".lqd-frei").nth(9).click();
+  });
+  for (const f of ["Wand", "Draußen", "Farben"]) await schritt("zimmer-" + f.toLowerCase().replace("ß", "ss"), () => p.getByRole("tab", { name: f }).click(), 500);
+  await schritt("besuch", async () => {
+    await knopf("Zum Dorf").click();
+    await p.waitForTimeout(1500);
+    // houses are drawn in the picture: the free-standing part of one may lie under a tree
+    await p.locator('[aria-label*="besuchen"],[aria-label^="Haus von"]').first().click({ force: true });
+  }, 1300);
+  await schritt("besuch-gruss", () => p.locator(".lqd-sticker-wahl button").first().click());
+  await schritt("schmiede", async () => {
+    await knopf("Zum Dorf").click();
+    await p.waitForTimeout(1500);
+    await p.locator('[aria-label*="chmiede"]').first().click({ force: true });
+  }, 1300);
+  await schritt("schmiede-fertig", async () => {
+    await p.locator(".lqd-schmiede .lqd-ware").nth(0).click();
+    await p.locator(".lqd-schmiede .lqd-ware").nth(1).click();
+    await knopf("Schmieden").click();
+  }, 2400);
+  // the chest and the story last: a round played offline waits to be sent
+  await p.reload();
+  await p.waitForTimeout(1200);
+  await tab("Karte").click();
+  await schritt("geschichte", () => p.locator(".lq-karten-knopf", { hasText: "Kapitel" }).click(), 1300);
+  await p.evaluate(HELFER);
+  const gesehen = new Set();
+  const da = await p.locator(".lqd-geschichte").count();
+  for (let i = 0; da && i < 60 && !(await p.locator(".lqd-lohn").count()); i++) {
+    if (await p.locator(".lq-uebung").count()) {
+      if (!gesehen.has("runde")) await schritt("geschichte-runde", null, 100);
+      gesehen.add("runde");
+      await p.evaluate(() => T.solve(true)).catch(() => {});
+      await p.waitForTimeout(200);
+      const weiter = p.locator(".lq-fuss").getByRole("button", { name: "Weiter", exact: true });
+      if (await weiter.count()) await weiter.click().catch(() => {});
+    } else if (await p.locator(".lqd-wahl").count()) {
+      if (!gesehen.has("wahl")) await schritt("geschichte-wahl", null, 100);
+      gesehen.add("wahl");
+      await p.locator(".lqd-wahl button").first().click().catch(() => {});
+    } else await p.locator(".lqd-geschichte > .lq-knopf").click().catch(() => {});
+    await p.waitForTimeout(400);
+  }
+  await schritt("geschichte-lohn", async () => {
+    if (!(await p.locator(".lqd-lohn").count())) throw new Error("kein Ende");
+  }, 1500);
   await ctx.close();
   return befunde;
 }
@@ -463,14 +683,30 @@ const BEAMER = [
   ["beamer", 1280, 720],
   ["beamer-4zu3", 1024, 768],
 ];
-const alle = await Promise.all([
-  ...GERAETE.map((g) => rundgang(browser, g)),
-  ...BEAMER.map((g) => beamerRundgang(browser, g)),
-]);
+// TEIL=welt,dorf2 plays only these parts, GERAET=handy only this screen
+const TEILE = [
+  ["kern", GERAETE, rundgang, ""],
+  ["beamer", BEAMER, beamerRundgang, ""],
+  ["dorf2", GERAETE, dorfZweiRundgang, " Dorf 2.0"],
+  ["welt", GERAETE, weltRundgang, " Mitten im Jahr"],
+];
+const nur = (process.env.TEIL || "").split(",").filter(Boolean);
+const nurGeraet = (process.env.GERAET || "").split(",").filter(Boolean);
+const laeufe = TEILE.filter(([teil]) => !nur.length || nur.includes(teil)).flatMap(([, geraete, spiel, name]) =>
+  geraete.filter(([g]) => !nurGeraet.length || nurGeraet.includes(g)).map((g) => ({ g, spiel, name })),
+);
+// Four at a time: with all of them at once a small computer is so slow that good pages run into the time limits.
+const alle = [];
+let dran = 0;
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    for (let i = dran++; i < laeufe.length; i = dran++) alle[i] = await laeufe[i].spiel(browser, laeufe[i].g);
+  }),
+);
 await browser.close();
 let zahl = 0;
-[...GERAETE, ...BEAMER].forEach(([geraet, w, h], i) => {
-  console.log(`${geraet} (${w}×${h}): ${alle[i].length ? "" : "ok"}`);
+laeufe.forEach(({ g: [geraet, w, h], name }, i) => {
+  console.log(`${geraet}${name} (${w}×${h}): ${alle[i].length ? "" : "ok"}`);
   for (const b of alle[i]) console.log("  " + b);
   zahl += alle[i].length;
 });

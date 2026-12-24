@@ -1,0 +1,936 @@
+/* Dorf 2.0 (23.12.2026): smithy, rooms, hero's path, stories and the small movements of the village. Loaded with those
+   pages only. Same rules as lernquest.css (its test reads this file too): tokens only. „Bewegung reduzieren“ (.lq-ruhig in
+   lernquest.css) stops everything here. */
+
+/* — Small movements in the drawings — */
+.lq-tippbar {
+  cursor: pointer;
+}
+.lq-hopst {
+  animation: lqd-hopst var(--lq-dauer-lang) var(--lq-feder);
+}
+@keyframes lqd-hopst {
+  0% {
+    transform: none;
+  }
+  20% {
+    transform: scale(1.1, 0.86);
+  }
+  50% {
+    transform: translateY(-9px) scale(0.95, 1.08);
+  }
+  78% {
+    transform: scale(1.05, 0.95);
+  }
+  100% {
+    transform: none;
+  }
+}
+.lq-wedelt,
+.lq-pendel,
+.lq-schaukelt {
+  animation: lqd-pendel 1.8s ease-in-out infinite alternate;
+}
+.lq-wedelt {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation-duration: 0.4s;
+}
+.lq-schaukelt {
+  animation-duration: 2.6s;
+}
+.lq-wetterhahn {
+  animation: lqd-pendel 4s ease-in-out infinite alternate;
+}
+@keyframes lqd-pendel {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+.lq-lichtpunkt,
+.lq-funkelt {
+  animation: lqd-funkelt 2.2s ease-in-out infinite alternate;
+}
+@keyframes lqd-funkelt {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+.lq-flamme {
+  animation: lqd-flamme 0.7s ease-in-out infinite alternate;
+}
+@keyframes lqd-flamme {
+  from {
+    transform: scale(1, 0.94) skewX(-2deg);
+  }
+  to {
+    transform: scale(0.95, 1.07) skewX(3deg);
+  }
+}
+.lq-schwebt {
+  animation: lqd-schwebt 2.4s ease-in-out infinite alternate;
+}
+@keyframes lqd-schwebt {
+  to {
+    transform: translateY(-5px);
+  }
+}
+.lq-atmet {
+  animation: lqd-atmet 2s ease-in-out infinite alternate;
+}
+@keyframes lqd-atmet {
+  to {
+    transform: scale(1.04, 1.07);
+  }
+}
+.lq-fisch {
+  animation: lqd-fisch 3.6s ease-in-out infinite alternate;
+}
+@keyframes lqd-fisch {
+  from {
+    transform: translateX(-3px);
+  }
+  to {
+    transform: translateX(4px);
+  }
+}
+.lq-wirbel {
+  animation: lqd-wirbel 9s linear infinite;
+}
+@keyframes lqd-wirbel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.lq-wasserspiel {
+  animation: lqd-funkelt 0.8s ease-in-out infinite alternate;
+}
+.lq-kuckuck {
+  animation: lqd-kuckuck 8s step-end infinite;
+}
+@keyframes lqd-kuckuck {
+  0%,
+  88% {
+    opacity: 0;
+  }
+  90%,
+  100% {
+    opacity: 1;
+  }
+}
+.lq-schmetterling {
+  animation: lqd-flattern 7s ease-in-out infinite alternate;
+}
+@keyframes lqd-flattern {
+  25% {
+    transform: translate(14px, -12px);
+  }
+  50% {
+    transform: translate(26px, 3px);
+  }
+  75% {
+    transform: translate(10px, -7px);
+  }
+  100% {
+    transform: translate(-8px, -14px);
+  }
+}
+/* The duration of each cloud stands on it. */
+.lq-wolkenzug {
+  pointer-events: none;
+  animation: lqd-wolkenzug 80s linear infinite;
+}
+@keyframes lqd-wolkenzug {
+  from {
+    transform: translateX(-320px);
+  }
+  to {
+    transform: translateX(520px);
+  }
+}
+.lq-ruft {
+  animation: lqd-schwebt 0.8s ease-in-out infinite alternate;
+}
+
+/* — Pictures of furniture — */
+.lq-moebelbild {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lqd-waren {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--lq-a-2);
+}
+.lqd-ware {
+  --rand: var(--lq-selten-1);
+  --platte: var(--lq-selten-1-flaeche);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lq-a-1);
+  min-width: 0;
+  padding: var(--lq-a-2);
+  border: 0;
+  border-radius: var(--lq-r);
+  background: var(--platte);
+  color: var(--lq-schrift);
+  font-size: var(--lq-t-klein);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  transition: transform var(--lq-dauer-kurz);
+}
+.lqd-ware.lq-s-1,
+.lqd-platz.lq-s-1 {
+  --rand: var(--lq-selten-2);
+  --platte: var(--lq-selten-2-flaeche);
+}
+.lqd-ware.lq-s-2,
+.lqd-platz.lq-s-2 {
+  --rand: var(--lq-selten-3);
+  --platte: var(--lq-selten-3-flaeche);
+}
+.lqd-ware.lq-s-3,
+.lqd-platz.lq-s-3 {
+  --rand: var(--lq-selten-4);
+  --platte: var(--lq-selten-4-flaeche);
+}
+.lqd-ware.lq-s-4,
+.lqd-platz.lq-s-4 {
+  --rand: var(--lq-selten-5);
+  --platte: var(--lq-selten-5-flaeche);
+}
+button.lqd-ware:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.lqd-ware[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px var(--rand);
+}
+.lqd-ware > :first-child {
+  width: 72px;
+  height: 72px;
+}
+.lqd-ware > span:not(:first-child) {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.lqd-ware small {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-a-1);
+  margin-top: auto;
+  color: var(--lq-gedaempft);
+  font-size: var(--lq-t-klein);
+}
+.lqd-ware small svg {
+  width: 18px;
+  height: 18px;
+}
+.lqd-ware .lqd-zu-teuer {
+  opacity: 0.75;
+}
+.lqd-seiten {
+  display: flex;
+  width: 100%;
+  gap: var(--lq-a-1);
+  margin-top: auto;
+}
+.lqd-seiten button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-karte);
+  font-size: var(--lq-t-klein);
+  font-weight: 800;
+}
+.lqd-seiten button[aria-pressed='true'] {
+  background: var(--lq-primary);
+  color: var(--lq-auf-farbe);
+}
+
+/* — Inside a house — */
+.lqd-zimmer,
+.lqd-schmiede,
+.lqd-pfadseite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-3);
+  width: min(100%, 720px);
+  margin-inline: auto;
+}
+.lqd-raum-rahmen {
+  position: relative;
+}
+.lqd-raum {
+  display: block;
+  width: 100%;
+  max-height: 58vh;
+  border-radius: var(--lq-r);
+  background: var(--lq-primary-flaeche);
+  touch-action: manipulation;
+}
+.lqd-von-aussen {
+  max-height: 40vh;
+}
+.lqd-ding {
+  cursor: pointer;
+  outline: none;
+}
+.lqd-ding:focus-visible,
+.lqd-frei:focus-visible {
+  outline: 3px solid var(--lq-fokus);
+}
+.lqd-gewaehlt {
+  fill: var(--lq-gold);
+  opacity: 0.75;
+}
+.lqd-ding.an > g {
+  animation: lqd-schwebt 0.7s ease-in-out infinite alternate;
+}
+.lqd-frei {
+  fill: var(--lq-gold);
+  fill-opacity: 0.34;
+  stroke: var(--lq-auf-farbe);
+  stroke-width: 1;
+  cursor: pointer;
+}
+.lqd-frei:hover {
+  fill-opacity: 0.7;
+}
+.lqd-greifer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lq-a-2);
+  margin-top: var(--lq-a-2);
+  padding: var(--lq-a-3);
+  border-radius: var(--lq-r);
+  background: var(--lq-karte);
+  box-shadow: inset 0 0 0 2px var(--lq-gold);
+}
+.lqd-greifer > span {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+}
+.lqd-greifer small {
+  color: var(--lq-gedaempft);
+  font-size: var(--lq-t-klein);
+}
+.lqd-greifer .lq-knopf {
+  flex: 1;
+  width: auto;
+  padding-inline: var(--lq-a-4);
+  font-size: var(--lq-t-text);
+}
+.lqd-kaufen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-2);
+}
+.lqd-kaufen h2 {
+  margin: 0;
+  font-size: var(--lq-t-gross);
+}
+.lqd-klein-haus {
+  position: absolute;
+  top: var(--lq-a-2);
+  right: var(--lq-a-2);
+  width: 24%;
+  max-width: 130px;
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-karte);
+}
+.lqd-regal,
+.lqd-post,
+.lqd-talente,
+.lqd-pfad,
+.lqd-szenen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lqd-regal {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--lq-a-2);
+}
+.lqd-regal li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--lq-a-2);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-karte);
+  font-size: var(--lq-t-klein);
+  text-align: center;
+}
+.lqd-regal b {
+  font-size: var(--lq-t-gross);
+}
+.lqd-post {
+  display: flex;
+  gap: var(--lq-a-2);
+  overflow-x: auto;
+}
+.lqd-post li {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-2);
+  max-width: 230px;
+  padding: var(--lq-a-2) var(--lq-a-3);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-gold-flaeche);
+  font-size: var(--lq-t-klein);
+}
+.lqd-sticker .gold {
+  fill: var(--lq-gold);
+}
+.lqd-sticker .tief {
+  fill: var(--lq-gold-tief);
+}
+.lqd-herz {
+  color: var(--lq-herz);
+}
+.lqd-herz svg {
+  width: 40px;
+  height: 40px;
+}
+.lqd-sticker-wahl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--lq-a-2);
+}
+.lqd-sticker-wahl button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lq-a-1);
+  padding: var(--lq-a-3);
+  border: 0;
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-grund);
+  font-weight: 800;
+}
+.lqd-sticker-wahl button:active {
+  transform: scale(0.95);
+}
+
+/* — Smithy — */
+.lqd-esse {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--lq-r);
+}
+.lqd-esse-bild {
+  display: block;
+  width: 100%;
+}
+.lqd-bruno {
+  position: absolute;
+  right: 1%;
+  bottom: 2%;
+  width: 34%;
+  height: auto;
+}
+.lqd-hammer {
+  opacity: 0;
+}
+.lqd-esse.schlag .lqd-hammer {
+  opacity: 1;
+  animation: lqd-hammer 420ms cubic-bezier(0.6, 0, 1, 1) infinite;
+}
+.lqd-esse.schlag .lqd-feuer {
+  animation-duration: 0.25s;
+}
+@keyframes lqd-hammer {
+  0%,
+  30% {
+    transform: rotate(42deg);
+  }
+  92%,
+  100% {
+    transform: rotate(-14deg);
+  }
+}
+.lqd-ergebnis {
+  position: absolute;
+  inset: 8% 32% 24% 32%;
+  display: grid;
+  place-items: center;
+  border-radius: var(--lq-r-pille);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lq-gold) 85%, transparent), transparent);
+  animation: lqd-da var(--lq-dauer-lang) var(--lq-feder);
+}
+.lqd-ergebnis > * {
+  width: 80%;
+  height: 80%;
+  min-height: 0;
+}
+@keyframes lqd-da {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-30deg);
+  }
+}
+.lqd-neu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.lqd-neu :is(h2, p) {
+  margin: 0;
+}
+.lqd-plaetze {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lq-a-3);
+}
+.lqd-platz {
+  --rand: var(--lq-linie);
+  --platte: var(--lq-karte);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 78px;
+  padding: var(--lq-a-1);
+  border: 0;
+  border-radius: var(--lq-r);
+  background: var(--platte);
+  box-shadow: inset 0 0 0 3px var(--rand);
+  color: var(--lq-gedaempft);
+  font-size: var(--lq-t-gross);
+  font-weight: 800;
+}
+.lqd-platz small {
+  font-size: var(--lq-t-klein);
+}
+.lqd-platz > :is(svg, .lq-teil-bild) {
+  width: 100%;
+  height: 100%;
+}
+.lqd-pfeil {
+  font-size: var(--lq-t-h3);
+}
+.lqd-seltenheiten {
+  width: 100%;
+}
+.lqd-seltenheiten button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  padding-inline: var(--lq-a-1);
+}
+
+/* — The hero's path — */
+.lqd-holen {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-3);
+  padding: var(--lq-a-3) var(--lq-a-4);
+  border-radius: var(--lq-r);
+  background: var(--lq-gold-flaeche);
+}
+.lqd-holen p {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.lqd-holen span {
+  color: var(--lq-gold-schrift);
+  font-size: var(--lq-t-klein);
+}
+.lqd-holen .lq-knopf {
+  width: auto;
+  padding-inline: var(--lq-a-4);
+}
+.lqd-talente {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-2);
+}
+.lqd-talente li {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-2);
+  padding: var(--lq-a-2);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-grund);
+}
+.lqd-talente li.an {
+  background: var(--lq-primary-flaeche);
+}
+.lqd-talente li > svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: var(--lq-herz);
+}
+.lqd-talente li > span:not(.lqd-talent-wahl) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lqd-talente small {
+  font-size: var(--lq-t-klein);
+}
+.lqd-talent-wahl {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-1);
+}
+.lqd-talent-wahl button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-primary);
+  color: var(--lq-auf-farbe);
+  font-size: var(--lq-t-gross);
+  font-weight: 800;
+}
+.lqd-talent-wahl button:disabled {
+  background: var(--lq-linie);
+  color: var(--lq-gedaempft);
+}
+.lqd-talent-wahl span {
+  display: flex;
+  gap: var(--lq-a-1);
+}
+.lqd-talent-wahl i {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-stern-aus);
+}
+.lqd-talent-wahl i.an {
+  background: var(--lq-gold-tief);
+}
+.lqd-pfad li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-3);
+  padding: var(--lq-a-2) 0;
+}
+.lqd-pfad li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  bottom: -50%;
+  left: 22px;
+  width: 6px;
+  background: var(--lq-linie);
+}
+.lqd-pfad li:is(.geholt, .offen):not(:last-child)::before {
+  background: var(--lq-gold);
+}
+.lqd-pfad-stufe {
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-linie);
+  font-size: var(--lq-t-gross);
+  font-weight: 800;
+}
+.lqd-pfad li:is(.geholt, .offen) .lqd-pfad-stufe {
+  background: var(--lq-gold);
+  color: var(--lq-auf-gold);
+}
+.lqd-pfad .hier .lqd-pfad-stufe {
+  box-shadow: 0 0 0 4px var(--lq-primary);
+}
+.lqd-pfad-lohn {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lq-a-1) var(--lq-a-3);
+  padding: var(--lq-a-2) var(--lq-a-3);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-karte);
+}
+.lqd-pfad .spaeter .lqd-pfad-lohn {
+  color: var(--lq-gedaempft);
+}
+.lqd-pfad-lohn b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-a-1);
+}
+.lqd-pfad-lohn b svg {
+  width: 24px;
+  height: 24px;
+}
+.lqd-pfad-lohn small {
+  flex-basis: 100%;
+  font-size: var(--lq-t-klein);
+}
+.lqd-pfad-lage {
+  width: 48px;
+  font-size: var(--lq-t-klein);
+}
+
+/* — Stories — */
+.lqd-seite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-3);
+}
+.lqd-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-3);
+}
+.lqd-kopf > div {
+  flex: 1;
+  min-width: 0;
+}
+.lqd-kopf h1 {
+  margin: 0;
+  font-size: var(--lq-t-gross);
+}
+.lqd-szenen {
+  display: flex;
+  gap: var(--lq-a-1);
+}
+.lqd-szenen li {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-linie);
+}
+.lqd-szenen .jetzt {
+  background: var(--lq-gold);
+}
+.lqd-szenen .fertig {
+  background: var(--lq-primary);
+}
+.lqd-buehne {
+  position: relative;
+  overflow: hidden;
+  height: min(38vh, 320px);
+  border-radius: var(--lq-r);
+  background: linear-gradient(var(--lq-event-vokabel-flaeche) 0 68%, var(--lq-primary-nacht) 68%);
+}
+.lqd-buehne-ort {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: max(100%, 320px);
+  height: auto;
+  transform: translateX(-50%);
+}
+.lqd-buehne-person {
+  position: absolute;
+  right: 6%;
+  bottom: 4%;
+  height: 84%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: end center;
+}
+.lqd-buehne-person > * {
+  width: 100%;
+  height: 100%;
+}
+.lqd-buehne-held {
+  position: absolute;
+  left: 4%;
+  bottom: 2%;
+  width: auto;
+  height: 58%;
+}
+.lqd-nebel {
+  position: absolute;
+  inset: auto -30% -10% -30%;
+  height: 34%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--lq-silber) 80%, transparent);
+  opacity: calc(var(--nebel) * 0.75);
+  transition: opacity 1.2s;
+  pointer-events: none;
+  animation: lqd-nebel 9s ease-in-out infinite alternate;
+}
+.lqd-nebel.zwei {
+  inset: 2% -50% auto -10%;
+  height: 34%;
+  animation-delay: -5s;
+  opacity: calc(var(--nebel) * 0.5);
+}
+@keyframes lqd-nebel {
+  from {
+    transform: translateX(-7%);
+  }
+  to {
+    transform: translateX(7%);
+  }
+}
+.lqd-rede {
+  padding: var(--lq-a-4);
+  border-radius: var(--lq-r);
+  background: var(--lq-karte);
+  font-size: var(--lq-t-gross);
+  line-height: 1.4;
+  animation: lq-hoch var(--lq-dauer) ease-out;
+}
+.lqd-rede small {
+  color: var(--lq-gedaempft);
+  font-size: var(--lq-t-klein);
+}
+.lqd-rede p {
+  margin: var(--lq-a-1) 0 0;
+}
+.lqd-einheit {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-1);
+  color: var(--lq-ok);
+  font-size: var(--lq-t-text);
+}
+.lqd-einheit i {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-stern-aus);
+}
+.lqd-einheit i.an {
+  background: var(--lq-gold);
+}
+.lqd-wahl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-3);
+}
+.lqd-wahl .lq-knopf {
+  flex-direction: column;
+  height: auto;
+  padding-block: var(--lq-a-2);
+}
+.lqd-wahl small {
+  display: block;
+  font-size: var(--lq-t-klein);
+}
+.lqd-frage p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.lqd-lohn {
+  align-items: center;
+  text-align: center;
+}
+.lqd-lohn > :is(h1, p) {
+  margin: 0;
+}
+.lqd-lohn > .lq-knopf {
+  align-self: stretch;
+}
+.lqd-lohn-reihe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--lq-a-3);
+}
+.lqd-lohn-stueck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 136px;
+  padding: var(--lq-a-3);
+  border-radius: var(--lq-r);
+  background: var(--lq-gold-flaeche);
+}
+.lqd-lohn-stueck > :first-child {
+  width: 96px;
+  height: 96px;
+}
+.lqd-lohn-stueck small {
+  font-size: var(--lq-t-klein);
+}
+
+/* — Cards on the map, words of a tapped place — */
+.lqd-abenteuer {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-3);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--lq-a-2) var(--lq-a-3);
+  border: 0;
+  border-radius: var(--lq-r);
+  background: var(--lq-gold-flaeche);
+  text-align: left;
+  transition: transform var(--lq-dauer-kurz);
+}
+.lqd-abenteuer:active {
+  transform: scale(0.98);
+}
+.lqd-abenteuer-quest {
+  background: var(--lq-event-eigen-flaeche);
+}
+.lqd-abenteuer > span:not(.lqd-abenteuer-bild) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lqd-abenteuer small {
+  font-size: var(--lq-t-klein);
+}
+.lqd-abenteuer i {
+  padding: var(--lq-a-2) var(--lq-a-4);
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-primary);
+  color: var(--lq-auf-farbe);
+  font-style: normal;
+  font-weight: 800;
+}
+.lqd-abenteuer-bild {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+.lqd-abenteuer-bild svg {
+  width: 100%;
+  height: 100%;
+}
+.lqd-notiz {
+  margin: 0;
+  padding: var(--lq-a-3);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-gold-flaeche);
+}
+
+/* Both places stay a finger wide, also in the narrow columns of a tablet. */
+.lqd-seiten {
+  flex-wrap: wrap;
+}
+.lqd-seiten button {
+  flex: 1 0 44px;
+}

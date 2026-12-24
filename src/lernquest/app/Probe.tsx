@@ -5,8 +5,11 @@ import { useState } from 'react';
 import { ladeProbe, probeTest, PROBEN, schwachePunkte, speichereProbe, stationPaket, type ProbeStand } from '../probe';
 import { mitZahl, naechsteRunde, rundenFazit, rundenGeschafft, rundenStufen, rundenZahl, rundeVon, sterne } from '../rules';
 import { LEERER_STAND, type Paket, type Uebung } from '../types';
-import { Sterne, SternIcon, type Screen } from './LernquestApp';
-import { HakenIcon, Runde } from './Runde';
+import { Sterne } from './Fortschritt';
+import { SternIcon } from './icons';
+import type { Screen } from './screen';
+import { HakenIcon } from './icons';
+import { Runde } from './Runde';
 import { useZurueck } from './zurueck';
 import { ton } from './ton';
 

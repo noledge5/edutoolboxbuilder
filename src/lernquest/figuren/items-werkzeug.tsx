@@ -72,6 +72,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     name: 'Angel',
     platz: 'hand-rechts',
     seltenheit: 1,
+    imGriff: 'rotate(6)',
     rahmen: [-14, -80, 58, 94],
     zeichnung: () => (
       <g>
@@ -123,6 +124,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     name: 'Kompass',
     platz: 'hand-rechts',
     seltenheit: 2,
+    imGriff: 'rotate(18)',
     rahmen: [-24, -50, 48, 64],
     zeichnung: () => (
       <g>
@@ -157,6 +159,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     name: 'Dreizack',
     platz: 'hand-rechts',
     seltenheit: 3,
+    imGriff: 'rotate(10)',
     rahmen: [-24, -92, 80, 108],
     zeichnung: () => (
       <g transform="rotate(20)">
@@ -191,6 +194,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     platz: 'hand-rechts',
     seltenheit: 4,
     bewegt: true,
+    imGriff: 'rotate(12)',
     rahmen: [-26, -110, 78, 126],
     zeichnung: (zeit) => {
       const w = Math.sin(zeit * 13);
@@ -200,7 +204,7 @@ export const WERKZEUG_ITEMS: Item[] = [
           {stiel(14, -50, 7, P.gold)}
           <circle cx="0" cy="-60" r="9" {...flaeche(P.blau)} />
           <circle cx={jx * 0.5} cy="-80" r={(15 + w * 2).toFixed(1)} fill={P.gelbHell} opacity={(0.3 + 0.15 * w).toFixed(2)} />
-          <path transform={`translate(${jx.toFixed(2)} 0)`} d="M7 -100 L-10 -78 L-1 -78 L-7 -64 L11 -86 L2 -86 Z" {...flaeche(w > -0.3 ? P.gelb : P.gelbHell, 2.5)} />
+          <path transform={`translate(${jx.toFixed(2)} 0)`} d="M7 -100 L-10 -78 L-1 -78 L-7 -64 L11 -86 L2 -86 Z" {...flaeche(w > -0.3 ? P.gelb : P.gold, 2.5)} />
         </g>
       );
     },
@@ -228,6 +232,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     name: 'Regenschirm',
     platz: 'hand-rechts',
     seltenheit: 1,
+    imGriff: 'translate(4 0) rotate(34) scale(0.86)',
     rahmen: [-52, -98, 100, 112],
     zeichnung: () => (
       <g transform="rotate(12)">
@@ -244,6 +249,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     name: 'Gitarre',
     platz: 'hand-rechts',
     seltenheit: 2,
+    imGriff: 'translate(4 -26) rotate(20)',
     rahmen: [-30, -72, 64, 122],
     zeichnung: () => (
       <g transform="rotate(18)">
@@ -261,6 +267,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     name: 'Kescher',
     platz: 'hand-rechts',
     seltenheit: 2,
+    imGriff: 'rotate(14)',
     rahmen: [-22, -96, 64, 112],
     zeichnung: () => (
       <g transform="rotate(20)">
@@ -278,6 +285,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     name: 'Bogen',
     platz: 'hand-rechts',
     seltenheit: 3,
+    imGriff: 'rotate(8) scale(0.84)',
     rahmen: [-30, -62, 50, 124],
     zeichnung: () => (
       <g>
@@ -296,6 +304,8 @@ export const WERKZEUG_ITEMS: Item[] = [
     platz: 'hand-rechts',
     seltenheit: 3,
     bewegt: true,
+    offen: true,
+    imGriff: 'translate(8 14)',
     rahmen: [-30, -72, 66, 84],
     zeichnung: (zeit) => {
       const auf = Math.sin(zeit * 2) * 3;
@@ -341,6 +351,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     platz: 'hand-rechts',
     seltenheit: 4,
     bewegt: true,
+    imGriff: 'rotate(8) scale(0.84)',
     rahmen: [-34, -74, 54, 148],
     zeichnung: (zeit) => (
       <g>
@@ -362,6 +373,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     platz: 'hand-rechts',
     seltenheit: 5,
     bewegt: true,
+    imGriff: 'rotate(16)',
     rahmen: [-30, -102, 70, 118],
     zeichnung: (zeit) => (
       <g transform="rotate(18)">
@@ -379,6 +391,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     platz: 'hand-rechts',
     seltenheit: 5,
     bewegt: true,
+    imGriff: 'rotate(16)',
     rahmen: [-36, -106, 82, 120],
     zeichnung: (zeit) => {
       const mond = 'M6 -98 A22 22 0 1 0 22 -62 A17 17 0 1 1 6 -98 Z';
@@ -508,6 +521,7 @@ export const WERKZEUG_ITEMS: Item[] = [
     platz: 'hand-rechts',
     seltenheit: 5,
     bewegt: true,
+    imGriff: 'rotate(12)',
     rahmen: [-26, -122, 92, 138],
     zeichnung: (zeit) => {
       // A gold sceptre with a big ice crystal in a gold claw, a turquoise gem, snowflakes circling the crystal.
@@ -587,6 +601,42 @@ export const WERKZEUG_ITEMS: Item[] = [
         <path d="M17 -76 V-45 Q10 -42 4 -41 Q12 -52 11 -76 Z" fill={P.metallTief} opacity={0.6} />
         <path d="M-11 -50 V-70" fill="none" stroke={P.metallHell} strokeWidth={3.5} strokeLinecap="round" />
         <circle cx={0} cy={-69} r={4.5} {...flaeche(P.blauHell, 1.5)} />
+      </g>
+    ),
+  },
+  // 23.12.2026 (20261214_lernquest_dorf_zwei.sql): rewards of „Der Nebel des Vergessens“ (quests.ts)
+  {
+    id: 'nebellaterne',
+    name: 'Nebellaterne',
+    platz: 'hand-rechts',
+    seltenheit: 3,
+    imGriff: 'rotate(4)',
+    rahmen: [-14, -84, 62, 98],
+    zeichnung: () => (
+      <g transform="rotate(10)">
+        {stiel(12, -72, 7, P.holz)}
+        {rohr('M0 -72 H22 V-64', 5, P.metallTief)}
+        <path d="M10 -56 L22 -66 L34 -56 Z" {...flaeche(P.tinte, 2)} />
+        <rect x="11" y="-56" width="22" height="28" rx="4" {...flaeche(P.gelb, 2)} />
+        <path d="M26 -56 h3 a4 4 0 0 1 4 4 v20 a4 4 0 0 1 -4 4 h-5 Q30 -42 26 -56 Z" fill={P.goldTief} opacity={0.5} />
+        <path d="M22 -32 Q13 -38 20 -51 Q31 -40 22 -32 Z" fill={P.weiss} />
+        <rect x="9" y="-30" width="26" height="7" rx="3" {...flaeche(P.tinte, 2)} />
+      </g>
+    ),
+  },
+  {
+    id: 'goldfeder',
+    name: 'Goldene Feder',
+    platz: 'hand-rechts',
+    seltenheit: 3,
+    rahmen: [-16, -86, 60, 102],
+    zeichnung: () => (
+      <g transform="rotate(24)">
+        <path d="M0 16 L-4 2 H4 Z" {...flaeche(P.tinteTief, 1.5)} />
+        <path d="M0 0 Q-20 -22 -13 -52 Q-8 -72 6 -80 Q20 -58 15 -34 Q12 -14 0 0 Z" {...flaeche(P.gold)} />
+        <path d="M0 0 Q4 -40 6 -80 Q20 -58 15 -34 Q12 -14 0 0 Z" fill={P.goldTief} opacity={0.55} />
+        <path d="M-13 -40 L-4 -36 L-14 -30 Z M14 -40 L6 -33 L13 -27 Z" fill={P.goldHell} />
+        {rohr('M0 2 Q3 -36 5 -70', 3.5, P.creme)}
       </g>
     ),
   },

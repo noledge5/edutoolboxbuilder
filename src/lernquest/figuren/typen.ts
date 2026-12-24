@@ -28,6 +28,8 @@ export interface Teil {
   wie?: string;
   /** Places for items (`hut`, `hand-rechts`, …) in figure coordinates of the rest pose. They follow the part. */
   anker?: Record<string, Punkt>;
+  /** The closed fingers, drawn over a thing held in this part's hand, so it is gripped and not stuck on (23.12.2026). */
+  griff?: () => ReactNode;
   /** Scale for the items on an anchor (Held 4: hats 15 % larger on the wider block head). */
   ankerSkala?: Record<string, number>;
   /** Where and how large a particular item sits (overrides the anchor and its scale), e.g. hats by their width. */
@@ -116,6 +118,10 @@ export interface Item {
   seltenheit: 1 | 2 | 3 | 4 | 5;
   /** Behind the part that carries the anchor (a cape behind the body). */
   hinten?: boolean;
+  /** Held things: nothing closes round them (a shield on the arm, a book lying on the hand). Else the fingers lie on top. */
+  offen?: boolean;
+  /** Only in the hand: turned or moved so it leaves the face free (its icon stays as drawn), as an SVG transform. */
+  imGriff?: string;
   /** Headwear that covers the top of the head (cap, hat, helmet): on the hero the hair is cut at its brim (Held 4). */
   haube?: boolean;
   /** Worn on the forehead (a headband): on the hero it sits low like a hat's brim but cuts no hair. */

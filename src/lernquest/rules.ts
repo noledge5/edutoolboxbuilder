@@ -1,6 +1,7 @@
 // The rules of Lernquest: rounds of a station, checking answers, experience and hero level, stars, the weekly goal
 // and spaced repetition (Leitner boxes). Pure, so it is tested without a browser. The server applies the same reward
 // rules in `lq_runde_melden` (supabase/migrations/20261106_lernquest.sql); change both together.
+import { ohneZeichen, zahlText } from './formate';
 import { normalize } from '../share/normalize';
 import { seeded, shuffle } from '../model/zufall';
 import type { KlassenAufgabe, Niveau, Stand, TagesStand, Uebung, Zaehler } from './types';
@@ -91,7 +92,10 @@ export type Antwort =
   | { art: 'bild'; gewaehlt: number }
   /** One tap per point: which point was asked for and where the child tapped (percent of the picture). */
   | { art: 'punkt'; getippt: { ziel: number; x: number; y: number }[] }
-  | { art: 'schreiben'; text: string };
+  | { art: 'schreiben'; text: string }
+  | { art: 'zahlenstrahl'; wert: number }
+  | { art: 'markieren'; gewaehlt: number[] }
+  | { art: 'buchstaben'; text: string };
 
 /** How far from a point a tap may land, in percent of the picture. */
 export const PUNKT_RADIUS = 12;
@@ -226,6 +230,12 @@ export function istRichtig(u: Uebung, a: Antwort): boolean {
     }
     case 'schreiben':
       return a.art === 'schreiben' && u.loesungen.some((l) => gleicheAntwort(l, a.text));
+    case 'zahlenstrahl':
+      return a.art === 'zahlenstrahl' && Math.abs(a.wert - u.richtig) < 1e-6;
+    case 'markieren':
+      return a.art === 'markieren' && a.gewaehlt.length === u.richtig.length && u.richtig.every((i) => a.gewaehlt.includes(i));
+    case 'buchstaben':
+      return a.art === 'buchstaben' && gleich(a.text, u.wort);
   }
 }
 
@@ -250,6 +260,12 @@ export function richtigeAntwort(u: Uebung): Antwort {
       return { art: 'punkt', getippt: u.punkte.map(([x, y], ziel) => ({ ziel, x, y })) };
     case 'schreiben':
       return { art: 'schreiben', text: u.loesungen[0] };
+    case 'zahlenstrahl':
+      return { art: 'zahlenstrahl', wert: u.richtig };
+    case 'markieren':
+      return { art: 'markieren', gewaehlt: u.richtig };
+    case 'buchstaben':
+      return { art: 'buchstaben', text: u.wort };
   }
 }
 
@@ -282,6 +298,12 @@ export function loesungText(u: Uebung): string {
       return 'die grünen Punkte im Bild';
     case 'schreiben':
       return u.loesungen[0];
+    case 'zahlenstrahl':
+      return zahlText(u.richtig);
+    case 'markieren':
+      return u.richtig.map((i) => ohneZeichen(u.woerter[i])).join(', ');
+    case 'buchstaben':
+      return u.wort;
   }
 }
 
@@ -304,8 +326,12 @@ export function merksatz(u: Uebung): { frage: string; antwort: string } | null {
       const b = u.bilder[u.richtig] ?? '';
       return b.startsWith('img:') ? null : { frage: u.wort, antwort: b };
     }
+    case 'markieren':
+      return { frage: `${u.frage} ${u.woerter.join(' ')}`, antwort: loesungText(u) };
     case 'schreiben':
-      return { frage: u.aussage ? `${u.frage} ${u.aussage}` : u.frage, antwort: u.loesungen[0] };
+    case 'zahlenstrahl':
+    case 'buchstaben':
+      return { frage: u.aussage ? `${u.frage} ${u.aussage}` : u.frage, antwort: loesungText(u) };
     case 'punkt':
       return null;
   }
@@ -555,18 +581,55 @@ export const tagPlus = (tag: string, tage: number) => new Date((tagNummer(tag) +
 /** The key of an exercise card: lesson and exercise. */
 export const karteKey = (stunde: string, uebung: string) => `${stunde}/${uebung}`;
 
-/** A card after an answer: right moves it up a box (a new card starts in box 1), wrong back to box 1 (due tomorrow). */
-export function karteNach(alt: [number, number] | undefined, richtig: boolean, heuteNr: number): [number, number] {
-  const box = richtig ? Math.min(5, (alt?.[0] ?? 1) + 1) : 1;
-  return [box, heuteNr + ABSTAND[box]];
+/** Days a due day may move back to a quieter day, by box (23.12.2026): five new cards of one round then do not all come back on
+ *  the same day. */
+const SPIEL = [0, 0, 1, 1, 2, 4];
+
+/** How many cards are due on a day, for `karteNach`. */
+export function tagesLast(leitner: Stand['leitner']): (tag: number) => number {
+  const n = new Map<number, number>();
+  for (const [, due] of Object.values(leitner)) n.set(due, (n.get(due) ?? 0) + 1);
+  return (tag) => n.get(tag) ?? 0;
 }
 
-/** Cards due today or earlier, the most important first: the lowest box (still hard), then the most overdue. */
+/**
+ * A card after an answer (smarter since 23.12.2026). Right moves it up a box (a new card starts in box 1), and:
+ * – asked again much too early (before half its gap is over) it stays in its box: that shows nothing about remembering;
+ * – remembered after a long pause it skips boxes: who still knew it after 20 days need not see it in 3;
+ * – `last` (cards per day) moves the due day to a quieter one nearby (`SPIEL`).
+ * Wrong: back to box 1, due tomorrow; a card that sat (box 4–5) only falls to box 2, so it is back soon after a slip.
+ */
+export function karteNach(alt: [number, number] | undefined, richtig: boolean, heuteNr: number, last?: (tag: number) => number): [number, number] {
+  if (!richtig) return [alt && alt[0] >= 4 ? 2 : 1, heuteNr + 1];
+  let box = 2;
+  if (alt) {
+    const vorbei = heuteNr - (alt[1] - ABSTAND[alt[0]]);
+    if (vorbei < ABSTAND[alt[0]] / 2) return [alt[0], Math.max(alt[1], heuteNr + ABSTAND[alt[0]])];
+    const bewiesen = ABSTAND.reduce((b, tage, i) => (tage <= vorbei ? i : b), 1);
+    box = Math.min(5, Math.max(alt[0] + 1, bewiesen));
+  }
+  const ziel = heuteNr + ABSTAND[box];
+  if (!last) return [box, ziel];
+  let bester = ziel;
+  // Only later, never earlier: `beantwortet` reads the day of the answer from the due day.
+  for (let d = 1; d <= SPIEL[box]; d++) if (last(ziel + d) < last(bester)) bester = ziel + d;
+  return [box, bester];
+}
+
+/** Cards due today or earlier, the most important first: two that are still hard (box 1–2) and one that sat long ago in
+ *  turns, each kind by how much of its gap it is overdue. So the known ones never starve behind the hard ones. */
 export function faellig(leitner: Stand['leitner'], heuteNr: number, gueltig?: Set<string>): string[] {
-  return Object.entries(leitner)
-    .filter(([k, [, due]]) => due <= heuteNr && (!gueltig || gueltig.has(k)))
-    .sort(([, a], [, b]) => a[0] - b[0] || a[1] - b[1])
-    .map(([k]) => k);
+  const dran = Object.entries(leitner).filter(([k, [, due]]) => due <= heuteNr && (!gueltig || gueltig.has(k)));
+  const spaet = ([box, due]: [number, number]) => (heuteNr - due) / ABSTAND[box];
+  const nachSpaet = (a: (typeof dran)[number], b: (typeof dran)[number]) => a[1][0] - b[1][0] || spaet(b[1]) - spaet(a[1]);
+  const schwer = dran.filter(([, [box]]) => box <= 2).sort(nachSpaet);
+  const fest = dran.filter(([, [box]]) => box > 2).sort((a, b) => spaet(b[1]) - spaet(a[1]) || a[1][0] - b[1][0]);
+  const out: string[] = [];
+  while (schwer.length || fest.length) {
+    out.push(...schwer.splice(0, 2).map(([k]) => k));
+    out.push(...fest.splice(0, 1).map(([k]) => k));
+  }
+  return out;
 }
 
 /** How well the child knows its cards (27.11.2026, „Aufgaben, die sitzen“ from docs/kritik-und-plan.md): box 4–5 sits
@@ -684,13 +747,40 @@ export function extraFaellig(leitner: Stand['leitner'], karten: string[], extra:
   });
 }
 
+/** Today's portion of „Wiederholen“ (23.12.2026): after a week or more without learning one round on the first day and one
+ *  and a half on the second, then `WDH_TAG` again. So nobody comes back to a mountain; what is left waits, and nothing is
+ *  lost by waiting (`karteNach` counts a long pause in the child's favour). */
+export function wdhPortion(tage: readonly string[], tag: string): number {
+  const n = tagNummer(tag);
+  const vorher = tage.map(tagNummer).filter((t) => t < n).sort((a, b) => b - a);
+  if (!vorher.length) return WDH_TAG;
+  if (n - vorher[0] >= 7) return WDH_RUNDE;
+  if (vorher.length > 1 && n - vorher[0] <= 2 && vorher[0] - vorher[1] >= 7) return Math.round(WDH_RUNDE * 1.5);
+  return WDH_TAG;
+}
+
+/** Cards of one station apart from each other where possible: mixing topics makes remembering stick. */
+function verschraenkt(keys: string[]): string[] {
+  const rest = [...keys];
+  const out: string[] = [];
+  const station = (k: string) => k.slice(0, k.indexOf('/'));
+  while (rest.length) {
+    const i = rest.slice(0, WDH_RUNDE).findIndex((k) => !out.length || station(k) !== station(out[out.length - 1]));
+    out.push(...rest.splice(Math.max(0, i), 1));
+  }
+  return out;
+}
+
 /** What „Wiederholen“ takes today: first those of „Wiederholen sofort“, then the cards due by their box; at most
- *  `WDH_TAG` less the cards repeated today already (`schonHeute`). */
-export function heuteDran(leitner: Stand['leitner'], karten: string[], extra: ExtraWiederholen | null | undefined, tag: string, schonHeute = 0): string[] {
+ *  `portion` (`wdhPortion`) less the cards repeated today already (`schonHeute`). */
+export function heuteDran(leitner: Stand['leitner'], karten: string[], extra: ExtraWiederholen | null | undefined, tag: string, schonHeute = 0, portion = WDH_TAG): string[] {
   const zuerst = extraFaellig(leitner, karten, extra, tag);
   const schon = new Set(zuerst);
   const normal = faellig(leitner, tagNummer(tag), new Set(karten)).filter((k) => !schon.has(k));
-  return [...zuerst, ...normal].slice(0, Math.max(0, WDH_TAG - schonHeute));
+  const uebrig = Math.max(0, portion - schonHeute);
+  // The teacher's cards are never cut by a small portion after a pause.
+  const platz = Math.max(uebrig, Math.min(zuerst.length, Math.max(0, WDH_TAG - schonHeute)));
+  return [...verschraenkt(zuerst.slice(0, platz)), ...verschraenkt(normal.slice(0, Math.max(0, platz - zuerst.length)))];
 }
 
 /** How many cards „Wiederholen“ takes tomorrow, a new day (for „Morgen sind … dran“). */

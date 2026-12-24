@@ -10,15 +10,17 @@ import { createPortal } from 'react-dom';
 import { DORF_STUFEN, dorfStufe, gebaeudeName, istAbend, istWinter, naechsteDorfStufe, SPENDE_WOCHE, spendeMoeglich, spendeWert, zeltLeer, type Dorf } from '../dorf';
 import { JE_VIERTEL } from '../dorfplan';
 import { DorfKarte, type DorfNeu } from '../figuren/dorf';
+import { questLage, type Quest } from '../quests';
 import { AvatarBild } from './avatar';
 import { dorf as dorfLaden, lqText, spenden } from '../server';
-import { heute, mitZahl, tagNummer } from '../rules';
+import { heldenstufe, heute, mitZahl, tagNummer } from '../rules';
 import type { Avatar } from '../teile';
 import type { Stand } from '../types';
 import { Meldung, MuenzIcon, type Aktion } from './Held';
 import { MeinHaus } from './MeinHaus';
 import { ladeDorfGesehen, ladeSitzung, merkeDorfGesehen, type DorfGesehen } from './speicher';
 import { ton } from './ton';
+import './dorfzwei.css';
 
 const BETRAEGE = [10, 25, 50];
 /** „aus eurem Weiler wird ein Dorf“: the stages with their articles. */
@@ -45,6 +47,9 @@ export function DorfBox({
   zeltStart = false,
   hausStart = false,
   onDorf,
+  onZimmer,
+  onSchmiede,
+  onQuest,
 }: {
   aktion: Aktion;
   stand: Stand;
@@ -56,6 +61,10 @@ export function DorfBox({
   hausStart?: boolean;
   /** Every new village state, so the app knows whether the fox still has to invite (zeltLeer). */
   onDorf?: (d: Dorf) => void;
+  /** Dorf 2.0 (23.12.2026), used once the server knows it (`stand.moebel`): into a house, to the smithy, into the story. */
+  onZimmer?: (platz: number) => void;
+  onSchmiede?: (eigenerPlatz: number | null) => void;
+  onQuest?: (q: Quest) => void;
 }) {
   const [d, setD] = useState<Dorf | null>(null);
   // „Mein Haus“ as a dialog (28.11.2026): opened by tapping the own house on the map, or by the fox's tent button.
@@ -63,6 +72,8 @@ export function DorfBox({
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [danke, setDanke] = useState('');
+  /** What a tapped place on the map says. */
+  const [notiz, setNotiz] = useState('');
   const rahmen = useRef<HTMLDivElement>(null);
   const [jetzt] = useState(() => new Date());
   const kind = ladeSitzung()?.kind ?? '';
@@ -129,6 +140,23 @@ export function DorfBox({
   const gebaeude = new Set(d.fertig.map((f) => f.gebaeude)).size;
   const stufe = dorfStufe(gebaeude);
   const naechste = naechsteDorfStufe(gebaeude);
+  const zwei = !!stand.moebel;
+  const lage = zwei ? questLage(stand, heldenstufe(stand.xp).stufe, heute()) : null;
+  const brett = () => {
+    if (!lage) return;
+    if (lage.art === 'bereit') return onQuest?.(lage.quest);
+    setNotiz(
+      lage.art === 'fertig'
+        ? 'Du hast alle Kapitel erlebt. Das Dorf erinnert sich an dich!'
+        : lage.art === 'morgen'
+          ? 'Das nächste Kapitel wartet morgen auf dich.'
+          : lage.art === 'stufe'
+            ? `Kapitel „${lage.quest.titel}“ beginnt ab Heldenstufe ${lage.quest.ab}.`
+            : lage.art === 'karten'
+              ? `Übe erst noch ${mitZahl(lage.fehlt, 'neue Aufgabe', 'neue Aufgaben')} auf der Karte, dann beginnt die Geschichte.`
+              : '',
+    );
+  };
 
   const geben = async (wunsch: number) => {
     if (!p) return;
@@ -172,16 +200,31 @@ export function DorfBox({
             <AvatarBild key={i} avatar={{ ...a, hintergrund: '' }} />
           ))}
           onIch={haeuser && haeuser.ich !== null ? () => setHaus({ zelt: zeltLeer(d) }) : undefined}
+          {...(zwei
+            ? {
+                orte: { onSchmiede: () => onSchmiede?.(haeuser?.ich ?? null), onQuest: brett, ruft: lage?.art === 'bereit' },
+                onPlatz: haeuser ? (i: number) => onZimmer?.(i) : undefined,
+                onGebaeude: (id: string) => {
+                  const f = d.fertig.find((x) => x.gebaeude === id);
+                  setNotiz(f ? `${gebaeudeName(id)}: gebaut von ${f.stifter.length ? f.stifter.join(', ') : 'eurer Klasse'}.` : gebaeudeName(id));
+                },
+              }
+            : {})}
         />
       </div>
-      {haeuser && haeuser.ich !== null && <p className="lq-klein lq-dorf-tipp">Tippe auf dein Haus, um es anzusehen und auszubauen.</p>}
+      {notiz && (
+        <p className="lqd-notiz" role="status">
+          {notiz}
+        </p>
+      )}
+      {haeuser && haeuser.ich !== null && <p className="lq-klein lq-dorf-tipp">{zwei ? 'Tippe auf dein Haus, auf die Häuser der anderen oder auf Schmiede und Anschlagbrett.' : 'Tippe auf dein Haus, um es anzusehen und auszubauen.'}</p>}
       {haus &&
         typeof document !== 'undefined' &&
         // On the body, so no page around it (scrolling, an animation) can hold the fixed dialog in place.
         createPortal(
           <div className="lq-dialog-grund" role="dialog" aria-modal="true" aria-labelledby="lq-haus-dialog-titel" onClick={(e) => e.target === e.currentTarget && setHaus(null)}>
             <div className="lq-dialog lq-haus-dialog">
-              <MeinHaus dorf={d} aktion={aktion} stand={stand} setStand={setStand} setDorf={setD} zeltStart={haus.zelt} titelId="lq-haus-dialog-titel" />
+              <MeinHaus dorf={d} aktion={aktion} stand={stand} setStand={setStand} setDorf={setD} zeltStart={haus.zelt} titelId="lq-haus-dialog-titel" onZimmer={zwei && onZimmer ? (platz) => (setHaus(null), onZimmer(platz)) : undefined} />
               <button type="button" className="lq-knopf lq-hell" onClick={() => setHaus(null)}>
                 Schließen
               </button>
@@ -193,7 +236,7 @@ export function DorfBox({
         {naechste ? `Noch ${naechste.fehlt === 1 ? '1 Gebäude' : `${naechste.fehlt} Gebäude`}, dann wird aus ${AUS[stufe]} ${WIRD[stufe + 1]}.` : 'Ihr habt zusammen eine Stadt gebaut!'}
       </p>
       <Meldung text={msg} />
-      <MeinHaus dorf={d} aktion={aktion} stand={stand} setStand={setStand} setDorf={setD} />
+      <MeinHaus dorf={d} aktion={aktion} stand={stand} setStand={setStand} setDorf={setD} onZimmer={zwei ? onZimmer : undefined} />
       {p ? (
         <div className="lq-dorf-projekt">
           <div className="lq-zeile-zwischen">

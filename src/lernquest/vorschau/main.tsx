@@ -10,6 +10,7 @@ import '@fontsource/nunito/latin-ext-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/nunito/latin-ext-800.css';
 import '../app/lernquest.css';
+import '../app/runde.css';
 import { VorschauSeite } from './VorschauSeite';
 
 createRoot(document.getElementById('root')!).render(

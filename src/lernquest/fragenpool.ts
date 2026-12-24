@@ -10,8 +10,10 @@ import type { Lesson, Module } from '../library/types';
 import { BLOCK_TYPES } from '../model/blockTypes';
 import { seeded, shuffle } from '../model/zufall';
 import { isObj, str } from '../model/text';
+import { BUCHSTABEN, istWort, markierenAus, markiertText, schritte, STRICHE, strichVon, zahlText } from './formate';
 import { BILD_KEY, inStunden, KARTE_KEY, readLernkarte, sentenceTiles, shuffledTiles } from './paket';
-import type { Lernkarte, Niveau, PoolEintrag, Uebung } from './types';
+import { gleich } from './rules';
+import type { Denkfehler, Lernkarte, Niveau, PoolEintrag, Uebung } from './types';
 
 export const POOL_FORMAT = 'lernquest-fragenpool';
 /** Exercises one request asks for. */
@@ -36,8 +38,18 @@ const TIPP_MAX = 200;
 /** Image ids a task with places can name (the key travels in the package and is checked strictly). */
 const BILD_ID = /^[\w-]{1,64}$/;
 const ABLENKER_MAX = 3;
+/** Sentences for single wrong answers, and how long one may be. */
+const DENKFEHLER_MAX = 5;
+export const DENKFEHLER_SATZ_MAX = 160;
 /** Spellings that count for a typed answer. */
 const LOESUNGEN = [1, 4] as const;
+/** Largest number on a number line. */
+const ZAHL_MAX = 1e6;
+/** Words of a sentence to mark in, and how many of them can be right. */
+const WOERTER = [3, 20] as const;
+const TREFFER = [1, 5] as const;
+/** Letters too many when spelling with tiles. */
+const EXTRA_MAX = 4;
 export const NIVEAUS: Record<Niveau, string> = { 1: 'leicht', 2: 'mittel', 3: 'schwer' };
 const SOURCE_MAX = 16000;
 
@@ -58,11 +70,41 @@ export function readUebung(x: unknown): Uebung | null {
   const erklaerung = text(x.erklaerung, ERKLAERUNG_MAX)?.trim();
   const tipp = text(x.tipp, TIPP_MAX)?.trim();
   const niveau = x.niveau === 1 || x.niveau === 2 || x.niveau === 3 ? x.niveau : null;
-  return { ...u, ...(erklaerung ? { erklaerung } : {}), ...(tipp ? { tipp } : {}), ...(niveau ? { niveau } : {}) };
+  const denkfehler = liesDenkfehler(x.denkfehler, u);
+  return { ...u, ...(erklaerung ? { erklaerung } : {}), ...(tipp ? { tipp } : {}), ...(niveau ? { niveau } : {}), ...(denkfehler.length ? { denkfehler } : {}) };
+}
+
+/** The formats where one wrong answer is one text the child gave (`falscheAntwort`, lehren.ts). */
+export const mitDenkfehler = (u: Uebung): boolean => u.art === 'waehlen' || u.art === 'luecke' || u.art === 'schreiben' || u.art === 'buchstaben' || (u.art === 'bild' && u.bilder.length > 1);
+
+/** Sentences for wrong answers; one for a right answer, or for an option the exercise does not have, is dropped. */
+function liesDenkfehler(x: unknown, u: Uebung): Denkfehler[] {
+  if (!Array.isArray(x) || !mitDenkfehler(u)) return [];
+  const angebot = u.art === 'waehlen' ? u.optionen.filter((_, i) => !u.richtig.includes(i)) : u.art === 'bild' ? u.bilder.filter((_, i) => i !== u.richtig) : u.art === 'luecke' ? u.kacheln : null;
+  const richtig = u.art === 'schreiben' ? u.loesungen : u.art === 'buchstaben' ? [u.wort] : u.art === 'luecke' && u.teile.length === 3 ? [u.teile[1]] : [];
+  const out: Denkfehler[] = [];
+  for (const d of x) {
+    if (!isObj(d)) continue;
+    const antwort = text(d.antwort, OPTION_MAX)?.trim();
+    const satz = text(d.satz, DENKFEHLER_SATZ_MAX)?.trim();
+    if (!antwort || !satz || out.some((o) => gleich(o.antwort, antwort)) || richtig.some((r) => gleich(r, antwort))) continue;
+    if (angebot && !angebot.some((o) => gleich(o, antwort))) continue;
+    out.push({ antwort, satz });
+  }
+  return out.slice(0, DENKFEHLER_MAX);
 }
 
 /** An exercise with the explanation and level the teacher (or Claude) gave it; an empty explanation is none. */
-export const mitZusatz = (u: Uebung, erklaerung: string, niveau: Niveau | undefined, tipp = ''): Uebung | null => readUebung({ ...u, erklaerung: erklaerung.trim(), tipp: tipp.trim(), niveau });
+export const mitZusatz = (u: Uebung, erklaerung: string, niveau: Niveau | undefined, tipp = '', denkfehler = u.denkfehler): Uebung | null =>
+  readUebung({ ...u, erklaerung: erklaerung.trim(), tipp: tipp.trim(), niveau, denkfehler });
+
+/** The sentences for wrong answers as the teacher edits them, one per line: „am = am passt nur zu I.“ */
+export const denkfehlerText = (u: Uebung) => (u.denkfehler ?? []).map((d) => `${d.antwort} = ${d.satz}`).join('\n');
+export const denkfehlerAus = (t: string): Denkfehler[] =>
+  t.split('\n').flatMap((zeile) => {
+    const i = zeile.indexOf(' = ');
+    return i > 0 ? [{ antwort: zeile.slice(0, i).trim(), satz: zeile.slice(i + 3).trim() }] : [];
+  });
 
 function liesUebung(x: unknown): Uebung | null {
   if (!isObj(x) || typeof x.id !== 'string' || !x.id || x.id.length > 80) return null;
@@ -148,6 +190,27 @@ function liesUebung(x: unknown): Uebung | null {
       const loesungen = texts(x.loesungen, LOESUNGEN)?.map((l) => l.trim());
       const aussage = x.aussage === undefined || x.aussage === '' ? '' : text(x.aussage);
       return loesungen && aussage !== null ? { art: 'schreiben', id, frage, ...(aussage ? { aussage } : {}), loesungen } : null;
+    }
+    case 'zahlenstrahl': {
+      const { von, bis, schritt, richtig } = x;
+      if (![von, bis, schritt, richtig].every((n) => typeof n === 'number' && Math.abs(n) <= ZAHL_MAX)) return null;
+      const strahl = { von: von as number, bis: bis as number, schritt: schritt as number };
+      const aussage = x.aussage === undefined || x.aussage === '' ? '' : text(x.aussage);
+      if (schritte(strahl.von, strahl.bis, strahl.schritt) === null || strichVon(strahl, richtig as number) === null || aussage === null) return null;
+      return { art: 'zahlenstrahl', id, frage, ...(aussage ? { aussage } : {}), ...strahl, richtig: richtig as number };
+    }
+    case 'markieren': {
+      const woerter = texts(x.woerter, WOERTER, 40);
+      if (!woerter || !Array.isArray(x.richtig) || x.richtig.length < TREFFER[0] || x.richtig.length > TREFFER[1]) return null;
+      const richtig = x.richtig.map((i) => index(i, woerter.length));
+      if (richtig.some((i) => i === null) || new Set(richtig).size !== richtig.length) return null;
+      return { art: 'markieren', id, frage, woerter, richtig: richtig as number[] };
+    }
+    case 'buchstaben': {
+      const aussage = x.aussage === undefined || x.aussage === '' ? '' : text(x.aussage);
+      if (typeof x.wort !== 'string' || !istWort(x.wort) || aussage === null) return null;
+      if (typeof x.extra !== 'string' || !/^\p{L}*$/u.test(x.extra) || [...x.extra].length > EXTRA_MAX) return null;
+      return { art: 'buchstaben', id, frage, ...(aussage ? { aussage } : {}), wort: x.wort, extra: x.extra };
     }
     default:
       return null;
@@ -388,6 +451,12 @@ export function kurzText(u: Uebung): string {
       return `Stellen im Bild: ${u.punkte.map(([, , n]) => n).join(', ')}`;
     case 'schreiben':
       return [u.aussage, u.loesungen[0]].filter(Boolean).join(' – ');
+    case 'zahlenstrahl':
+      return [u.aussage || u.frage, `${zahlText(u.richtig)} auf dem Zahlenstrahl ${zahlText(u.von)} bis ${zahlText(u.bis)}`].join(' – ');
+    case 'markieren':
+      return markiertText(u);
+    case 'buchstaben':
+      return [u.aussage, u.wort].filter(Boolean).join(' – ');
   }
 }
 
@@ -411,6 +480,7 @@ export function poolSystem(): string {
     '- Kurz und eindeutig: genau eine richtige Lösung (bei „waehlen“ höchstens zwei richtige Antworten), keine Fangfragen, keine doppelte Verneinung.',
     '- Falsche Antworten sind typische Denkfehler der Klassenstufe (was Kinder wirklich verwechseln), aber eindeutig falsch.',
     '- Jede Übung bekommt "niveau" (1 leicht: wiedererkennen; 2 mittel: anwenden; 3 schwer: selbst erzeugen oder übertragen) und "erklaerung": ein kurzer Satz in Kindersprache, warum die Lösung stimmt (höchstens 200 Zeichen, auf Deutsch, verrät nichts über andere Übungen).',
+    `- Dazu "denkfehler" bei waehlen, hoeren, bild, luecke, schreiben und buchstaben: zu jeder falschen Antwort, hinter der ein typischer Irrtum steckt, ein kurzer Satz genau dazu: [{"antwort":"am","satz":"am passt nur zu I. Hier ist es she."}]. „antwort“ ist die falsche Antwort Wort für Wort (bei schreiben und buchstaben, was Kinder oft falsch schreiben). Der Satz (höchstens ${DENKFEHLER_SATZ_MAX} Zeichen, Kindersprache, freundlich) sagt, was daran nicht passt oder was das Wort wirklich heißt. Kein Tadel.`,
     '- Jede Übung bekommt "kompetenz": den Namen der Zeile im Kompetenzraster, die sie übt, Wort für Wort wie im Raster (nur der Name, ohne „(diese Stunde)“ und ohne die Niveaus); am besten eine Zeile dieser Stunde. Ohne Raster lässt du das Feld weg.',
     '- Jede Übung bekommt auch "tipp": eine Hilfe, bevor das Kind antwortet (höchstens 160 Zeichen, auf Deutsch, Kindersprache). Der Tipp nennt die Regel oder wie man anfängt („Schau, wer gemeint ist: bei I immer am.“), verrät aber nie die Lösung. Schwächere Kinder sollen damit allein weiterkommen.',
     '',
@@ -433,10 +503,13 @@ export function poolSystem(): string {
     '- gruppen: {"art":"gruppen","frage":"Sortiere.","gruppen":["…","…"],"karten":[["…",0],["…",1]]} – 2 bis 3 Gruppen, 4 bis 8 Karten, jede Gruppe mindestens eine Karte.',
     '- schreiben: {"art":"schreiben","frage":"Schreib das Wort auf Englisch.","aussage":"die Schwester","loesungen":["sister","the sister"]} – das Kind tippt ein Wort oder einen ganz kurzen Satz. Nur wenn die Lösung eindeutig ist (Vokabeln, Fachbegriffe, Zahlen); alle richtigen Schreibweisen angeben (höchstens 4). Groß- und Kleinschreibung und der Punkt am Ende zählen nicht.',
     '- bild: {"art":"bild","frage":"Welches Bild passt?","wort":"dog","bilder":["🐶","🐱","🐦"],"richtig":0} – 2 bis 4 Bilder, jedes ein Emoji oder "img:<kennung>" aus „Bilder der Stunde“, keine Wörter. Nur, wenn jedes Bild eindeutig ist.',
+    `- markieren: {"art":"markieren","frage":"Tippe die Verben an.","satz":"The dog [runs] and the cat [sleeps]."} – das Kind tippt Wörter in einem Satz an; die richtigen (1 bis 5) in eckigen Klammern, höchstens ${WOERTER[1]} Wörter. Gut für Wortarten, Signalwörter, Fachbegriffe in einem Satz oder den Fehler in einem Satz. Alle passenden Wörter markieren, kein anderes darf auch stimmen.`,
+    `- buchstaben: {"art":"buchstaben","frage":"Leg das Wort auf Englisch.","aussage":"die Schwester","wort":"sister","extra":"ae"} – das Kind legt ein Wort aus Buchstaben. Ein einzelnes Wort (${BUCHSTABEN[0]} bis ${BUCHSTABEN[1]} Buchstaben, ohne Leerzeichen und Bindestrich), "extra" sind 1 bis 3 Buchstaben zu viel, die Kinder hier verwechseln.`,
+    `- zahlenstrahl (nur, wenn es um Zahlen, Größen oder Jahre geht): {"art":"zahlenstrahl","frage":"Wo liegt die Zahl?","aussage":"350","von":0,"bis":1000,"schritt":50,"richtig":350} – das Kind setzt eine Nadel auf den richtigen Strich. (bis − von) ÷ schritt muss eine ganze Zahl von ${STRICHE[0]} bis ${STRICHE[1]} sein und „richtig“ auf einem Strich liegen; Dezimalzahlen mit Punkt schreiben.`,
     '',
     '## Antwort',
-    `Nur ein JSON-Block: {"format":"${POOL_FORMAT}","hilfe":[{"titel":"…","text":"…","beispiele":["…"]}],"uebungen":[{"art":"…","niveau":1,"tipp":"…","erklaerung":"…",…}]}. Etwa ${POOL_ZIEL} Übungen, je ein Drittel leicht, mittel und schwer, jedes Format mindestens einmal (hoeren nur in Englisch-Stunden, bild nur, wenn es passt).`,
-    'Leicht sind vor allem waehlen, richtigfalsch, paare und bild; mittel vor allem luecke, reihenfolge, gruppen und hoeren; schwer vor allem schreiben, Lücken mit mehreren Wörtern und Fragen, die das Gelernte auf einen neuen Fall übertragen.',
+    `Nur ein JSON-Block: {"format":"${POOL_FORMAT}","hilfe":[{"titel":"…","text":"…","beispiele":["…"]}],"uebungen":[{"art":"…","niveau":1,"tipp":"…","erklaerung":"…","denkfehler":[…],…}]}. Etwa ${POOL_ZIEL} Übungen, je ein Drittel leicht, mittel und schwer, jedes Format mindestens einmal (hoeren nur in Englisch-Stunden, bild und zahlenstrahl nur, wenn es passt).`,
+    'Leicht sind vor allem waehlen, richtigfalsch, paare und bild; mittel vor allem luecke, reihenfolge, gruppen, markieren, buchstaben, zahlenstrahl und hoeren; schwer vor allem schreiben, Lücken mit mehreren Wörtern und Fragen, die das Gelernte auf einen neuen Fall übertragen.',
   ].join('\n');
 }
 
@@ -505,7 +578,7 @@ const istEmoji = (x: string) => x.length <= 24 && /\p{Extended_Pictographic}|\p{
 function ausEntwurf(x: unknown, id: string, en: boolean, bilder: Set<string>): Uebung | null {
   const u = ohneZusatz(x, id, en, bilder);
   // A too long explanation or an unknown level is dropped, the exercise stays.
-  return u && isObj(x) ? readUebung({ ...u, erklaerung: s(x.erklaerung), tipp: s(x.tipp), niveau: Number(x.niveau) }) : u;
+  return u && isObj(x) ? readUebung({ ...u, erklaerung: s(x.erklaerung), tipp: s(x.tipp), niveau: Number(x.niveau), denkfehler: x.denkfehler }) : u;
 }
 
 function ohneZusatz(x: unknown, id: string, en: boolean, erlaubt: Set<string>): Uebung | null {
@@ -543,6 +616,14 @@ function ohneZusatz(x: unknown, id: string, en: boolean, erlaubt: Set<string>): 
       });
     case 'schreiben':
       return readUebung({ art: 'schreiben', id, frage: frage || 'Schreib die Antwort.', aussage: s(x.aussage), loesungen: strs(x.loesungen) });
+    case 'zahlenstrahl':
+      return readUebung({ art: 'zahlenstrahl', id, frage: frage || 'Wo liegt die Zahl?', aussage: s(x.aussage), von: Number(x.von), bis: Number(x.bis), schritt: Number(x.schritt), richtig: Number(x.richtig) });
+    case 'markieren': {
+      const u = markierenAus(id, frage || 'Tippe die richtigen Wörter an.', s(x.satz));
+      return u && readUebung(u);
+    }
+    case 'buchstaben':
+      return readUebung({ art: 'buchstaben', id, frage: frage || 'Leg das Wort.', aussage: s(x.aussage), wort: s(x.wort), extra: s(x.extra) });
     case 'bild': {
       // Only pictures the child really sees: emoji, or a picture of the lesson's sheets (not any id of the library).
       const bilder = strs(x.bilder);

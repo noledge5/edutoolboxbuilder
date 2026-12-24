@@ -8,7 +8,13 @@ export const PAKET_FORMAT = 'lernquest-paket';
  * a child reads after a mistake (why the answer is what it is); most exercises have none. `niveau` is how hard it is
  * (1 know it, 2 use it, 3 make it yourself); the KI-Fragenpool sets it, the lesson's own exercises have none.
  */
-export type Uebung = UebungArt & { erklaerung?: string; niveau?: Niveau; tipp?: string };
+export type Uebung = UebungArt & { erklaerung?: string; niveau?: Niveau; tipp?: string; denkfehler?: Denkfehler[] };
+
+/** What to tell a child that gave just this wrong answer („Du hast die Nenner addiert.“), 23.12.2026. */
+export interface Denkfehler {
+  antwort: string;
+  satz: string;
+}
 /* `tipp` (Stufe E, 12.11.2026): a short help a child can open before answering (it never gives the answer away); in
  * the first round of a station it is open from the start, so weaker children are led through the introduction. */
 
@@ -71,12 +77,18 @@ type UebungArt =
    */
   | { art: 'punkt'; id: string; frage: string; bild: string; punkte: [number, number, string][] }
   /** Type the answer (a word or a short sentence); every spelling in `loesungen` counts, the first one is shown. */
-  | { art: 'schreiben'; id: string; frage: string; aussage?: string; loesungen: string[] };
+  | { art: 'schreiben'; id: string; frage: string; aussage?: string; loesungen: string[] }
+  /** Put the pin on the right mark of a number line from `von` to `bis` with a mark every `schritt` (23.12.2026). */
+  | { art: 'zahlenstrahl'; id: string; frage: string; aussage?: string; von: number; bis: number; schritt: number; richtig: number }
+  /** Tap the words asked for in a sentence („Tippe die Verben an“); `richtig` are their places in `woerter`. */
+  | { art: 'markieren'; id: string; frage: string; woerter: string[]; richtig: number[] }
+  /** Spell a word with letter tiles; `extra` are letters too many. */
+  | { art: 'buchstaben'; id: string; frage: string; aussage?: string; wort: string; extra: string };
 
 export type UebungsArt = Uebung['art'];
 
 /** The kinds this version can show; a package from a newer Baukasten may hold others, which are left out. */
-export const UEBUNGS_ARTEN: readonly UebungsArt[] = ['waehlen', 'richtigfalsch', 'paare', 'luecke', 'reihenfolge', 'gruppen', 'bild', 'punkt', 'schreiben'];
+export const UEBUNGS_ARTEN: readonly UebungsArt[] = ['waehlen', 'richtigfalsch', 'paare', 'luecke', 'reihenfolge', 'gruppen', 'bild', 'punkt', 'schreiben', 'zahlenstrahl', 'markieren', 'buchstaben'];
 
 /** One exercise of a lesson's KI-Fragenpool: shown to the class only once the teacher released it (`frei`). */
 export interface PoolEintrag {
@@ -158,6 +170,13 @@ export interface Stand {
   zeit?: { tag: string; sekunden: number; limit: number | null };
   /** Regions (module ids) whose guard the child has beaten (Solo-Boss; from the server since 20261212, on every device). */
   waechter?: string[];
+  /** Dorf 2.0 (20261214_lernquest_dorf_zwei.sql; all missing before, then the app shows none of it): furniture owned (ids from
+   *  moebel.ts), the highest hero level whose reward was fetched, talents, story chapters done and the day of the last. */
+  moebel?: string[];
+  pfad?: number;
+  talente?: { fleiss?: number; mut?: number; kraft?: number; glueck?: number };
+  quests?: string[];
+  questTag?: string | null;
   /** The class is in Umbau: the app shows the Umbau page (20261202_lernquest_umbau.sql; missing before, see `imUmbau`). */
   umbau?: boolean;
 }

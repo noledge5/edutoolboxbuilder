@@ -6,6 +6,8 @@ import { SERVER } from '../share/server';
 import type { BossFrage } from './boss';
 import type { Aussehen, Dorf } from './dorf';
 import type { KlassenEvent } from './event';
+import type { Aussen, GrussArt, Innen } from './moebel';
+import type { Talente } from './pfad';
 import type { Avatar } from './teile';
 import { LEERER_STAND, type KlassenAufgabe, type Stand } from './types';
 
@@ -58,6 +60,8 @@ export function lqText(e: unknown): string {
     ungueltig: 'Das hat der Server nicht angenommen.',
     muenzen: 'Dafür reichen deine Münzen noch nicht.',
     stufe: 'Das gibt es erst ab einer höheren Heldenstufe.',
+    benutzt: 'Das benutzt du gerade. Leg es erst ab oder räum es weg.',
+    alles: 'In der nächsten Seltenheit hast du schon alles.',
     leer: 'Noch ist niemand beigetreten.',
     punkte: 'Dafür reichen deine Klassenpunkte noch nicht.',
     grenze: 'Für diese Woche ist die Grenze erreicht.',
@@ -172,6 +176,8 @@ export async function trainingMelden(token: string, sekunden?: number): Promise<
 export interface TruheInhalt {
   /** Part id (`TEILE`) and its rarity 0–4; null when the chest held only coins (`muenzen`). */
   teil: string | null;
+  /** Dorf 2.0: a piece of furniture instead of a part (moebel.ts). */
+  moebel?: string | null;
   seltenheit: number;
   /** Already owned: became `muenzen` coins instead. */
   doppelt: boolean;
@@ -179,9 +185,10 @@ export interface TruheInhalt {
   stand: Stand;
 }
 
-/** Opens one waiting chest; the server draws the part. 'ungueltig' when no chest is waiting. */
-export async function truheOeffnen(token: string): Promise<TruheInhalt> {
-  const r = await lq<TruheInhalt>('lq_truhe_oeffnen', { p_token: token });
+/** Opens one waiting chest; the server draws the part. 'ungueltig' when no chest is waiting. `mitMoebel`: the server knows
+ *  furniture (`stand.moebel`), so the chest may hold some; an older one would not find the function with it. */
+export async function truheOeffnen(token: string, mitMoebel = false): Promise<TruheInhalt> {
+  const r = await lq<TruheInhalt>('lq_truhe_oeffnen', { p_token: token, ...(mitMoebel ? { p_moebel: true } : {}) });
   return { ...r, stand: voll(r.stand) };
 }
 
@@ -349,6 +356,45 @@ export const anfrageErledigen = (keys: string[], anfrage: string, eingeloest: bo
   lq<null>('lq_anfrage_erledigen', { p_schluessel: keys, p_anfrage: anfrage, p_eingeloest: eingeloest });
 /** 1–5 class points by hand, at most `PUNKTE_HAND_WOCHE` per child and week ('grenze'); returns the child's points. */
 export const punkteGeben = (keys: string[], kind: string, punkte: number) => lq<number>('lq_punkte_geben', { p_schluessel: keys, p_kind: kind, p_punkte: punkte });
+
+// — Dorf 2.0 (supabase/migrations/20261214_lernquest_dorf_zwei.sql); the app only calls these when `stand.moebel` is there. —
+
+/** Two things of one rarity become a random new one of the next; refusals 'benutzt', 'alles', 'ungueltig'. */
+export const schmieden = (token: string, a: string, b: string) =>
+  lq<{ teil: string | null; moebel: string | null; seltenheit: number; stand: Stand }>('lq_schmieden', { p_token: token, p_a: a, p_b: b });
+export const moebelKaufen = (token: string, id: string) => lq<Stand>('lq_moebel_kaufen', { p_token: token, p_moebel: id });
+/** Fetches the rewards of all hero levels reached since the last time. */
+export const pfadHolen = (token: string) => lq<{ muenzen: number; truhen: number; stand: Stand }>('lq_pfad_holen', { p_token: token });
+export const talenteSetzen = (token: string, t: Talente) => lq<Stand>('lq_talente_setzen', { p_token: token, p_talente: t });
+/** A story chapter is done (its round is reported before); `neu`: the reward came now. */
+export const questMelden = (token: string, quest: string, richtig: number, gesamt: number) =>
+  lq<{ neu: boolean; teil?: string | null; moebel?: string | null; stand: Stand }>('lq_quest_melden', { p_token: token, p_quest: quest, p_richtig: richtig, p_gesamt: gesamt });
+export const hausEinrichten = (token: string, innen: Innen, aussen: Aussen) =>
+  lq<{ dorf: Dorf }>('lq_haus_einrichten', { p_token: token, p_innen: innen, p_aussen: aussen });
+
+/** A look into a house of the own class: the child as on the class page, the house and counts for the shelf. */
+export interface Besuch {
+  platz: number;
+  ich: boolean;
+  name: string;
+  avatar: Stand['avatar'];
+  heldenstufe: number;
+  haus: number;
+  aussehen: Partial<Aussehen> | null;
+  /** Checked with `readAussen` and `readInnen` before drawing. */
+  aussen: unknown;
+  innen: unknown;
+  waechter: number;
+  quests: number;
+  sammlung: number;
+  /** Greeted this house today already; greetings left today. */
+  gegruesst: boolean;
+  rest: number;
+  /** Only at the own house: who greeted in the last 14 days. */
+  gruesse: { von: string; art: GrussArt; tag: string }[];
+}
+export const besuch = (token: string, platz: number) => lq<Besuch>('lq_besuch', { p_token: token, p_platz: platz });
+export const gruessen = (token: string, platz: number, art: GrussArt) => lq<Besuch>('lq_gruessen', { p_token: token, p_platz: platz, p_art: art });
 
 // — Teacher —
 

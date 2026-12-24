@@ -409,7 +409,7 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
                       </span>
                       {offen && (
                         <span className="lq-antwort-zahl">
-                          {i === s.richtig && <span aria-label="richtige Antwort">✓ </span>}
+                          {i === s.richtig && <span role="img" aria-label="richtige Antwort">✓ </span>}
                           {s.verteilung?.[i] ?? 0}
                         </span>
                       )}
@@ -420,7 +420,7 @@ export function BossBeamer({ id, klasse = '' }: { id: string; klasse?: string })
             )}
             <div className="lq-platz" />
             {karten && s.phase !== 'warten' && s.phase !== 'ende' && (
-              <div className="lq-beamer-erkannt" aria-label="Erkannte Karten">
+              <div className="lq-beamer-erkannt" role="group" aria-label="Erkannte Karten">
                 <span>
                   {s.antworten} {s.antworten === 1 ? 'Karte' : 'Karten'} erkannt
                 </span>
@@ -529,7 +529,7 @@ export function RueckblickFrage({ f, loesung, karten }: { f: GemerkteFrage; loes
               <Rich text={o} />
             </span>
             {loesung && i === f.richtig && (
-              <span className="lq-antwort-zahl" aria-label="richtige Antwort">
+              <span className="lq-antwort-zahl" role="img" aria-label="richtige Antwort">
                 ✓
               </span>
             )}

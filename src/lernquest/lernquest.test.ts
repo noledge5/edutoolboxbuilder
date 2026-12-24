@@ -7,7 +7,7 @@ import { exercisesOf, readPaket } from './paket';
 import { klassenNach, klassenZiel, KLASSEN_ZIEL_JE_KIND, aufgabenNach, aufgabenVon, AUFGABE_MUENZEN, AUFGABEN_BONUS, ladenAb, TAGESAUFGABEN, tagPlus, niveauVon, rundenStufen, sterneVon, faellig, gleich, heldenstufe, istRichtig, loesungText, naechsteRunde, karteNach, rundeVon, rundenZahl, satz, sterne, tagNummer, titel, woche, wochenStart, xpFuerRunde, rundeAnwenden, neueSterne, muenzenFuerRunde, istWiederholung, WIEDERHOLUNG_TEILER, STATION_WDH_XP, STATION_WDH_MUENZEN, MUENZEN_TAG, rundeSekunden, zeitUebrig, ZEIT_LIMIT_STANDARD, RUNDE_SEKUNDEN_MAX, RUNDE_SEKUNDEN_OHNE, GESCHAFFT_AB, XP_TAG, PUNKTE_WOCHENZIEL, gutscheinFrei, punkteHandRest, imUmbau } from './rules';
 import { auswerten, kartenJeKompetenz } from './auswertung';
 import type { Lesson, Module } from '../library/types';
-import { beamerAusHash, beitrittsLink, codeAus, fuchsHinweis, MEILENSTEIN_GROESSE, namensFarbe, regionenVon, vorname, wochenTage } from './karte';
+import { beamerAusHash, beitrittsLink, codeAus, MEILENSTEIN_GROESSE, namensFarbe, regionenVon, vorname, wochenTage } from './karte';
 import { gemischterTest } from './probe';
 import { LEERER_STAND, type Paket, type TagesStand, type Uebung } from './types';
 
@@ -217,7 +217,9 @@ describe('Wiederholen', () => {
     expect(karteNach(undefined, false, t)).toEqual([1, t + 1]);
     expect(karteNach([2, t], true, t)).toEqual([3, t + 7]);
     expect(karteNach([5, t], true, t)).toEqual([5, t + 30]);
-    expect(karteNach([4, t], false, t)).toEqual([1, t + 1]);
+    expect(karteNach([3, t], false, t)).toEqual([1, t + 1]);
+    // A card that sat only falls to box 2 (23.12.2026), and is asked again tomorrow.
+    expect(karteNach([4, t], false, t)).toEqual([2, t + 1]);
   });
 
   it('nimmt fällige Karten, die schwersten (niedrigste Box) und dann die ältesten zuerst, nur aus freigeschalteten Stunden', () => {
@@ -389,10 +391,13 @@ describe('Held und Beute', () => {
     const burg = readFileSync(new URL('../../supabase/migrations/20261210_lernquest_burg_teile.sql', import.meta.url), 'utf8');
     const burgTeile = [...burg.matchAll(/\('([a-z]+)', '([a-z]+)', (\d), (true|false), (\d+), (\d+), (\d+), (true|false)\)/g)];
     rows.push(...burgTeile.map((m) => [m[1], m[2], +m[3], m[4] === 'true', +m[5], +m[6]]));
+    // 4 more on 23.12.2026 (20261214_lernquest_dorf_zwei.sql), only from stories.
+    const dorfZwei = readFileSync(new URL('../../supabase/migrations/20261214_lernquest_dorf_zwei.sql', import.meta.url), 'utf8');
+    rows.push(...[...dorfZwei.matchAll(/^ {2}\('([a-z]+)', '(\w+)', (\d), (true|false), (\d+), (\d+), \d+, true, true\)/gm)].map((m) => [m[1], m[2], Number(m[3]), m[4] === 'true', Number(m[5]), Number(m[6])]));
     expect(rows).toEqual(TEILE.map((t) => [t.id, t.slot, t.seltenheit, !!t.start, t.muenzen ?? 0, t.herz ?? 0]));
-    expect([...neu, ...neue, ...weltTeile, ...burgTeile].map((m) => [m[1], +m[7], m[8] === 'true'])).toEqual(TEILE.slice(56).map((t) => [t.id, t.schaden ?? 0, !!t.nurTruhe]));
+    expect([...neu, ...neue, ...weltTeile, ...burgTeile].map((m) => [m[1], +m[7], m[8] === 'true'])).toEqual(TEILE.slice(56, 155).map((t) => [t.id, t.schaden ?? 0, !!t.nurTruhe]));
     expect(TEILE.slice(0, 56).filter((t) => t.nurTruhe)).toEqual([]);
-    expect(TEILE).toHaveLength(155);
+    expect(TEILE).toHaveLength(159);
     // the castle set: nobody starts with one, Episch and Legendär only from chests (as the rule above)
     expect(burgTeile.filter((m) => m[4] === 'true' || (+m[3] >= 3) !== (m[8] === 'true'))).toEqual([]);
     expect(new Set(TEILE.map((t) => t.id)).size).toBe(TEILE.length);
@@ -482,26 +487,6 @@ describe('Weltkarte', () => {
       [4, 'gesperrt', 0],
     ]);
     expect(r.stationen[3].titel).toBe('Titel 4');
-  });
-
-  it('lässt den Fuchs sagen, was dran ist (Stufe E)', () => {
-    const m = { id: 'm1', nummer: 1, stunden: [1, 2].map((n) => ({ nummer: n, titel: `Titel ${n}` })) };
-    const halb = regionenVon([pk('a', 1, m), pk('b', 2, m)], 'Erdkunde', { ...LEERER_STAND, bestwerte: { a: [100] } });
-    expect(fuchsHinweis(halb, 0)).toEqual({ text: 'Weiter geht’s mit „Stunde 2“!', pose: 'winken' });
-    expect(fuchsHinweis(halb, 3).text).toBe('Weiter geht’s mit „Stunde 2“! Vorher warten 3 Aufgaben aufs Wiederholen.');
-    const fertig = regionenVon([pk('a', 1, m), pk('b', 2, m)], 'Erdkunde', { ...LEERER_STAND, bestwerte: { a: [100], b: [100] } });
-    expect(fuchsHinweis(fertig, 1)).toEqual({ text: '1 Aufgabe wartet aufs Wiederholen. So bleibt es im Kopf!', pose: 'denken' });
-    expect(fuchsHinweis(fertig, 0).text).toContain('Wächter');
-    // 28.11.2026: with every guard beaten and hard cards left, the fox points to the training (from three cards)
-    const alle = new Set(fertig.map((r) => r.id));
-    expect(fuchsHinweis(fertig, 0, alle, 5)).toMatchObject({ aktion: 'training' });
-    expect(fuchsHinweis(fertig, 0, alle, 5).text).toContain('5 Aufgaben fallen dir noch schwer');
-    expect(fuchsHinweis(fertig, 0, alle, 2).aktion).toBeUndefined();
-    expect(fuchsHinweis(fertig, 3, alle, 5).aktion).toBeUndefined();
-    expect(fuchsHinweis(fertig, 0, new Set(['m1'])).text).toContain('fehlenden Sterne');
-    const gesperrt = regionenVon([pk('a', 1, m1)], 'Erdkunde', { ...LEERER_STAND, bestwerte: { a: [100] } });
-    expect(fuchsHinweis(gesperrt, 0).text).toContain('Unterricht');
-    expect(fuchsHinweis([], 0).pose).toBe('winken');
   });
 
   it('kommt mit älteren Paketen ohne Stundenliste aus und ordnet Regionen nach Modul', () => {

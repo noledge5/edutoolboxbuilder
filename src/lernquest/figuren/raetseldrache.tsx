@@ -19,7 +19,8 @@ function Auge({ x, gesicht, augenZu }: { x: number } & Stand) {
   return (
     <g>
       <clipPath id={clip}>
-        <ellipse cx={x} cy={82} rx={16} ry={18} />
+        {/* a hair larger than the white, so no white line shows above the lid */}
+        <ellipse cx={x} cy={82} rx={17.6} ry={19.6} />
       </clipPath>
       <ellipse cx={x} cy={82} rx={16} ry={18} {...flaeche(P.weiss, 2.5)} />
       <g clipPath={`url(#${clip})`}>
@@ -112,11 +113,21 @@ function fluegel(seite: -1 | 1): Teil {
     drehpunkt: [x, 150],
     zeichnung: () => (
       <g>
+        {/* 23.12.2026: a real dragon wing. The arm goes up to the wrist, three fingers fan out from there, and the skin
+            hangs in soft arches between their tips (before: a jagged star with two crossing lines). */}
         <path
-          d={`M${x} 150 L${m(40)} 70 L${m(96)} 52 L${m(92)} 92 L${m(116)} 108 L${m(88)} 128 L${m(98)} 156 L${m(60)} 156 Q${m(30)} 166 ${x} 168 Z`}
+          d={`M${x} 150 Q${m(12)} 100 ${m(44)} 66 Q${m(78)} 48 ${m(114)} 56 Q${m(94)} 82 ${m(118)} 110 Q${m(88)} 120 ${m(88)} 156 Q${m(60)} 142 ${m(34)} 168 Q${m(16)} 172 ${x} 168 Z`}
           {...flaeche(P.lila)}
         />
-        <path d={`M${m(40)} 70 L${m(60)} 156 M${m(96)} 52 L${m(46)} 140`} {...STRICH} fill="none" stroke={P.lilaTief} strokeWidth={4} />
+        <path d={`M${m(44)} 66 L${m(88)} 156 Q${m(60)} 142 ${m(34)} 168 Q${m(16)} 172 ${x} 168 V150 Z`} fill={P.lilaTief} opacity={0.35} />
+        <path
+          d={`M${m(2)} 146 Q${m(14)} 100 ${m(44)} 66 M${m(44)} 66 Q${m(78)} 50 ${m(112)} 57 M${m(44)} 66 L${m(115)} 109 M${m(44)} 66 L${m(87)} 153`}
+          fill="none"
+          stroke={P.lilaTief}
+          strokeWidth={5}
+          strokeLinecap="round"
+        />
+        <path d={`M${m(38)} 68 L${m(36)} 48 L${m(50)} 62 Z`} {...flaeche(P.gold, 2.5)} />
       </g>
     ),
   };

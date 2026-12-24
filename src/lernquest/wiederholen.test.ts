@@ -1,6 +1,6 @@
 // „Wiederholen sofort“ (the teacher's button before a test), the daily limit and the hint „Morgen sind … dran“ (rules.ts).
 import { describe, expect, it } from 'vitest';
-import { extraFaellig, heuteDran, karteNach, morgenDran, readExtra, tagNummer, tagPlus, WDH_TAG } from './rules';
+import { extraFaellig, heuteDran, karteNach, morgenDran, readExtra, tagNummer, tagesLast, tagPlus, wdhPortion, WDH_TAG } from './rules';
 
 const HEUTE = '2026-11-09';
 const n = tagNummer(HEUTE);
@@ -64,16 +64,48 @@ describe('Wiederholung mit Maß (höchstens WDH_TAG am Tag)', () => {
     expect(heuteDran(leitner, k, null, tagPlus(HEUTE, 1))).toHaveLength(WDH_TAG);
   });
 
-  it('takes the most important first: what is still hard (low box), then the most overdue', () => {
+  it('takes what is still hard first, but one well known card in three, topics mixed', () => {
     const leitner = {
       ...viele(30, n - 20), // box 2, long overdue
       'hart/alt': karteNach(undefined, false, n - 5), // box 1, overdue 4 days
       'hart/neu': karteNach(undefined, false, n - 1), // box 1, due today
-      'gut/alt': [5, n - 40] as [number, number], // box 5, very overdue, but well known
+      'gut/alt': [5, n - 40] as [number, number], // box 5, very overdue: it must not starve behind the hard ones
     };
     const dran = heuteDran(leitner, alle(leitner), null, HEUTE);
-    expect(dran.slice(0, 2)).toEqual(['hart/alt', 'hart/neu']);
-    expect(dran).not.toContain('gut/alt');
+    expect(dran[0]).toBe('hart/alt');
+    expect(dran.slice(0, 4)).toEqual(expect.arrayContaining(['hart/alt', 'hart/neu', 'gut/alt']));
+    // No two cards of one station in a row while there is another one.
+    expect(dran[1].startsWith('hart/')).toBe(false);
+  });
+
+  it('never grows a mountain: after a pause the first day is one round, the second one and a half', () => {
+    const tage = (...vor: number[]) => vor.map((v) => tagPlus(HEUTE, -v));
+    expect(wdhPortion([], HEUTE)).toBe(WDH_TAG);
+    expect(wdhPortion(tage(1, 2, 3), HEUTE)).toBe(WDH_TAG);
+    expect(wdhPortion(tage(21, 22), HEUTE)).toBe(8);
+    expect(wdhPortion([...tage(21), HEUTE], HEUTE)).toBe(8); // still the first day back
+    expect(wdhPortion(tage(1, 21), HEUTE)).toBe(12);
+    const leitner = viele(200, n - 21);
+    expect(heuteDran(leitner, alle(leitner), null, HEUTE, 0, 8)).toHaveLength(8);
+    // The teacher's cards before a test are not cut by it.
+    const extra = { ab: HEUTE, bis: HEUTE, stunden: ['s9'] };
+    expect(heuteDran(leitner, alle(leitner), extra, HEUTE, 0, 8)).toHaveLength(WDH_TAG);
+  });
+
+  it('counts how long a card was remembered', () => {
+    // Box 2 (gap 3), last seen 20 days ago and still known: it goes on where that proves it, not back in 7 days.
+    expect(karteNach([2, n - 17], true, n)).toEqual([4, n + 14]);
+    // Asked again on the same day: that shows nothing, the box stays.
+    const heute = karteNach(undefined, true, n);
+    expect(karteNach(heute, true, n)).toEqual(heute);
+    expect(karteNach(karteNach(undefined, false, n), true, n)).toEqual([1, n + 1]);
+  });
+
+  it('spreads the cards of one round over the next days', () => {
+    let leitner: Record<string, [number, number]> = {};
+    for (let i = 0; i < 10; i++) leitner = { ...leitner, [`s1/${i}`]: karteNach(undefined, true, n, tagesLast(leitner)) };
+    const je = [3, 4].map((d) => Object.values(leitner).filter(([, due]) => due === n + d).length);
+    expect(je).toEqual([5, 5]);
   });
 
   it('the teacher’s „Wiederholen sofort“ comes first, within the limit', () => {

@@ -9,6 +9,7 @@ import '@fontsource/fredoka/latin-600.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '../app/lernquest.css';
+import '../app/runde.css';
 import './aufgaben.css';
 import { AufgabenWerkstatt, Spiel } from './AufgabenWerkstatt';
 

@@ -18,6 +18,8 @@ export const vorleseText = (text: string) =>
 export function nachDemPruefen(u: Uebung): string {
   if (u.art === 'luecke') return u.teile.join('');
   if (u.art === 'reihenfolge') return u.loesung;
+  if (u.art === 'markieren') return u.woerter.join(' ');
+  if (u.art === 'buchstaben') return u.wort;
   return '';
 }
 

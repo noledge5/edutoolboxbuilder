@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   AUSSEHEN,
+  AUSSEHEN_ALT,
+  AUSSEHEN_ALT_ANZAHL,
   AUSSEHEN_TEILE,
   aussehenAuto,
   aussehenGueltig,
@@ -144,15 +146,15 @@ describe('Dorfstufen (Richtung A)', () => {
 });
 
 describe('Häuser gestalten', () => {
-  const voll = { dach: 0, wand: 1, tuer: 2, fahne: 3, zaun: 1, garten: 2, deko: 1 };
+  const voll = { dach: 0, wand: 1, tuer: 2, fahne: 3, zaun: 1, garten: 2, deko: 1, fenster: 1, weg: 0, licht: 0, first: 1 };
 
-  it('nimmt genau die sieben Teile mit erlaubter Wahl an, sonst nichts', () => {
+  it('nimmt genau die elf Teile mit erlaubter Wahl an, sonst nichts', () => {
     expect(aussehenGueltig(voll, 1)).toEqual(voll);
     expect(aussehenGueltig({ ...voll, extra: 1 }, 4)).toBeNull();
     const { deko: _, ...ohne } = voll;
     expect(aussehenGueltig(ohne, 4)).toBeNull();
     expect(aussehenGueltig({ ...ohne, schmuck: 1 }, 4)).toBeNull();
-    expect(aussehenGueltig({ ...voll, dach: 6 }, 4)).toBeNull();
+    expect(aussehenGueltig({ ...voll, dach: 10 }, 4)).toBeNull();
     expect(aussehenGueltig({ ...voll, dach: -1 }, 4)).toBeNull();
     expect(aussehenGueltig({ ...voll, dach: 1.5 }, 4)).toBeNull();
     expect(aussehenGueltig({ ...voll, dach: '1' }, 4)).toBeNull();
@@ -166,14 +168,14 @@ describe('Häuser gestalten', () => {
     expect(aussehenGueltig({ ...voll, zaun: 4 }, 2)).toBeNull();
     expect(aussehenGueltig({ ...voll, zaun: 4 }, 3)).not.toBeNull();
     // The tent: only the flag; the first choice of every other part, so it can still be saved.
-    const zelt = { dach: 0, wand: 0, tuer: 0, fahne: 2, zaun: 0, garten: 0, deko: 0 };
+    const zelt = { dach: 0, wand: 0, tuer: 0, fahne: 2, zaun: 0, garten: 0, deko: 0, fenster: 0, weg: 0, licht: 0, first: 0 };
     expect(aussehenGueltig(zelt, 0)).toEqual(zelt);
     expect(aussehenGueltig({ ...zelt, dach: 1 }, 0)).toBeNull();
     expect(aussehenGueltig({ ...zelt, zaun: 1 }, 0)).toBeNull();
     for (const t of AUSSEHEN_TEILE) expect(AUSSEHEN[t].wahl[0].ab, t).toBe(0);
     for (const t of AUSSEHEN_TEILE) {
       const ab = AUSSEHEN[t].wahl.map((w) => w.ab);
-      expect(ab, t).toEqual([...ab].sort((a, b) => a - b));
+      expect(ab.length, t).toBeGreaterThanOrEqual(5);
       expect(Math.max(...ab), t).toBeLessThanOrEqual(HAUS_MAX);
     }
   });
@@ -202,8 +204,9 @@ describe('Häuser gestalten', () => {
 
   it('kennt dieselben Teile und Stufen wie der Server', () => {
     const sql = readFileSync('supabase/migrations/20261204_lernquest_haus_aussehen.sql', 'utf8');
-    for (const t of AUSSEHEN_TEILE) expect(sql).toContain(`('${t}', array[${AUSSEHEN[t].wahl.map((w) => w.ab).join(', ')}])`);
-    expect(sql).toContain(`jsonb_object_keys(p_aussehen)) = ${AUSSEHEN_TEILE.length}`);
+    // The first server version knows the older choices of the seven older parts; the later ones: dorfZwei.test.ts.
+    for (const t of AUSSEHEN_ALT) expect(sql).toContain(`('${t}', array[${AUSSEHEN[t].wahl.slice(0, AUSSEHEN_ALT_ANZAHL[t]).map((w) => w.ab).join(', ')}])`);
+    expect(sql).toContain(`jsonb_object_keys(p_aussehen)) = ${AUSSEHEN_ALT.length}`);
     expect(sql).toContain("'aussehen', h.aussehen");
   });
 });

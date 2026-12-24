@@ -1,0 +1,219 @@
+/* A round (rebuilt 23.12.2026, RundenWeg.tsx): a strip of the map from edge to edge on top, the exercise in the middle, the
+   button within the thumb's reach. Loaded after lernquest.css by every page that plays rounds (app, preview, lab). */
+
+.lq-spiel {
+  --spalte: 640px;
+  --rand: max(var(--lq-a-4), calc((100% - var(--spalte)) / 2));
+  /* Air above the exercise on tall screens, so the answers come closer to the thumbs. */
+  --luft: max(0px, calc((100dvh - 720px) * 0.2));
+  max-width: none;
+  padding: 0;
+  gap: var(--lq-a-4);
+}
+.lq-spiel > :not(.lq-fortschritt, .lq-fuss, .lq-dialog-grund, .lq-abgang) {
+  width: min(100% - 2 * var(--lq-a-4), var(--spalte));
+  margin-inline: auto;
+}
+
+/* — The strip of map — */
+.lq-fortschritt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-3);
+  padding: max(var(--lq-a-4), env(safe-area-inset-top)) var(--rand) var(--lq-a-5);
+}
+.lq-weg-land {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lq-fortschritt > :not(.lq-weg-land) {
+  position: relative;
+}
+.lq-fortschritt .lq-x {
+  flex: none;
+  width: var(--lq-tippen);
+  height: var(--lq-tippen);
+  border-radius: 50%;
+  background: var(--lq-karte);
+  color: var(--lq-schrift);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--lq-schrift) 22%, transparent);
+}
+.lq-fortschritt .lq-herzen {
+  padding: var(--lq-a-2) var(--lq-a-2);
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-karte);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--lq-schrift) 22%, transparent);
+}
+.lq-weg {
+  flex: 1;
+  height: var(--lq-tippen);
+  margin-right: var(--lq-a-2);
+}
+.lq-weg .lq-balken {
+  position: absolute;
+  inset: auto 0 var(--lq-a-2);
+  height: 16px;
+  overflow: visible;
+  background: var(--pfad);
+  box-shadow: 0 3px 0 var(--pfad-rand);
+}
+.lq-weg .lq-balken::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 1.5px) var(--lq-a-5) auto var(--lq-a-3);
+  border-top: 3px dashed var(--pfad-linie);
+}
+/* What lies behind the hero is gold. */
+.lq-weg .lq-balken > span {
+  position: relative;
+  background: var(--lq-gold);
+  box-shadow: inset 0 -4px 0 var(--lq-gold-tief);
+  transition: width var(--lq-dauer-lang) var(--lq-feder);
+}
+.lq-weg-ziel {
+  position: absolute;
+  right: calc(-1 * var(--lq-a-3));
+  bottom: var(--lq-a-3);
+  display: grid;
+}
+/* The hero's place: at the start its left edge is the path's, at the end it stands before the flag. */
+.lq-weg-held {
+  --kopf: 37px;
+  position: absolute;
+  bottom: var(--lq-a-3);
+  left: calc(var(--stand) * (100% - var(--kopf) - 12px));
+  width: var(--kopf);
+  height: calc(var(--kopf) * 1.3);
+  transition: left var(--lq-dauer-lang) var(--lq-feder-echt);
+}
+.lq-weg-kopf {
+  display: block;
+}
+.lq-weg-kopf svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lq-combo {
+  position: absolute;
+  left: calc(100% - var(--lq-a-2));
+  bottom: 50%;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--lq-a-2) 0 var(--lq-a-1);
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-karte);
+  color: var(--lq-schrift);
+  font-size: var(--lq-t-klein);
+  font-weight: 800;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--lq-schrift) 22%, transparent);
+  animation: lq-combo-plopp 0.45s var(--lq-feder);
+}
+
+/* — Pictures instead of the device's emojis (Emoji.tsx) — */
+.lq-emoji-text {
+  height: 1.3em;
+  width: 1.3em;
+  margin: 0 0.1em;
+  vertical-align: -0.28em;
+}
+.lq-emoji-bild {
+  width: 56%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* — True or false — */
+.lq-rf .lq-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lq-a-2);
+}
+.lq-rf .lq-option > svg {
+  width: 1em;
+  height: 1em;
+}
+
+/* The tick or cross sits on the corner, never on the word. */
+.lq-spiel .lq-rf .lq-option:is(.an, .ok, .nein)::after {
+  top: calc(-1 * var(--lq-a-2));
+  right: calc(-1 * var(--lq-a-1));
+}
+
+/* — The line over the task — */
+.lq-kicker {
+  margin: 0;
+  color: var(--lq-primary);
+  font-size: var(--lq-t-klein);
+  font-weight: 800;
+}
+.lq-runde-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lq-a-3);
+  margin-top: var(--luft);
+}
+.lq-spiel > .lq-runde-zeile + .lq-uebung {
+  margin-top: calc(-1 * var(--lq-a-2));
+}
+.lq-spiel .lq-fuss {
+  margin: 0;
+  padding-inline: var(--rand);
+}
+
+/* — In the round: why an answer is right, and what was mixed up (lehren.ts) — */
+.lq-warum {
+  align-self: flex-start;
+  min-height: var(--lq-tippen);
+  padding: 0 var(--lq-a-3);
+  border: 0;
+  border-radius: var(--lq-r-pille);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  font-weight: 800;
+}
+.lq-verwechselt {
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* A phone held sideways: every line counts. */
+@media (max-height: 480px) {
+  .lq-spiel {
+    gap: var(--lq-a-3);
+  }
+  .lq-fortschritt {
+    padding-block: var(--lq-a-1) var(--lq-a-4);
+  }
+  .lq-weg-held {
+    --kopf: 30px;
+  }
+}
+
+/* iPad, laptop: the same task, read from further away. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .lq-spiel {
+    --spalte: 680px;
+    --lq-t-klein: 16px;
+    --lq-t-text: 19px;
+    --lq-t-gross: 22px;
+    --lq-t-knopf: 24px;
+  }
+  .lq-fortschritt {
+    padding-block: max(var(--lq-a-5), env(safe-area-inset-top)) var(--lq-a-6);
+  }
+  .lq-leicht .lq-spiel {
+    --lq-t-klein: 19px;
+    --lq-t-text: 22px;
+    --lq-t-gross: 26px;
+    --lq-t-knopf: 28px;
+  }
+  .lq-weg-held {
+    --kopf: 44px;
+  }
+}

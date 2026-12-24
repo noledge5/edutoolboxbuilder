@@ -3,7 +3,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(new URL('./lernquest.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+// Parts of the same stylesheet (23.12.2026): karte.css has the frame, the map, „Üben“ and the result, runde.css the round,
+// dorfzwei.css comes with
+// the village's pages.
+const lies = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+const css = (lies('./lernquest.css') + lies('./karte.css') + lies('./runde.css') + lies('./dorfzwei.css')).replace(/\/\*[\s\S]*?\*\//g, '');
 // Everything after the token blocks (the first :root and its media query for larger screens).
 const rules = css.replace(/:root\s*\{[^}]*\}/g, '');
 const decls = [...rules.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g)].map(([, prop, value]) => ({ prop, value: value.trim() }));

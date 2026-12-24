@@ -1,5 +1,5 @@
 // The hero's parts (Stufe 2, 16 more on 06.11.2026, 24 more on 09.11.2026, 40 more on 13.11.2026, 30 more on 26.11.2026,
-// 5 more on 28.11.2026): 155 parts on six places, five rarities, a few
+// 5 more on 28.11.2026): 155 parts, 4 from the stories since 23.12.2026) on six places, five rarities, a few
 // with small bonuses that count only in the game (never for marks or real rewards). Some are chest treasures (`nurTruhe`):
 // not in the shop, and unknown (a question mark) until found. The server holds the same catalogue (`lq_teil` in
 // supabase/migrations/20261106b_lernquest_held.sql, 20261109_lernquest_beute.sql,
@@ -203,7 +203,16 @@ export const TEILE: Teil[] = [
   { id: 'burgschluessel', slot: 'werkzeug', name: 'Burgschlüssel', seltenheit: 2, muenzen: 5, schaden: 1 },
   { id: 'waechterchen', slot: 'begleiter', name: 'Kleiner Wächter', seltenheit: 3, herz: 1, schaden: 1, nurTruhe: true },
   { id: 'burgkrone', slot: 'kopf', name: 'Burgkrone', seltenheit: 4, muenzen: 10, herz: 1, schaden: 2, nurTruhe: true },
+  // 23.12.2026 (20261214_lernquest_dorf_zwei.sql): only as rewards of the story chapters (quests.ts), so neither in chests
+  // nor in the shop.
+  { id: 'nebellaterne', slot: 'werkzeug', name: 'Nebellaterne', seltenheit: 2, muenzen: 5, nurTruhe: true, nurLaden: true },
+  { id: 'goldfeder', slot: 'werkzeug', name: 'Goldene Feder', seltenheit: 2, muenzen: 10, nurTruhe: true, nurLaden: true },
+  { id: 'nebelchen', slot: 'begleiter', name: 'Nebelchen', seltenheit: 3, muenzen: 5, herz: 1, nurTruhe: true, nurLaden: true },
+  { id: 'lichtkrone', slot: 'kopf', name: 'Lichtkrone', seltenheit: 4, muenzen: 10, herz: 1, schaden: 1, nurTruhe: true, nurLaden: true },
 ];
+
+/** Only from a story chapter: neither in chests nor in the shop. */
+export const ausGeschichte = (t: Teil) => !!t.nurTruhe && !!t.nurLaden;
 
 // — Parts the admin teacher made on the teacher page (supabase/migrations/20261118_lernquest_eigene_teile.sql). The app
 // loads them with the uploaded pictures (app/hochgeladen.tsx) and keeps them here, next to the built-in catalogue. —
