@@ -1,7 +1,7 @@
 // The end of a round (rebuilt 23.12.2026): the hero and how it went, what the round brought, what is new in one plain list,
 // what to take away, and one main button – the next step of the day's path (tagesweg.ts), or a clear end once the day's
 // path is walked.
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { SymbolFlamme, SymbolKlasse, SymbolMuenze, SymbolStern, SymbolStufe, SymbolTruhe } from '../figuren/symbole';
 import { WELTEN, weltVon } from '../figuren/welten';
 import { MEILENSTEIN_GUT, waechterLeben } from '../karte';
@@ -22,6 +22,7 @@ import type { Screen } from './screen';
 import { IchKann } from './Selbst';
 import { Rich } from './Uebungen';
 import { WaechterBild } from './Waechter';
+import { WeltSzene } from './WeltSzene';
 import { WochenVideo } from './WochenVideo';
 import { Zaehler } from './Zaehler';
 
@@ -29,7 +30,7 @@ export type ErgebnisScreen = Extract<Screen, { kind: 'ergebnis' }>;
 
 /** The parts of the result come in one after the other; the buttons are there at once. */
 function Auftritt() {
-  useEffect(() => auftritt(document.querySelectorAll('.lq-ergebnis > :not(.lq-ergebnis-buehne, .lq-sterne, .lq-ergebnis-knoepfe, .lq-platz, .lq-video-grund)'), 60, 120), []);
+  useEffect(() => auftritt(document.querySelectorAll('.lq-ergebnis-blatt > :not(.lq-sterne, .lq-ergebnis-knoepfe, .lq-platz, .lq-video-grund)'), 60, 120), []);
   return null;
 }
 
@@ -51,6 +52,7 @@ export interface ErgebnisProps {
 }
 
 export function ErgebnisSeite({ screen: e, stand, paket: p, pakete, nochmal, naechsteRunde, weiter, tagFertig, onTruhe, onKarte }: ErgebnisProps) {
+  const blatt = useRef<HTMLElement>(null);
   const w = woche(stand.tage);
   const fazit = rundenFazit(e.richtig, e.gesamt);
   // „Fast!“ only for a station's round, which can be played again at once; what was missed in „Wiederholen“ comes back by itself.
@@ -74,100 +76,111 @@ export function ErgebnisSeite({ screen: e, stand, paket: p, pakete, nochmal, nae
   const neben = haupt === karte ? vor : e.truhenPlus > 0 && vor ? vor : karte;
 
   return (
-    <main className="lq-app lq-ergebnis">
+    <main className="lq-app lq-ergebnis mit-szene">
       <Auftritt />
       {((!trauer && (e.sterneJetzt > e.sterneVorher || fazit === 'perfekt' || sieg)) || !!e.aufstieg) && <Jubel stark={fazit === 'perfekt' || sieg || !!e.aufstieg} />}
-      {/* Hero and fox together on the ground of the station's world: they cheer, or after a weak round the fox comforts.
-          After the Meilenstein the region's guard stands beside the hero instead: beaten, or still smug. */}
-      <div className="lq-ergebnis-buehne">
-        <svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden focusable="false">
-          <ellipse cx={200} cy={52} rx={236} ry={50} fill={welt.boden} />
-          <ellipse cx={150} cy={40} rx={110} ry={22} fill={welt.flecken} opacity={0.6} />
-        </svg>
-        <Kitzeln zuege={HELD_ZUEGE}>
-          {(zug, nr) => <AvatarBild key={nr} avatar={{ ...stand.avatar, hintergrund: '' }} pose={trauer ? 'denken' : 'jubeln'} animation={zug ?? (trauer ? 'seufzen' : 'jubeln')} className="lq-ergebnis-held" lebendig />}
-        </Kitzeln>
-        {ms ? (
-          <span className="lq-ergebnis-fuchs lq-ergebnis-waechter">
-            <WaechterBild welt={ms.welt} breite={96} besiegt={sieg} />
-          </span>
-        ) : (
-          <Kitzeln zuege={FUCHS_ZUEGE} className="lq-ergebnis-fuchs">
-            {(zug, nr) => <Fuchs key={nr} pose={trauer ? 'troesten' : 'jubeln'} groesse={96} animation={zug} />}
-          </Kitzeln>
+      {/* Hero and fox at the end of the way they just walked, before the region's landmark (24.12.2026: the same world as in
+          the round, before it was a green hill). They cheer, or after a weak round the fox comforts. After the Meilenstein
+          the region's guard stands there instead: beaten, or still smug. */}
+      <WeltSzene
+        welt={welt.id}
+        className="lq-ergebnis-szene"
+        blatt={blatt}
+        stand={[0.34, 0.44]}
+        hoch={178}
+        breitMin={150}
+        ziel={(weit) => ({ x: Math.min(weit - 70, 230), y: -22, k: 0.82 })}
+      >
+        {() => (
+          <>
+            <Kitzeln zuege={HELD_ZUEGE} className="lqr-laeufer">
+              {(zug, nr) => <AvatarBild key={nr} avatar={{ ...stand.avatar, hintergrund: '' }} pose={trauer ? 'denken' : 'jubeln'} animation={zug ?? (trauer ? 'seufzen' : 'jubeln')} lebendig />}
+            </Kitzeln>
+            {ms ? (
+              <span className="lqr-feind" style={{ left: 40, width: 118 }}>
+                <WaechterBild welt={ms.welt} breite={118} besiegt={sieg} />
+              </span>
+            ) : (
+              <Kitzeln zuege={FUCHS_ZUEGE} className="lqr-feind lq-ergebnis-fuchs">
+                {(zug, nr) => <Fuchs key={nr} pose={trauer ? 'troesten' : 'jubeln'} groesse={104} animation={zug} />}
+              </Kitzeln>
+            )}
+          </>
         )}
-      </div>
-      {e.stunde && <Sterne n={e.sterneJetzt} vorher={Math.min(e.sterneVorher, e.sterneJetzt)} gross />}
-      <h1>{titelText}</h1>
-      <p className="lq-untertitel">
-        {p ? `${p.titel} · ` : ms ? `${ms.titel} · ` : ''}
-        {e.richtig} von {e.gesamt} beim ersten Versuch richtig
-      </p>
-      <ol className="lq-punkte-reihe" aria-hidden>
-        {e.ergebnisse.map((r, i) => (
-          <li key={i} className={r ? 'ok' : 'nein'} style={{ animationDelay: `${i * 60}ms` }}>
-            {r ? <HakenIcon /> : <KreuzIcon />}
-          </li>
-        ))}
-      </ol>
-      {e.fuchsSatz && <p className="lq-fuchs-satz">„{e.fuchsSatz}“</p>}
-      {!e.training && (
-        <dl className="lq-lohn">
-          <div>
-            <dt>Erfahrung</dt>
-            <dd>
-              <SymbolStufe groesse={26} />+<Zaehler wert={e.plus} verzoegerung={450} />
-            </dd>
-          </div>
-          <div>
-            <dt>Münzen</dt>
-            <dd>
-              <SymbolMuenze groesse={26} />+<Zaehler wert={e.muenzenPlus + e.aufgabenPlus} verzoegerung={950} klang />
-            </dd>
-          </div>
-          <div>
-            <dt>Lerntage</dt>
-            <dd>
-              {Math.min(w.diese, WOCHENZIEL)} von {WOCHENZIEL}
-            </dd>
-          </div>
-        </dl>
-      )}
-      <p className="lq-klein lq-mitte">{satz(e, { schwach, sieg })}</p>
-      <Neues e={e} />
-      <AbzeichenNeu neu={e.abzeichenNeu ?? []} />
-      {kann.length > 0 && <IchKann titel="Das kannst du jetzt" liste={kann.map((text) => ({ text, ok: true }))} />}
-      {mitnehmen.length > 0 && (
-        <section className="lq-box lq-mitnehmen" aria-labelledby="lq-mitnehmen-titel">
-          <h2 id="lq-mitnehmen-titel">Das nimmst du mit</h2>
-          <ul>
-            {mitnehmen.map(({ id, m }) => (
-              <li key={id}>
-                <span>
-                  <Rich text={m!.frage} />
-                </span>
-                <strong>
-                  <Rich text={m!.antwort} />
-                </strong>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {/* The weekly goal reached with this round: the clip of the week (05.12.2026), when there are clips. */}
-      {clip && <WochenVideo src={clip} woche={w.geschafft} />}
-      <div className="lq-platz" />
-      {/* The way on stays at the bottom edge, also when the take-away list makes the page long (27.11.2026). */}
-      <div className="lq-ergebnis-knoepfe">
-        <button type="button" className={`lq-knopf${e.truhenPlus > 0 ? ' lq-gold' : ''}`} onClick={haupt.los}>
-          {haupt.text}
-        </button>
-        {neben && (
-          <button type="button" className="lq-knopf lq-hell" onClick={neben.los}>
-            {neben.text}
+      </WeltSzene>
+      <section className="lq-ergebnis-blatt" ref={blatt}>
+        {e.stunde && <Sterne n={e.sterneJetzt} vorher={Math.min(e.sterneVorher, e.sterneJetzt)} gross />}
+        <h1>{titelText}</h1>
+        <p className="lq-untertitel">
+          {p ? `${p.titel} · ` : ms ? `${ms.titel} · ` : ''}
+          {e.richtig} von {e.gesamt} beim ersten Versuch richtig
+        </p>
+        <ol className="lq-punkte-reihe" aria-hidden>
+          {e.ergebnisse.map((r, i) => (
+            <li key={i} className={r ? 'ok' : 'nein'} style={{ animationDelay: `${i * 60}ms` }}>
+              {r ? <HakenIcon /> : <KreuzIcon />}
+            </li>
+          ))}
+        </ol>
+        {e.fuchsSatz && <p className="lq-fuchs-satz">„{e.fuchsSatz}“</p>}
+        {!e.training && (
+          <dl className="lq-lohn">
+            <div>
+              <dt>Erfahrung</dt>
+              <dd>
+                <SymbolStufe groesse={26} />+<Zaehler wert={e.plus} verzoegerung={450} />
+              </dd>
+            </div>
+            <div>
+              <dt>Münzen</dt>
+              <dd>
+                <SymbolMuenze groesse={26} />+<Zaehler wert={e.muenzenPlus + e.aufgabenPlus} verzoegerung={950} klang />
+              </dd>
+            </div>
+            <div>
+              <dt>Lerntage</dt>
+              <dd>
+                {Math.min(w.diese, WOCHENZIEL)} von {WOCHENZIEL}
+              </dd>
+            </div>
+          </dl>
+        )}
+        <p className="lq-klein lq-mitte">{satz(e, { schwach, sieg })}</p>
+        <Neues e={e} />
+        <AbzeichenNeu neu={e.abzeichenNeu ?? []} />
+        {kann.length > 0 && <IchKann titel="Das kannst du jetzt" liste={kann.map((text) => ({ text, ok: true }))} />}
+        {mitnehmen.length > 0 && (
+          <section className="lq-box lq-mitnehmen" aria-labelledby="lq-mitnehmen-titel">
+            <h2 id="lq-mitnehmen-titel">Das nimmst du mit</h2>
+            <ul>
+              {mitnehmen.map(({ id, m }) => (
+                <li key={id}>
+                  <span>
+                    <Rich text={m!.frage} />
+                  </span>
+                  <strong>
+                    <Rich text={m!.antwort} />
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {/* The weekly goal reached with this round: the clip of the week (05.12.2026), when there are clips. */}
+        {clip && <WochenVideo src={clip} woche={w.geschafft} />}
+        <div className="lq-platz" />
+        {/* The way on stays at the bottom edge, also when the take-away list makes the page long (27.11.2026). */}
+        <div className="lq-ergebnis-knoepfe">
+          <button type="button" className={`lq-knopf${e.truhenPlus > 0 ? ' lq-gold' : ''}`} onClick={haupt.los}>
+            {haupt.text}
           </button>
-        )}
-      </div>
+          {neben && (
+            <button type="button" className="lq-knopf lq-hell" onClick={neben.los}>
+              {neben.text}
+            </button>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

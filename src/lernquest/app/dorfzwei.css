@@ -753,70 +753,128 @@ button.lqd-ware:active:not(:disabled) {
 .lqd-buehne {
   position: relative;
   overflow: hidden;
-  height: min(38vh, 320px);
-  border-radius: var(--lq-r);
-  background: linear-gradient(var(--lq-event-vokabel-flaeche) 0 68%, var(--lq-primary-nacht) 68%);
+  container-type: size;
+  flex: 1000 0 14rem;
+  max-height: min(54dvh, 34rem);
+  margin-inline: calc(-1 * var(--lq-a-4));
+  background: var(--lq-event-vokabel-flaeche);
+}
+@media (min-width: 600px) {
+  .lqd-buehne {
+    margin-inline: 0;
+    border-radius: var(--lq-r);
+  }
 }
 .lqd-buehne-ort {
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: max(100%, 320px);
-  height: auto;
+  width: max(100cqw, 100cqh);
+  height: max(100cqw, 100cqh);
   transform: translateX(-50%);
 }
 .lqd-buehne-person {
+  --gross: min(84cqh, 66cqw);
   position: absolute;
-  right: 6%;
-  bottom: 4%;
-  height: 84%;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: end center;
+  right: 4%;
+  bottom: 12%;
+  width: var(--gross);
+  height: var(--gross);
 }
 .lqd-buehne-person > * {
   width: 100%;
   height: 100%;
 }
 .lqd-buehne-held {
+  --gross: min(58cqh, 44cqw);
   position: absolute;
   left: 4%;
-  bottom: 2%;
-  width: auto;
-  height: 58%;
+  bottom: 10%;
+  width: var(--gross);
+  height: var(--gross);
 }
+/* Four banks of fog, one behind the other, each drifting at its own pace; as the fog lifts they sink and fade one after the
+   other (24.12.2026; before, two pale ellipses). */
 .lqd-nebel {
   position: absolute;
-  inset: auto -30% -10% -30%;
-  height: 34%;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--lq-silber) 80%, transparent);
-  opacity: calc(var(--nebel) * 0.75);
-  transition: opacity 1.2s;
+  left: -60%;
+  width: 220%;
+  height: 44%;
+  bottom: 0;
+  --rest: var(--nebel);
+  opacity: calc(var(--rest) * 0.86);
+  translate: 0 calc((1 - var(--rest)) * 70%);
+  transition:
+    opacity 1.6s ease-out,
+    translate 1.6s ease-out;
   pointer-events: none;
-  animation: lqd-nebel 9s ease-in-out infinite alternate;
+  animation: lqd-nebel 13s ease-in-out infinite alternate;
 }
-.lqd-nebel.zwei {
-  inset: 2% -50% auto -10%;
-  height: 34%;
-  animation-delay: -5s;
-  opacity: calc(var(--nebel) * 0.5);
+.lqd-nebel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in srgb, var(--lq-silber) 70%, var(--lq-karte));
+}
+.lqd-nebel.hinten {
+  bottom: 16%;
+  height: 50%;
+  --rest: clamp(0, var(--nebel) * 1.6 - 0.6, 1);
+  opacity: calc(var(--rest) * 0.5);
+  animation-duration: 21s;
+}
+.lqd-nebel.mitte {
+  height: 38%;
+  --rest: clamp(0, var(--nebel) * 1.3 - 0.2, 1);
+  opacity: calc(var(--rest) * 0.7);
+  animation-duration: 16s;
+  animation-direction: alternate-reverse;
+}
+.lqd-nebel.vorn {
+  height: 24%;
+}
+.lqd-nebel.vorn svg {
+  fill: color-mix(in srgb, var(--lq-silber) 35%, var(--lq-karte));
+}
+.lqd-nebel.oben {
+  bottom: auto;
+  top: 0;
+  height: 30%;
+  scale: 1 -1;
+  translate: 0 calc((1 - var(--rest)) * -70%);
+  opacity: calc(var(--rest) * 0.6);
+  animation-duration: 25s;
 }
 @keyframes lqd-nebel {
   from {
-    transform: translateX(-7%);
+    transform: translateX(-9%);
   }
   to {
-    transform: translateX(7%);
+    transform: translateX(9%);
   }
 }
 .lqd-rede {
+  position: relative;
+  /* the bubble reaches into the stage; its tip points at who speaks */
+  z-index: 1;
+  margin-top: calc(-1 * var(--lq-a-6));
   padding: var(--lq-a-4);
   border-radius: var(--lq-r);
   background: var(--lq-karte);
   font-size: var(--lq-t-gross);
   line-height: 1.4;
   animation: lq-hoch var(--lq-dauer) ease-out;
+}
+.lqd-rede::before {
+  content: '';
+  position: absolute;
+  right: 24%;
+  bottom: 100%;
+  width: 28px;
+  height: 18px;
+  margin-bottom: -1px;
+  background: var(--lq-karte);
+  clip-path: polygon(0 100%, 100% 100%, 78% 0);
 }
 .lqd-rede small {
   color: var(--lq-gedaempft);
@@ -863,6 +921,18 @@ button.lqd-ware:active:not(:disabled) {
   align-items: center;
   text-align: center;
 }
+.lqd-lohn > .lqd-buehne {
+  align-self: stretch;
+  flex: 1 0 13rem;
+  max-height: 20rem;
+  margin-top: calc(-1 * var(--lq-a-4));
+}
+.lqd-lohn-stueck {
+  animation: lq-combo-plopp 0.5s var(--lq-feder) 0.5s both;
+}
+.lqd-lohn-stueck + .lqd-lohn-stueck {
+  animation-delay: 0.75s;
+}
 .lqd-lohn > :is(h1, p) {
   margin: 0;
 }
@@ -890,6 +960,71 @@ button.lqd-ware:active:not(:disabled) {
 }
 .lqd-lohn-stueck small {
   font-size: var(--lq-t-klein);
+}
+
+/* A wide screen, a phone on its side: the stage left from top to bottom, the talk beside it. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .lq-app.lqd-geschichte {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    max-width: none;
+    padding: 0 var(--lq-a-5) 0 0;
+    column-gap: var(--lq-a-5);
+  }
+  .lqd-geschichte > * {
+    grid-column: 2;
+  }
+  .lqd-geschichte > .lqd-kopf {
+    grid-row: 1;
+    padding-top: var(--lq-a-4);
+  }
+  .lqd-geschichte > .lqd-buehne {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+  .lqd-geschichte > .lqd-rede {
+    margin: 0 0 0 calc(-1 * var(--lq-a-6));
+  }
+  .lqd-rede::before {
+    right: 100%;
+    bottom: auto;
+    top: 40px;
+    width: 18px;
+    height: 28px;
+    margin: 0 -1px 0 0;
+    clip-path: polygon(100% 0, 100% 100%, 0 22%);
+  }
+  .lqd-geschichte > :last-child {
+    margin-bottom: var(--lq-a-4);
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .lqd-geschichte > .lqd-wahl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .lqd-geschichte > .lqd-wahl > strong {
+    grid-column: 1 / -1;
+  }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
+  .lqd-geschichte > .lqd-kopf {
+    padding-top: var(--lq-a-6);
+  }
+  .lqd-geschichte > .lqd-rede {
+    font-size: var(--lq-t-h3);
+    padding: var(--lq-a-5);
+  }
+  .lqd-geschichte > :last-child {
+    margin-bottom: var(--lq-a-6);
+  }
 }
 
 /* — Cards on the map, words of a tapped place — */

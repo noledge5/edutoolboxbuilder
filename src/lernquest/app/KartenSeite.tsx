@@ -6,6 +6,7 @@ import { BossBild } from './BossBild';
 import type { BossOffen } from '../server';
 import { BOSSE } from '../boss';
 import { eventFortschritt, type KlassenEvent } from '../event';
+import { istAbend } from '../dorf';
 import { EVENT_FARBEN } from '../figuren/fest';
 import { WAECHTER_NAMEN } from '../figuren/waechter';
 import { weltVon } from '../figuren/welten';
@@ -85,6 +86,7 @@ function useMass(ref: RefObject<HTMLElement | null>): { breit: number; hoch: num
 export function KartenSeite(p: KartenSeiteProps) {
   const { breit, hoch } = useMass(p.inhalt);
   const { event, faecher, fach, regionen, stand } = p;
+  const abend = istAbend(new Date());
   const pillen = faecher.length > 1;
   const letzte = regionen.at(-1);
   const grund = letzte ? weltVon(letzte.id, letzte.nummer) : weltVon('leer', 1);
@@ -102,6 +104,7 @@ export function KartenSeite(p: KartenSeiteProps) {
                   mitBoss={false}
                   raum={breit}
                   mindestens={hoch}
+                  abend={abend}
                   kopf={
                     <div className="lq-schild">
                       <h2>{event ? 'Noch keine Station offen' : 'Bald geht es los'}</h2>
@@ -116,6 +119,7 @@ export function KartenSeite(p: KartenSeiteProps) {
                 key={r.id}
                 r={r}
                 erste={i === 0}
+                abend={abend}
                 raum={breit}
                 platzOben={i === 0 && pillen ? 56 : 0}
                 mindestens={regionen.length === 1 ? hoch : 0}
@@ -253,12 +257,13 @@ function RegionsKarte({
   platzOben,
   mindestens,
   kopfDavor,
+  abend,
   stand,
   pakete,
   meilensteine,
   event,
   tun,
-}: KartenSeiteProps & { r: Region; erste: boolean; raum: number; platzOben: number; mindestens: number; kopfDavor: ReactNode }) {
+}: KartenSeiteProps & { r: Region; abend: boolean; erste: boolean; raum: number; platzOben: number; mindestens: number; kopfDavor: ReactNode }) {
   const mitWaechter = !event && r.stationen.length >= 2;
   const punkte: Wegpunkt[] = r.stationen.map((st) => stationsPunkt(st, stand, pakete, tun));
   if (mitWaechter) punkte.push(waechterPunkt(r, stand, meilensteine[r.id], tun));
@@ -276,6 +281,7 @@ function RegionsKarte({
         erste={erste}
         platzOben={platzOben}
         mindestens={mindestens}
+        abend={abend}
         punkte={punkte}
         kopf={
           <>

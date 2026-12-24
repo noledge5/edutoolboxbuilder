@@ -21,27 +21,38 @@ import './dorfzwei.css';
 
 const nr = (q: Quest) => QUESTS.indexOf(q) + 1;
 
-function Person({ wer, kapitel }: { wer: PersonId; kapitel: number }) {
+/** What someone does while saying a line: read from the line itself. */
+const geste = (text: string, n: number) => (/!/.test(text) ? (n % 2 ? 'huepfen' : 'hallo') : /\?/.test(text) ? 'umschauen' : /…|leider|fehl|verloren|vergess/i.test(text) ? 'seufzen' : 'nicken');
+
+function Person({ wer, kapitel, geste: g, nr: n }: { wer: PersonId; kapitel: number; geste: string; nr: number }) {
   const p = PERSONEN[wer];
-  if (wer === 'fuchs') return <Fuchs pose="stehen" groesse={190} />;
+  if (wer === 'fuchs') return <Fuchs key={n} pose="stehen" groesse={190} animation={g === 'umschauen' ? 'nicken' : g === 'hallo' ? 'winken' : g} />;
   if (wer === 'nebel' || !p.avatar) return <Nebelgeist laune={kapitel < 7 ? 'duester' : kapitel < 10 ? 'unsicher' : 'froh'} />;
-  return <AvatarBild avatar={{ ...p.avatar, hintergrund: '' }} lebendig className="lqd-person" />;
+  return <AvatarBild key={n} avatar={{ ...p.avatar, hintergrund: '' }} lebendig animation={g} className="lqd-person" />;
 }
 
+/** A bank of fog, as wide as three stages; it drifts, and with every right answer it draws back a little further. */
+const BANK = 'M0 60 C10 30 50 26 66 44 C78 14 130 10 146 36 C160 20 196 18 210 38 C222 12 274 8 292 34 C306 16 344 18 358 40 C370 14 424 12 440 36 C454 20 490 20 504 42 C520 14 566 14 582 38 C594 26 620 30 630 60 V120 H0 Z';
+
 /** The stage: who speaks, the own hero beside them, and the fog that is left. */
-function Buehne({ wer, kapitel, held, nebel, ort }: { wer: PersonId; kapitel: number; held: Stand['avatar']; nebel: number; ort?: string }) {
+function Buehne({ wer, text, nr: n, kapitel, held, jubelt, nebel, ort }: { wer: PersonId; text: string; nr: number; kapitel: number; held: Stand['avatar']; jubelt?: boolean; nebel: number; ort?: string }) {
   const bild = teil(ort);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => void spiele(ref.current, [{ transform: 'translateY(10px) scale(0.94)', opacity: 0.4 }, { transform: 'none', opacity: 1 }]), [wer]);
+  useEffect(() => void spiele(ref.current, [{ transform: 'translateX(60%) scale(0.94)', opacity: 0 }, { transform: 'none', opacity: 1 }]), [wer]);
   return (
     <div className="lqd-buehne" style={{ ['--nebel' as string]: nebel }}>
       {bild && <TeilBild teil={bild} className="lqd-buehne-ort" />}
       <div className="lqd-buehne-person" ref={ref} key={wer}>
-        <Person wer={wer} kapitel={kapitel} />
+        <Person wer={wer} kapitel={kapitel} geste={geste(text, n)} nr={n} />
       </div>
-      <AvatarBild avatar={{ ...held, hintergrund: '' }} className="lqd-buehne-held" lebendig />
-      <span className="lqd-nebel" aria-hidden />
-      <span className="lqd-nebel zwei" aria-hidden />
+      <AvatarBild avatar={{ ...held, hintergrund: '' }} className="lqd-buehne-held" lebendig pose={jubelt ? 'jubeln' : undefined} animation={jubelt ? 'jubeln' : undefined} />
+      {['hinten', 'mitte', 'vorn', 'oben'].map((x) => (
+        <span key={x} className={`lqd-nebel ${x}`} aria-hidden>
+          <svg viewBox="0 0 630 120" preserveAspectRatio="none" focusable="false">
+            <path d={BANK} />
+          </svg>
+        </span>
+      ))}
     </div>
   );
 }
@@ -62,6 +73,9 @@ export interface GeschichteProps {
 }
 
 export function Geschichte({ quest, stand: standJetzt, pakete, extra, tag, herzen, zurueck, onAbbruch, onMelden, onTruhe }: GeschichteProps) {
+  // The place of the chapter: where the first person of its scenes lives, also while the fox or the fog speaks.
+  const erste = quest.szenen.flatMap((x) => x.vorher).find((z) => PERSONEN[z.wer].avatar?.hintergrund);
+  const ort = erste && PERSONEN[erste.wer].avatar?.hintergrund;
   // The state at the start: the exercises of later scenes must not change when the round is counted.
   const [stand] = useState(standJetzt);
   const kapitel = nr(quest);
@@ -135,6 +149,7 @@ export function Geschichte({ quest, stand: standJetzt, pakete, extra, tag, herze
     return (
       <main className="lq-app lqd-seite lqd-lohn">
         <Jubel stark />
+        <Buehne wer={erste?.wer ?? 'fuchs'} text="!" nr={1} kapitel={kapitel} held={stand.avatar} jubelt nebel={0} ort={ort} />
         <span className="lq-kicker">Kapitel {kapitel} geschafft</span>
         <h1>{quest.titel}</h1>
         <p className="lq-untertitel">
@@ -180,8 +195,6 @@ export function Geschichte({ quest, stand: standJetzt, pakete, extra, tag, herze
   const gut = letzte.filter(Boolean).length * 2 >= letzte.length;
   const reden: Zeile[] = phase === 'vorher' || phase === 'wahl' ? s.vorher : phase === 'nachher' ? [gut ? s.gut : s.schwer] : quest.ende;
   const jetzt = reden[Math.min(zeile, reden.length - 1)];
-  // The place of the chapter: where the first person of its scenes lives, also while the fox or the fog speaks.
-  const ort = quest.szenen.flatMap((x) => x.vorher).map((z) => PERSONEN[z.wer].avatar?.hintergrund).find(Boolean);
   const letzteZeile = zeile >= reden.length - 1;
   const weiter = () => {
     ton('tipp');
@@ -216,7 +229,7 @@ export function Geschichte({ quest, stand: standJetzt, pakete, extra, tag, herze
           ))}
         </ol>
       </div>
-      <Buehne wer={jetzt.wer} kapitel={kapitel} held={stand.avatar} nebel={phase === 'ende' ? 0 : nebel} ort={ort} />
+      <Buehne wer={jetzt.wer} text={jetzt.text} nr={szene * 100 + (phase === 'nachher' ? 50 : phase === 'ende' ? 70 : 0) + zeile} kapitel={kapitel} held={stand.avatar} nebel={phase === 'ende' ? 0 : nebel} ort={ort} />
       <div className="lqd-rede" key={`${szene}${phase}${zeile}`} aria-live="polite">
         <strong>
           {PERSONEN[jetzt.wer].name} <small>{PERSONEN[jetzt.wer].rolle}</small>

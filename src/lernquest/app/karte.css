@@ -138,6 +138,87 @@
   height: 100%;
   display: block;
 }
+[data-ding] {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+/* What drifts over the country (Landkarte.tsx, 24.12.2026): under the sign and the stations. */
+.lq-leben {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lq-wolke {
+  position: absolute;
+  left: -180px;
+  opacity: 0.88;
+  animation: lq-wolke 100s linear infinite;
+}
+.lq-leben.abend .lq-wolke {
+  opacity: 0.16;
+}
+@keyframes lq-wolke {
+  to {
+    transform: translateX(calc(100vw + 220px));
+  }
+}
+.lq-falter {
+  position: absolute;
+  animation: lq-falter 13s ease-in-out infinite;
+}
+.lq-falter svg {
+  display: block;
+  animation: lq-fluegel 0.34s ease-in-out infinite alternate;
+}
+@keyframes lq-fluegel {
+  to {
+    transform: scaleX(0.35);
+  }
+}
+@keyframes lq-falter {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: translate(46px, -30px) rotate(14deg);
+  }
+  36% {
+    transform: translate(84px, 6px) rotate(-8deg);
+  }
+  52% {
+    transform: translate(60px, 42px) rotate(-22deg);
+  }
+  74% {
+    transform: translate(-18px, 26px) rotate(-12deg);
+  }
+}
+.lq-gluehwurm {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-gold);
+  animation: lq-gluehwurm 5s ease-in-out infinite;
+}
+@keyframes lq-gluehwurm {
+  0%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(16px, -22px);
+    opacity: 0.25;
+  }
+  75% {
+    opacity: 1;
+  }
+}
 /* The sign of the region stays under the subjects while its country scrolls by, so one always reads where one is
    (24.12.2026: on a small phone it stood half hidden behind the subjects from the start). The next region pushes it out. */
 .lq-landkarte-spur {
@@ -655,34 +736,52 @@ button.lq-karten-knopf:active {
   }
 }
 
-/* — The result of a round: its ground from edge to edge, the rest in one column — */
-.lq-app.lq-ergebnis {
+/* — The result of a round: the world the round was played in, over it a sheet with what it brought — */
+.lq-app.lq-ergebnis.mit-szene {
+  --szene: 11.5rem;
+  --szene-hoch: min(34dvh, 22rem);
+  --lauf: 0s;
   max-width: none;
+  padding: 0;
+  gap: 0;
+  align-items: stretch;
 }
-.lq-ergebnis > :not(.lq-ergebnis-buehne, .lq-video-grund) {
+.lq-ergebnis-blatt {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lq-a-4);
+  margin-top: calc(-1 * var(--lq-a-4));
+  padding: 0 var(--lq-a-4);
+  border-radius: var(--lq-r) var(--lq-r) 0 0;
+  background: var(--lq-grund);
+}
+.lq-ergebnis-blatt > :not(.lq-video-grund) {
   max-width: 640px;
 }
-.lq-ergebnis > .lq-ergebnis-knoepfe {
+/* The stars hang over the sheet's edge, into the world. */
+.lq-ergebnis-blatt > .lq-sterne {
+  margin-top: calc(-1 * var(--lq-a-5));
+}
+.lq-ergebnis-blatt > h1:first-child {
+  padding-top: var(--lq-a-5);
+}
+.lq-ergebnis-blatt > .lq-ergebnis-knoepfe {
   box-shadow: 0 -12px 12px var(--lq-grund);
 }
-.lq-ergebnis-buehne {
-  position: relative;
-  align-self: stretch;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: var(--lq-a-1);
-  margin: calc(-1 * var(--lq-a-2)) calc(-1 * var(--lq-a-4)) 0;
-  padding-bottom: var(--lq-a-3);
+.lq-ergebnis-fuchs {
+  left: 48px;
 }
-.lq-ergebnis-buehne > svg {
-  position: absolute;
-  inset: auto 0 0;
-  width: 100%;
-  height: 56px;
-}
-.lq-ergebnis-buehne > :not(svg) {
-  position: relative;
+@media (max-height: 480px) {
+  .lq-app.lq-ergebnis.mit-szene {
+    --szene: 7rem;
+  }
+  .lq-ergebnis-blatt > .lq-ergebnis-knoepfe {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
 }
 .lq-lohn {
   display: flex;

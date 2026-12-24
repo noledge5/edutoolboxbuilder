@@ -3487,13 +3487,6 @@ button.lq-teil:active {
   font-weight: 400;
 }
 
-/* The hero above the result of a round. */
-.lq-ergebnis-held {
-  width: 132px;
-  height: 132px;
-  align-self: center;
-}
-
 /* „Bewegung reduzieren“ in the app's menu stops every animation. The system setting does not (decision of the teacher,
    13.11.2026: the figures move on every device unless this switch is on). */
 .lq-ruhig *,
@@ -4138,9 +4131,6 @@ button.lq-teil:active {
 .lq-serie-neu {
   align-self: flex-start;
   animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) both;
-}
-.lq-ergebnis-fuchs {
-  margin-bottom: var(--lq-a-1);
 }
 
 /* Boss fight with more life (27.11.2026): the damage pops up over the boss (KampfSzene.tsx), its bar flashes; the chosen
@@ -5722,6 +5712,26 @@ button.lq-teil:active {
   :root[data-lq-richtung='hinein']::view-transition-new(root) {
     mix-blend-mode: normal;
     animation: lq-kreis-auf 420ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  /* and back out of it: the round closes on the same place, the page behind is already there (24.12.2026) */
+  :root[data-lq-richtung='heraus'] :is(.lq-inhalt, .lq-welt, .lq-tab-pille) {
+    view-transition-name: none;
+  }
+  :root[data-lq-richtung='heraus']::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+  :root[data-lq-richtung='heraus']::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: lq-kreis-zu 380ms cubic-bezier(0.4, 0, 0.3, 1) both;
+  }
+  @keyframes lq-kreis-zu {
+    from {
+      clip-path: circle(142vmax at var(--tipp-x, 50vw) var(--tipp-y, 50vh));
+    }
+    to {
+      clip-path: circle(0 at var(--tipp-x, 50vw) var(--tipp-y, 50vh));
+    }
   }
   @keyframes lq-kreis-auf {
     from {

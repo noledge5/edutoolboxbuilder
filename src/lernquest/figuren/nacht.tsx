@@ -2,7 +2,7 @@
 // one dark colour laid over it half transparent, so it darkens without gradients or filters (ADR 0001). Lit parts
 // (marked `data-licht`: windows, lantern glass, fire) are left out of the copy and drawn again on top. Done per object
 // in drawing order, so a house in front still hides the lights of the house behind it.
-import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
 
 /** The node, its dark copy at `deckung` and its lights on top. */
 export function imDunkeln(node: ReactNode, farbe: string, deckung: number): ReactNode {
@@ -37,4 +37,18 @@ export function einfarbig(x: ReactNode, farbe: string, lichter: ReactNode[]): Re
   return Array.isArray(kinder)
     ? cloneElement(el, neu, ...kinder.map((k) => einfarbig(k, farbe, lichter)))
     : cloneElement(el, neu, einfarbig(kinder, farbe, lichter));
+}
+
+/** The windows of a building, lit: its dark openings (`dunkel`) once more in the colour of light, nothing else. The map lays
+ *  one veil over the whole country in the evening and draws these on top (24.12.2026). */
+export function fensterLicht(x: ReactNode, dunkel: string, licht: string): ReactNode {
+  if (Array.isArray(x)) return Children.map(x, (k) => fensterLicht(k, dunkel, licht));
+  if (!isValidElement(x)) return null;
+  const el = x as ReactElement<Record<string, unknown>>;
+  if ((el.type as unknown) === Fragment) return fensterLicht(el.props.children as ReactNode, dunkel, licht);
+  // the drawings' own components are plain functions without hooks
+  if (typeof el.type === "function") return fensterLicht((el.type as (p: unknown) => ReactNode)(el.props), dunkel, licht);
+  if (typeof el.type !== "string") return null;
+  if (el.type === "g") return cloneElement(el, {}, fensterLicht(el.props.children as ReactNode, dunkel, licht));
+  return el.props.fill === dunkel ? cloneElement(el, { fill: licht }) : null;
 }
