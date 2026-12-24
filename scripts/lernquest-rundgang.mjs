@@ -331,7 +331,9 @@ async function rundgang(browser, [geraet, w, h]) {
                   muenzen: 0,
                   stand: { ...stand, truhen: 0 },
                 }
-              : KLASSE[fn];
+              : fn === "lq_avatar_setzen"
+                ? { ...stand, truhen: 0, avatar: JSON.parse(r.request().postData() || "{}").p_avatar }
+                : KLASSE[fn];
     return body === undefined
       ? r.abort()
       : r.fulfill({
@@ -424,16 +426,26 @@ async function rundgang(browser, [geraet, w, h]) {
   await p.waitForTimeout(1200);
   await tab("Karte").click();
   await p.waitForTimeout(800);
-  await schritt("truhe", () => knopf("Öffnen").click(), { warte: 1200 });
+  // The treasure chamber (24.12.2026): the hero runs in, it knocks, the light, the hat, the hero puts it on.
+  await schritt("truhe", () => knopf("Öffnen").click(), { warte: 1700 });
   await schritt(
-    "truhe-auf",
+    "truhe-klopft",
     () => p.getByRole("button", { name: "Öffnen", exact: true }).last().click(),
-    { warte: 1300 },
+    { warte: 1000 },
   );
-  await schritt("truhe-da", null, { warte: 2800 });
-  await schritt("nach-truhe", () => knopf("Weiter", true).click(), {
-    warte: 1200,
+  await schritt("truhe-licht", null, { warte: 800 });
+  await schritt(
+    "truhe-da",
+    () => p.getByRole("button", { name: "Weiter", exact: true }).waitFor(),
+    { warte: 900 },
+  );
+  await schritt("truhe-anlegen", () => knopf("Gleich anlegen").click(), {
+    warte: 1500,
   });
+  await schritt("nach-truhe", async () => {
+    await p.locator(".lqt-seite").waitFor({ state: "detached" });
+    await tab("Karte").click();
+  }, { warte: 1200 });
   await schritt(
     "runde",
     () => p.locator(".lq-knoten.aktuell").first().click(),
@@ -619,6 +631,8 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
   await schritt("pfad", () => p.locator(".lq-karten-knopf", { hasText: "Pfad" }).click());
   await schritt("pfad-geholt", () => knopf("Abholen").click());
   await schritt("dorf", () => tab("Klasse").click(), 2300);
+  await schritt("dorf-gross", () => knopf("Vollbild").click(), 1500);
+  await schritt("dorf-gross-zu", () => p.keyboard.press("Escape"), 900);
   await schritt("mein-haus", () => knopf("Mein Haus: ansehen").click());
   await schritt("zimmer", () => p.locator(".lq-dialog").getByRole("button", { name: "Hineingehen" }).click(), 1300);
   await schritt("zimmer-stellen", async () => {

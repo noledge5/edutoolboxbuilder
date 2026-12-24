@@ -73,8 +73,10 @@ export function Landkarte({ id, nummer = 1, kopf, punkte, mitBoss, wimpel, weit 
   return (
     <div className={`lq-landkarte welt-${welt.id}${erste ? ' erste' : ''}`} style={{ height: hoch, marginTop: erste ? 0 : -UEBERLAPPT }}>
       <Bild id={id} nummer={nummer} n={punkte.length} mitBoss={mitBoss} weit={weit} schwung={breitKarte ? 1.4 : 1} links={links} weite={weite} kopfraum={kopfraum} unten={unten} erste={erste} wimpel={wimpel} />
-      <div ref={schild} className="lq-landkarte-kopf" style={{ top: oben }}>
-        {kopf}
+      <div className="lq-landkarte-spur" style={{ top: oben }}>
+        <div ref={schild} className="lq-landkarte-kopf">
+          {kopf}
+        </div>
       </div>
       <ol className="lq-wegpunkte">
         {punkte.map((p, i) => {

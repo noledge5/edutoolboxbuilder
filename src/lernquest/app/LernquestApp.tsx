@@ -59,7 +59,7 @@ import { ErgebnisSeite } from './Ergebnis';
 import { KlassenAufgabeBox } from './Fortschritt';
 import { Fuchs, FuchsHut, FuchsSagt } from './Fuchs';
 import { GutscheineSeite } from './Gutscheine';
-import { HeldSeite, KlasseSeite, LadenSeite, Meldung as MeldungText, TruheIcon, TruheSeite, type Aktion } from './Held';
+import { HeldSeite, KlasseSeite, LadenSeite, Meldung as MeldungText, TruheIcon, type Aktion } from './Held';
 import { HilfeSeite } from './Hilfe';
 import { LoeschIcon, Pfeil, ScanIcon } from './icons';
 import { ansage, KartenSeite, schrittTun, type KartenKnopf, type KartenTun } from './KartenSeite';
@@ -135,6 +135,9 @@ const BossBeamer = spaeter(async () => (await bossHolen()).BossBeamer);
 const ProbeApp = spaeter(async () => (await import('./Probe')).ProbeApp);
 /** The village with its drawings (23.12.2026: with quests and furniture it would weigh on the start). */
 const DorfBox = spaeter<Parameters<typeof DorfBoxArt>[0]>(async () => (await import('./Dorf')).DorfBox, null);
+/** The treasure chamber (24.12.2026); fetched ahead as soon as a chest waits. */
+const truheHolen = () => import('./Truhe');
+const TruheSeite = spaeter(async () => (await truheHolen()).TruheSeite, <main className="lq-app lq-nacht" aria-busy />);
 const HausInnenSeite = spaeter(async () => (await import('./HausInnen')).HausInnenSeite);
 const SchmiedeSeite = spaeter(async () => (await import('./Schmiede')).SchmiedeSeite);
 const HeldenpfadSeite = spaeter(async () => (await import('./Heldenpfad')).HeldenpfadSeite);
@@ -741,6 +744,13 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   useEffect(() => {
     if (boss) void bossHolen().catch(() => {});
   }, [boss]);
+  const truheWartet = !!stand && stand.truhen > 0;
+  useEffect(() => {
+    if (!truheWartet) return;
+    // After the map has come up, so it does not take anything from the start.
+    const u = window.setTimeout(() => void truheHolen().catch(() => {}), 1500);
+    return () => window.clearTimeout(u);
+  }, [truheWartet]);
   const langsam = useLangsam(!daten && !offline);
   if (!daten || !stand) {
     return (

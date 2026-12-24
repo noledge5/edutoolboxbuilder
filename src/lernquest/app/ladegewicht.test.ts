@@ -34,6 +34,8 @@ it('the children’s app does not load the Baukasten', () => {
   expect(pakete.filter((p) => /lucide|immer|uqr|jsqr|canvas-confetti|supabase/.test(p))).toEqual([]);
   expect(dateien).not.toContain('lernquest/app/Boss.tsx');
   expect(dateien).not.toContain('lernquest/app/Probe.tsx');
+  // The treasure chamber (24.12.2026): its scene, the flying pieces and the ways out of the chest
+  for (const f of ['app/Truhe.tsx', 'app/Buehne.tsx', 'app/teilchen.ts', 'app/auftritte.ts', 'app/Schaustueck.tsx', 'figuren/schatzkammer.tsx']) expect(dateien).not.toContain(`lernquest/${f}`);
   // Dorf 2.0: rooms, furniture and stories come when the child goes there
   for (const f of ['app/HausInnen.tsx', 'app/Geschichte.tsx', 'app/Schmiede.tsx', 'app/Heldenpfad.tsx', 'figuren/moebel.tsx', 'figuren/moebelAussen.tsx']) expect(dateien).not.toContain(`lernquest/${f}`);
 });

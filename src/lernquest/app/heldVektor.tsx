@@ -107,11 +107,11 @@ export function HeldFigur({ avatar, className, pose, animation, danach = 'atmen'
   );
 }
 
-/** The head with the chosen hair and mouth (no items, no background). */
+/** The head with the chosen hair and mouth (no items, no background; without the hat the hair is whole again). */
 export function HeldKopfBild({ avatar, nah }: { avatar: Avatar; nah?: boolean }) {
   return (
     <svg viewBox={nah ? HELD_AUSSCHNITT.mund : HELD_AUSSCHNITT.gesicht} aria-hidden focusable="false" data-held="vektor">
-      <FigurBild figur={held(aussehenVon(avatar))} breite={240} lebendig={false} />
+      <FigurBild figur={held(aussehenVon({ ...avatar, kopf: '' }))} breite={240} lebendig={false} />
     </svg>
   );
 }

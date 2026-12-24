@@ -7,7 +7,7 @@ import { AUFGABE_MUENZEN, heute, mitZahl, STERNE_JE_TRUHE, TAGESAUFGABEN, woche,
 import { dient, tagesWeg, type Schritt } from '../tagesweg';
 import type { Avatar } from '../teile';
 import type { Stand } from '../types';
-import { KopfBild } from './avatar';
+import { AUSSCHNITT_KOPF, AvatarBild } from './avatar';
 import { spiele } from './feder';
 import { TruheIcon } from './Held';
 import { AufgabeIcon, HakenIcon, SternIcon } from './icons';
@@ -65,7 +65,7 @@ export function TagesPfad({ stand, avatar, kurz = false, schritt }: { stand: Sta
           </span>
         ))}
         <span className="lq-tagespfad-held" style={{ left: `${(100 * w.fertig) / 3}%` }}>
-          <KopfBild avatar={{ ...avatar, hintergrund: '' }} />
+          <AvatarBild avatar={{ ...avatar, hintergrund: '', begleiter: '', werkzeug: '' }} ausschnitt={AUSSCHNITT_KOPF} />
         </span>
       </div>
       <span className={`lq-tagespfad-ziel${w.fertig === 3 ? ' ok' : ''}`} aria-hidden>

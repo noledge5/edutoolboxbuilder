@@ -125,6 +125,10 @@ export const P = {
   dunkel: '#3A3550',
   dunkelHell: '#5C5677',
   dunkelTief: '#231F33',
+  // The treasure chamber (schatzkammer.tsx): stone at night, a tone lighter than `dunkel`, so columns stand before the wall.
+  kammer: '#4F4869',
+  kammerHell: '#776F98',
+  kammerTief: '#2C2640',
   lava: '#FF5A1F',
   lavaHell: '#FFB13D',
   lavaTief: '#B8300E',

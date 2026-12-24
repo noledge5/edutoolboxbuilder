@@ -1,7 +1,7 @@
 // The map (23.12.2026): the country fills the whole screen, and below it, where the thumb is, stands the one next step
 // („Dein Weg heute“, rules in ../tagesweg.ts). Everything else that can be done here floats over the map as small
 // buttons, and only while there is something to do. From 1024 px the step stands beside the map.
-import { useLayoutEffect, useState, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { BossBild } from './BossBild';
 import type { BossOffen } from '../server';
 import { BOSSE } from '../boss';
@@ -93,7 +93,7 @@ export function KartenSeite(p: KartenSeiteProps) {
       <Dock lage={p.lage} stand={stand} tun={p.tun} />
       <div className="lq-welt-buehne">
         <div className="lq-inhalt lq-inhalt-karte" ref={p.inhalt} style={{ background: grund.boden }}>
-          <div className={event ? `lq-karte ist-event event-${event.art}` : 'lq-karte'}>
+          <div className={event ? `lq-karte ist-event event-${event.art}` : 'lq-karte'} style={{ '--klebt': pillen ? '60px' : '8px' } as CSSProperties}>
             {!regionen.length && (
               <section className="lq-region">
                 <Landkarte
@@ -283,7 +283,7 @@ function RegionsKarte({
             <div className="lq-schild">
               <h2>{r.titel}</h2>
               <p>
-                {regionName(r.id, r.nummer)}
+                <span className="lq-schild-region">{regionName(r.id, r.nummer)}</span>
                 <span className="lq-schild-sterne" role="img" aria-label={`${sterne} von ${alle} Sternen`}>
                   <SternIcon />
                   {sterne}/{alle}

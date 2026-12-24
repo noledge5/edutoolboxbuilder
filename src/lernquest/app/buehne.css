@@ -1,0 +1,95 @@
+/* The stage in depth (Buehne.tsx, 24.12.2026). One unit of the scene is var(--e); layers and things stand in these units. */
+.lqb-buehne {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.lqb-rahmen,
+.lqb-kamera {
+  position: absolute;
+  inset: 0;
+}
+/* What the frame of the scene is fitted into. */
+.lqb-mass {
+  position: absolute;
+  inset: 0 0 var(--unten, 0px);
+  visibility: hidden;
+  pointer-events: none;
+}
+.lqb-rahmen {
+  overflow: hidden;
+  isolation: isolate;
+}
+.lqb-kamera {
+  /* No will-change: after a move up close the picture must be drawn sharp again. */
+  transform-origin: 50% 100%;
+}
+.lqb-ebene {
+  position: absolute;
+  inset: calc(var(--e) * -1 * var(--e-rand-y)) calc(var(--e) * -1 * var(--e-rand-x));
+  width: calc(100% + var(--e) * 2 * var(--e-rand-x));
+  height: calc(100% + var(--e) * 2 * var(--e-rand-y));
+  overflow: hidden;
+  pointer-events: none;
+}
+.lqb-stelle {
+  position: absolute;
+}
+.lqb-stelle > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* A mouse looks round: far layers follow a little, near ones move against it. */
+@media (hover: hover) and (pointer: fine) {
+  .lqb-ebene {
+    transform: translate(calc(var(--blick-x, 0) * var(--tiefe, 0) * var(--e) * -1), calc(var(--blick-y, 0) * var(--tiefe, 0) * var(--e) * -0.4));
+    transition: transform var(--lq-dauer-lang) ease-out;
+  }
+}
+/* Pieces may fall over the edge of the stage, onto the text below. */
+.lqb-teilchen {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% + var(--fall, 60%));
+  pointer-events: none;
+}
+
+/* Lanterns that hang in a layer sway a little, their flames flicker. */
+.lqb-haengt {
+  animation: lqb-pendel 5.2s ease-in-out infinite alternate;
+}
+.lqb-haengt:nth-of-type(2n) {
+  animation-duration: 6.1s;
+}
+.lqb-flamme {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: lqb-flackern 1.3s ease-in-out infinite alternate;
+}
+@keyframes lqb-pendel {
+  from {
+    transform: rotate(-1.1deg);
+  }
+  to {
+    transform: rotate(1.1deg);
+  }
+}
+@keyframes lqb-flackern {
+  0% {
+    transform: scale(0.96, 0.92) rotate(-2deg);
+  }
+  40% {
+    transform: scale(1.03, 1.05) rotate(1.5deg);
+  }
+  70% {
+    transform: scale(0.99, 0.97) rotate(-1deg);
+  }
+  100% {
+    transform: scale(1.02, 1.08) rotate(2deg);
+  }
+}

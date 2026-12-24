@@ -34,6 +34,8 @@
   --lq-nacht: #173a1c;
   --lq-nacht-ink: #f6f1df;
   --lq-herz: #e0344b;
+  /* The treasure chamber (Truhe.tsx): its floor, `P.dunkelTief` of the drawings */
+  --lq-kammer: #231f33;
   /* Boss fight: muted ink on the dark ground, and the four answers (each also has a shape) */
   --lq-nacht-gedaempft: #c5d9b8;
   --lq-antwort-1: #2459b8;
@@ -1427,12 +1429,6 @@ mark {
     sans-serif;
   white-space: nowrap;
 }
-.lq-muenz-voll {
-  fill: var(--lq-gold);
-}
-.lq-muenz-ring {
-  stroke: var(--lq-gold-tief);
-}
 .lq-gold-zahl {
   color: var(--lq-gold-schrift);
 }
@@ -1824,107 +1820,12 @@ button.lq-teil:active {
   margin-top: var(--lq-a-2);
 }
 
-/* — A chest: dark ground, at most 2 s, tap to skip — */
-.lq-truhe {
-  max-width: none;
-  align-items: center;
-  text-align: center;
-  gap: var(--lq-a-3);
-}
-.lq-truhe > * {
-  width: 100%;
-  max-width: 560px;
-}
+/* The small line over a heading on a dark page (opening a chest: truhe.css). */
 .lq-truhe-kicker {
   font-size: var(--lq-t-klein);
   font-weight: 800;
   color: var(--lq-primary-nacht);
   padding-top: var(--lq-a-4);
-}
-.lq-truhe-buehne {
-  position: relative;
-  height: 260px;
-  display: grid;
-  place-items: center;
-}
-.lq-truhe-glanz {
-  position: absolute;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--lq-primary-nacht) 45%, transparent), transparent 70%);
-}
-.lq-truhe-gross,
-.lq-truhe-teil {
-  position: relative;
-  width: 200px;
-  height: 200px;
-}
-.lq-truhe-buehne.auf .lq-truhe-gross {
-  animation: lq-ruetteln 600ms ease-out 2;
-}
-.lq-truhe-deckel {
-  transform-box: fill-box;
-  transform-origin: bottom left;
-  transition: transform var(--lq-dauer-lang) ease-out;
-}
-.lq-truhe-gross.offen .lq-truhe-deckel {
-  transform: translateY(-12px) rotate(-14deg);
-  transition-delay: 600ms;
-}
-.lq-truhe-buehne.auf .lq-truhe-glanz {
-  animation: lq-glanz 1200ms ease-out both;
-}
-.lq-truhe-buehne.da .lq-truhe-teil {
-  animation: lq-auftauchen var(--lq-dauer-lang) var(--lq-feder) both;
-}
-@keyframes lq-ruetteln {
-  0%,
-  100% {
-    transform: none;
-  }
-  25% {
-    transform: rotate(-4deg);
-  }
-  75% {
-    transform: rotate(4deg);
-  }
-}
-@keyframes lq-glanz {
-  from {
-    transform: scale(0.6);
-    opacity: 0.4;
-  }
-  to {
-    transform: scale(1.3);
-    opacity: 1;
-  }
-}
-@keyframes lq-auftauchen {
-  from {
-    transform: translateY(40px) scale(0.6);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-.lq-truhe-text {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--lq-a-2);
-}
-.lq-truhe-text h1 {
-  font-size: var(--lq-t-h2);
-}
-.lq-truhe-text p {
-  margin: 0;
-  color: color-mix(in srgb, var(--lq-nacht-ink) 80%, transparent);
-}
-.lq-truhe .lq-klein {
-  color: color-mix(in srgb, var(--lq-nacht-ink) 80%, transparent);
 }
 .lq-badge {
   display: inline-flex;
@@ -1941,60 +1842,6 @@ button.lq-teil:active {
 .lq-badge .lq-punkte i.an {
   background: var(--lq-auf-farbe);
 }
-.lq-truhe-doppelt {
-  font-weight: 800;
-}
-.lq-chancen {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-2);
-  padding: var(--lq-a-3) var(--lq-a-4);
-  border-radius: var(--lq-r);
-  background: color-mix(in srgb, var(--lq-nacht-ink) 8%, transparent);
-  text-align: left;
-}
-.lq-chancen strong {
-  font:
-    600 var(--lq-t-text) Fredoka,
-    sans-serif;
-}
-.lq-chancen > div {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--lq-a-1);
-  text-align: center;
-}
-@media (min-width: 480px) {
-  .lq-chancen > div {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-.lq-chancen span:not(.lq-klein) {
-  display: flex;
-  flex-direction: column;
-  padding: var(--lq-a-1) 0;
-  border-radius: var(--lq-r-klein);
-}
-.lq-chance-treffer {
-  margin: 0;
-  font-weight: 700;
-  color: var(--lq-primary-nacht);
-}
-.lq-chancen b {
-  font-size: var(--lq-t-gross);
-}
-.lq-chancen small {
-  font-size: var(--lq-t-klein);
-  color: color-mix(in srgb, var(--lq-nacht-ink) 80%, transparent);
-}
-.lq-truhe .lq-knopf {
-  width: 100%;
-  max-width: 560px;
-}
-.lq-truhe .lq-band {
-  text-align: left;
-}
-
 /* — The class: names and heroes, no points, no ranking — */
 .lq-klasse-tage {
   flex-direction: row;
@@ -3648,20 +3495,6 @@ button.lq-teil:active {
   font-weight: 400;
 }
 
-/* The fox cheers beside what the chest held (Stufe E, Teil 5). */
-.lq-truhe-fuchs {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 84px;
-  pointer-events: none;
-}
-.lq-truhe-fuchs svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 /* The hero above the result of a round. */
 .lq-ergebnis-held {
   width: 132px;
@@ -4043,7 +3876,6 @@ button.lq-teil:active {
 }
 
 
-
 /* ===== Oberfläche neu, Stufe 1 (27.11.2026): eine Statuszeile, eigene Symbole (figuren/symbole.tsx), Seltenheit als
    Platte hinter dem Teil, Truhe ohne Verlauf, keine Karten in Karten. Plan: docs/design/prinzipien.md, „Oberfläche“. ===== */
 
@@ -4176,32 +4008,6 @@ button.lq-teil:active {
 
 /* The chest stands in a slow ray burst (flat shapes, no gradient). Turned, the burst is wider than a phone: the page
    must not scroll sideways (walkthrough 27.11.2026). */
-.lq-truhe {
-  overflow-x: clip;
-}
-.lq-truhe-glanz {
-  width: 280px;
-  height: 280px;
-  background: none;
-  border-radius: 0;
-  animation: lq-strahlen 30s linear infinite;
-}
-.lq-truhe-glanz path,
-.lq-truhe-glanz .lq-glanz-ring {
-  fill: var(--lq-primary-nacht);
-  opacity: 0.12;
-}
-@keyframes lq-strahlen {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lq-truhe-glanz {
-    animation: none;
-  }
-}
-
 /* Daily tasks: rows inside the card are separated by a line, not boxed again. */
 
 
@@ -4285,119 +4091,8 @@ button.lq-teil:active {
   }
 }
 
-/* The chest: its light takes the colour of the rarity as soon as the server has answered. */
-.lq-truhe-buehne.lq-glanz-s-0 .lq-truhe-glanz :is(path, circle) {
-  fill: var(--lq-selten-1);
-}
-.lq-truhe-buehne.lq-glanz-s-1 .lq-truhe-glanz :is(path, circle) {
-  fill: var(--lq-selten-2);
-}
-.lq-truhe-buehne.lq-glanz-s-2 .lq-truhe-glanz :is(path, circle) {
-  fill: var(--lq-selten-3);
-}
-.lq-truhe-buehne.lq-glanz-s-3 .lq-truhe-glanz :is(path, circle) {
-  fill: var(--lq-selten-4);
-}
-.lq-truhe-buehne.lq-glanz-s-4 .lq-truhe-glanz :is(path, circle),
-.lq-truhe-buehne.lq-glanz-muenzen .lq-truhe-glanz :is(path, circle) {
-  fill: var(--lq-gold);
-}
-.lq-truhe-buehne:is(.auf, .da) .lq-truhe-glanz :is(path, circle) {
-  opacity: 0.34;
-}
-.lq-truhe-buehne.da .lq-truhe-glanz {
-  animation-duration: 14s;
-}
-
 /* Reveal: a flash, then the part springs up and settles; the text slides in after it. */
-.lq-truhe-blitz {
-  position: absolute;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background: var(--lq-auf-farbe);
-  opacity: 0;
-  pointer-events: none;
-  animation: lq-blitz var(--lq-dauer-lang) ease-out both;
-}
-@keyframes lq-blitz {
-  from {
-    transform: scale(0.3);
-    opacity: 0.85;
-  }
-  to {
-    transform: scale(1.7);
-    opacity: 0;
-  }
-}
-.lq-truhe-buehne.da .lq-truhe-teil,
-.lq-truhe-buehne.da .lq-muenz-haufen {
-  animation: lq-enthuellen calc(var(--lq-dauer-lang) * 1.4) var(--lq-feder) both;
-}
-@keyframes lq-enthuellen {
-  0% {
-    transform: scale(0.2) rotate(-14deg);
-    opacity: 0;
-  }
-  55% {
-    transform: scale(1.18) rotate(5deg);
-    opacity: 1;
-  }
-  80% {
-    transform: scale(0.96) rotate(-2deg);
-  }
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-}
-.lq-truhe[data-phase='da'] .lq-truhe-text > * {
-  animation: lq-hochkommen var(--lq-dauer) ease-out both;
-}
-.lq-truhe[data-phase='da'] .lq-truhe-text > :nth-child(1) {
-  animation-delay: 350ms;
-}
-.lq-truhe[data-phase='da'] .lq-truhe-text > :nth-child(2) {
-  animation-delay: 480ms;
-}
-.lq-truhe[data-phase='da'] .lq-truhe-text > :nth-child(n + 3) {
-  animation-delay: 600ms;
-}
-@keyframes lq-hochkommen {
-  from {
-    transform: translateY(16px);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
 /* Sparkles round a rare part: six small stars that twinkle in turn. */
-.lq-truhe-funken {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.lq-truhe-funken i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 22px;
-  height: 22px;
-  margin: -11px 0 0 -11px;
-  transform: rotate(var(--w)) translateY(-112px) rotate(calc(-1 * var(--w)));
-}
-.lq-truhe-funken i::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--lq-gold);
-  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
-  animation: lq-funkeln 1.6s ease-in-out infinite;
-  animation-delay: var(--v);
-}
 @keyframes lq-funkeln {
   0%,
   100% {
@@ -4410,18 +4105,10 @@ button.lq-teil:active {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lq-zaehler.fertig,
-  .lq-truhe-blitz,
-  .lq-truhe-buehne.da .lq-truhe-teil,
-  .lq-truhe-buehne.da .lq-muenz-haufen,
-  .lq-truhe[data-phase='da'] .lq-truhe-text > *,
-  .lq-truhe-funken i::before {
+  .lq-zaehler.fertig {
     animation: none;
   }
-  .lq-truhe-blitz {
-    display: none;
   }
-}
 
 /* The counted value in a result tile keeps the tile's big number style (the labels are spans too). */
 
@@ -5156,11 +4843,6 @@ button.lq-teil:active {
 .lq-advent {
   padding: 0;
   overflow: hidden;
-}
-@keyframes lq-advent-funkeln {
-  50% {
-    transform: rotate(12deg) scale(1.12);
-  }
 }
 .lq-advent-fenster {
   width: min(100%, 520px);

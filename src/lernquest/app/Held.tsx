@@ -1,19 +1,16 @@
-// Stufe 2 „Held und Beute“ for the children (docs/design/lernquest/Held.dc.html, Truhe.dc.html): the hero with parts
-// to wear, chests, the shop and the class. Coins, chests and parts come from the server only (`server.ts`); this page
+// Stufe 2 „Held und Beute“ for the children (docs/design/lernquest/Held.dc.html): the hero with parts to wear, the shop and
+// the class (opening a chest: Truhe.tsx). Coins, chests and parts come from the server only (`server.ts`); this page
 // shows them and sends what the child chooses.
-import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SymbolFlamme, SymbolMuenze, SymbolStufe } from '../figuren/symbole';
-import { moebel } from '../moebel';
 import { bonusMit } from '../talente';
 import { heldenstufe, ladenAb, mitZahl, titel } from '../rules';
-import { avatarSetzen, kaufen, klasseAnsicht, lqText, truheOeffnen, type KlasseAnsicht, type TruheInhalt } from '../server';
+import { avatarSetzen, kaufen, klasseAnsicht, lqText, type KlasseAnsicht } from '../server';
 import {
   bonusText,
-  CHANCEN,
   frisurAusTeil,
   frisurTeil,
   frisurVon,
-  GARANTIE,
   HAARFARBEN,
   haarfarbeVon,
   hatFrisur,
@@ -22,13 +19,11 @@ import {
   ladenFrisuren,
   ladenWare,
   MUENDER,
-  MUENZ_CHANCEN,
   mundVon,
   PREISE,
   SELTENHEITEN,
   SLOTS,
   standardTeil,
-  teil,
   type Avatar,
   type Slot,
   type Teil,
@@ -41,19 +36,13 @@ import { ZurueckKnopf } from './ZurueckKnopf';
 import { AbzeichenKarte } from './Abzeichen';
 import { WaechterRegal } from './Waechter';
 import { TruheZeichnung } from '../figuren';
-import { ruhig } from '../figuren/Figur';
 import { Zaehler } from './Zaehler';
-import { Fuchs } from './Fuchs';
-import { Jubel } from './Jubel';
-import { BilderNeuLaden, useAlleFrisuren, useAlleTeile } from './bilderKontext';
+import { useAlleFrisuren, useAlleTeile } from './bilderKontext';
 import { GutscheinLeiste } from './Gutscheine';
 import { brumm } from './feder';
 import { konfettiHolen, salveAus } from './konfetti';
 import { ladeMeilensteine, tonAn, type Daten } from './speicher';
 import { ton } from './ton';
-
-/** Drawn only when a chest holds furniture. */
-const MoebelBild = lazy(async () => ({ default: (await import('../figuren/moebel')).MoebelBild }));
 
 /** What the hero does when tapped on the stage, in turn. */
 const TIPP_BEWEGUNG = ['hallo', 'huepfen', 'jubeln', 'nicken'];
@@ -706,198 +695,6 @@ function ohneFigur(a: Avatar): Avatar {
   return rest;
 }
 
-// — A chest —
-
-const ZEIT_TRUHE = 1200;
-
-export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten; aktion: Aktion; setStand: (s: Stand) => void; onFertig: (anlegen?: boolean) => void }) {
-  const { stand } = daten;
-  const [phase, setPhase] = useState<'zu' | 'auf' | 'da'>('zu');
-  const [inhalt, setInhalt] = useState<TruheInhalt | null>(null);
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [uebersprungen, setUebersprungen] = useState(false);
-  const [zeitUm, setZeitUm] = useState(false);
-  const sicher = stand.pech >= GARANTIE - 1;
-
-  // The result shows when the server answered and the opening played (at most ~1.2 s) or was skipped.
-  useEffect(() => {
-    if (phase === 'auf' && inhalt && (zeitUm || uebersprungen)) {
-      setPhase('da');
-      ton((inhalt.teil || inhalt.moebel) && inhalt.seltenheit >= 2 ? 'truhe' : 'richtig');
-    }
-  }, [phase, inhalt, zeitUm, uebersprungen]);
-
-  const oeffnen = async () => {
-    setMsg('');
-    setInhalt(null);
-    setZeitUm(false);
-    setUebersprungen(ruhig());
-    setPhase('auf');
-    const timer = window.setTimeout(() => setZeitUm(true), ZEIT_TRUHE);
-    try {
-      const r = await aktion((t) => truheOeffnen(t, !!stand.moebel));
-      setInhalt(r);
-      setStand(r.stand);
-    } catch (e) {
-      window.clearTimeout(timer);
-      setPhase('zu');
-      setMsg(lqText(e));
-    }
-  };
-
-  const anlegen = async () => {
-    if (!inhalt) return;
-    setBusy(true);
-    try {
-      const f = frisurAusTeil(inhalt.teil);
-      const neu = teil(inhalt.teil ?? undefined);
-      if (!neu && !f) return;
-      setStand(await aktion((t) => avatarSetzen(t, f ? { ...ohneFigur(stand.avatar), frisur: f.id } : { ...stand.avatar, [neu!.slot]: neu!.id })));
-      onFertig(true);
-    } catch (e) {
-      setMsg(lqText(e));
-      setBusy(false);
-    }
-  };
-
-  // A hairstyle from the chest shows as a part with its head picture.
-  const fr = frisurAusTeil(inhalt?.teil);
-  const t = inhalt?.teil ? (fr ? frisurTeil(fr) : teil(inhalt.teil)) : undefined;
-  // A part made on the teacher page after this device loaded the parts: load them (and their pictures) again.
-  const neuLaden = useContext(BilderNeuLaden);
-  const unbekannt = !!inhalt?.teil && !t;
-  useEffect(() => {
-    if (unbekannt) neuLaden();
-  }, [unbekannt, neuLaden]);
-  const m = moebel(inhalt?.moebel);
-  const nurMuenzen = !!inhalt && !inhalt.teil && !m;
-  return (
-    <main className="lq-app lq-nacht lq-truhe" data-phase={phase}>
-      <span className="lq-truhe-kicker">{phase === 'da' ? 'Aus deiner Truhe' : stand.truhen > 1 ? `${stand.truhen} Truhen warten` : 'Deine Truhe'}</span>
-      <div
-        className={`lq-truhe-buehne ${phase}${inhalt ? (!nurMuenzen ? ` lq-glanz-s-${inhalt.seltenheit}` : ' lq-glanz-muenzen') : ''}`}
-        onClick={() => (phase === 'auf' ? setUebersprungen(true) : phase === 'zu' && stand.truhen > 0 && void oeffnen())}
-        aria-busy={phase === 'auf'}
-        role={phase === 'auf' ? 'button' : undefined}
-        aria-label={phase === 'auf' ? 'Überspringen' : undefined}
-        tabIndex={phase === 'auf' ? 0 : undefined}
-        onKeyDown={(e) => phase === 'auf' && (e.key === 'Enter' || e.key === ' ') && setUebersprungen(true)}
-      >
-        <svg className="lq-truhe-glanz" viewBox="-120 -120 240 240" aria-hidden focusable="false">
-          <circle r="84" className="lq-glanz-ring" />
-          {Array.from({ length: 12 }, (_, i) => (
-            <path key={i} d="M0 0 L-10 -120 L10 -120 Z" transform={`rotate(${i * 30})`} />
-          ))}
-        </svg>
-        {phase === 'da' && t ? (
-          <WareBild teil={t} avatar={stand.avatar} className="lq-truhe-teil" />
-        ) : phase === 'da' && m ? (
-          <span className="lq-truhe-teil">
-            <Suspense fallback={null}>
-              <MoebelBild id={m.id} />
-            </Suspense>
-          </span>
-        ) : phase === 'da' && nurMuenzen ? (
-          <MuenzHaufen />
-        ) : (
-          <TruheGross offen={phase === 'auf'} />
-        )}
-        {/* The reveal (Belohnungen): a flash, the light in the rarity's colour, sparkles from „Selten“ on. */}
-        {phase === 'da' && <span className="lq-truhe-blitz" aria-hidden />}
-        {phase === 'da' && (t || m) && inhalt && inhalt.seltenheit >= 2 && (
-          <span className="lq-truhe-funken" aria-hidden>
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <i key={i} style={{ ['--w' as string]: `${i * 60 + 20}deg`, ['--v' as string]: `${i * 150}ms` }} />
-            ))}
-          </span>
-        )}
-        {phase === 'da' && (t || m) && inhalt && inhalt.seltenheit >= 2 && <Jubel stark={inhalt.seltenheit >= 3} />}
-        {phase === 'da' && (
-          <span className="lq-truhe-fuchs" aria-hidden>
-            <Fuchs pose="jubeln" groesse={84} />
-          </span>
-        )}
-      </div>
-      <div aria-live="polite" className="lq-truhe-text">
-        {phase === 'auf' && <p className="lq-klein">{zeitUm ? 'Einen Moment …' : 'Tippen zum Überspringen'}</p>}
-        {phase === 'da' && (t || m) && inhalt && (
-          <>
-            <span className={`lq-badge lq-s-${inhalt.seltenheit}`}>
-              <Seltenheit s={inhalt.seltenheit} />
-            </span>
-            <h1>{(t ?? m)!.name}</h1>
-            <p>
-              {m ? 'Für dein Haus im Dorf' : fr ? 'Frisur' : slotName(t!.slot)}
-              {t && bonusText(t) ? ` · Bonus im Spiel: ${bonusText(t)}` : ''}
-            </p>
-            {inhalt.doppelt && <p className="lq-truhe-doppelt">Hast du schon – dafür bekommst du {inhalt.muenzen} Münzen.</p>}
-          </>
-        )}
-        {phase === 'da' && nurMuenzen && inhalt && (
-          <>
-            <h1>
-              <Zaehler wert={inhalt.muenzen} verzoegerung={300} klang /> Münzen
-            </h1>
-            <p>Diesmal nur Münzen – damit kannst du im Laden einkaufen.</p>
-          </>
-        )}
-        {phase === 'zu' && !stand.truhen && <p>Gerade wartet keine Truhe. Truhen gibt es für je 3 Sterne, fürs Wochenziel und den Bosssieg.</p>}
-      </div>
-      <Meldung text={msg} />
-      {/* Walkthrough 27.11.2026: after the reveal the full table pushed „Weiter“ below a phone's screen; one line names the
-          chance that came true instead. */}
-      {phase === 'da' && inhalt && (
-        <p className="lq-chance-treffer">
-          Chance auf {nurMuenzen ? 'Münzen' : SELTENHEITEN[inhalt.seltenheit]?.name}: {(nurMuenzen ? MUENZ_CHANCEN.reduce((a, b) => a + b, 0) : (CHANCEN[inhalt.seltenheit] ?? 0)).toLocaleString('de-DE')} %
-        </p>
-      )}
-      {phase === 'zu' && (
-        <section className="lq-chancen" aria-label="Chancen in dieser Truhe">
-          <strong>Chancen in dieser Truhe</strong>
-          <div>
-            <span>
-              <b>{MUENZ_CHANCEN.reduce((a, b) => a + b, 0)} %</b>
-              <small>Münzen</small>
-            </span>
-            {CHANCEN.map((c, i) => (
-              <span key={i}>
-                <b>{c.toLocaleString('de-DE')} %</b>
-                <small>{SELTENHEITEN[i].kurz}</small>
-              </span>
-            ))}
-          </div>
-          <span className="lq-klein">
-            Doppelte Teile werden zu Münzen. {sicher ? 'Diese Truhe hat sicher etwas Seltenes!' : `Spätestens jede ${GARANTIE}. Truhe hat etwas Seltenes.`}
-          </span>
-        </section>
-      )}
-      <div className="lq-platz" />
-      {phase === 'zu' &&
-        (stand.truhen ? (
-          <button type="button" className="lq-knopf lq-gold" onClick={() => void oeffnen()}>
-            Öffnen
-          </button>
-        ) : null)}
-      {phase === 'da' && t && inhalt && !inhalt.doppelt && (
-        <button type="button" className="lq-knopf lq-gold" disabled={busy} aria-busy={busy} onClick={() => void anlegen()}>
-          {busy ? 'Einen Moment …' : 'Gleich anlegen'}
-        </button>
-      )}
-      {phase === 'da' && stand.truhen > 0 && (
-        <button type="button" className="lq-knopf lq-nacht-knopf" onClick={() => void oeffnen()}>
-          Nächste Truhe öffnen
-        </button>
-      )}
-      {phase !== 'auf' && (
-        <button type="button" className="lq-knopf lq-nacht-knopf" onClick={() => onFertig()}>
-          {phase === 'da' ? 'Weiter' : 'Später'}
-        </button>
-      )}
-    </main>
-  );
-}
-
 // — The class —
 
 export function KlasseSeite({
@@ -991,38 +788,10 @@ export const HerzIcon = () => (
   </svg>
 );
 export const TruheIcon = () => (
-  <svg width="48" height="42" viewBox="8 12 144 124" aria-hidden className="lq-truhe-icon">
+  <svg width="48" height="40" viewBox="8 22 224 186" aria-hidden className="lq-truhe-icon">
     <TruheZeichnung />
   </svg>
 );
-/** The coins of a chest that held only coins. */
-function MuenzHaufen() {
-  return (
-    <svg viewBox="0 0 160 140" className="lq-truhe-teil lq-muenz-haufen" aria-hidden>
-      {[
-        [44, 104],
-        [80, 110],
-        [116, 104],
-        [62, 84],
-        [98, 84],
-        [80, 60],
-      ].map(([x, y], i) => (
-        <g key={i} transform={`translate(${x - 24} ${y - 24}) scale(2)`}>
-          <circle cx="12" cy="12" r="10" className="lq-muenz-voll" />
-          <circle cx="12" cy="12" r="6.5" fill="none" strokeWidth="2" className="lq-muenz-ring" />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-function TruheGross({ offen }: { offen: boolean }) {
-  return (
-    <svg viewBox="0 0 160 140" className={`lq-truhe-gross ${offen ? 'offen' : ''}`} role="img" aria-label={offen ? 'Die Truhe geht auf' : 'Geschlossene Truhe'}>
-      <TruheZeichnung offen={offen} />
-    </svg>
-  );
-}
 export const HeldIcon = () => (
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M12 3 19 5.5V11c0 4.5-3 8-7 10-4-2-7-5.5-7-10V5.5Z" />

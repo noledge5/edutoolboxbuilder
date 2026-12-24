@@ -325,7 +325,7 @@ export const ANIMATIONEN: Record<string, Animation> = Object.fromEntries(
         'arm-r': { drehen: [0, -26, 4, 0], versatz: 0.05 },
       },
     }),
-    // Rest variants: something small now and then instead of only breathing (feder.ts `useRuheBewegung`).
+    // Rest variants: something small now and then instead of only breathing (app/lebendig.ts `useRuheBewegung`).
     A({
       id: 'umschauen',
       name: 'Umschauen',

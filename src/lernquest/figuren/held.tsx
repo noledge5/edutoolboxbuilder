@@ -1441,6 +1441,40 @@ function koerper(k: Kleid): Teil {
   };
 }
 
+/** Clothes alone on a wooden hanger (24.12.2026), for the chest and the shop: cape, sleeves and body as on the hero, but
+ *  without hands and legs. In figure coordinates (`KLEID_RAHMEN`), hung up at the hook above the collar. */
+export const KLEID_RAHMEN = [55, 98, 130, 130] as const;
+export function KleidBild({ id }: { id: string }): ReactNode {
+  const k = KLEIDUNG[id];
+  if (!k) return null;
+  const s: Stand = { gesicht: 'froh', augenZu: false, zeit: 0 };
+  const breiter = 'translate(120 172) scale(1.16 1.04) translate(-120 -172)';
+  const aermel = (seite: 'l' | 'r') => {
+    if (k.aermel === 'haut') return null;
+    const x = seite === 'l' ? 88 : 152;
+    const lang = k.unterarm !== 'haut';
+    const unten = lang ? (k.unterarm as Ton) : k.aermel;
+    return (
+      <g key={seite} transform={`rotate(${seite === 'l' ? 14 : -14} ${x} 148)`}>
+        <Glied von={[x, 148]} bis={[x, lang ? 184 : 166]} farbe={k.aermel.tief} />
+        {lang && <path d={`M${x} 166 V186`} stroke={unten.tief} strokeWidth={19} />}
+        {lang && <path d={`M${x - 9.5} 186 H${x + 9.5}`} stroke={unten.farbe} strokeWidth={6} strokeLinecap="round" />}
+      </g>
+    );
+  };
+  return (
+    <g>
+      {k.hinten && <g transform={breiter}>{k.hinten()}</g>}
+      <path d="M120 126 V118 a8 8 0 1 1 7 -8" fill="none" stroke={P.grau} strokeWidth={4.5} strokeLinecap="round" />
+      <path d="M86 146 Q120 118 154 146" fill="none" stroke={P.holz} strokeWidth={10} strokeLinecap="round" />
+      <path d="M98 136 Q109 129 120 129" fill="none" stroke={P.holzHell} strokeWidth={3.5} strokeLinecap="round" />
+      {aermel('l')}
+      {aermel('r')}
+      <g transform={breiter}>{k.rumpf(s)}</g>
+    </g>
+  );
+}
+
 /** Where the brim of a covering hat sits on the hero; the hair is cut a little above it (Held 4). */
 const HUT_KREMPE = 62;
 /** Width of the head with short hair at the brim line (measured 27.11.2026: short 114, long 122): a hat's `weite` is
@@ -1579,7 +1613,8 @@ const posen: Record<string, Pose> = {
   traurig: { name: 'Traurig', gesicht: 'traurig', winkel: { 'arm-l': 4, 'unterarm-l': -4, 'arm-r': -4, 'unterarm-r': 4, kopf: 6 } },
 };
 /** The fox's extras (stars, thought bubbles, „!“), moved over to the hero's head. */
-const extras = Object.fromEntries((['sterne', 'gedanken', 'ausruf'] as const).map((e) => [e, (s: Stand) => <g transform="translate(20 0)">{FUCHS.extras![e](s)}</g>]));
+// The exclamation mark stands on the left: what gives the hero a start lies on the right (a chest, a boss, the next stop).
+const extras = Object.fromEntries((['sterne', 'gedanken', 'ausruf'] as const).map((e) => [e, (s: Stand) => <g transform={e === 'ausruf' ? 'translate(-134 0)' : 'translate(20 0)'}>{FUCHS.extras![e](s)}</g>]));
 
 const SPEICHER = new Map<string, Figur>();
 const nimm = <W,>(liste: Record<string, W>, id: string | undefined, sonst: string) => (id && id in liste ? id : sonst);

@@ -119,10 +119,13 @@
   display: block;
   padding: 0;
   overscroll-behavior: contain;
+  scroll-padding-block: 136px 32px;
 }
 .lq-landkarte {
   position: relative;
   overflow: hidden;
+  /* `clip` makes no scroll box of its own, so the sign can stick (older Safari keeps `hidden`: there it scrolls along). */
+  overflow: clip;
 }
 /* A region's wave lies over the end of the one before. */
 .lq-landkarte:not(.erste) {
@@ -135,14 +138,41 @@
   height: 100%;
   display: block;
 }
-.lq-landkarte-kopf {
+/* The sign of the region stays under the subjects while its country scrolls by, so one always reads where one is
+   (24.12.2026: on a small phone it stood half hidden behind the subjects from the start). The next region pushes it out. */
+.lq-landkarte-spur {
   position: absolute;
   z-index: 2;
-  left: var(--lq-a-4);
-  max-width: calc(100% - 112px);
+  inset: 0 112px 0 var(--lq-a-4);
+  pointer-events: none;
+}
+.lq-landkarte-kopf {
+  position: sticky;
+  top: var(--klebt, var(--lq-a-2));
   display: grid;
   gap: var(--lq-a-3);
   justify-items: start;
+}
+.lq-landkarte-kopf > * {
+  pointer-events: auto;
+}
+/* With the banner of an event above the sign both together would cover too much. */
+.ist-event .lq-landkarte-kopf {
+  position: static;
+}
+@media (max-height: 700px) {
+  .lq-landkarte-kopf .lq-schild {
+    padding-block: var(--lq-a-1);
+  }
+  .lq-landkarte-kopf .lq-schild h2 {
+    font-size: var(--lq-t-text);
+  }
+}
+/* A phone on its side has no room for it: there it would lie on the station. */
+@media (max-height: 480px) {
+  .lq-landkarte-kopf {
+    position: static;
+  }
 }
 .lq-schild {
   max-width: 340px;
@@ -553,11 +583,10 @@ button.lq-karten-knopf:active {
   }
 }
 @media (min-width: 700px) {
+  .lq-landkarte-spur {
+    inset-inline: 120px;
+  }
   .lq-landkarte-kopf {
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: min(480px, 100% - 240px);
     justify-items: center;
     text-align: center;
   }

@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { ANIMATIONEN, AUGEN_ARTEN, FIGUREN, FigurBild, FRISUR_ARTEN, held, ITEMS, ItemBild, KLEIDUNG, MUND_ARTEN, WAECHTER } from '.';
+import { ANIMATIONEN, AUGEN_ARTEN, FIGUREN, FigurBild, FRISUR_ARTEN, held, ITEMS, ItemBild, KLEID_RAHMEN, KleidBild, KLEIDUNG, MUND_ARTEN, WAECHTER } from '.';
 import { MoebelBild, hatBild, RaumBild } from './moebel';
 import { MOEBEL, START_RAUM } from '../moebel';
 import { DORF_GEBAEUDE } from '../dorf';
@@ -18,6 +18,10 @@ import { HAUS_GESTALTET, HAUS_TEILE } from './haeuser';
 import { GELAENDE } from './gelaende';
 import { MODUL_WELTEN, WELT_TEILE } from './welten';
 import { HINTERGRUENDE } from './hintergruende';
+import type { ReactNode } from 'react';
+import { KammerBoden, KammerSaeulen, KammerVorn, KammerWand } from './schatzkammer';
+import { LICHT, MuenzBerg, TruheZeichnung, truhenLage, truhenTransform, type TruhenLage } from './truhe';
+import { P } from './stil';
 import type { Figur, Item, Teil } from './typen';
 
 const ziel = process.env.VORSCHAU;
@@ -123,6 +127,42 @@ it.skipIf(!ziel)(
         });
         teile.push(`<figure><div style="display:flex;flex-wrap:wrap">${bilder.join('')}</div><figcaption>${id} · ${a.dauer} s</figcaption></figure>`);
       }
+    }
+    if (teil === 'kleid') {
+      // Clothes alone on a hanger (chest, shop), on light and on dark ground.
+      for (const id of Object.keys(KLEIDUNG).filter(gewaehlt))
+        teile.push(
+          `<figure><div class="reihe">${[P.weiss, P.dunkel].map((f) => `<svg width="130" height="130" viewBox="${KLEID_RAHMEN.join(' ')}" style="background:${f};overflow:visible">${renderToStaticMarkup(<KleidBild id={id} />)}</svg>`).join('')}</div><figcaption>${id}</figcaption></figure>`,
+        );
+    }
+    if (teil === 'kammer') {
+      // The treasure chamber with a chest on phone, iPad, landscape phone and projector.
+      for (const [w, h] of [[390, 520], [820, 860], [500, 390], [1280, 560]]) {
+        const svg = (kind: ReactNode) => `<svg viewBox="0 0 360 460" preserveAspectRatio="xMidYMax meet" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${renderToStaticMarkup(<>{kind}</>)}</svg>`;
+        const truhe = (
+          <g transform="translate(103 219) scale(0.86)">
+            <TruheZeichnung {...truhenLage(w === 820 ? 'auf' : 'warten', 3)} licht={LICHT[3]} />
+          </g>
+        );
+        const figur = (
+          <g transform="translate(-8 281) scale(0.65)">
+            <FigurBild figur={held({ kleidung: 'kapuzenpulli', frisur: 'locken' })} zeit={0} lebendig={false} breite={240} blick={[0.9, 0.1]} items={ITEMS.filter((i) => i.id === 'katze')} />
+          </g>
+        );
+        teile.push(`<figure><div style="position:relative;width:${w}px;height:${h}px;overflow:hidden;background:${P.dunkelTief}">${[<KammerWand key="w" />, <KammerSaeulen key="s" />, <KammerBoden key="b" />, truhe, figur, <KammerVorn key="v" />].map(svg).join('')}</div><figcaption>${w} × ${h}</figcaption></figure>`);
+      }
+    }
+    if (teil === 'truhe') {
+      // The chest: big, as an icon, and film strips of its phases on the chamber's dark ground.
+      const bild = (b: number, l: Partial<TruhenLage> & { licht?: (typeof LICHT)[number] }, vb = '0 -60 240 270') => {
+        const lage = { auf: 0, glut: 0, schloss: 0, y: 0, sx: 1, sy: 1, dreh: 0, ...l };
+        return `<svg width="${b}" height="${(b * 270) / 240}" viewBox="${vb}" style="background:${P.dunkel}">${renderToStaticMarkup(<g transform={truhenTransform(lage)}><TruheZeichnung {...lage} /></g>)}</svg>`;
+      };
+      teile.push(`<figure><div class="reihe">${bild(330, {})}${bild(330, truhenLage('auf', 3))}</div><figcaption>zu · offen</figcaption></figure>`);
+      teile.push(`<figure><div class="reihe">${[96, 48, 32].map((b) => `<svg width="${b}" height="${b}" viewBox="8 26 224 184">${renderToStaticMarkup(<TruheZeichnung />)}</svg>`).join('')}<svg width="200" height="160" viewBox="-90 -80 180 110">${renderToStaticMarkup(<MuenzBerg />)}</svg></div><figcaption>klein · Münzberg</figcaption></figure>`);
+      const n = Number(process.env.VORSCHAU_BILDER ?? 14);
+      for (const [phase, von, bis] of [['klopfen', 0, 1.5], ['auf', 0, 0.9]] as const)
+        teile.push(`<figure><div style="display:flex;flex-wrap:wrap">${Array.from({ length: n }, (_, i) => von + ((bis - von) * i) / (n - 1)).map((t) => `<div>${bild(150, { ...truhenLage(phase, t), licht: LICHT[3] })}<small>${t.toFixed(2)}</small></div>`).join('')}</div><figcaption>${phase}</figcaption></figure>`);
     }
     if (teil === 'moebel') {
       teile.push(`<figure style="width:420px">${renderToStaticMarkup(<RaumBild innen={START_RAUM} n={5} />)}<figcaption>Zimmer am Anfang</figcaption></figure>`);

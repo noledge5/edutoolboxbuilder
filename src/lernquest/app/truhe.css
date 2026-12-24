@@ -1,0 +1,507 @@
+/* Opening a chest (Truhe.tsx, 24.12.2026): the treasure chamber fills the page. Its text lies over the floor; while the
+   chest opens the text makes room and the scene moves to the middle of the screen. */
+.lqt-seite {
+  --unten: 19rem;
+  --fall: var(--unten);
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: clip;
+  background: var(--lq-kammer);
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.lqt-seite .lqb-buehne {
+  grid-area: 1 / 1 / 3 / 2;
+  outline-offset: calc(-1 * var(--lq-a-2));
+  transform: translateY(calc(-1 * var(--tafel, var(--unten))));
+  transition: transform var(--lq-dauer-lang) cubic-bezier(0.3, 0, 0.1, 1);
+}
+.lqt-seite[data-phase='auf'] .lqb-buehne {
+  transform: translateY(calc(-1 * var(--lq-a-6) - var(--lq-a-5)));
+}
+.lqt-seite[data-phase='an'] .lqb-buehne {
+  transform: translateY(-1.5rem);
+}
+.lqt-tippbar {
+  cursor: pointer;
+}
+.lqt-tafel {
+  grid-area: 2 / 1;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: var(--unten);
+  padding: var(--lq-a-3) var(--lq-a-4) max(var(--lq-a-4), env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lq-a-3);
+  text-align: center;
+}
+.lqt-tafel > * {
+  width: 100%;
+  max-width: 33rem;
+}
+.lqt-tafel::before {
+  content: '';
+  width: auto;
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 calc(-1 * var(--lq-a-4));
+  background: var(--lq-kammer);
+  transition: transform var(--lq-dauer-lang) cubic-bezier(0.3, 0, 0.1, 1);
+}
+.lqt-seite:is([data-phase='auf'], [data-phase='an']) .lqt-tafel {
+  pointer-events: none;
+}
+.lqt-seite:is([data-phase='auf'], [data-phase='an']) .lqt-tafel::before {
+  transform: translateY(100%);
+}
+/* It comes up as one sheet with the scene above it. */
+.lqt-seite[data-phase='da'] .lqt-tafel {
+  animation: lqt-tafel var(--lq-dauer-lang) cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+.lqt-seite[data-phase='da'] .lqt-tafel::before {
+  transition: none;
+}
+@keyframes lqt-tafel {
+  from {
+    transform: translateY(100%);
+  }
+}
+.lqt-tipp {
+  margin-top: auto;
+}
+.lqt-seite:is([data-phase='auf'], [data-phase='an']) .lqt-text {
+  flex: 1;
+  justify-content: flex-end;
+}
+.lqt-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lq-a-2);
+}
+.lqt-text h1 {
+  font-size: var(--lq-t-h2);
+  line-height: 1.15;
+}
+.lqt-text p,
+.lqt-chance,
+.lqt-chancen p {
+  margin: 0;
+  color: color-mix(in srgb, var(--lq-nacht-ink) 82%, transparent);
+}
+.lqt-chance,
+.lqt-chancen p,
+.lqt-tipp {
+  font-size: var(--lq-t-klein);
+}
+.lqt-doppelt {
+  font-weight: 800;
+}
+.lqt-knoepfe {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lq-a-3);
+}
+.lqt-knoepfe .lq-knopf {
+  flex: 1 1 9rem;
+  width: auto;
+  padding-inline: var(--lq-a-2);
+}
+.lqt-knoepfe .lqt-haupt {
+  flex-basis: 100%;
+}
+.lqt-seite .lq-nacht-knopf {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--lq-nacht-ink) 40%, transparent);
+}
+
+/* The chances, always visible before opening: six in a row, each with the colour of its rarity. */
+.lqt-chancen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-2);
+}
+.lqt-chancen ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--lq-a-1);
+}
+.lqt-chancen li {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--lq-a-2) 0 var(--lq-a-1);
+  border-radius: var(--lq-r-klein);
+  background: color-mix(in srgb, var(--lq-nacht-ink) 9%, transparent);
+  border-top: 4px solid var(--lq-gold);
+}
+.lqt-chancen li.lq-s-0 {
+  border-color: var(--lq-silber);
+}
+.lqt-chancen li.lq-s-1 {
+  border-color: color-mix(in srgb, var(--lq-selten-2) 60%, var(--lq-nacht-ink));
+}
+.lqt-chancen li.lq-s-2 {
+  border-color: color-mix(in srgb, var(--lq-selten-3) 60%, var(--lq-nacht-ink));
+}
+.lqt-chancen li.lq-s-3 {
+  border-color: color-mix(in srgb, var(--lq-selten-4) 60%, var(--lq-nacht-ink));
+}
+.lqt-chancen li.lq-s-4 {
+  border-color: var(--lq-gold);
+}
+.lqt-chancen b {
+  font: 600 var(--lq-t-text) Fredoka, sans-serif;
+  color: var(--lq-nacht-ink);
+}
+.lqt-chancen small {
+  font-size: var(--lq-t-klein);
+  color: color-mix(in srgb, var(--lq-nacht-ink) 82%, transparent);
+}
+@media (max-width: 359px) {
+  .lqt-chancen ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* A low screen: closer together, so the scene keeps its place. */
+@media (max-height: 640px) {
+  .lqt-seite {
+    --unten: 16.5rem;
+  }
+  .lqt-tafel {
+    gap: var(--lq-a-2);
+    padding-top: var(--lq-a-1);
+  }
+  .lqt-text {
+    gap: var(--lq-a-1);
+  }
+  .lqt-knoepfe {
+    gap: var(--lq-a-2);
+  }
+  .lqt-knoepfe .lq-knopf {
+    flex-basis: 7rem;
+    font-size: var(--lq-t-text);
+  }
+}
+
+/* A wide screen: the stage on the left, the text beside it. */
+@media (min-width: 640px) and (min-aspect-ratio: 11/10) {
+  .lqt-seite {
+    --unten: 0px;
+    --fall: 0px;
+    grid-template: minmax(0, 1fr) / minmax(0, 1.5fr) minmax(19rem, 1fr);
+  }
+  .lqt-seite .lqb-buehne,
+  .lqt-seite:is([data-phase='auf'], [data-phase='an']) .lqb-buehne {
+    grid-area: 1 / 1;
+    transform: none;
+  }
+  .lqt-tafel,
+  .lqt-seite[data-phase='da'] .lqt-tafel {
+    grid-area: 1 / 2;
+    justify-content: center;
+    animation: none;
+    max-height: 100dvh;
+    overflow-y: auto;
+    padding: var(--lq-a-4) max(var(--lq-a-5), env(safe-area-inset-right)) var(--lq-a-4) var(--lq-a-4);
+  }
+  .lqt-seite:is([data-phase='auf'], [data-phase='an']) .lqt-text {
+    flex: none;
+  }
+  .lqt-knoepfe {
+    margin-top: var(--lq-a-2);
+  }
+}
+
+/* — On the stage — */
+.lqt-dunkel {
+  position: absolute;
+  inset: 0;
+  background: var(--lq-kammer);
+  opacity: 0;
+  transition: opacity var(--lq-dauer-lang) ease-out;
+}
+.lqt-seite[data-phase='auf'] .lqt-dunkel {
+  opacity: 0.55;
+  transition-duration: 1.4s;
+}
+.lqt-seite[data-phase='da'] .lqt-dunkel {
+  opacity: 0.35;
+}
+.lqt-steht,
+.lqt-faellt {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.lqt-faellt {
+  animation: lqt-fallen 420ms cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+@keyframes lqt-fallen {
+  from {
+    transform: translateY(-110%);
+  }
+}
+.lqt-vorn {
+  z-index: 2;
+}
+.lqt-held {
+  z-index: 3;
+}
+.lqt-davor {
+  z-index: 4;
+}
+.lqt-weg {
+  z-index: 1;
+}
+.lqt-weg.lqt-boden {
+  z-index: 5;
+  transform-origin: 50% 100%;
+}
+.lqt-eigen,
+.lqt-bild {
+  width: 100%;
+  height: 100%;
+}
+.lqt-bild > svg,
+.lqt-bild > .lqt-bild > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lqt-bild > svg {
+  overflow: visible;
+}
+.lqt-schwebt {
+  animation: lqt-schweben 3.4s ease-in-out infinite alternate;
+}
+@keyframes lqt-schweben {
+  from {
+    transform: translateY(calc(var(--e) * 3)) rotate(-0.8deg);
+  }
+  to {
+    transform: translateY(calc(var(--e) * -4)) rotate(0.8deg);
+  }
+}
+
+/* The light: rays that turn (down to the rim of the chest, not over the floor), cones that shoot up, discs that open, a
+   pulse with every step of the rarity. */
+.lqt-himmel {
+  position: absolute;
+  inset: 0 0 calc(var(--e) * 150) 0;
+  overflow: hidden;
+}
+.lqt-stern {
+  position: absolute;
+  left: calc(50% + var(--e) * 26);
+  animation: lqt-oeffnen 700ms var(--ab, 0ms) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.lqt-strahlen {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  /* Half as large and scaled up: a quarter of the memory for a layer that turns all the time. */
+  width: calc(var(--e) * 520);
+  height: calc(var(--e) * 520);
+  margin: 0 0 calc(var(--e) * -260) calc(var(--e) * -260);
+  transform: scale(2);
+  opacity: 0.24;
+  animation: lqt-drehen 40s linear infinite;
+}
+/* Epic and legendary: brighter, and a second wheel turns against the first. */
+.lqt-seite[data-licht='3'] .lqt-strahlen {
+  opacity: 0.32;
+}
+.lqt-seite[data-licht='4'] .lqt-strahlen {
+  opacity: 0.44;
+}
+.lqt-strahlen.lqt-gegen {
+  animation-direction: reverse;
+  animation-duration: 28s;
+}
+/* Once the thing hangs in its own light, the cones step back. */
+.lqt-licht {
+  transition: opacity 500ms 200ms ease-out;
+}
+.lqt-licht.lqt-leise {
+  opacity: 0.55;
+}
+.lqt-puls,
+.lqt-scheiben {
+  transform-box: view-box;
+}
+.lqt-puls {
+  transform-origin: 206px 312px;
+  animation: lqt-aufleuchten 320ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.lqt-scheiben {
+  transform-origin: 206px 146px;
+  animation: lqt-oeffnen 460ms var(--ab, 0ms) var(--lq-feder) both;
+}
+@keyframes lqt-drehen {
+  from {
+    transform: scale(2);
+  }
+  to {
+    transform: scale(2) rotate(360deg);
+  }
+}
+@keyframes lqt-aufleuchten {
+  from {
+    transform: scale(0.72, 0.4);
+    opacity: 0.4;
+  }
+}
+@keyframes lqt-oeffnen {
+  from {
+    transform: scale(0);
+  }
+}
+/* The knocks as sounds one can see. */
+.lqt-klopf {
+  position: absolute;
+  z-index: 3;
+  font: 600 var(--lq-t-h3) Fredoka, sans-serif;
+  color: var(--lq-gold);
+  transform: translate(-50%, 50%) rotate(var(--dreh));
+  animation: lqt-klopfen 520ms ease-out both;
+}
+@keyframes lqt-klopfen {
+  0% {
+    transform: translate(-50%, 50%) rotate(var(--dreh)) scale(0.4);
+    opacity: 0;
+  }
+  25% {
+    transform: translate(-50%, 50%) rotate(var(--dreh)) scale(1.15);
+    opacity: 1;
+  }
+  70% {
+    transform: translate(-50%, 50%) rotate(var(--dreh)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, 20%) rotate(var(--dreh)) scale(1);
+    opacity: 0;
+  }
+}
+/* One soft flash, never more than one. */
+.lqt-blitz {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% + var(--e) * 26);
+  bottom: calc(var(--e) * 148);
+  width: calc(var(--e) * 200);
+  aspect-ratio: 1;
+  margin: 0 0 calc(var(--e) * -100) calc(var(--e) * -100);
+  border-radius: 50%;
+  background: var(--lq-nacht-ink);
+  animation: lqt-blitz 380ms ease-out both;
+}
+@keyframes lqt-blitz {
+  from {
+    transform: scale(0.2);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* The poster: a window that slides down, the picture in it stands still. */
+.lqt-poster {
+  position: relative;
+  display: block;
+  width: 88%;
+  height: 88%;
+  margin: 6% auto;
+}
+.lqt-poster-fenster,
+.lqt-poster-bahn,
+.lqt-poster-bild {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.lqt-poster-bild > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lqt-stab {
+  position: absolute;
+  top: -3%;
+  left: -5%;
+  right: -5%;
+  height: 6%;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-bronze);
+  box-shadow: inset 0 calc(var(--e) * -3) 0 var(--lq-bronze-tief);
+}
+.lqt-stab.lqt-unten {
+  top: auto;
+  bottom: -3%;
+}
+
+/* — The text — */
+.lqt-stempel {
+  animation: lqt-stempeln 300ms 180ms cubic-bezier(0.3, 0, 0.3, 1.4) both;
+}
+.lqt-seite[data-phase='da'] .lqt-text > :nth-child(n + 2),
+.lqt-seite[data-phase='da'] .lqt-chance {
+  animation: lqt-hoch var(--lq-dauer) 280ms ease-out both;
+}
+.lqt-seite[data-phase='da'] .lqt-text > :nth-child(n + 3),
+.lqt-seite[data-phase='da'] .lqt-chance {
+  animation-delay: 360ms;
+}
+.lqt-seite[data-phase='da'] .lqt-knoepfe > * {
+  animation: lqt-hoch var(--lq-dauer) 420ms ease-out both;
+}
+.lqt-text .lqt-spruch {
+  margin-bottom: var(--lq-a-3);
+  animation: lqt-stempeln 420ms cubic-bezier(0.3, 0, 0.3, 1.4) both;
+}
+.lqt-spruch > span {
+  display: inline-block;
+  padding: var(--lq-a-2) var(--lq-a-5);
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-gold);
+  color: var(--lq-auf-gold);
+}
+/* While the hero puts it on, the light of the chest goes out and the picture belongs to the hero. */
+.lqt-seite[data-phase='an'] :is(.lqt-himmel, .lqt-licht) {
+  opacity: 0;
+  transition: opacity 400ms ease-out;
+}
+.lqt-seite[data-phase='an'] .lqt-schwebt {
+  animation: none;
+}
+/* The poster hangs behind the hero, in front of the chest. */
+.lqt-seite[data-an='hintergrund'] .lqt-truhe {
+  opacity: 0;
+  transition: opacity 300ms 160ms ease-out;
+}
+@keyframes lqt-stempeln {
+  from {
+    transform: scale(1.9) rotate(-7deg);
+    opacity: 0;
+  }
+}
+@keyframes lqt-hoch {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}

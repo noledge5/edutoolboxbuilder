@@ -37,6 +37,8 @@ export function pruefen() {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
     const text = (el.innerText || "").trim();
+    // a stage (Buehne.tsx) is wider than its frame on purpose; inside it only elements with a text of their own count
+    if (el.closest(".lqb-buehne") && ![...el.childNodes].some((k) => k.nodeType === 3 && k.textContent.trim())) continue;
     // empty decoration (sparkles, confetti) may fly out
     if ((r.right > vw + 2 || r.left < -2) && text && !scrollt(el))
       out.push("ragt raus: " + name(el));
