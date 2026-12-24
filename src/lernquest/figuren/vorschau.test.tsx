@@ -19,6 +19,7 @@ import { GELAENDE } from './gelaende';
 import { MODUL_WELTEN, WELT_TEILE } from './welten';
 import { HINTERGRUENDE } from './hintergruende';
 import type { ReactNode } from 'react';
+import { LadenBild } from './laden';
 import { KammerBoden, KammerSaeulen, KammerVorn, KammerWand } from './schatzkammer';
 import { LICHT, MuenzBerg, TruheZeichnung, truhenLage, truhenTransform, type TruhenLage } from './truhe';
 import { P } from './stil';
@@ -151,6 +152,10 @@ it.skipIf(!ziel)(
         );
         teile.push(`<figure><div style="position:relative;width:${w}px;height:${h}px;overflow:hidden;background:${P.dunkelTief}">${[<KammerWand key="w" />, <KammerSaeulen key="s" />, <KammerBoden key="b" />, truhe, figur, <KammerVorn key="v" />].map(svg).join('')}</div><figcaption>${w} × ${h}</figcaption></figure>`);
       }
+    }
+    if (teil === 'laden') {
+      // The shop behind the hero on phone, iPad portrait and landscape phone.
+      for (const [w, h] of [[390, 287], [290, 362], [260, 210], [480, 480]]) teile.push(`<figure><svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMax slice" style="width:${w}px;height:${h}px">${renderToStaticMarkup(<LadenBild zeit={0} />)}</svg><figcaption>${w} × ${h}</figcaption></figure>`);
     }
     if (teil === 'truhe') {
       // The chest: big, as an icon, and film strips of its phases on the chamber's dark ground.

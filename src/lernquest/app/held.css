@@ -1,0 +1,164 @@
+/* The hero's stage on the page „Held“ (HeldBuehne.tsx, 24.12.2026) and what flies to him. Rules: docs/design/lernquest/README.md,
+   checked with lernquest.css by lernquest.css.test.ts. */
+
+.lq-hb {
+  --mass: 1;
+  position: relative;
+  height: clamp(200px, 34vh, 300px);
+  height: clamp(200px, 34svh, 300px);
+  overflow: hidden;
+  background: var(--lq-primary-flaeche);
+  border-radius: 0 0 var(--lq-r) var(--lq-r);
+}
+.lq-hb-grund,
+.lq-hb-bild,
+.lq-hb-knopf {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.lq-hb-grund > svg,
+.lq-hb-bild svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lq-hb-knopf {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: inherit;
+}
+.lq-hb-knopf:focus-visible {
+  outline-offset: -4px;
+}
+/* The hero stands on the ground of the picture; scrolled, he shrinks on his feet. */
+.lq-hb-held {
+  position: absolute;
+  bottom: 3%;
+  aspect-ratio: 1;
+  transform: translateX(-50%) scale(var(--mass));
+  transform-origin: 50% 97%;
+}
+.lq-hb-held > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lq-hb-schild {
+  position: absolute;
+  left: var(--lq-a-3);
+  top: var(--lq-a-3);
+  width: max-content;
+  max-width: 34%;
+  display: grid;
+  justify-items: start;
+  padding: var(--lq-a-1) var(--lq-a-3);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-karte);
+  box-shadow: var(--lq-shadow);
+  line-height: 1.25;
+  transform: translateY(var(--weg, 0));
+  pointer-events: none;
+}
+/* In a scene the hero stands on the left, where the sign would cover him once he is small. */
+.lq-hb.mit-kulisse .lq-hb-schild {
+  opacity: calc(1 - 1.6 * var(--zu, 0));
+}
+.lq-hb > .lq-zurueck-rund {
+  position: absolute;
+  left: var(--lq-a-3);
+  top: var(--lq-a-3);
+  transform: translateY(var(--weg, 0));
+}
+.lq-hb:has(> .lq-zurueck-rund) .lq-hb-schild {
+  left: calc(var(--lq-tippen) + var(--lq-a-5));
+}
+.mit-kulisse > .lq-hb-schild {
+  max-width: 44%;
+}
+.lq-hb-schild strong {
+  font:
+    600 var(--lq-t-gross) Fredoka,
+    sans-serif;
+}
+.lq-hb-schild > span {
+  font-size: var(--lq-t-klein);
+  font-weight: 700;
+  color: var(--lq-primary-tief);
+}
+.lq-hb-schild > .lq-hb-bonus {
+  color: var(--lq-gold-schrift);
+}
+.lq-hb > .lq-pfad-knopf {
+  position: absolute;
+  right: var(--lq-a-3);
+  bottom: var(--lq-a-3);
+}
+
+/* On a phone the stage stays in view while the parts scroll under it. */
+@media (max-width: 699px) {
+  .lq-umkleide .lq-held-links {
+    position: sticky;
+    top: calc(148px - clamp(200px, 34svh, 300px) - var(--lq-a-4));
+    z-index: 3;
+    margin: calc(-1 * var(--lq-a-4)) calc(-1 * var(--lq-a-4)) 0;
+    gap: var(--lq-a-2);
+  }
+}
+/* Side by side from a phone on its side and an iPad on: the stage left, as high as the page allows. */
+@media (min-width: 700px) {
+  .lq-umkleide {
+    display: grid;
+    grid-template-columns: minmax(260px, 5fr) 8fr;
+    align-items: start;
+    gap: var(--lq-a-5);
+  }
+  .lq-mit-leiste > .lq-inhalt:has(> .lq-umkleide) {
+    --rand: max(var(--lq-a-4), (100% - 1040px) / 2);
+  }
+  .lq-umkleide .lq-held-links {
+    position: sticky;
+    top: 0;
+  }
+  .lq-umkleide .lq-teile {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+  .lq-hb {
+    height: auto;
+    aspect-ratio: 4 / 5;
+    max-height: calc(100svh - 180px);
+    border-radius: var(--lq-r);
+  }
+  .lq-hb-held {
+    transform: translateX(-50%);
+  }
+  .lq-hb.mit-kulisse > .lq-hb-schild {
+    max-width: calc(100% - 84px);
+  }
+  .lq-hb > .lq-hb-schild,
+  .lq-hb > .lq-zurueck-rund {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* A phone on its side: the bar on top already tells the level. */
+@media (max-height: 480px) {
+  .lq-hb-schild > .lq-hb-stufe {
+    display: none;
+  }
+}
+
+/* A picture on its way from its tile to the hero (feder.ts `flieg`). */
+.lq-flug {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+}
+.lq-flug > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

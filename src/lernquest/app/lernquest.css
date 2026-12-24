@@ -1541,62 +1541,6 @@ mark {
   gap: var(--lq-a-4);
   min-width: 0;
 }
-.lq-buehne {
-  position: relative;
-  width: 100%;
-  max-width: 300px;
-  align-self: center;
-  border-radius: var(--lq-r);
-  overflow: hidden;
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-}
-.lq-buehne-knopf {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  border-radius: inherit;
-}
-.lq-buehne-bild {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-}
-.lq-buehne-name {
-  position: absolute;
-  left: var(--lq-a-3);
-  top: var(--lq-a-3);
-  display: flex;
-  flex-direction: column;
-  padding: var(--lq-a-1) var(--lq-a-3);
-  border-radius: var(--lq-r-klein);
-  background: color-mix(in srgb, var(--lq-karte) 92%, transparent);
-}
-.lq-buehne-name strong {
-  font:
-    600 var(--lq-t-text) Fredoka,
-    sans-serif;
-}
-.lq-buehne-name span {
-  font-size: var(--lq-t-klein);
-  font-weight: 800;
-  color: var(--lq-primary);
-}
-.lq-buehne-bonus {
-  position: absolute;
-  right: var(--lq-a-3);
-  bottom: var(--lq-a-3);
-  max-width: 60%;
-  padding: var(--lq-a-1) var(--lq-a-3);
-  border-radius: var(--lq-r-klein);
-  background: var(--lq-nacht);
-  color: var(--lq-nacht-ink);
-  font-size: var(--lq-t-klein);
-}
-
 .lq-haut {
   display: flex;
   flex-wrap: wrap;
@@ -1921,19 +1865,6 @@ button.lq-teil:active {
 
 /* iPad landscape and laptop: hero left, parts right. */
 @media (min-width: 1024px) {
-  .lq-held-raster {
-    display: grid;
-    grid-template-columns: minmax(300px, 380px) 1fr;
-    align-items: start;
-    gap: var(--lq-a-6);
-  }
-  .lq-held-links {
-    position: sticky;
-    top: 0;
-  }
-  .lq-buehne {
-    max-width: 380px;
-  }
   .lq-helden {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -5218,27 +5149,6 @@ button.lq-teil:active {
     600 var(--lq-t-h3) Fredoka,
     sans-serif;
 }
-/* While dressing, on the phone the hero stays at the top and the parts scroll under it, so every tap shows on him. */
-@media (max-width: 1023px) {
-  .lq-umkleide .lq-held-links {
-    position: sticky;
-    top: calc(-1 * var(--lq-a-4));
-    z-index: 3;
-    margin: calc(-1 * var(--lq-a-4)) calc(-1 * var(--lq-a-4)) 0;
-    padding: var(--lq-a-2) var(--lq-a-4);
-    gap: var(--lq-a-2);
-    background: var(--lq-grund);
-    box-shadow: 0 2px 0 var(--lq-linie);
-  }
-  .lq-umkleide .lq-buehne {
-    max-width: 176px;
-  }
-  .lq-umkleide .lq-buehne-name,
-  .lq-umkleide .lq-buehne-bonus {
-    display: none;
-  }
-}
-
 /* The gear at the right of the top bar (the bar has two columns on the phone; the gear takes a third). */
 .lq-kopf:has(> .lq-zahnrad) {
   grid-template-columns: auto 1fr auto;
