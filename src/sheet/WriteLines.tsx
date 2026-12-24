@@ -4,9 +4,6 @@ import { Editable, InlineEditContext } from './inlineEdit';
 import { answerClass } from './parts';
 import { SheetModeContext } from './sheetMode';
 
-/** Height of a writing line (`.ws-lines > div` in sheet.css); the answer's line-height is the same. */
-const LINE_H = 28;
-
 interface WriteLinesProps {
   count: number;
   answer: string;
@@ -32,7 +29,8 @@ export function WriteLines({ count, answer, target, oneLine }: WriteLinesProps) 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setNeeded(Math.ceil((el.offsetHeight - 2) / LINE_H));
+    // A line of the answer is as high as a writing line (--line-h in sheet.css, wider in grades 5–6).
+    const measure = () => setNeeded(Math.ceil((el.offsetHeight - 2) / (parseFloat(getComputedStyle(el).lineHeight) || 28)));
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure);

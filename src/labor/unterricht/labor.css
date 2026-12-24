@@ -1420,16 +1420,16 @@ textarea {
   justify-content: var(--ul-text-just, flex-start);
 }
 
-/* answer lines: one line of text per line on the sheet (28 px), written just above it */
+/* answer lines: one line of text per line on the sheet (--line-h in sheet.css: 28 px, 34 px in grades 5–6), written just above it */
 :is(.ul-eingabe, .ul-getippt).is-linien {
-  /* the sheet's lines are 28 px apart: larger text would not fit them */
+  /* larger text would not fit between the sheet's lines */
   font-size: calc(min(var(--ul-text-gr, 1), 1.2) * 1em);
   left: 0;
   right: 0;
-  top: 5px;
+  top: calc(var(--line-h, 28px) / 2 - 9px);
   width: 100%;
   padding: 0 4px;
-  line-height: 28px;
+  line-height: var(--line-h, 28px);
   white-space: pre-wrap;
   overflow: hidden;
   resize: none;

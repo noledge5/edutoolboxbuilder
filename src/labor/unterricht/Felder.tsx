@@ -19,9 +19,6 @@ interface Props {
 /** Fired on window when a page's fields come or go (a page scrolled into or out of view). */
 export const FELDER_EREIGNIS = 'ul-felder';
 
-/** Height of an answer line on the sheet (src/sheet/sheet.css, .ws-lines). */
-const ZEILE = 28;
-
 export function springe(von: HTMLElement, r: 1 | -1): boolean {
   const n = nachbarFeld(von, r);
   if (!n) return false;
@@ -86,7 +83,7 @@ export function Felder({ seite, werte, tippen, korrektur = false, onText }: Prop
         };
         return createPortal(
           s.art === 'linien' ? (
-            <textarea {...gemeinsam} rows={s.zeilen} style={{ height: (s.zeilen ?? 1) * ZEILE }} autoCapitalize="sentences" autoCorrect={korrektur ? 'on' : 'off'} enterKeyHint="enter" onChange={(e) => onText(seite, s.key, e.target.value)} />
+            <textarea {...gemeinsam} rows={s.zeilen} style={{ height: `calc(${s.zeilen ?? 1} * var(--line-h, 28px))` }} autoCapitalize="sentences" autoCorrect={korrektur ? 'on' : 'off'} enterKeyHint="enter" onChange={(e) => onText(seite, s.key, e.target.value)} />
           ) : (
             <input {...gemeinsam} type="text" autoCapitalize={s.art === 'name' ? 'words' : korrektur ? 'sentences' : 'off'} autoCorrect={korrektur ? 'on' : 'off'} enterKeyHint="next" onChange={(e) => onText(seite, s.key, e.target.value)} />
           ),
