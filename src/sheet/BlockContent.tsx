@@ -1,5 +1,5 @@
 // Printed content of one block. Pure rendering: editor chrome (selection, drag, toolbar) lives in the editor.
-import { useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Frown, Lightbulb, Meh, Smile, Star } from 'lucide-react';
 import { Icon, BLOCK_ICONS } from '../icons';
 import { FLOW_COLORS } from '../model/themes';
@@ -13,7 +13,7 @@ import { SheetModeContext, type SolutionView } from './sheetMode';
 import { CompetenceNamesContext } from './competences';
 import { BLOCK_TYPES, HOOK_KINDS, LEVEL_NAMES } from '../model/blockTypes';
 import type { BlockType } from '../model/types';
-import { typo, useSheetDoc, useSheetLang, useSheetText } from './lang';
+import { typo, useSheetHead, useSheetLang, useSheetText } from './lang';
 import { Figure } from './Figure';
 import { TaskRail } from './TaskRail';
 import { LanguageBlock, LanguageTaskBody } from './LanguageBlocks';
@@ -53,7 +53,8 @@ interface BlockContentProps {
   onPicFile?: (index: number, file: File) => void;
 }
 
-export function BlockContent(props: BlockContentProps) {
+/** Drawn again only when the block itself changes, or something of the sheet it uses (language, the other pages …). */
+export const BlockContent = memo(function BlockContent(props: BlockContentProps) {
   const { block } = props;
   const mat = str(block.props.mat).trim();
   if (!mat || BLOCK_TYPES[block.type].task || !BLOCK_TYPES[block.type].fields.some((f) => f.key === 'mat')) return <BlockBody {...props} />;
@@ -64,15 +65,15 @@ export function BlockContent(props: BlockContentProps) {
       <BlockBody {...props} />
     </div>
   );
-}
+});
 
 function BlockBody({ block, taskNum, editing, onImageFile, onPicFile }: BlockContentProps) {
   const p = block.props;
   const t = (key: string) => `${block.id}:${key}`;
   const txt = useSheetText();
   const lang = useSheetLang();
-  const doc = useSheetDoc();
-  const vr = variantProps(doc?.look, str(p.variant) as Variant);
+  const head = useSheetHead();
+  const vr = variantProps(head?.look, str(p.variant) as Variant);
   if (!BLOCK_TYPES[block.type].task && LANGUAGE_BLOCKS.has(block.type)) return <LanguageBlock block={block} target={t} editing={editing} onPicFile={onPicFile} />;
   switch (block.type) {
     case 'heading':
@@ -274,12 +275,12 @@ function BlockBody({ block, taskNum, editing, onImageFile, onPicFile }: BlockCon
           {steps.map((s, k) => {
             const [bg, fg] = FLOW_COLORS[k % FLOW_COLORS.length];
             return [
-              <div key={'s' + k} className={'ws-flow-step' + (doc?.look ? ` is-c${(k % 4) + 1}` : '')} style={doc?.look ? undefined : { background: bg }}>
+              <div key={'s' + k} className={'ws-flow-step' + (head?.look ? ` is-c${(k % 4) + 1}` : '')} style={head?.look ? undefined : { background: bg }}>
                 <Editable className="ws-flow-title" target={t(`steps#${k}.0`)} value={s.title}>
                   <Marked text={s.title} />
                 </Editable>
                 {s.sub && (
-                  <div className="ws-flow-sub" style={doc?.look ? undefined : { color: fg }}>
+                  <div className="ws-flow-sub" style={head?.look ? undefined : { color: fg }}>
                     <Editable as="span" target={t(`steps#${k}.1`)} value={s.sub}>
                       <Marked text={s.sub} />
                     </Editable>
@@ -338,7 +339,7 @@ function BlockBody({ block, taskNum, editing, onImageFile, onPicFile }: BlockCon
                 </span>
               )}
             </div>
-            {help && doc?.help !== false && (
+            {help && head?.help !== false && (
               <div className="ws-help" lang="de">
                 <Marked text={typo(help, 'de')} />
               </div>

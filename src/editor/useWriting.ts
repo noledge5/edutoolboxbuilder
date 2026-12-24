@@ -1,6 +1,6 @@
 // Writing right on the page, without the mouse: a click puts the cursor where it was, Tab goes to the next text of the
 // sheet and marks it, Enter in a list starts the next line, a line left empty goes away.
-import { useRef, useState, type RefObject } from 'react';
+import { useMemo, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import * as ops from '../model/ops';
 import { lines, setPart, str } from '../model/text';
@@ -10,6 +10,7 @@ import { pasteInto } from '../model/einfuegen';
 import { markAnswer, withStar } from '../model/antworten';
 import { addLine, NEW_LINE, removeLine } from '../model/zeilen';
 import type { InlineEdit } from '../sheet/inlineEdit';
+import { useSteady } from '../ui/useSteady';
 import { caretIn, lineTarget, readTarget, WRITABLE, type CaretHint } from './target';
 
 interface WritingOptions {
@@ -126,8 +127,7 @@ export function useWriting({ latest, canvas, commit, select }: WritingOptions) {
   };
 
   // Text edited right on the page goes through the same operations as the panel, so undo works.
-  const edit: InlineEdit = {
-    target,
+  const does = useSteady<Omit<InlineEdit, 'target'>>({
     change: (name, value) => {
       const d = latest.current.doc;
       const t = readTarget(name);
@@ -146,7 +146,10 @@ export function useWriting({ latest, canvas, commit, select }: WritingOptions) {
     go,
     enter,
     paste,
-  };
+  });
+  /** For the blocks nothing is written in: always the same, so they are not drawn again for the one that is. */
+  const idle = useMemo((): InlineEdit => ({ ...does, target: null }), [does]);
+  const edit = useMemo((): InlineEdit => (target ? { ...does, target } : idle), [does, target, idle]);
 
   /** A click on the circle of an answer: that is the right one (again: it is not). */
   const tick = (name: string, answer?: string) => {
@@ -156,5 +159,5 @@ export function useWriting({ latest, canvas, commit, select }: WritingOptions) {
     if (b && t?.line !== undefined) commit(ops.updateBlock(d, b.id, { props: markAnswer(b, t.key, t.line, answer) }));
   };
 
-  return { tick, target, edit, start, stop: () => setTarget(null) };
+  return { tick, target, edit, idle, start, stop: () => setTarget(null) };
 }

@@ -9,8 +9,8 @@ export interface Place {
   i: number;
 }
 
-/** State and actions the editor hands to its parts (canvas, panel, toolbox). */
-export interface EditorApi {
+/** What the editor shows its parts. */
+export interface EditorState {
   doc: Doc;
   sel: Selection;
   editing: boolean;
@@ -23,9 +23,19 @@ export interface EditorApi {
   competences: { id: string; area: string }[];
   /** The audio files of the module's Materialpool, for „Hörverstehen“. */
   audios: { id: string; name: string }[];
-  select(s: Selection): void;
   /** Choosing several blocks by tapping them (started from a block's toolbar, for the iPad). */
   picking: boolean;
+  /** A text on the page is open for writing. */
+  writing: boolean;
+  /** The place the insert menu is open for. */
+  inserting: Place | null;
+  /** A width or a height is being pulled with the mouse. */
+  shaping: boolean;
+}
+
+/** What its parts can do. The same functions as long as the editor is open (ui/useSteady.ts). */
+export interface EditorActions {
+  select(s: Selection): void;
   /** A block joins the selection or leaves it; `range`: all blocks from the one clicked last up to it (⇧-click). */
   pickBlock(id: string, range: boolean): void;
   /** Starts choosing several blocks, with this one. */
@@ -40,20 +50,14 @@ export interface EditorApi {
   startEdit(target: string, s?: Selection, caret?: Caret): void;
   /** Marks the answer beside a circle to tick as right, or takes that back. */
   tick(target: string, answer?: string): void;
-  /** A text on the page is open for writing. */
-  writing: boolean;
   /** Puts a new block in after the selection or at a place; `write`: its first text is open for writing at once. */
   addBlock(type: BlockType, opts?: { at?: Place; write?: boolean }): void;
-  /** The place the insert menu is open for. */
-  inserting: Place | null;
   /** Opens the insert menu for a place, beside `anchor` (default: where the place is on the screen). */
   openInsert(at: Place, anchor?: DOMRect): void;
   /** Puts in what was copied in another app (text, table, picture). */
   insertCopied(at: Place): void;
   /** Puts a ready-made structure for this subject on an empty page. */
   startWith(s: Scaffold, p: number): void;
-  /** A width or a height is being pulled with the mouse. */
-  shaping: boolean;
   /** Shows a block as it is being pulled; null ends it, and `keep` makes it one step to undo. */
   shape(change: { id: string; patch: { span?: number; props?: BlockProps } } | null, keep?: boolean): void;
   /** The lines of a „Weißt du noch?“ with questions of earlier lessons, others for another `n`; '' when there are none. */

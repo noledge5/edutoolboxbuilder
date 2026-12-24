@@ -11,7 +11,6 @@ import { addClip, clipLabel, type Clip } from '../model/clips';
 import { historyReducer, initHistory } from '../model/history';
 import * as ops from '../model/ops';
 import type { Block, BlockProps, BlockType, Doc, DragItem, DropTarget, Selection } from '../model/types';
-import { InlineEditContext } from '../sheet/inlineEdit';
 import { SheetModeContext, type SheetMode } from '../sheet/sheetMode';
 import { CompetenceNamesContext } from '../sheet/competences';
 import { PAGE_W } from '../sheet/SheetPage';
@@ -32,12 +31,13 @@ import type { Finding } from '../ai/check';
 import { PdfImportDialog } from '../ai/PdfImportDialog';
 import { makesOf } from '../model/daraus';
 import { vocabOf } from '../model/language';
-import type { EditorApi, Place } from './api';
+import type { EditorActions, EditorState, Place } from './api';
 import { Canvas } from './Canvas';
 import { nextCut } from './fit';
 import { dropTargetAt, sameDrop } from './drop';
 import { ghostBesideCursor } from './ghostModifier';
 import { errorText } from '../ui/errorText';
+import { useSteady } from '../ui/useSteady';
 import { coherence } from '../model/coherence';
 import { subjectStart } from '../model/fachstart';
 import { buildScaffold, unfilled } from '../model/geruest';
@@ -54,9 +54,9 @@ import { hasLevels, hasShuffle, levelCode, variantDoc } from '../model/variants'
 import { markFound, pulse, type SearchFocus } from '../library/highlight';
 import type { Handout } from '../share/assignment';
 import { PageStrip } from './PageStrip';
-import { PropertiesPanel } from './PropertiesPanel';
-import { DragGhost, Toolbox } from './Toolbox';
-import { TopBar, ZoomDock } from './TopBar';
+import { PropertiesPanel, type PanelApi } from './PropertiesPanel';
+import { DragGhost, Toolbox, type ToolboxActions } from './Toolbox';
+import { TopBar, ZoomDock, type TopBarActions } from './TopBar';
 import { firstTarget, readTarget, WRITABLE } from './target';
 import { useMediaQuery } from './useMediaQuery';
 import { usePaste } from './usePaste';
@@ -185,6 +185,11 @@ export interface EditorProps {
 
 const NO_COMPETENCES: { id: string; area: string }[] = [];
 const NO_MATERIAL: Material[] = [];
+const NO_HANDOUTS: Handout[] = [];
+
+// Outside the component: new options would make every block and toolbox entry sign up for dragging again.
+const BY_MOUSE = { activationConstraint: { distance: 5 } };
+const BY_TOUCH = { activationConstraint: { delay: 200, tolerance: 8 } };
 
 export function Editor({
   initialDoc,
@@ -212,7 +217,7 @@ export function Editor({
   mine,
   focus,
   onShare,
-  handouts = [],
+  handouts = NO_HANDOUTS,
   onOpenHandout,
   ai,
   pdf,
@@ -275,7 +280,10 @@ export function Editor({
   const editing = !preview;
   // While editing, stored answers show faintly; the preview and print show the chosen version.
   const competenceNames = useMemo(() => new Map(competences.map((c) => [c.id, c.area])), [competences]);
-  const sheetMode: SheetMode = editing ? { solutions: 'ghost', bw: false } : { solutions: printMode.solutions ? 'shown' : 'hidden', bw: printMode.bw, group: printMode.group };
+  const sheetMode = useMemo<SheetMode>(
+    () => (editing ? { solutions: 'ghost', bw: false } : { solutions: printMode.solutions ? 'shown' : 'hidden', bw: printMode.bw, group: printMode.group }),
+    [editing, printMode],
+  );
   // The preview and print show the chosen version: some levels only, or test group B.
   /** A block while its width or height is being pulled: shown at once, one step to undo when it is let go. */
   const [shaped, setShaped] = useState<{ id: string; patch: { span?: number; props?: BlockProps } } | null>(null);
@@ -385,7 +393,7 @@ export function Editor({
   };
 
   /** ⌘V: what was copied in another app, or the newest entry of the Ablage. */
-  const clipboard = usePaste({ latest, commit, pasteClip: (target) => paste(undefined, target), say: setNotice, setDrop, setImage: (id, file) => api.setImage(id, file) });
+  const clipboard = usePaste({ latest, commit, pasteClip: (target) => paste(undefined, target), say: setNotice, setDrop, setImage: (id, file) => act.setImage(id, file) });
 
   /** Moves blocks from the sheet into the module's Materialpool (a copy stays there when the move is undone). */
   const toPool = (ids: string[]) => {
@@ -526,7 +534,7 @@ export function Editor({
   /** The words of the lesson's vocabulary lists: the first choice for gaps. */
   const known = useMemo(() => vocabOf([doc]).map((w) => w.en.replace(/^to /, '')), [doc]);
 
-  const api: EditorApi = {
+  const state: EditorState = {
     doc: shownDoc,
     sel,
     editing,
@@ -535,8 +543,13 @@ export function Editor({
     codeLocked: !!codeLocked,
     competences,
     audios,
-    select,
     picking,
+    writing: inline !== null,
+    inserting: inserting?.at ?? null,
+    shaping: shaped !== null,
+  };
+  const act = useSteady<EditorActions>({
+    select,
     pickBlock,
     startPicking: (id) => {
       setPicking(true);
@@ -551,13 +564,11 @@ export function Editor({
     startEdit: writing.start,
     tick: writing.tick,
     recall,
-    writing: inline !== null,
     addBlock: (type, { at = ops.insertionPoint(doc, sel), write } = {}) => {
       const block = ops.createBlock(type, freshProps(type));
       flushSync(() => commit(ops.insertBlock(doc, at.p, at.i, block), { select: { kind: 'block', id: block.id } }));
       if (write) writeFirst([block], true);
     },
-    inserting: inserting?.at ?? null,
     openInsert,
     insertCopied: (at) => void clipboard.fromClipboard(dropAt(doc, at)),
     startWith: (s, p) => {
@@ -566,7 +577,6 @@ export function Editor({
       setNotice('Das Gerüst steht. Tab springt zum nächsten Text, Rückgängig nimmt alles wieder heraus.');
       writeFirst(blocks);
     },
-    shaping: shaped !== null,
     shape: (change, keep) => {
       if (change) return setShaped((s) => ({ ...change, patch: { ...(s?.id === change.id ? s.patch : {}), ...change.patch } }));
       setShaped(null);
@@ -677,7 +687,9 @@ export function Editor({
       commit(ops.splitPage(doc, p, i), { select: { kind: 'page', p: p + 1 } });
       setNotice(`Der Rest von ${ops.pageLabel(doc, p)} steht jetzt ${back ? 'auf der Rückseite' : 'auf einem neuen Blatt'}.`);
     },
-  };
+  });
+  /** For the panel: the same until something it shows changes. */
+  const panelApi = useMemo<PanelApi>(() => ({ ...act, doc: shownDoc, sel, codeLocked: !!codeLocked, competences, audios }), [act, shownDoc, sel, codeLocked, competences, audios]);
 
   // — Files: save the worksheet with its images as one file, and open such a file again. —
   const saveFile = async () => {
@@ -973,7 +985,7 @@ export function Editor({
   // — Drag and drop —
   // dnd-kit provides the sensors (mouse, and long-press on touch) and the drag overlay; the drop
   // position is computed from the pointer against the DOM, and the canvas scrolls near its edges.
-  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 5 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }));
+  const sensors = useSensors(useSensor(MouseSensor, BY_MOUSE), useSensor(TouchSensor, BY_TOUCH));
   const pointer = useRef<{ x: number; y: number } | null>(null);
 
   const updateDrop = useCallback(() => {
@@ -1116,6 +1128,66 @@ export function Editor({
     window.print();
   };
 
+  // What the bar, the toolbox and the small parts around the desk do; the same functions all along, so they are only
+  // drawn again when something they show changes.
+  const bar = useSteady<TopBarActions>({
+    onBack,
+    onToggleToolbox: () => setToolboxOpen((o) => !o),
+    onUndo: () => undo(),
+    onRedo: () => undo(true),
+    onOpenFile: () => fileInput.current?.click(),
+    onSaveFile: saveFile,
+    onOpenJson: () => setJsonOpen(true),
+    onKeys: () => setKeysOpen(true),
+    onTogglePreview: () => setPreview((p) => !p),
+    onPrint: () => setPrintOpen(true),
+    onSlides,
+    onPresent,
+    onDeleteSlides,
+    onVersions,
+    onReview,
+    onShareAll: onShare && (() => onShare(doc, null)),
+    onOpenHandout,
+    onClaude: ai && (() => setAiOpen('lesson')),
+    onCheckAi: ai && (() => setAiOpen('check')),
+    onAiSettings: () => setAiOpen('settings'),
+    onCanva,
+    onSlidesAi,
+  });
+  /** On a narrow screen the drawer covers the page: closed, so the new block shows. */
+  const closeDrawer = () => compact && setToolboxOpen(false);
+  const box = useSteady<ToolboxActions>({
+    onAdd: (type, write) => {
+      act.addBlock(type, { write });
+      closeDrawer();
+    },
+    onPaste: (id) => {
+      paste(id);
+      closeDrawer();
+    },
+    onRemoveClip: (id) => putClips(latest.current.clips.filter((c) => c.id !== id)),
+    onInsertPool: (id) => {
+      insertPool(id);
+      closeDrawer();
+    },
+    onClearClips: () => {
+      if (window.confirm('Alles aus der Ablage entfernen?')) putClips([]);
+    },
+    onClose: () => setToolboxOpen(false),
+  });
+  const parts = useSteady({
+    addLearning,
+    showBlock,
+    /** A page pressed in the small pictures. */
+    showOnDesk: (p: number) => {
+      select({ kind: 'page', p });
+      // On a tablet the panel would lie over the small pictures.
+      if (compact) setPanelOpen(false);
+      showPage(p);
+    },
+    closePanel: () => setPanelOpen(false),
+  });
+
   const announcements: Announcements = {
     onDragStart: ({ active }) => `${dragLabel(active.data.current, latest.current.doc, latest.current.clips, material)} aufgenommen.`,
     onDragOver: () => undefined,
@@ -1148,21 +1220,11 @@ export function Editor({
         <TopBar
           icon={doc.icon}
           place={place}
-          onBack={onBack}
           editing={editing}
           compact={compact}
           canUndo={hist.past.length > 0}
           canRedo={hist.future.length > 0}
           toolboxOpen={toolboxOpen}
-          onToggleToolbox={() => setToolboxOpen((o) => !o)}
-          onUndo={() => undo()}
-          onRedo={() => undo(true)}
-          onOpenFile={() => fileInput.current?.click()}
-          onSaveFile={saveFile}
-          onOpenJson={() => setJsonOpen(true)}
-          onKeys={() => setKeysOpen(true)}
-          onTogglePreview={() => setPreview((p) => !p)}
-          onPrint={() => setPrintOpen(true)}
           modeLabel={
             !editing
               ? [
@@ -1176,20 +1238,9 @@ export function Editor({
                   .join(', ')
               : undefined
           }
-          onSlides={onSlides}
-          onPresent={onPresent}
           slideCount={slideCount}
-          onDeleteSlides={onDeleteSlides}
-          onVersions={onVersions}
-          onReview={onReview}
-          onShareAll={onShare && (() => onShare(doc, null))}
           handouts={handouts}
-          onOpenHandout={onOpenHandout}
-          onClaude={ai && (() => setAiOpen('lesson'))}
-          onCheckAi={ai && (() => setAiOpen('check'))}
-          onAiSettings={() => setAiOpen('settings')}
-          onCanva={onCanva}
-          onSlidesAi={onSlidesAi}
+          {...bar}
         />
         <input
           ref={fileInput}
@@ -1246,50 +1297,36 @@ export function Editor({
               compact={compact}
               lang={doc.lang}
               favorites={favorites}
-              onAdd={(type, write) => {
-                api.addBlock(type, { write });
-                // On a narrow screen the drawer covers the page: close it, so the new block shows.
-                if (compact) setToolboxOpen(false);
-              }}
               clips={clips}
-              onPaste={(id) => {
-                paste(id);
-                if (compact) setToolboxOpen(false);
-              }}
-              onRemoveClip={(id) => putClips(latest.current.clips.filter((c) => c.id !== id))}
               pool={onAddMaterial ? material : undefined}
               poolDrop={dragItem?.kind === 'move'}
-              onInsertPool={(id) => {
-                insertPool(id);
-                if (compact) setToolboxOpen(false);
-              }}
-              onClearClips={() => window.confirm('Alles aus der Ablage entfernen?') && putClips([])}
-              onClose={() => setToolboxOpen(false)}
+              {...box}
             />
           )}
           <div className="canvas-wrap">
-            <InlineEditContext.Provider value={editing ? writing.edit : null}>
-              <SheetModeContext.Provider value={sheetMode}>
-                <CompetenceNamesContext.Provider value={competenceNames}>
-                  {!editing && printMode.what === 'grading' ? (
-                    <GradingSheets doc={shownDoc} title={doc.pages.find((pg) => pg.type !== 'lehrkraft')?.title || place || ''} names={competenceNames} zoom={zoom} />
-                  ) : (
-                  <Canvas
-                    ref={canvasRef}
-                    api={api}
-                    zoom={zoom}
-                    draggingId={dragItem?.kind === 'move' ? dragItem.id : null}
-                    onBackgroundClick={() => {
-                      // While choosing blocks, a tap between them keeps the choice.
-                      if (picking) return;
-                      select(null);
-                      setToolboxOpen(false);
-                    }}
-                  />
-                  )}
-                </CompetenceNamesContext.Provider>
-              </SheetModeContext.Provider>
-            </InlineEditContext.Provider>
+            <SheetModeContext.Provider value={sheetMode}>
+              <CompetenceNamesContext.Provider value={competenceNames}>
+                {!editing && printMode.what === 'grading' ? (
+                  <GradingSheets doc={shownDoc} title={doc.pages.find((pg) => pg.type !== 'lehrkraft')?.title || place || ''} names={competenceNames} zoom={zoom} />
+                ) : (
+                <Canvas
+                  ref={canvasRef}
+                  state={state}
+                  act={act}
+                  edit={writing.edit}
+                  idle={writing.idle}
+                  zoom={zoom}
+                  draggingId={dragItem?.kind === 'move' ? dragItem.id : null}
+                  onBackgroundClick={() => {
+                    // While choosing blocks, a tap between them keeps the choice.
+                    if (picking) return;
+                    select(null);
+                    setToolboxOpen(false);
+                  }}
+                />
+                )}
+              </CompetenceNamesContext.Provider>
+            </SheetModeContext.Provider>
             {editing && (picking || sel?.kind === 'blocks') && (
               <div className="multi-bar" data-noprint="1" role="toolbar" aria-label="Ausgewählte Bausteine">
                 <span className="multi-count">{selIds.length ? `${selIds.length} ${selIds.length === 1 ? 'Baustein' : 'Bausteine'}` : 'Bausteine antippen'}</span>
@@ -1327,15 +1364,7 @@ export function Editor({
               </div>
             )}
             {editing && stripOpen && (
-              <PageStrip
-                api={api}
-                onShow={(p) => {
-                  select({ kind: 'page', p });
-                  // On a tablet the panel would lie over the small pictures.
-                  if (compact) setPanelOpen(false);
-                  showPage(p);
-                }}
-              />
+              <PageStrip act={act} doc={shownDoc} sel={sel} onShow={parts.showOnDesk} />
             )}
             <ZoomDock
               zoom={zoom}
@@ -1349,12 +1378,12 @@ export function Editor({
                     }
                   : undefined
               }
-              left={editing && <LernCheckBar doc={doc} canRecall={canRecall} onAdd={addLearning} onShow={showBlock} />}
+              left={editing && <LernCheckBar doc={doc} canRecall={canRecall} onAdd={parts.addLearning} onShow={parts.showBlock} />}
               onZoom={(dir) => setZoom(zoom + dir * 0.1)}
               onFit={fitZoom}
             />
           </div>
-          {editing && <PropertiesPanel api={api} open={!compact || (panelOpen && sel !== null && inline === null)} compact={compact} onClose={() => setPanelOpen(false)} />}
+          {editing && <PropertiesPanel api={panelApi} open={!compact || (panelOpen && sel !== null && inline === null)} compact={compact} onClose={parts.closePanel} />}
         </div>
         {printOpen && (
           <PrintDialog
@@ -1378,14 +1407,14 @@ export function Editor({
             favorites={favorites}
             clip={clips[0]}
             before={doc.pages[inserting.at.p]?.blocks[inserting.at.i - 1]}
-            makes={api.makes}
+            makes={act.makes}
             onMake={(id, m) => {
               setInserting(null);
-              api.make(id, m);
+              act.make(id, m);
             }}
             onAdd={(type) => {
               setInserting(null);
-              api.addBlock(type, { at: inserting.at, write: window.matchMedia('(pointer: fine)').matches });
+              act.addBlock(type, { at: inserting.at, write: window.matchMedia('(pointer: fine)').matches });
             }}
             onPaste={(id) => {
               setInserting(null);

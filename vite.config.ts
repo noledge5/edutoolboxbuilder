@@ -44,6 +44,43 @@ const csp = {
   ],
 };
 
+/** The letters each file of a font holds (as Google Fonts names them, plus the combining marks both files have). */
+const ZEICHEN: Record<string, string> = {
+  latin:
+    'U+0000-0102, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+  'latin-ext':
+    'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+};
+
+/** Faces of the first screen: asked for with the page, so its text does not jump from a stand-in to them. */
+const ZUERST = ['vollkorn-latin-600', 'hanken-grotesk-latin-400', 'hanken-grotesk-latin-500', 'hanken-grotesk-latin-600'];
+
+/**
+ * The one-file styles of Fontsource (latin-400.css, latin-ext-400.css) do not say which letters they hold: the browser
+ * then takes the last one first and fetches both for any text, and as the „ext“ file has a blank and an „A“ too, those
+ * came from it. With the range said, „ext“ is only fetched for a text that needs it. The .woff copies beside every .woff2
+ * are left out: no browser that can run the app wants them.
+ */
+function schriften(): Plugin {
+  return {
+    name: 'schriften',
+    enforce: 'pre',
+    transform(code, id) {
+      const datei = /@fontsource\/[^/]+\/(?:(latin(?:-ext)?)-)?\d+(?:-italic)?\.css/.exec(id);
+      if (!datei) return;
+      const css = code.replace(/,\s*url\([^)]*\.woff\)\s*format\('woff'\)/g, '');
+      return { code: datei[1] ? css.replace(/;\s*\}/, `;\n  unicode-range: ${ZEICHEN[datei[1]]};\n}`) : css, map: null };
+    },
+    transformIndexHtml(_, { bundle, path }) {
+      if (!bundle || path !== '/index.html') return;
+      return ZUERST.flatMap((name) => {
+        const file = Object.keys(bundle).find((f) => f.includes(`/${name}-normal`) && f.endsWith('.woff2'));
+        return file ? [{ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: `./${file}` }, injectTo: 'head' as const }] : [];
+      });
+    },
+  };
+}
+
 /** The MIT licence asks for this notice beside every copy. */
 const EMOJI_LIZENZ = `Fluent Emoji, https://github.com/microsoft/fluentui-emoji
 
@@ -99,7 +136,7 @@ const LABOR_SEITEN: Record<string, string> = { lernquest: 'lernquest/index.html'
 // Relative base so the build works on GitHub Pages under /<repo>/ and anywhere else.
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [react(), csp, emojiBilder()],
+  plugins: [react(), csp, schriften(), emojiBilder()],
   // Build id for the service worker URL, so every deployment refreshes the offline copy.
   // The version shown in the settings ("Version").
   define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)), __APP_VERSION__: JSON.stringify(version()) },

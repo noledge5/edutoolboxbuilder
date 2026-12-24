@@ -14,7 +14,7 @@ export function firstCutBlock(body: HTMLElement): number | null {
 
 /**
  * Whether a page's content runs past its bottom (2 px of slack for rounding). While blocks glide to their place
- * (useGlide), scrollHeight goes by where they are on the way; then only the place they are laid out at counts.
+ * (Glide.tsx), scrollHeight goes by where they are on the way; then only the place they are laid out at counts.
  */
 export const overflows = (body: HTMLElement) => {
   const room = body.clientHeight + 2;

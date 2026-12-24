@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { memo, useState, type SyntheticEvent } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { ChevronDown, Search, X } from 'lucide-react';
 import { BLOCK_ICONS, Icon } from '../icons';
@@ -46,7 +46,10 @@ interface ToolboxProps {
   onClose(): void;
 }
 
-export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste, onRemoveClip, onClearClips, pool, poolDrop, onInsertPool, onClose }: ToolboxProps) {
+/** What it does: the entries that begin with „on“. */
+export type ToolboxActions = { [K in keyof ToolboxProps as K extends `on${string}` ? K : never]: ToolboxProps[K] };
+
+export const Toolbox = memo(function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste, onRemoveClip, onClearClips, pool, poolDrop, onInsertPool, onClose }: ToolboxProps) {
   // A PDF is no block: it stays in the module's pool.
   const usable = (pool ?? []).filter((x) => blocksFor(x));
   const [closed, setClosed] = useState(readClosed);
@@ -189,7 +192,7 @@ export function Toolbox({ open, compact, lang, favorites, onAdd, clips, onPaste,
       )}
     </aside>
   );
-}
+});
 
 function ToolboxItem({ type, onAdd, favorite }: { type: BlockType; onAdd(type: BlockType, write: boolean): void; favorite?: boolean }) {
   const data: DragItem = { kind: 'new', type };

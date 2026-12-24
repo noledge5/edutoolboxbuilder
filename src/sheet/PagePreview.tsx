@@ -1,10 +1,11 @@
+import { memo } from 'react';
 import { sheetNumbers } from '../model/ops';
 import type { Doc } from '../model/types';
 import { BlockContent } from './BlockContent';
 import { PAGE_H, PAGE_W, SheetPage, taskNumbers, taskStart } from './SheetPage';
 
 /** A page as on the sheet, scaled down (read-only). */
-export function PagePreview({ doc, p, scale }: { doc: Doc; p: number; scale: number }) {
+export const PagePreview = memo(function PagePreview({ doc, p, scale }: { doc: Doc; p: number; scale: number }) {
   const page = doc.pages[p];
   const nums = taskNumbers(page, taskStart(doc.pages, p));
   return (
@@ -18,4 +19,4 @@ export function PagePreview({ doc, p, scale }: { doc: Doc; p: number; scale: num
       </SheetPage>
     </div>
   );
-}
+});

@@ -4,18 +4,20 @@ import { ClipboardPaste } from 'lucide-react';
 import { Icon, BLOCK_ICONS } from '../icons';
 import { scaffoldsFor } from '../model/geruest';
 import type { Page } from '../model/types';
-import type { EditorApi } from './api';
+import type { SheetHead } from '../sheet/lang';
+import type { EditorActions } from './api';
 
 interface EmptyPageProps {
-  api: EditorApi;
+  act: EditorActions;
+  head: SheetHead;
   page: Page;
   p: number;
   body: { left: number; top: number; width: number; height: number };
 }
 
-export function EmptyPage({ api, page, p, body }: EmptyPageProps) {
+export function EmptyPage({ act, head, page, p, body }: EmptyPageProps) {
   // The teacher's own pages are not built like a sheet for the class.
-  const list = page.type === 'lehrkraft' ? [] : scaffoldsFor(api.doc.sheet?.subject ?? '', api.doc.lang);
+  const list = page.type === 'lehrkraft' ? [] : scaffoldsFor(head.sheet?.subject ?? '', head.lang);
   return (
     <div className="po" data-noprint="1">
       <section className="po-empty" style={{ left: body.left, top: body.top, width: body.width }} aria-label="Leere Seite">
@@ -29,7 +31,7 @@ export function EmptyPage({ api, page, p, body }: EmptyPageProps) {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    api.startWith(s, p);
+                    act.startWith(s, p);
                   }}
                 >
                   <span className="po-scaffold-icons" aria-hidden="true">
@@ -49,7 +51,7 @@ export function EmptyPage({ api, page, p, body }: EmptyPageProps) {
           className="po-end is-free"
           onClick={(e) => {
             e.stopPropagation();
-            api.openInsert({ p, i: 0 }, e.currentTarget.getBoundingClientRect());
+            act.openInsert({ p, i: 0 }, e.currentTarget.getBoundingClientRect());
           }}
         >
           {list.length ? 'Oder leer beginnen: Baustein einfügen' : 'Baustein einfügen'}
@@ -61,7 +63,7 @@ export function EmptyPage({ api, page, p, body }: EmptyPageProps) {
             className="po-end is-free"
             onClick={(e) => {
               e.stopPropagation();
-              api.insertCopied({ p, i: 0 });
+              act.insertCopied({ p, i: 0 });
             }}
           >
             <Icon icon={ClipboardPaste} size={16} />

@@ -16,7 +16,7 @@ import { Editable } from './inlineEdit';
 import { answerClass, GapText, ImageBox, Marked } from './parts';
 import { WriteLines } from './WriteLines';
 import { SheetModeContext } from './sheetMode';
-import { typo, useSheetDoc, useSheetLang, useSheetText } from './lang';
+import { typo, useSheetLang, useSheetText, useWholeSheet } from './lang';
 
 /** Task types drawn here (the Diagramm is material, see ChartBlock). */
 export const MORE_TASKS = new Set<BlockType>(['order', 'sort', 'timeline', 'profile', 'errors', 'crossword', 'wordsearch', 'warmup', 'example']);
@@ -138,7 +138,7 @@ function ExampleBody({ block, target }: BodyProps) {
 /** Selbstkontrolle: the solutions of the tasks on this sheet, upside down with their numbers or as mixed words. */
 export function ControlBlock({ block, target, editing }: BodyProps) {
   const p = block.props;
-  const doc = useSheetDoc();
+  const doc = useWholeSheet();
   const txt = useSheetText();
   const lang = useSheetLang();
   const mix = str(p.mode) === 'mix';
