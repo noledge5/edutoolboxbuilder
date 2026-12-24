@@ -1,6 +1,6 @@
 // The Lern-Check in the bar under the sheet: the time the sheet takes and what it does for learning, always up to
 // date while editing. A press opens the list; what is missing can be added with one press (model/lerncheck.ts).
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Brain, Check, ChevronUp, Circle, Plus, Search, X } from 'lucide-react';
 import { Icon } from '../icons';
 import { lernCheck, minutesText, type Sign } from '../model/lerncheck';
@@ -21,7 +21,9 @@ interface LernCheckBarProps {
   onShow(blockId: string): void;
 }
 
-export function LernCheckBar({ doc, canRecall, onAdd, onShow }: LernCheckBarProps) {
+export const LernCheckBar = memo(function LernCheckBar({ doc: now, canRecall, onAdd, onShow }: LernCheckBarProps) {
+  // It reads the whole sheet: after the letter just typed stands there, not before.
+  const doc = useDeferredValue(now);
   const { minutes, signs } = useMemo(() => lernCheck(doc, { canRecall }), [doc, canRecall]);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -110,4 +112,4 @@ export function LernCheckBar({ doc, canRecall, onAdd, onShow }: LernCheckBarProp
       )}
     </div>
   );
-}
+});

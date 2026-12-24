@@ -7,7 +7,7 @@ import { docPoints, docTips, gradeRanges, jumble, pointText, statements, thresho
 import { lines, num, rows, str } from '../model/text';
 import type { Block, Variant } from '../model/types';
 import { Editable, InlineEditContext, Tick } from './inlineEdit';
-import { typo, useSheetDoc, useSheetLang, useSheetText } from './lang';
+import { typo, useSheetHead, useSheetLang, useSheetText, useWholeSheet } from './lang';
 import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps } from './parts';
 import { WriteLines } from './WriteLines';
 import { SheetModeContext } from './sheetMode';
@@ -326,7 +326,7 @@ function WordWeb({ center, target: t, branches, height }: { center: string; targ
 
 function GrammarBox({ block, target: t }: { block: Block; target(key: string): string }) {
   const p = block.props;
-  const vr = variantProps(useSheetDoc()?.look, str(p.variant) as Variant);
+  const vr = variantProps(useSheetHead()?.look, str(p.variant) as Variant);
   const txt = useSheetText();
   const lang = useSheetLang();
   const signal = str(p.signal)
@@ -375,7 +375,7 @@ function GrammarBox({ block, target: t }: { block: Block; target(key: string): s
 
 function FormsTable({ block, target: t }: { block: Block; target(key: string): string }) {
   const p = block.props;
-  const vr = variantProps(useSheetDoc()?.look, str(p.variant) as Variant);
+  const vr = variantProps(useSheetHead()?.look, str(p.variant) as Variant);
   const cols = str(p.cols)
     .split('\n')
     .map((c) => c.trim());
@@ -653,7 +653,7 @@ function TrueFalse({ items, withNg, target: t }: { items: ReturnType<typeof stat
 
 function Phrases({ block, target: t }: { block: Block; target(key: string): string }) {
   const p = block.props;
-  const vr = variantProps(useSheetDoc()?.look, str(p.variant) as Variant);
+  const vr = variantProps(useSheetHead()?.look, str(p.variant) as Variant);
   const lang = useSheetLang();
   return (
     <div className={"ws-phrases" + vr.className} style={vr.style}>
@@ -773,7 +773,7 @@ function Mediation({ block, target: t }: { block: Block; target(key: string): st
 // — Test & Differenzierung —
 
 function GradeScale({ percents, half }: { percents: number[]; half: boolean }) {
-  const doc = useSheetDoc();
+  const doc = useWholeSheet();
   const points = doc ? docPoints(doc) : { content: 0, language: 0, total: 0 };
   const ranges = gradeRanges(points.total, percents, half);
   return (
@@ -809,7 +809,7 @@ function GradeScale({ percents, half }: { percents: number[]; half: boolean }) {
 }
 
 function TipCards({ cols, editing }: { cols: number; editing: boolean }) {
-  const doc = useSheetDoc();
+  const doc = useWholeSheet();
   const txt = useSheetText();
   const lang = useSheetLang();
   const tips = doc ? docTips(doc) : [];

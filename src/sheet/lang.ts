@@ -1,12 +1,24 @@
 // Language of the printed sheet: fixed labels in German or English, and typographic quotation marks.
-import { createContext, useContext } from 'react';
-import type { Doc, Lang } from '../model/types';
+import { createContext, useContext, useMemo } from 'react';
+import type { Doc, Lang, Page } from '../model/types';
 
-/** The document whose page is drawn: its language and help switch, and the whole sheet for blocks that sum it up (points, tips). */
-export const SheetDocContext = createContext<Doc | null>(null);
+/** What the pages of a sheet share: language, help switch, subject design … */
+export type SheetHead = Omit<Doc, 'pages'>;
+export const SheetHeadContext = createContext<SheetHead | null>(null);
+/**
+ * All its pages, for the few blocks that sum them up (points, tips, solutions). Apart from the head: they change with
+ * every letter typed, and only those blocks are to be drawn again for it.
+ */
+export const SheetPagesContext = createContext<Page[] | null>(null);
 
-export const useSheetDoc = () => useContext(SheetDocContext);
-export const useSheetLang = (): Lang => useContext(SheetDocContext)?.lang ?? 'de';
+export const useSheetHead = () => useContext(SheetHeadContext);
+export const useSheetLang = (): Lang => useContext(SheetHeadContext)?.lang ?? 'de';
+/** The whole sheet a block stands on. */
+export function useWholeSheet(): Doc | null {
+  const head = useContext(SheetHeadContext);
+  const pages = useContext(SheetPagesContext);
+  return useMemo(() => head && pages && { ...head, pages }, [head, pages]);
+}
 
 /** Fixed texts printed on the sheet. Teacher-only parts (teacher blocks, competence tags) stay German. */
 export const SHEET_TEXT = {

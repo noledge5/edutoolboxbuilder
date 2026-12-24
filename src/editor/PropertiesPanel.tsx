@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useDeferredValue, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Archive, ChevronDown, ClipboardCopy, Copy, File, ListChecks, RefreshCw, Send, Trash2, X } from 'lucide-react';
 import { BLOCK_ICONS, Icon } from '../icons';
 import { BLOCK_TYPES, SPAN_OPTIONS, type FieldDef } from '../model/blockTypes';
@@ -7,7 +7,7 @@ import { blocksOf, frontOf, getBlock, pageLabel } from '../model/ops';
 import { num, str } from '../model/text';
 import { SHEET_TYPES, THEMES, VARIANT_OPTIONS, WORK_FORMS } from '../model/themes';
 import type { Block, Lang, NameField, SheetType, WorkForm } from '../model/types';
-import type { EditorApi } from './api';
+import type { EditorActions, EditorState } from './api';
 import { AreaField, AudioField, CompetenceField, IconPickerField, ImageField, IpaAreaField, MoreButton, NumberField, PicsField, PresetField, SegField, TextField } from './fields';
 import { GapField } from './GapField';
 import { ImageSearchDialog, queryFromCaption } from './ImageSearchDialog';
@@ -16,14 +16,22 @@ import type { LucideIcon } from 'lucide-react';
 import { detectSymbol, isSymKey, SYMBOLS, symbolLabel, type SymKey } from '../sheet/symbols';
 import { SYMBOL_ICONS } from '../sheet/symbolIcons';
 
+/** What the panel needs of the editor. */
+export type PanelApi = EditorActions & Pick<EditorState, 'doc' | 'sel' | 'codeLocked' | 'competences' | 'audios'>;
+
 interface PanelProps {
-  api: EditorApi;
+  api: PanelApi;
   open: boolean;
   compact: boolean;
   onClose(): void;
 }
 
-export function PropertiesPanel({ api, open, compact, onClose }: PanelProps) {
+export const PropertiesPanel = memo(function PropertiesPanel({ api: now, open, compact, onClose }: PanelProps) {
+  // Choosing a block or writing on the page shows there first, the panel follows a moment later. Not while its own
+  // fields are written in: a field that gets its text late loses the cursor.
+  const later = useDeferredValue(now);
+  const box = useRef<HTMLElement>(null);
+  const api = box.current?.contains(document.activeElement) ? now : later;
   const { sel, doc } = api;
   const block = sel?.kind === 'block' ? getBlock(doc, sel.id) : null;
   const page = sel?.kind === 'page' ? doc.pages[sel.p] : null;
@@ -34,7 +42,7 @@ export function PropertiesPanel({ api, open, compact, onClose }: PanelProps) {
   );
 
   return (
-    <aside className={'panel ed-panel' + (open ? ' is-open' : '')} data-noprint="1" aria-label="Eigenschaften">
+    <aside ref={box} className={'panel ed-panel' + (open ? ' is-open' : '')} data-noprint="1" aria-label="Eigenschaften">
       {block ? (
         <BlockProperties api={api} block={block} close={close} />
       ) : page && sel?.kind === 'page' ? (
@@ -76,7 +84,7 @@ export function PropertiesPanel({ api, open, compact, onClose }: PanelProps) {
       )}
     </aside>
   );
-}
+});
 
 /** The shortcuts of the editor, as the panel shows them while nothing is selected. */
 const KEY_HINTS: [string, string][] = [
@@ -166,7 +174,7 @@ function RecallField({ recall, current, onPick }: { recall(n: number): string; c
 }
 
 /** „Daraus machen“: tasks out of this block in one press. */
-function MakeField({ api, block }: { api: EditorApi; block: Block }) {
+function MakeField({ api, block }: { api: PanelApi; block: Block }) {
   const all = api.makes(block);
   if (!all.length) return null;
   const row = (label: string, list: Make[]) =>
@@ -216,7 +224,7 @@ const RARE: Record<string, string> = { sym: 'Symbol', form: 'Sozialform', points
 /** Opened once, it stays open for the next task. */
 let moreOpen = false;
 
-function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; close: ReactNode }) {
+function BlockProperties({ api, block, close }: { api: PanelApi; block: Block; close: ReactNode }) {
   const T = BLOCK_TYPES[block.type];
   const set = (key: string) => (v: string | number) => api.setProp(block.id, key, v);
   const [search, setSearch] = useState<ImageSearch | null>(null);
@@ -382,7 +390,7 @@ function BlockProperties({ api, block, close }: { api: EditorApi; block: Block; 
   );
 }
 
-function PageProperties({ api, p, close }: { api: EditorApi; p: number; close: ReactNode }) {
+function PageProperties({ api, p, close }: { api: PanelApi; p: number; close: ReactNode }) {
   const { doc } = api;
   const pg = doc.pages[p];
   // The page this one would be the back of.

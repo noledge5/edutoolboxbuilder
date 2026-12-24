@@ -6,8 +6,9 @@ import { Icon } from '../icons';
 import { BLOCK_TYPES, SPAN_OPTIONS } from '../model/blockTypes';
 import { canMoveBy, findBlock, getBlock } from '../model/ops';
 import { num } from '../model/text';
-import type { Block, Page } from '../model/types';
-import type { EditorApi } from './api';
+import type { Block, Doc, Page, Selection } from '../model/types';
+import type { SheetHead } from '../sheet/lang';
+import type { EditorActions } from './api';
 import { EmptyPage } from './EmptyPage';
 import { gapAt, gapsOf, spanFor, type BlockBox, type Gap } from './layout';
 
@@ -93,70 +94,84 @@ function useNear(bodyRef: RefObject<HTMLElement | null>, m: Measured | null): nu
 }
 
 interface PageOverlayProps {
-  api: EditorApi;
+  act: EditorActions;
+  head: SheetHead;
   page: Page;
   p: number;
   zoom: number;
+  /** What is chosen on this page. */
+  sel: Selection;
+  /** The whole document, on the page whose block is the only one chosen (for its bar). */
+  doc: Doc | null;
+  compact: boolean;
+  picking: boolean;
+  /** Something is being pulled or dragged. */
+  shaping: boolean;
+  dropping: boolean;
+  /** A text of this page is open for writing. */
+  writing: boolean;
+  /** The insert menu is open for the place before this block. */
+  inserting: number | null;
   bodyRef: RefObject<HTMLElement | null>;
   /** Whether the bar of a block stands beside the sheet (else the block carries it, see Canvas). */
   onBeside(beside: boolean): void;
 }
 
-export function PageOverlay({ api, page, p, zoom, bodyRef, onBeside }: PageOverlayProps) {
+export function PageOverlay({ act, head, page, p, zoom, sel, doc, compact, picking, shaping, dropping, writing, inserting, bodyRef, onBeside }: PageOverlayProps) {
   const m = useMeasured(bodyRef, zoom);
   const hover = useNear(bodyRef, m);
   // Where the panel lies over the right of the desk (tablet), the bar goes to the left.
-  const side = m ? (api.compact ? (m.left ? 'left' : m.right ? 'right' : null) : m.right ? 'right' : m.left ? 'left' : null) : null;
+  const side = m ? (compact ? (m.left ? 'left' : m.right ? 'right' : null) : m.right ? 'right' : m.left ? 'left' : null) : null;
   const beside = side !== null;
   useLayoutEffect(() => onBeside(beside), [beside]); // eslint-disable-line react-hooks/exhaustive-deps -- only its value counts
   if (!m) return null;
-  if (!page.blocks.length) return <EmptyPage api={api} page={page} p={p} body={m.body} />;
+  if (!page.blocks.length) return <EmptyPage act={act} head={head} page={page} p={p} body={m.body} />;
   // The page has just been filled: its places are measured in a moment.
   if (!m.boxes.length) return null;
 
-  const chosen = api.sel?.kind === 'block' && !api.picking ? api.sel.id : null;
+  const chosen = sel?.kind === 'block' && !picking ? sel.id : null;
   const single = m.boxes.find((b) => b.id === chosen);
-  const block = single && getBlock(api.doc, single.id);
+  const block = single && page.blocks.find((b) => b.id === single.id);
 
-  const ids = api.sel?.kind === 'block' ? [api.sel.id] : api.sel?.kind === 'blocks' ? api.sel.ids : [];
+  const ids = sel?.kind === 'block' ? [sel.id] : sel?.kind === 'blocks' ? sel.ids : [];
   const gaps = gapsOf(m.boxes);
   const last = gaps[gaps.length - 1];
-  const open = api.inserting?.p === p ? gaps.find((g) => g.i === api.inserting!.i) : undefined;
-  const quiet = api.shaping || api.picking || !!api.drop;
+  const open = inserting === null ? undefined : gaps.find((g) => g.i === inserting);
+  const quiet = shaping || picking || dropping;
   const near = open || quiet || hover === null ? undefined : gaps.find((g) => g.i === hover);
   const room = m.body.top + m.body.height - last.y;
   // On a touch screen nothing hovers: the chosen block shows the place after it.
-  const after = !near && !open && !quiet && !api.writing && single ? gaps.find((g) => g.i > single.i) : undefined;
+  const after = !near && !open && !quiet && !writing && single ? gaps.find((g) => g.i > single.i) : undefined;
   return (
     <div className="po" data-noprint="1">
       {m.boxes.map(
         (b) => ids.includes(b.id) && <div key={b.id} className="po-frame" style={{ transform: `translate(${b.left - 6}px, ${b.top - 6}px)`, width: b.width + 12, height: b.height + 12 }} />,
       )}
-      {[open, near].map((g) => g && <InsertLine key={'line' + g.i} gap={g} body={m.body} p={p} api={api} open={g === open} />)}
-      {after && after !== last && <InsertLine gap={after} body={m.body} p={p} api={api} quiet />}
+      {[open, near].map((g) => g && <InsertLine key={'line' + g.i} gap={g} body={m.body} p={p} act={act} open={g === open} />)}
+      {after && after !== last && <InsertLine gap={after} body={m.body} p={p} act={act} quiet />}
       {room >= 44 && !quiet && (
-        <button type="button" className={'po-end' + (open === last ? ' is-open' : '')} style={{ left: m.body.left, top: last.y + 4, width: m.body.width }} onClick={openAt(api, p, last.i)}>
+        <button type="button" className={'po-end' + (open === last ? ' is-open' : '')} style={{ left: m.body.left, top: last.y + 4, width: m.body.width }} onClick={openAt(act, p, last.i)}>
           <Icon icon={Plus} size={16} />
           Baustein einfügen
           <kbd>/</kbd>
         </button>
       )}
-      {single && block && !api.writing && <Handles key={block.id} api={api} block={block} box={single} body={m.body} zoom={zoom} />}
-      {single && side && !api.shaping && <BlockBar api={api} id={single.id} side style={{ left: side === 'left' ? m.body.left - 80 : m.body.left + m.body.width + 20, top: Math.max(0, single.top - 6) }} />}
+      {single && block && !writing && <Handles key={block.id} act={act} block={block} box={single} body={m.body} zoom={zoom} />}
+      {single && side && doc && !shaping && <BlockBar act={act} doc={doc} id={single.id} side style={{ left: side === 'left' ? m.body.left - 80 : m.body.left + m.body.width + 20, top: Math.max(0, single.top - 6) }} />}
     </div>
   );
 }
 
-const openAt = (api: EditorApi, p: number, i: number) => (e: MouseEvent<HTMLElement>) => {
+const openAt = (act: EditorActions, p: number, i: number) => (e: MouseEvent<HTMLElement>) => {
   e.stopPropagation();
-  api.openInsert({ p, i }, e.currentTarget.getBoundingClientRect());
+  act.openInsert({ p, i }, e.currentTarget.getBoundingClientRect());
 };
 
 /** A place between two blocks: a line over the page's width and a plus in its margin. */
-function InsertLine({ api, gap, body, p, open, quiet }: { api: EditorApi; gap: Gap; body: Measured['body']; p: number; open?: boolean; quiet?: boolean }) {
+function InsertLine({ act, gap, body, p, open, quiet }: { act: EditorActions; gap: Gap; body: Measured['body']; p: number; open?: boolean; quiet?: boolean }) {
   return (
     <div className={'po-gap' + (open ? ' is-open' : '') + (quiet ? ' is-quiet' : '')} style={{ left: body.left - 30, top: gap.y - 12, width: body.width + 30 }}>
-      <button type="button" title="Baustein hier einfügen (/)" aria-label="Baustein hier einfügen" onClick={openAt(api, p, gap.i)}>
+      <button type="button" title="Baustein hier einfügen (/)" aria-label="Baustein hier einfügen" onClick={openAt(act, p, gap.i)}>
         <Icon icon={Plus} size={16} />
       </button>
     </div>
@@ -198,7 +213,7 @@ function growing(b: Block): Growing | null {
 }
 
 /** Pull the right edge for the width, the lower one for lines or height; the sheet follows, and it is one step to undo. */
-function Handles({ api, block, box, body, zoom }: { api: EditorApi; block: Block; box: BlockBox; body: Measured['body']; zoom: number }) {
+function Handles({ act, block, box, body, zoom }: { act: EditorActions; block: Block; box: BlockBox; body: Measured['body']; zoom: number }) {
   const grow = growing(block);
   const [label, setLabel] = useState<string | null>(null);
   const start = useRef<{ x: number; y: number; width: number; value: number; pulled: boolean } | null>(null);
@@ -208,7 +223,7 @@ function Handles({ api, block, box, body, zoom }: { api: EditorApi; block: Block
     if (!start.current) return;
     start.current = null;
     setLabel(null);
-    api.shape(null);
+    act.shape(null);
   };
   useEffect(() => {
     // Esc puts the block back as it was.
@@ -236,13 +251,13 @@ function Handles({ api, block, box, body, zoom }: { api: EditorApi; block: Block
         const span = spanFor((s.width + e.clientX - s.x) / body.width);
         if (span !== block.span) s.pulled = true;
         setLabel(SPAN_OPTIONS.find((o) => o.v === span)!.l);
-        if (span !== block.span) api.shape({ id: block.id, patch: { span } });
+        if (span !== block.span) act.shape({ id: block.id, patch: { span } });
       } else if (grow) {
         const to = s.value + (e.clientY - s.y) / zoom / grow.unit;
         const v = Math.min(grow.max, Math.max(grow.min, Math.round(to / grow.step) * grow.step));
         if (v !== grow.value) s.pulled = true;
         setLabel(grow.text(v));
-        if (v !== grow.value) api.shape({ id: block.id, patch: { props: { [grow.key]: v } } });
+        if (v !== grow.value) act.shape({ id: block.id, patch: { props: { [grow.key]: v } } });
       }
     },
     onPointerUp: (e: ReactPointerEvent<HTMLElement>) => {
@@ -250,7 +265,7 @@ function Handles({ api, block, box, body, zoom }: { api: EditorApi; block: Block
       const pulled = start.current?.pulled;
       start.current = null;
       setLabel(null);
-      api.shape(null, pulled);
+      act.shape(null, pulled);
     },
     onPointerCancel: () => cancel.current(),
     onClick: (e: MouseEvent) => e.stopPropagation(),
@@ -271,14 +286,14 @@ function Handles({ api, block, box, body, zoom }: { api: EditorApi; block: Block
 
 // — The bar of the chosen block —
 
-export function BlockBar({ api, id, side, below, style }: { api: EditorApi; id: string; side?: boolean; below?: boolean; style?: React.CSSProperties }) {
+export function BlockBar({ act, doc, id, side, below, style }: { act: EditorActions; doc: Doc; id: string; side?: boolean; below?: boolean; style?: React.CSSProperties }) {
   const stop = (fn: () => void) => (e: MouseEvent) => {
     e.stopPropagation();
     fn();
   };
-  const block = getBlock(api.doc, id);
-  const loc = findBlock(api.doc, id);
-  const makes = block ? api.makes(block).length > 0 : false;
+  const block = getBlock(doc, id);
+  const loc = findBlock(doc, id);
+  const makes = block ? act.makes(block).length > 0 : false;
   return (
     <div
       className={'ed-toolbar' + (side ? ' is-side' : below ? ' is-below' : '')}
@@ -291,19 +306,19 @@ export function BlockBar({ api, id, side, below, style }: { api: EditorApi; id: 
       onTouchStart={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <button type="button" title="Nach oben (⌥↑)" aria-label="Nach oben" disabled={!canMoveBy(api.doc, id, -1)} onClick={stop(() => api.moveBlock(id, -1))}>
+      <button type="button" title="Nach oben (⌥↑)" aria-label="Nach oben" disabled={!canMoveBy(doc, id, -1)} onClick={stop(() => act.moveBlock(id, -1))}>
         <Icon icon={ChevronUp} />
       </button>
-      <button type="button" title="Nach unten (⌥↓)" aria-label="Nach unten" disabled={!canMoveBy(api.doc, id, 1)} onClick={stop(() => api.moveBlock(id, 1))}>
+      <button type="button" title="Nach unten (⌥↓)" aria-label="Nach unten" disabled={!canMoveBy(doc, id, 1)} onClick={stop(() => act.moveBlock(id, 1))}>
         <Icon icon={ChevronDown} />
       </button>
-      <button type="button" title="Duplizieren (⌘D)" aria-label="Duplizieren" onClick={stop(() => api.duplicateBlock(id))}>
+      <button type="button" title="Duplizieren (⌘D)" aria-label="Duplizieren" onClick={stop(() => act.duplicateBlock(id))}>
         <Icon icon={Copy} />
       </button>
-      <button type="button" title="In die Ablage (⌘C), zum Einfügen hier oder in einer anderen Stunde" aria-label="In die Ablage" onClick={stop(() => api.toAblage([id]))}>
+      <button type="button" title="In die Ablage (⌘C), zum Einfügen hier oder in einer anderen Stunde" aria-label="In die Ablage" onClick={stop(() => act.toAblage([id]))}>
         <Icon icon={ClipboardCopy} />
       </button>
-      <button type="button" title="Mehrere auswählen (⌘-Klick, ⇧-Klick)" aria-label="Mehrere auswählen" onClick={stop(() => api.startPicking(id))}>
+      <button type="button" title="Mehrere auswählen (⌘-Klick, ⇧-Klick)" aria-label="Mehrere auswählen" onClick={stop(() => act.startPicking(id))}>
         <Icon icon={ListChecks} />
       </button>
       {makes && loc && (
@@ -314,18 +329,18 @@ export function BlockBar({ api, id, side, below, style }: { api: EditorApi; id: 
           aria-haspopup="dialog"
           onClick={(e) => {
             e.stopPropagation();
-            api.openInsert({ p: loc.p, i: loc.i + 1 }, e.currentTarget.getBoundingClientRect());
+            act.openInsert({ p: loc.p, i: loc.i + 1 }, e.currentTarget.getBoundingClientRect());
           }}
         >
           <Icon icon={Split} />
         </button>
       )}
-      {api.share && (
-        <button type="button" title="Digital austeilen (Link und QR-Code)" aria-label="Digital austeilen" onClick={stop(() => api.share!([id]))}>
+      {act.share && (
+        <button type="button" title="Digital austeilen (Link und QR-Code)" aria-label="Digital austeilen" onClick={stop(() => act.share!([id]))}>
           <Icon icon={Send} />
         </button>
       )}
-      <button type="button" className="is-danger" title="Löschen (Entf)" aria-label="Löschen" onClick={stop(() => api.deleteBlock(id))}>
+      <button type="button" className="is-danger" title="Löschen (Entf)" aria-label="Löschen" onClick={stop(() => act.deleteBlock(id))}>
         <Icon icon={Trash2} />
       </button>
     </div>

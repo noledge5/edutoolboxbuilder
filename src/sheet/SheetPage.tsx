@@ -10,7 +10,8 @@ import { sheetClasses, subjectLabel } from '../model/look';
 import { topicIcon } from '../topicIcons';
 import { Editable } from './inlineEdit';
 import { SheetModeContext } from './sheetMode';
-import { SHEET_TEXT, SheetDocContext } from './lang';
+import { SHEET_TEXT, SheetHeadContext, SheetPagesContext, type SheetHead } from './lang';
+import { useHeadOf } from './SheetProvider';
 
 export { taskNumbers, taskStart } from '../model/ops';
 
@@ -31,9 +32,11 @@ export const themeVars = (t: SheetTheme): CSSProperties =>
     '--t-num-fg': t.numFg,
   }) as CSSProperties;
 
-interface SheetPageProps {
-  doc: Doc;
+interface SheetProps {
+  head: SheetHead;
   page: Page;
+  /** For a back page: its front, whose title it shows. */
+  front: Page | null;
   index: number;
   editing: boolean;
   headerSelected?: boolean;
@@ -51,22 +54,36 @@ interface SheetPageProps {
   number?: number | null;
 }
 
-export function SheetPage({ doc, page, index, editing, headerSelected, onHeaderClick, onBodyClick, bodyRef, dropEnd, style, hideForm, children, number = index + 1 }: SheetPageProps) {
+/** The front a back page belongs to. */
+export const frontPage = (pages: Page[], index: number): Page | null => {
+  const f = frontOf(pages, index);
+  return f === null ? null : pages[f];
+};
+
+/** A page of a document. */
+export function SheetPage({ doc, ...page }: Omit<SheetProps, 'head' | 'front'> & { doc: Doc }) {
+  return (
+    <SheetPagesContext value={doc.pages}>
+      <Sheet {...page} head={useHeadOf(doc)} front={frontPage(doc.pages, page.index)} />
+    </SheetPagesContext>
+  );
+}
+
+/** The page itself: only what it shows, so in the editor a change on another page leaves it alone. */
+export function Sheet({ head, front, page, index, editing, headerSelected, onHeaderClick, onBodyClick, bodyRef, dropEnd, style, hideForm, children, number = index + 1 }: SheetProps) {
   const t = themeOf(page);
   const mode = useContext(SheetModeContext);
   // Pages for the teacher stay German, also in English modules.
-  const lang = page.type === 'lehrkraft' ? 'de' : doc.lang;
-  // Blocks see the document without the slides' subject design (doc.look): on sheets, colour variants stay inline and
+  const lang = page.type === 'lehrkraft' ? 'de' : head.lang;
+  // Blocks see the sheet without the slides' subject design (look): on sheets, colour variants stay inline and
   // the subject's colour comes from faecher.css.
-  const sheetDoc = useMemo(() => {
-    const { look: _slides, ...rest } = doc;
+  const blockHead = useMemo(() => {
+    const { look: _slides, ...rest } = head;
     return { ...rest, lang };
-  }, [doc, lang]);
+  }, [head, lang]);
   const en = lang === 'en';
   const txt = SHEET_TEXT[lang];
   // A back page shows the front's title in a slim header, so it is clear which sheet it belongs to.
-  const f = frontOf(doc.pages, index);
-  const front = f === null ? null : doc.pages[f];
   // The work form is planning data for the teacher: shown while editing, never printed or in the preview.
   const formPill = !hideForm && editing && (
     <div className="ws-form-pill" data-noprint>
@@ -75,7 +92,7 @@ export function SheetPage({ doc, page, index, editing, headerSelected, onHeaderC
     </div>
   );
   const shown = mode.solutions === 'shown';
-  const subject = subjectLabel(page.kicker, doc.sheet?.subject ?? '');
+  const subject = subjectLabel(page.kicker, head.sheet?.subject ?? '');
   // The name field sits in the header box; the solution sheet shows a stamp there instead.
   const side = shown ? (
     <div className="ws-stamp">{txt.solution}</div>
@@ -100,9 +117,9 @@ export function SheetPage({ doc, page, index, editing, headerSelected, onHeaderC
     )
   );
   return (
-    <SheetDocContext.Provider value={sheetDoc}>
+    <SheetHeadContext value={blockHead}>
       <div
-        className={'ws-page' + sheetClasses(doc.sheet) + (shown ? ' is-solution' : '') + (mode.bw ? ' is-bw' : '') + (front ? ' is-back-page' : '')}
+        className={'ws-page' + sheetClasses(head.sheet) + (shown ? ' is-solution' : '') + (mode.bw ? ' is-bw' : '') + (front ? ' is-back-page' : '')}
         style={style}
         data-page={index}
         lang={lang}
@@ -110,7 +127,7 @@ export function SheetPage({ doc, page, index, editing, headerSelected, onHeaderC
         {front ? (
           <div className={'ws-band is-back' + (headerSelected ? ' is-selected' : '')} onClick={onHeaderClick}>
             <div className="ws-band-icon">
-              <Icon icon={topicIcon(doc.icon)} size={15} />
+              <Icon icon={topicIcon(head.icon)} size={15} />
             </div>
             <div className="ws-back-title">{front.title}</div>
             <div className="ws-band-side">
@@ -124,7 +141,7 @@ export function SheetPage({ doc, page, index, editing, headerSelected, onHeaderC
         ) : (
           <div className={'ws-band' + (headerSelected ? ' is-selected' : '')} onClick={onHeaderClick}>
             <div className="ws-band-icon">
-              <Icon icon={topicIcon(doc.icon)} size={22} />
+              <Icon icon={topicIcon(head.icon)} size={22} />
             </div>
             <div className="ws-band-text">
               <div className="ws-kicker">
@@ -153,11 +170,11 @@ export function SheetPage({ doc, page, index, editing, headerSelected, onHeaderC
           {dropEnd && <div className="ws-drop-end" />}
         </div>
         <div className="ws-foot">
-          <span className="ws-foot-text">{doc.footer}</span>
-          <span className="ws-foot-code">{doc.code}</span>
+          <span className="ws-foot-text">{head.footer}</span>
+          <span className="ws-foot-code">{head.code}</span>
           <span className="ws-foot-page">{number === null ? 'Lehrkraft' : txt.page(number)}</span>
         </div>
       </div>
-    </SheetDocContext.Provider>
+    </SheetHeadContext>
   );
 }

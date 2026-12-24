@@ -1,26 +1,28 @@
 // The pages as small pictures above the bar of the desk: a press jumps to one, pulling a sheet puts it elsewhere (its
 // back comes along), and below the chosen one stand moving, copying and deleting.
-import { useDeferredValue, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useDeferredValue, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ChevronLeft, ChevronRight, Copy, Plus, Trash2 } from 'lucide-react';
 import { Icon } from '../icons';
 import { findBlock, pageLabel, sheetRanges } from '../model/ops';
 import { PagePreview } from '../sheet/PagePreview';
-import type { EditorApi } from './api';
+import type { Doc, Selection } from '../model/types';
+import type { EditorActions } from './api';
 
 const SCALE = 0.13;
 
 interface PageStripProps {
-  api: EditorApi;
+  act: EditorActions;
+  doc: Doc;
+  sel: Selection;
   onShow(p: number): void;
 }
 
-export function PageStrip({ api, onShow }: PageStripProps) {
+export const PageStrip = memo(function PageStrip({ act, doc: now, sel, onShow }: PageStripProps) {
   // The small pictures may lag behind the typing, never the other way round.
-  const doc = useDeferredValue(api.doc);
+  const doc = useDeferredValue(now);
   const sheets = sheetRanges(doc);
-  const { sel } = api;
   const first = sel?.kind === 'block' ? sel.id : sel?.kind === 'blocks' ? sel.ids[0] : undefined;
-  const here = sel?.kind === 'page' ? sel.p : first ? (findBlock(api.doc, first)?.p ?? -1) : -1;
+  const here = sel?.kind === 'page' ? sel.p : first ? (findBlock(now, first)?.p ?? -1) : -1;
   const own = sheets.findIndex((s) => here >= s.from && here <= s.to);
 
   const list = useRef<HTMLOListElement>(null);
@@ -53,7 +55,7 @@ export function PageStrip({ api, onShow }: PageStripProps) {
     const from = sheets.findIndex((s) => pull.p >= s.from && pull.p <= s.to);
     setPull(null);
     // Counted without the pulled sheet, as moveSheet wants it.
-    api.moveSheet(pull.p, pull.to > from ? pull.to - 1 : pull.to);
+    act.moveSheet(pull.p, pull.to > from ? pull.to - 1 : pull.to);
   };
 
   const pulled = pull ? sheets.findIndex((s) => pull.p >= s.from && pull.p <= s.to) : -1;
@@ -88,25 +90,25 @@ export function PageStrip({ api, onShow }: PageStripProps) {
           </li>
         ))}
         <li>
-          <button type="button" className="strip-add" onClick={api.addPage} title="Seite hinzufügen" aria-label="Seite hinzufügen">
+          <button type="button" className="strip-add" onClick={act.addPage} title="Seite hinzufügen" aria-label="Seite hinzufügen">
             <Icon icon={Plus} size={20} />
           </button>
         </li>
       </ol>
       <div className="strip-acts" role="group" aria-label="Gewählte Seite">
-        <button type="button" className="iconbtn" disabled={own < 1} onClick={() => api.moveSheet(here, own - 1)} title="Blatt nach vorne" aria-label="Blatt nach vorne">
+        <button type="button" className="iconbtn" disabled={own < 1} onClick={() => act.moveSheet(here, own - 1)} title="Blatt nach vorne" aria-label="Blatt nach vorne">
           <Icon icon={ChevronLeft} size={18} />
         </button>
-        <button type="button" className="iconbtn" disabled={own < 0 || own === sheets.length - 1} onClick={() => api.moveSheet(here, own + 1)} title="Blatt nach hinten" aria-label="Blatt nach hinten">
+        <button type="button" className="iconbtn" disabled={own < 0 || own === sheets.length - 1} onClick={() => act.moveSheet(here, own + 1)} title="Blatt nach hinten" aria-label="Blatt nach hinten">
           <Icon icon={ChevronRight} size={18} />
         </button>
-        <button type="button" className="iconbtn" disabled={here < 0} onClick={() => api.duplicatePage(here)} title="Seite duplizieren" aria-label="Seite duplizieren">
+        <button type="button" className="iconbtn" disabled={here < 0} onClick={() => act.duplicatePage(here)} title="Seite duplizieren" aria-label="Seite duplizieren">
           <Icon icon={Copy} size={18} />
         </button>
-        <button type="button" className="iconbtn" disabled={here < 0 || doc.pages.length < 2} onClick={() => api.deletePage(here)} title="Seite löschen" aria-label="Seite löschen">
+        <button type="button" className="iconbtn" disabled={here < 0 || doc.pages.length < 2} onClick={() => act.deletePage(here)} title="Seite löschen" aria-label="Seite löschen">
           <Icon icon={Trash2} size={18} />
         </button>
       </div>
     </div>
   );
-}
+});

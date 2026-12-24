@@ -6,8 +6,8 @@ import { CheckCircle2, CloudOff, Lock, Send } from 'lucide-react';
 import { Icon } from '../icons';
 import type { Doc } from '../model/types';
 import { BlockContent } from '../sheet/BlockContent';
-import { SheetDocContext } from '../sheet/lang';
 import { taskNumbers, taskStart, themeOf, themeVars } from '../sheet/SheetPage';
+import { SheetProvider } from '../sheet/SheetProvider';
 import { SheetModeContext } from '../sheet/sheetMode';
 import { provideImages } from '../storage/images';
 import { topicIcon } from '../topicIcons';
@@ -231,7 +231,7 @@ export function StudentApp() {
             </div>
           </div>
         )}
-        <SheetDocContext.Provider value={doc}>
+        <SheetProvider doc={doc}>
           {doc.pages.map((page, pi) => (
             <section key={pi} className="ws-page st-sheet" style={themeVars(themeOf(page))}>
               <div className="st-band">
@@ -295,7 +295,7 @@ export function StudentApp() {
               </div>
             </section>
           ))}
-        </SheetDocContext.Provider>
+        </SheetProvider>
         {!work.done && (
           <div className="st-finish">
             <button type="button" className="st-btn is-main" onClick={finish}>
@@ -327,7 +327,7 @@ function SolutionSheet({ a, doc }: { a: Assignment; doc: Doc }) {
         </div>
       </header>
       <main className="st-main">
-        <SheetDocContext.Provider value={doc}>
+        <SheetProvider doc={doc}>
           <SheetModeContext.Provider value={SOLUTIONS_SHOWN}>
             {doc.pages.map((page, pi) => {
               const nums = taskNumbers(page, taskStart(doc.pages, pi));
@@ -348,7 +348,7 @@ function SolutionSheet({ a, doc }: { a: Assignment; doc: Doc }) {
               );
             })}
           </SheetModeContext.Provider>
-        </SheetDocContext.Provider>
+        </SheetProvider>
       </main>
     </div>
   );

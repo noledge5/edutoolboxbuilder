@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   BarChart3,
@@ -80,9 +80,12 @@ interface TopBarProps {
   onOpenHandout?(id: string): void;
 }
 
+/** What it does: the entries that begin with „on“. */
+export type TopBarActions = { [K in keyof TopBarProps as K extends `on${string}` ? K : never]: TopBarProps[K] };
+
 /** The editor's bar (26.11.2026, Dose, stage 4): the way back and the path over the lesson's title, undo, the switch
  *  between editing and the preview, then the lesson's menus and Drucken. Zoom sits on the canvas (ZoomDock). */
-export function TopBar(p: TopBarProps) {
+export const TopBar = memo(function TopBar(p: TopBarProps) {
   const parts = p.place ? p.place.split(' · ') : [];
   const title = parts.at(-1) || 'Arbeitsblatt-Baukasten';
   const path = parts.slice(0, -1);
@@ -187,7 +190,7 @@ export function TopBar(p: TopBarProps) {
       </div>
     </header>
   );
-}
+});
 
 /** The desk's foot: how many pages the lesson has, and the zoom (smaller, the zoom, larger, fit the page). It sits
  *  under the desk, so it never covers a page. */
