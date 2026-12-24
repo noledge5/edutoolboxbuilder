@@ -19,6 +19,7 @@ import { GELAENDE } from './gelaende';
 import { MODUL_WELTEN, WELT_TEILE } from './welten';
 import { HINTERGRUENDE } from './hintergruende';
 import type { ReactNode } from 'react';
+import { EsseAmboss, EsseBoden, EsseFeuer, EsseWand, Glutklumpen } from './esse';
 import { LadenBild } from './laden';
 import { KammerBoden, KammerSaeulen, KammerVorn, KammerWand } from './schatzkammer';
 import { LICHT, MuenzBerg, TruheZeichnung, truhenLage, truhenTransform, type TruhenLage } from './truhe';
@@ -152,6 +153,14 @@ it.skipIf(!ziel)(
         );
         teile.push(`<figure><div style="position:relative;width:${w}px;height:${h}px;overflow:hidden;background:${P.dunkelTief}">${[<KammerWand key="w" />, <KammerSaeulen key="s" />, <KammerBoden key="b" />, truhe, figur, <KammerVorn key="v" />].map(svg).join('')}</div><figcaption>${w} × ${h}</figcaption></figure>`);
       }
+    }
+    if (teil === 'esse') {
+      // The smithy on phone, iPad portrait and landscape phone.
+      for (const [w, h] of [[390, 292], [290, 362], [303, 210], [560, 420]]) {
+        const svg = (kind: ReactNode) => `<svg viewBox="0 0 360 270" preserveAspectRatio="xMidYMax meet" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${renderToStaticMarkup(<>{kind}</>)}</svg>`;
+        teile.push(`<figure><div style="position:relative;width:${w}px;height:${h}px;overflow:hidden">${[<EsseWand key="w" />, <EsseBoden key="b" />, <EsseFeuer key="f" />, <EsseAmboss key="a" />].map(svg).join('')}</div><figcaption>${w} × ${h}</figcaption></figure>`);
+      }
+      for (const n of [0, 1, 2, 3]) teile.push(`<figure><div style="width:120px">${renderToStaticMarkup(<Glutklumpen schlaege={n} />)}</div></figure>`);
     }
     if (teil === 'laden') {
       // The shop behind the hero on phone, iPad portrait and landscape phone.

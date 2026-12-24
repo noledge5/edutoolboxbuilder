@@ -1,28 +1,57 @@
-// The smithy (schmiede.ts; 23.12.2026): two things of one rarity on the anvil, three strokes, one random new thing of the
-// next rarity. The server draws. Worn things, things in the room and story things are not offered.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// The smithy (schmiede.ts; 23.12.2026, as a scene since 24.12.2026): two things of one rarity fly onto the anvil, the hero and
+// Bruno strike in turn (every tap a stroke), the things glow and become one lump, out of which one random new thing of the
+// next rarity jumps. The server draws. Worn things, things in the room and story things are not offered.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SELTENHEITEN } from '../teile';
 import { readAussen, readInnen } from '../moebel';
 import { schmiedbar, schmiedeZiele, ware, wareId, wareName, wareSelten, type Ware } from '../schmiede';
 import { besuch, lqText, schmieden } from '../server';
 import type { Stand } from '../types';
 import { P } from '../figuren/stil';
-import { amboss } from '../figuren/dorfneu';
+import { ESSE, EsseAmboss, EsseBoden, EsseFeuer, EsseWand, Glutklumpen } from '../figuren/esse';
+import { LICHT } from '../figuren/truhe';
 import { MoebelBild } from '../figuren/moebel';
 import { PERSONEN } from '../quests';
-import { AvatarBild } from './avatar';
-import { Meldung, SeitenKopf, Seltenheit, WareBild, type Aktion } from './Held';
-import { konfettiHolen, salveAus } from './konfetti';
-import { brumm } from './feder';
+import { Buehne, Ebene, Stelle, type BuehneGriff } from './Buehne';
+import { Fuchs } from './Fuchs';
+import { Meldung, Seltenheit, WareBild, type Aktion } from './Held';
+import { HeldFigur, nurAlsBild } from './heldVektor';
+import { Schaustueck } from './Schaustueck';
+import { ZurueckKnopf } from './ZurueckKnopf';
+import { brumm, flieg, LEBENDIG, spiele } from './feder';
 import { tonAn } from './speicher';
 import { ton } from './ton';
 import { ruhig } from '../figuren/Figur';
 import './dorfzwei.css';
+import './schmiede.css';
 
-const SCHLAG = 420;
-const warte = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+/** In the move „schlag“ the hammer lands after so many ms. */
+const TREFFER = 378;
+const SCHLAEGE = 3;
+/** Nobody has to tap: the next stroke comes by itself after so many ms. */
+const VON_SELBST = 800;
+/** Where the two things lie on the anvil. */
+const PLATZ = [154, 212] as const;
+const BRUNO = { ...PERSONEN.bruno.avatar!, hintergrund: '' };
 
 export const DingBild = ({ w, stand }: { w: Ware; stand: Stand }) => (w.art === 'moebel' ? <MoebelBild id={w.moebel.id} /> : <WareBild teil={w.teil} avatar={stand.avatar} />);
+
+/** The new thing jumps off the anvil into its light. */
+function Neues({ w, stand }: { w: Ware; stand: Stand }) {
+  const el = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const h = el.current?.offsetHeight ?? 0;
+    const a = spiele(el.current, [{ transform: `translateY(${h * 0.75}px) scale(0.1, 0.3) rotate(-160deg)` }, { transform: 'none' }], LEBENDIG);
+    return () => a?.cancel();
+  }, [w]);
+  return (
+    <Stelle ref={el} x={ESSE.mitte} y={98} b={92} aria-hidden>
+      <div className="lqs-schwebt">
+        <Schaustueck teil={w.art === 'moebel' ? undefined : w.teil} moebel={w.art === 'moebel' ? w.moebel.id : null} avatar={stand.avatar} />
+      </div>
+    </Stelle>
+  );
+}
 
 export function SchmiedeSeite({ stand, aktion, setStand, platz, onZurueck, zurueck }: { stand: Stand; aktion: Aktion; setStand: (s: Stand) => void; platz: number | null; onZurueck: () => void; zurueck?: string }) {
   const [raum, setRaum] = useState<string[]>([]);
@@ -31,18 +60,32 @@ export function SchmiedeSeite({ stand, aktion, setStand, platz, onZurueck, zurue
   const [msg, setMsg] = useState('');
   const [phase, setPhase] = useState<'legen' | 'schlag' | 'da'>('legen');
   const [neu, setNeu] = useState<Ware | null>(null);
-  const szene = useRef<HTMLDivElement>(null);
+  /** Strokes that have landed, and whose turn it is (counts up, so the same move starts over). */
+  const [schlaege, setSchlaege] = useState(0);
+  const [hieb, setHieb] = useState(0);
+  const buehne = useRef<BuehneGriff>(null);
   const lebt = useRef(true);
+  const uhren = useRef<number[]>([]);
+  const lauf = useRef<{ n: number; frei: boolean; uhr: number; ende: () => void } | null>(null);
+  const nach = (ms: number, f: () => void) => {
+    const u = window.setTimeout(f, ms);
+    uhren.current.push(u);
+    return u;
+  };
   useEffect(() => {
     lebt.current = true;
-    konfettiHolen();
     // What stands in the own room is in use; without an answer the server still refuses it.
     if (platz !== null)
       aktion((t) => besuch(t, platz)).then(
         (b) => lebt.current && setRaum([...readInnen(b.innen, b.haus).dinge.map((d) => d[0]), ...readAussen(b.aussen).filter((x): x is string => !!x)]),
         () => {},
       );
-    return () => void (lebt.current = false);
+    return () => {
+      lebt.current = false;
+      uhren.current.forEach((u) => window.clearTimeout(u));
+      // What the server answers still counts for the child who has left.
+      lauf.current?.ende();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -53,141 +96,198 @@ export function SchmiedeSeite({ stand, aktion, setStand, platz, onZurueck, zurue
   const ziele = schmiedeZiele(stand, stufe);
   const gelegt = wahl.map((id) => ware(id)).filter((w): w is Ware => !!w);
 
-  const tippen = (id: string) => {
+  const tippen = (id: string, kachel?: HTMLElement) => {
     if (phase === 'schlag') return;
     ton('tipp');
     setMsg('');
     if (phase === 'da') setPhase('legen');
-    setWahl((alt) => (alt.includes(id) ? alt.filter((x) => x !== id) : [...alt.slice(-1), id]));
+    const da = wahl.includes(id);
+    const neue = da ? wahl.filter((x) => x !== id) : [...wahl.slice(-1), id];
+    setWahl(neue);
+    if (da) return;
+    const ziel = document.querySelectorAll('.lqs-platz')[neue.indexOf(id)]?.getBoundingClientRect();
+    if (ziel) flieg(kachel?.querySelector('svg, img'), { x: ziel.left + ziel.width / 2, y: ziel.top + ziel.height / 2, breite: ziel.width * 0.8 }, 280);
+  };
+
+  /** One stroke: the hero, Bruno, then both together. */
+  const hauen = () => {
+    const l = lauf.current;
+    if (!l?.frei || l.n >= SCHLAEGE) return;
+    l.frei = false;
+    window.clearTimeout(l.uhr);
+    const n = ++l.n;
+    setHieb(n);
+    nach(TREFFER, () => {
+      const b = buehne.current;
+      setSchlaege(n);
+      ton('muenze');
+      brumm(14 + n * 8, tonAn());
+      b?.stoss(3 + n * 1.6);
+      b?.wirf(
+        { art: 'funke', n: 8 + n * 7, x: ESSE.mitte, y: ESSE.platte - 8, winkel: -90, faecher: 74, tempo: 250 + n * 60, r: 5 + n, farben: [P.lavaHell, P.gelbHell, P.lava] },
+        { art: 'splitter', n: 3 + n * 2, x: ESSE.mitte, y: ESSE.platte - 8, winkel: -90, faecher: 80, tempo: 220, r: 3.5, farben: [P.lava, P.lavaTief], grund: 256 },
+      );
+      if (n === SCHLAEGE) nach(460, l.ende);
+      else
+        nach(130, () => {
+          l.frei = true;
+          l.uhr = nach(VON_SELBST, hauen);
+        });
+    });
   };
   const los = async () => {
-    if (wahl.length !== 2) return;
+    if (wahl.length !== 2 || phase !== 'legen') return;
     setMsg('');
     setPhase('schlag');
+    setSchlaege(0);
     const anfrage = aktion((t) => schmieden(t, wahl[0], wahl[1]));
-    // handled below; without this a quick refusal counts as unhandled while the hammer swings
-    anfrage.catch(() => {});
+    // A refusal is told below; it also ends the hammering.
+    anfrage.catch(() => lauf.current?.ende());
     if (!ruhig())
-      for (let i = 0; i < 3 && lebt.current; i++) {
-        await warte(SCHLAG);
-        ton('muenze');
-        brumm(20, tonAn());
-        salveAus(szene.current?.querySelector('.lqd-amboss-punkt') ?? null, 14, true);
-      }
+      await new Promise<void>((ende) => {
+        lauf.current = { n: 0, frei: true, uhr: 0, ende };
+        hauen();
+      });
+    lauf.current = null;
     try {
       const r = await anfrage;
       setStand(r.stand);
-      setNeu(ware(r.teil ?? r.moebel ?? '') ?? null);
+      if (!lebt.current) return;
+      const w = ware(r.teil ?? r.moebel ?? '') ?? null;
+      setNeu(w);
       setWahl([]);
       setPhase('da');
       ton('truhe');
-      window.setTimeout(() => salveAus(szene.current, 40), 80);
+      const l = LICHT[w ? wareSelten(w) : 0];
+      nach(90, () => buehne.current?.wirf({ art: 'funke', n: 26, x: ESSE.mitte, y: 110, faecher: 180, tempo: 360, r: 7, farben: [l[1], l[2], P.weiss] }));
     } catch (e) {
+      uhren.current.forEach((u) => window.clearTimeout(u));
       setMsg(lqText(e));
       setPhase('legen');
     }
   };
 
+  const da = phase === 'da' && neu;
+  const licht = LICHT[neu ? wareSelten(neu) : 0];
+  const hautDrauf = (wer: 'held' | 'bruno') => phase === 'schlag' && hieb > 0 && (hieb === SCHLAEGE || (hieb % 2 === 1) === (wer === 'held'));
   return (
-    <div className="lqd-schmiede">
-      <SeitenKopf titel="Schmiede" onZurueck={onZurueck} zurueck={zurueck} kicker="Aus zwei mach eins" />
-      <div className={`lqd-esse ${phase}`} ref={szene}>
-        <svg viewBox="0 0 360 200" className="lqd-esse-bild" aria-hidden>
-          <rect width="360" height="200" fill={P.dunkelTief} />
-          {[0, 1, 2, 3, 4].map((r) => Array.from({ length: 7 }, (_, i) => <rect key={`${r}/${i}`} x={i * 60 - (r % 2) * 30} y={r * 32} width="56" height="28" rx="5" fill={(i + r) % 3 ? P.dunkel : P.dunkelHell} opacity={0.55} />))}
-          <rect y="160" width="360" height="40" fill={P.lederTief} />
-          <rect y="160" width="360" height="5" fill={P.leder} />
-          <path d="M20 162 V74 Q20 34 70 34 Q120 34 120 74 V162Z" fill={P.grauTief} />
-          <path d="M32 162 V80 Q32 48 70 48 Q108 48 108 80 V162Z" fill={P.dunkelTief} />
-          <g className="lq-flamme lqd-feuer" style={{ transformOrigin: '70px 158px' }}>
-            <path d="M70 160 Q34 146 48 104 Q54 122 62 118 Q58 90 74 70 Q104 112 92 134 Q100 128 100 120 Q108 152 70 160Z" fill={P.lava} />
-            <path d="M70 160 Q48 150 58 124 Q64 134 68 128 Q68 112 76 102 Q92 134 84 150 Q80 160 70 160Z" fill={P.lavaHell} />
-            <path d="M70 160 Q60 154 68 138 Q80 150 74 160Z" fill={P.gelbHell} />
-          </g>
-          <path d="M26 162 H114 L108 150 H32Z" fill={P.lederTief} />
-          {amboss([196, 172], 2.7)}
-          <circle className="lqd-amboss-punkt" cx={190} cy={104} r={1} fill="none" />
-          <g className="lqd-hammer" style={{ transformOrigin: '262px 118px' }}>
-            <path d="M262 118 L214 84" stroke={P.holz} strokeWidth={9} strokeLinecap="round" />
-            <path d="M196 88 L216 60 L232 71 L212 99Z" fill={P.metall} />
-            <path d="M204 93.500 L224 65.500 L232 71 L212 99Z" fill={P.metallTief} />
-          </g>
-        </svg>
-        <AvatarBild avatar={{ ...PERSONEN.bruno.avatar!, hintergrund: '', werkzeug: '' }} className="lqd-bruno" lebendig />
-        {phase === 'da' && neu && (
-          <div className={`lqd-ergebnis lq-glanz-s-${wareSelten(neu)}`} role="status">
-            <DingBild w={neu} stand={stand} />
-          </div>
-        )}
-      </div>
-      <Meldung text={msg} />
-      {phase === 'da' && neu ? (
-        <div className="lqd-neu">
-          <Seltenheit s={wareSelten(neu)} />
-          <h2>{wareName(neu)}</h2>
-          <p className="lq-klein">{neu.art === 'moebel' ? 'Wartet in deinem Haus auf einen Platz.' : 'Du findest es bei deinem Helden.'}</p>
+    <section className="lqd-schmiede lq-held-raster lq-umkleide">
+      <div className="lq-held-links lqs-links">
+        <Buehne ref={buehne} b={ESSE.b} h={ESSE.h} className={`lqs-buehne ${phase}`} data-schlag={schlaege} onClick={hauen}>
+          <Ebene tiefe={3}>
+            <EsseWand />
+            <EsseBoden />
+          </Ebene>
+          <Ebene tiefe={2}>
+            <EsseFeuer />
+          </Ebene>
+          {da && (
+            <Ebene className="lqs-licht">
+              {[78, 62, 48].map((r, i) => (
+                <circle key={r} cx={ESSE.mitte} cy={98} r={r} fill={licht[i]} opacity={0.55 + i * 0.15} />
+              ))}
+            </Ebene>
+          )}
+          <Ebene>
+            <EsseAmboss />
+          </Ebene>
+          {phase === 'schlag' && schlaege > 0 && (
+            <Stelle key={schlaege} x={ESSE.mitte} y={ESSE.platte} b={74} h={46} fuss className="lqs-klumpen">
+              <Glutklumpen schlaege={schlaege} />
+            </Stelle>
+          )}
+          {!(phase === 'schlag' && schlaege > 0) &&
+            !da &&
+            PLATZ.map((x, i) => (
+              <Stelle key={i} x={x} y={ESSE.platte} b={58} fuss>
+                <button type="button" className="lqs-platz" disabled={!gelegt[i] || phase === 'schlag'} onClick={() => gelegt[i] && tippen(wareId(gelegt[i]))} aria-label={gelegt[i] ? `${wareName(gelegt[i])} wieder wegnehmen` : 'Leerer Platz auf dem Amboss'}>
+                  {gelegt[i] && (
+                    <span key={wareId(gelegt[i])} className="lqs-ding">
+                      <DingBild w={gelegt[i]} stand={stand} />
+                    </span>
+                  )}
+                </button>
+              </Stelle>
+            ))}
+          <Stelle x={58} y={262} b={172} fuss aria-hidden>
+            {nurAlsBild(stand.avatar) ? (
+              <Fuchs pose={da ? 'jubeln' : 'stehen'} groesse={200} hut={null} />
+            ) : (
+              <HeldFigur key={hautDrauf('held') ? hieb : 'ruht'} avatar={{ ...stand.avatar, werkzeug: 'hammer' }} ohneTier pose={da ? 'jubeln' : 'stehen'} animation={hautDrauf('held') ? 'schlag' : da ? 'jubeln' : undefined} blick={[0.9, 0.3]} />
+            )}
+          </Stelle>
+          <Stelle x={306} y={262} b={172} fuss aria-hidden>
+            <HeldFigur key={hautDrauf('bruno') ? hieb : 'ruht'} avatar={BRUNO} spiegeln pose={da ? 'jubeln' : 'stehen'} animation={hautDrauf('bruno') ? 'schlag' : da ? 'jubeln' : wahl.length === 2 && phase === 'legen' ? 'nicken' : undefined} blick={[0.9, 0.3]} />
+          </Stelle>
+          {da && <Neues w={neu} stand={stand} />}
+        </Buehne>
+        <ZurueckKnopf wohin={zurueck ?? 'Zum Dorf'} onClick={onZurueck} />
+        <div className="lq-hb-schild" role="status">
+          <strong>{da ? wareName(neu) : 'Schmiede'}</strong>
+          {da ? <Seltenheit s={wareSelten(neu)} /> : <span className="lq-hb-stufe">Aus zwei mach eins</span>}
         </div>
-      ) : (
-        <div className="lqd-plaetze" role="group" aria-label="Auf dem Amboss">
-          {[0, 1].map((i) => (
-            <button key={i} type="button" className="lqd-platz" disabled={!gelegt[i] || phase === 'schlag'} onClick={() => gelegt[i] && tippen(wareId(gelegt[i]))} aria-label={gelegt[i] ? `${wareName(gelegt[i])} wieder wegnehmen` : 'Leerer Platz'}>
-              {gelegt[i] ? <DingBild w={gelegt[i]} stand={stand} /> : <span>{i + 1}</span>}
+      </div>
+      <div className="lq-held-rechts">
+        <h1 className="lq-unsichtbar">Schmiede</h1>
+        <Meldung text={msg} />
+        <div className="lq-umschalter lqd-seltenheiten" role="tablist" aria-label="Seltenheit">
+          {je.map((l, i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === stufe}
+              className={i === stufe ? 'an' : ''}
+              disabled={phase === 'schlag'}
+              onClick={() => {
+                setS(i);
+                setWahl([]);
+                setPhase('legen');
+              }}
+            >
+              {SELTENHEITEN[i].kurz} <small>{l.length}</small>
             </button>
           ))}
-          <span className="lqd-pfeil" aria-hidden>
-            →
-          </span>
-          <span className={`lqd-platz lqd-ziel lq-s-${stufe + 1}`}>
-            <b>?</b>
-            <small>{SELTENHEITEN[stufe + 1].kurz}</small>
-          </span>
         </div>
-      )}
-      <button type="button" className="lq-knopf lq-gold" disabled={wahl.length !== 2 || phase === 'schlag' || ziele < 1} aria-busy={phase === 'schlag'} onClick={() => void los()}>
-        {phase === 'schlag' ? 'Bruno schmiedet …' : 'Schmieden'}
-      </button>
-      <p className="lq-klein lq-mitte">
-        {ziele < 1
-          ? `In der Seltenheit „${SELTENHEITEN[stufe + 1].name}“ hast du schon alles.`
-          : wahl.length === 2
-            ? 'Beide Dinge sind danach weg. Dafür bekommst du ein neues, das du noch nicht hast.'
-            : 'Lege zwei Dinge derselben Seltenheit auf den Amboss.'}
-      </p>
-      <div className="lq-umschalter lqd-seltenheiten" role="tablist" aria-label="Seltenheit">
-        {je.map((l, i) => (
-          <button
-            key={i}
-            type="button"
-            role="tab"
-            aria-selected={i === stufe}
-            className={i === stufe ? 'an' : ''}
-            disabled={phase === 'schlag'}
-            onClick={() => {
-              setS(i);
-              setWahl([]);
-              setPhase('legen');
-            }}
-          >
-            {SELTENHEITEN[i].kurz} <small>{l.length}</small>
-          </button>
-        ))}
-      </div>
-      {je[stufe].length ? (
-        <div className="lqd-waren" role="tabpanel">
-          {je[stufe].map((w) => {
-            const id = wareId(w);
-            return (
-              <button key={id} type="button" className={`lqd-ware lq-s-${stufe}`} aria-pressed={wahl.includes(id)} disabled={phase === 'schlag'} onClick={() => tippen(id)}>
-                <DingBild w={w} stand={stand} />
-                <span>{wareName(w)}</span>
+        {je[stufe].length ? (
+          <div className="lqd-waren" role="tabpanel">
+            {je[stufe].map((w) => {
+              const id = wareId(w);
+              return (
+                <button key={id} type="button" className={`lqd-ware lq-s-${stufe}`} aria-pressed={wahl.includes(id)} disabled={phase === 'schlag'} onClick={(e) => tippen(id, e.currentTarget)}>
+                  <DingBild w={w} stand={stand} />
+                  <span>{wareName(w)}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="lq-leer">Hier ist nichts zum Schmieden. Truhen bringen Nachschub.</p>
+        )}
+        <p className="lq-klein">Was du trägst, was in deinem Haus steht und was aus Geschichten kommt, ist geschützt und steht nicht hier.</p>
+        <div className="lq-kaufleiste lqs-leiste">
+          {da ? (
+            <p>{neu.art === 'moebel' ? 'Wartet in deinem Haus auf einen Platz.' : 'Du findest es bei deinem Helden.'}</p>
+          ) : phase === 'schlag' ? (
+            <button type="button" className="lq-knopf lq-gold" aria-busy={schlaege >= SCHLAEGE} onClick={hauen}>
+              {schlaege >= SCHLAEGE ? 'Gleich …' : 'Zuschlagen!'}
+            </button>
+          ) : ziele < 1 ? (
+            <p>In der Seltenheit „{SELTENHEITEN[stufe + 1].name}“ hast du schon alles.</p>
+          ) : wahl.length === 2 ? (
+            <>
+              <p>
+                Beide Dinge sind danach weg. Heraus kommt etwas Neues: <b>{SELTENHEITEN[stufe + 1].name}</b>
+              </p>
+              <button type="button" className="lq-knopf lq-gold" onClick={() => void los()}>
+                Schmieden
               </button>
-            );
-          })}
+            </>
+          ) : (
+            <p>{wahl.length ? 'Noch eins derselben Seltenheit dazu.' : 'Lege zwei Dinge derselben Seltenheit auf den Amboss.'}</p>
+          )}
         </div>
-      ) : (
-        <p className="lq-leer">Hier ist nichts zum Schmieden. Truhen bringen Nachschub.</p>
-      )}
-      <p className="lq-klein lq-mitte">Was du trägst, was in deinem Haus steht und was aus Geschichten kommt, ist geschützt und steht nicht hier.</p>
-    </div>
+      </div>
+    </section>
   );
 }

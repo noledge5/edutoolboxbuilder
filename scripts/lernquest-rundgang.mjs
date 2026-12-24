@@ -657,7 +657,7 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
     await p.locator(".lqd-schmiede .lqd-ware").nth(0).click();
     await p.locator(".lqd-schmiede .lqd-ware").nth(1).click();
     await knopf("Schmieden").click();
-  }, 2400);
+  }, 4600);
   // the chest and the story last: a round played offline waits to be sent
   await p.reload();
   await p.waitForTimeout(1200);

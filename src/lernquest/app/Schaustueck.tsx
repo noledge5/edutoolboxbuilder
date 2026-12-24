@@ -11,6 +11,7 @@ import { STILL } from '../figuren/zeichnen';
 import { frisurAusTeil, type Avatar, type Teil } from '../teile';
 import { aussehenVon, hatVektor, nurAlsBild } from './heldVektor';
 import { WareBild } from './Held';
+import './truhe.css';
 
 const moebelHolen = () => import('../figuren/moebel');
 /** Fetches the drawings of the furniture before they are needed. */
