@@ -5,7 +5,7 @@
 // and „Mein Haus“ (MeinHaus.tsx) sits below it.
 // Richtung A (25.11.2026): the map in portrait, opening at the own house; evening and winter follow the clock; the
 // village stage (Weiler … Stadt) in the header; what was built since the last visit pops up (remembered on the device).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { DORF_STUFEN, dorfStufe, gebaeudeName, istAbend, istWinter, naechsteDorfStufe, SPENDE_WOCHE, spendeMoeglich, spendeWert, zeltLeer, type Dorf } from '../dorf';
 import { JE_VIERTEL } from '../dorfplan';
@@ -17,7 +17,7 @@ import { heldenstufe, heute, mitZahl, tagNummer } from '../rules';
 import type { Avatar } from '../teile';
 import type { Stand } from '../types';
 import { Meldung, MuenzIcon, type Aktion } from './Held';
-import { DorfGross } from './DorfGross';
+import { DorfGross, DorfOrte } from './DorfGross';
 import { MeinHaus } from './MeinHaus';
 import { ladeDorfGesehen, ladeSitzung, merkeDorfGesehen, type DorfGesehen } from './speicher';
 import { ton } from './ton';
@@ -41,6 +41,8 @@ export function dorfNeu(alt: DorfGesehen | null, jetzt: DorfGesehen): DorfNeu {
   };
 }
 
+const lerntage = (n: number) => `${mitZahl(n, 'Lerntag', 'Lerntage')} diese Woche`;
+
 export function DorfBox({
   aktion,
   stand,
@@ -54,6 +56,10 @@ export function DorfBox({
   onQuest,
   gross,
   onGross,
+  titel,
+  tage,
+  mitte,
+  kurz = false,
 }: {
   aktion: Aktion;
   stand: Stand;
@@ -72,6 +78,12 @@ export function DorfBox({
   /** The village on the whole screen, opened at this plot (null: the own one); undefined: the box on the page. */
   gross?: number | null;
   onGross?: (g: number | null | undefined) => void;
+  /** The class page stands around the village (24.12.2026): its name and the learning days on a sign over the map, what
+   *  belongs under the map, and whether the rest (own house, building site) is hidden behind the other tab. */
+  titel: string;
+  tage: number;
+  mitte?: ReactNode;
+  kurz?: boolean;
 }) {
   const [d, setD] = useState<Dorf | null>(null);
   // „Mein Haus“ as a dialog (28.11.2026): opened by tapping the own house on the map, or by the fox's tent button.
@@ -79,6 +91,8 @@ export function DorfBox({
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [danke, setDanke] = useState('');
+  /** The whole screen opens with the houses to visit. */
+  const [besuchen, setBesuchen] = useState(false);
   /** What a tapped place on the map says. */
   const [notiz, setNotiz] = useState('');
   const rahmen = useRef<HTMLDivElement>(null);
@@ -149,7 +163,14 @@ export function DorfBox({
     return () => window.removeEventListener('keydown', taste);
   }, [haus]);
 
-  if (!d?.an) return null;
+  if (!d?.an)
+    return (
+      <>
+        <h1 className="lq-seitentitel">{titel}</h1>
+        <p className="lq-klein">{lerntage(tage)}</p>
+        {mitte}
+      </>
+    );
   const p = d.projekt;
   const woche = d.woche ?? 0;
   const rest = Math.max(0, SPENDE_WOCHE - woche);
@@ -173,6 +194,13 @@ export function DorfBox({
               ? `Übe erst noch ${mitZahl(lage.fehlt, 'neue Aufgabe', 'neue Aufgaben')} auf der Karte, dann beginnt die Geschichte.`
               : '',
     );
+  };
+
+  const vollbild = (mitListe: boolean) => {
+    ton('auf');
+    vollbildAn();
+    setBesuchen(mitListe);
+    onGross?.(null);
   };
 
   const geben = async (wunsch: number) => {
@@ -228,30 +256,39 @@ export function DorfBox({
   );
 
   return (
-    <section className="lq-box lq-dorf">
-      <div className="lq-zeile-zwischen">
-        <h2>Unser Dorf</h2>
-        <strong>{DORF_STUFEN[stufe].name}</strong>
-      </div>
+    <section className="lq-dorf">
+      {/* A window onto the village: it opens at the own house; pushing it around happens on the whole screen, so a finger
+          here scrolls the page. */}
       <div className="lqd-dorf-fenster">
         <div className="lq-dorf-rahmen" ref={rahmen}>
           {!istGross && karte()}
         </div>
+        <div className="lqd-dorf-schild">
+          <h1>{titel}</h1>
+          <span>
+            {DORF_STUFEN[stufe].name} · {lerntage(tage)}
+          </span>
+        </div>
         {onGross && !istGross && (
-          <button
-            type="button"
-            className="lqd-gross-auf"
-            onClick={() => {
-              ton('auf');
-              vollbildAn();
-              onGross(null);
-            }}
-          >
+          <button type="button" className="lqd-gross-auf" onClick={() => vollbild(false)}>
             <GrossIcon />
             Vollbild
           </button>
         )}
       </div>
+      {notiz && !istGross && (
+        <p className="lqd-notiz" role="status">
+          {notiz}
+        </p>
+      )}
+      {!istGross && (
+        <DorfOrte
+          onHaus={haeuser && haeuser.ich !== null ? () => (zwei && !zeltLeer(d) && onZimmer ? (ton('tuer'), onZimmer(haeuser.ich!)) : setHaus({ zelt: zeltLeer(d) })) : undefined}
+          onSchmiede={zwei ? () => onSchmiede?.(haeuser?.ich ?? null) : undefined}
+          onQuest={zwei ? brett : undefined}
+          onBesuchen={zwei && onGross && haeuser?.plaetze.some((h, i) => i !== haeuser.ich && h.stufe !== null && h.name) ? () => vollbild(true) : undefined}
+        />
+      )}
       {istGross && (
         <DorfGross
           stufe={DORF_STUFEN[stufe].name}
@@ -261,18 +298,13 @@ export function DorfBox({
           haeuser={haeuser?.plaetze}
           orte={zwei}
           gesperrt={!!haus}
+          mitListe={besuchen}
           onPlatz={zwei && haeuser ? (i) => onZimmer?.(i) : undefined}
           onZu={() => onGross?.(undefined)}
         >
           {karte}
         </DorfGross>
       )}
-      {notiz && !istGross && (
-        <p className="lqd-notiz" role="status">
-          {notiz}
-        </p>
-      )}
-      {haeuser && haeuser.ich !== null && <p className="lq-klein lq-dorf-tipp">{zwei ? 'Tippe auf dein Haus, auf die Häuser der anderen oder auf Schmiede und Anschlagbrett.' : 'Tippe auf dein Haus, um es anzusehen und auszubauen.'}</p>}
       {haus &&
         typeof document !== 'undefined' &&
         // On the body, so no page around it (scrolling, an animation) can hold the fixed dialog in place.
@@ -287,56 +319,61 @@ export function DorfBox({
           </div>,
           document.body,
         )}
-      <p className="lq-klein lq-dorf-stufe">
-        {naechste ? `Noch ${naechste.fehlt === 1 ? '1 Gebäude' : `${naechste.fehlt} Gebäude`}, dann wird aus ${AUS[stufe]} ${WIRD[stufe + 1]}.` : 'Ihr habt zusammen eine Stadt gebaut!'}
-      </p>
-      <Meldung text={msg} />
-      <MeinHaus dorf={d} aktion={aktion} stand={stand} setStand={setStand} setDorf={setD} onZimmer={zwei ? onZimmer : undefined} />
-      {p ? (
-        <div className="lq-dorf-projekt">
-          <div className="lq-zeile-zwischen">
-            <h3>Wir bauen: {gebaeudeName(p.gebaeude)}</h3>
-            <strong>
-              {p.stand} von {p.ziel}
-            </strong>
-          </div>
-          <div className="lq-balken" role="progressbar" aria-label={`Spenden für ${gebaeudeName(p.gebaeude)}`} aria-valuemin={0} aria-valuemax={p.ziel} aria-valuenow={p.stand}>
-            <span style={{ width: `${Math.min(100, (100 * p.stand) / p.ziel)}%` }} />
-          </div>
-          {p.belohnung && <p className="lq-klein">Wenn es fertig ist: {p.belohnung}</p>}
-          <p className="lq-klein">Jede Münze für das Dorf zählt 1,5-fach. {p.helfer === 1 ? '1 Kind hat schon geholfen.' : p.helfer > 1 ? `${p.helfer} Kinder haben schon geholfen.` : ''}</p>
-          {rest > 0 ? (
-            <div className="lq-dorf-knoepfe">
-              {[...new Set(BETRAEGE.map((b) => spendeMoeglich(b, { muenzen: stand.muenzen, woche, ziel: p.ziel, stand: p.stand })))]
-                .filter((m) => m > 0)
-                .map((m) => (
-                  <button key={m} type="button" className="lq-knopf lq-hell" disabled={busy} onClick={() => void geben(m)} aria-label={`${m} Münzen spenden`}>
-                    <MuenzIcon /> {m}
-                  </button>
-                ))}
-            </div>
-          ) : null}
-          {rest > 0 && stand.muenzen < 1 && <p className="lq-klein">Sammle Münzen beim Lernen, dann kannst du mitbauen.</p>}
-          <p className="lq-klein" role="status">
-            {danke || (rest > 0 ? `Diese Woche kannst du noch ${mitZahl(rest, 'Münze', 'Münzen')} spenden.` : 'Für diese Woche hast du genug gespendet. Ab Montag geht es weiter.')}
-          </p>
-        </div>
-      ) : (
-        <p className="lq-klein" role="status">
-          {danke ? `${danke} ` : ''}Gerade wird nichts gebaut. Deine Lehrkraft sucht das nächste Gebäude aus.
+      {mitte}
+      <div hidden={kurz}>
+        <MeinHaus dorf={d} aktion={aktion} stand={stand} setStand={setStand} setDorf={setD} onZimmer={zwei ? onZimmer : undefined} />
+      </div>
+      <div className="lq-box lqd-dorf-bau" hidden={kurz}>
+        <p className="lq-klein lq-dorf-stufe">
+          {naechste ? `Noch ${naechste.fehlt === 1 ? '1 Gebäude' : `${naechste.fehlt} Gebäude`}, dann wird aus ${AUS[stufe]} ${WIRD[stufe + 1]}.` : 'Ihr habt zusammen eine Stadt gebaut!'}
         </p>
-      )}
-      {d.fertig.length > 0 && (
-        <ul className="lq-dorf-fertig">
-          {[...d.fertig].reverse().map((f) => (
-            <li key={f.gebaeude}>
-              <strong>{gebaeudeName(f.gebaeude)}</strong>
-              {f.belohnung && <span className="lq-klein">Belohnung: {f.belohnung}</span>}
-              <span className="lq-klein">Gebaut von {f.stifter.length ? f.stifter.join(', ') : 'eurer Klasse'}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+        <Meldung text={msg} />
+        {p ? (
+          <div className="lq-dorf-projekt">
+            <div className="lq-zeile-zwischen">
+              <h3>Wir bauen: {gebaeudeName(p.gebaeude)}</h3>
+              <strong>
+                {p.stand} von {p.ziel}
+              </strong>
+            </div>
+            <div className="lq-balken" role="progressbar" aria-label={`Spenden für ${gebaeudeName(p.gebaeude)}`} aria-valuemin={0} aria-valuemax={p.ziel} aria-valuenow={p.stand}>
+              <span style={{ width: `${Math.min(100, (100 * p.stand) / p.ziel)}%` }} />
+            </div>
+            {p.belohnung && <p className="lq-klein">Wenn es fertig ist: {p.belohnung}</p>}
+            <p className="lq-klein">Jede Münze für das Dorf zählt 1,5-fach. {p.helfer === 1 ? '1 Kind hat schon geholfen.' : p.helfer > 1 ? `${p.helfer} Kinder haben schon geholfen.` : ''}</p>
+            {rest > 0 ? (
+              <div className="lq-dorf-knoepfe">
+                {[...new Set(BETRAEGE.map((b) => spendeMoeglich(b, { muenzen: stand.muenzen, woche, ziel: p.ziel, stand: p.stand })))]
+                  .filter((m) => m > 0)
+                  .map((m) => (
+                    <button key={m} type="button" className="lq-knopf lq-hell" disabled={busy} onClick={() => void geben(m)} aria-label={`${m} Münzen spenden`}>
+                      <MuenzIcon /> {m}
+                    </button>
+                  ))}
+              </div>
+            ) : null}
+            {rest > 0 && stand.muenzen < 1 && <p className="lq-klein">Sammle Münzen beim Lernen, dann kannst du mitbauen.</p>}
+            <p className="lq-klein" role="status">
+              {danke || (rest > 0 ? `Diese Woche kannst du noch ${mitZahl(rest, 'Münze', 'Münzen')} spenden.` : 'Für diese Woche hast du genug gespendet. Ab Montag geht es weiter.')}
+            </p>
+          </div>
+        ) : (
+          <p className="lq-klein" role="status">
+            {danke ? `${danke} ` : ''}Gerade wird nichts gebaut. Deine Lehrkraft sucht das nächste Gebäude aus.
+          </p>
+        )}
+        {d.fertig.length > 0 && (
+          <ul className="lq-dorf-fertig">
+            {[...d.fertig].reverse().map((f) => (
+              <li key={f.gebaeude}>
+                <strong>{gebaeudeName(f.gebaeude)}</strong>
+                {f.belohnung && <span className="lq-klein">Belohnung: {f.belohnung}</span>}
+                <span className="lq-klein">Gebaut von {f.stifter.length ? f.stifter.join(', ') : 'eurer Klasse'}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

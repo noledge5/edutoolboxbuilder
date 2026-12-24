@@ -406,7 +406,7 @@ function Gruppen({ u, seed, locked, onChange }: P<'gruppen'>) {
       ) : (
         !locked && <p className="lq-hinweis">Alle Karten liegen. Tippe eine Karte an, um sie zurückzuholen.</p>
       )}
-      <div className="lq-gruppen" style={{ gridTemplateColumns: `repeat(${u.gruppen.length}, minmax(0, 1fr))` }}>
+      <div className={`lq-gruppen${u.gruppen.length > 2 ? ' eng' : ''}`} style={{ gridTemplateColumns: `repeat(${u.gruppen.length}, minmax(0, 1fr))` }}>
         {u.gruppen.map((g, gi) => (
           <div key={gi} className="lq-gruppe">
             <button type="button" className="lq-option lq-gruppe-kopf" disabled={locked || naechste === undefined} onClick={() => legen(gi)}>

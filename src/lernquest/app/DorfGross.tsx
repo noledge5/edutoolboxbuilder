@@ -16,6 +16,27 @@ import { ton } from './ton';
 /** Pictures of the houses need this much room (map units, the plot centre at 0, 0). */
 const HAUS_RAHMEN = '-62 -126 124 164';
 
+/** The row of places: over the village on the whole screen it goes there, on the class page it goes in. */
+export function DorfOrte({ onHaus, onSchmiede, onQuest, onBesuchen, liste }: { onHaus?: () => void; onSchmiede?: () => void; onQuest?: () => void; onBesuchen?: () => void; liste?: boolean }) {
+  const orte = [
+    { name: 'Mein Haus', Symbol: SymbolHaus, tun: onHaus },
+    { name: 'Schmiede', Symbol: SymbolAmboss, tun: onSchmiede },
+    { name: 'Quests', Symbol: SymbolBuch, tun: onQuest },
+    { name: 'Besuchen', Symbol: SymbolHeld, tun: onBesuchen },
+  ].filter((o) => o.tun);
+  if (!orte.length) return null;
+  return (
+    <nav className="lqd-gross-orte" aria-label="Orte im Dorf">
+      {orte.map(({ name, Symbol, tun }) => (
+        <button key={name} type="button" onClick={tun} {...(name === 'Besuchen' && liste !== undefined ? { 'aria-expanded': liste, 'aria-controls': 'lqd-nachbarn' } : {})}>
+          <Symbol groesse={26} />
+          {name}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export function DorfGross({
   stufe,
   notiz,
@@ -24,6 +45,7 @@ export function DorfGross({
   haeuser = [],
   orte = false,
   gesperrt = false,
+  mitListe = false,
   onPlatz,
   onZu,
   children,
@@ -40,6 +62,8 @@ export function DorfGross({
   orte?: boolean;
   /** A dialog lies on top: its Escape is not ours. */
   gesperrt?: boolean;
+  /** Opens with „Wen möchtest du besuchen?“. */
+  mitListe?: boolean;
   onPlatz?: (platz: number) => void;
   onZu: () => void;
   /** The map, drawn `breite` units wide. */
@@ -51,7 +75,7 @@ export function DorfGross({
   const [mass, setMass] = useState(() => blick(window.innerWidth, window.innerHeight));
   const zoom = useRef(mass.start);
   const [z, setZ] = useState(mass.start);
-  const [liste, setListe] = useState(false);
+  const [liste, setListe] = useState(mitListe);
   /** The point of the map in the middle of the screen, kept while the screen turns (map units). */
   const mitte = useRef<[number, number] | null>(null);
   const lauf = useRef(0);
@@ -290,32 +314,13 @@ export function DorfGross({
             </ul>
           </section>
         )}
-        <nav className="lqd-gross-orte" aria-label="Orte im Dorf">
-          {typeof ich === 'number' && (
-            <button type="button" onClick={sprung('[data-ich]')}>
-              <SymbolHaus groesse={26} />
-              Mein Haus
-            </button>
-          )}
-          {orte && (
-            <>
-              <button type="button" onClick={sprung('[data-ort="schmiede"]')}>
-                <SymbolAmboss groesse={26} />
-                Schmiede
-              </button>
-              <button type="button" onClick={sprung('[data-ort="quest"]')}>
-                <SymbolBuch groesse={26} />
-                Quests
-              </button>
-            </>
-          )}
-          {nachbarn.length > 0 && (
-            <button type="button" aria-expanded={liste} aria-controls="lqd-nachbarn" onClick={() => setListe((l) => !l)}>
-              <SymbolHeld groesse={26} />
-              Besuchen
-            </button>
-          )}
-        </nav>
+        <DorfOrte
+          onHaus={typeof ich === 'number' ? sprung('[data-ich]') : undefined}
+          onSchmiede={orte ? sprung('[data-ort="schmiede"]') : undefined}
+          onQuest={orte ? sprung('[data-ort="quest"]') : undefined}
+          onBesuchen={nachbarn.length > 0 ? () => setListe((l) => !l) : undefined}
+          liste={liste}
+        />
       </div>
     </div>,
     document.body,

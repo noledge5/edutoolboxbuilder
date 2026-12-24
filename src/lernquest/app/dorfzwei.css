@@ -326,7 +326,7 @@ button.lqd-ware:active:not(:disabled) {
 .lqd-trophaee .lq-knopf {
   flex: none;
 }
-.lqd-greifer > span {
+.lqd-greifer > span:not(.lq-medaille) {
   flex: 1 1 100%;
   display: flex;
   flex-direction: column;
@@ -1089,13 +1089,110 @@ button.lqd-ware:active:not(:disabled) {
 }
 
 /* — The village on the whole screen (24.12.2026, DorfGross.tsx) — */
+/* The class page: the village is its scene, from edge to edge on a phone, with the class's name on a sign; below it the
+   row of places, then the tabs and the rest. */
+.lq-dorf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-4);
+}
+.lq-dorf > [hidden] {
+  display: none;
+}
 .lqd-dorf-fenster {
   position: relative;
+  margin: calc(-1 * var(--lq-a-4)) calc(-1 * var(--lq-a-4)) 0;
+}
+.lq-dorf .lq-dorf-rahmen {
+  height: clamp(260px, 46svh, 460px);
+  max-height: none;
+  overflow: hidden;
+  border-radius: 0 0 var(--lq-r) var(--lq-r);
+  box-shadow: none;
+}
+.lqd-dorf-schild {
+  position: absolute;
+  left: var(--lq-a-3);
+  top: var(--lq-a-3);
+  /* beside the button „Vollbild“ */
+  max-width: calc(100% - 172px);
+  padding: var(--lq-a-1) var(--lq-a-3);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-karte);
+  box-shadow: var(--lq-shadow);
+  line-height: 1.25;
+}
+.lqd-dorf-schild h1 {
+  margin: 0;
+  font:
+    600 var(--lq-t-gross) Fredoka,
+    sans-serif;
+}
+.lqd-dorf-schild span {
+  font-size: var(--lq-t-klein);
+  font-weight: 700;
+  color: var(--lq-primary-tief);
+}
+/* The places overlap the lower edge of the scene. */
+.lq-dorf > .lqd-gross-orte {
+  position: relative;
+  align-self: center;
+  margin-top: calc(-1 * (var(--lq-a-6) + var(--lq-a-3)));
+}
+.lq-dorf > .lqd-gross-orte button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: var(--lq-a-2);
+}
+.lqd-dorf-bau {
+  display: grid;
+  gap: var(--lq-a-3);
+}
+.lqd-dorf-bau > p {
+  margin: 0;
+}
+@media (min-width: 700px) {
+  .lqd-dorf-fenster {
+    margin: 0;
+  }
+  .lq-dorf .lq-dorf-rahmen {
+    height: clamp(260px, 56svh, 720px);
+    border-radius: var(--lq-r);
+  }
+}
+/* Side by side: the village left, as high as the page, what the class does beside it. */
+@media (min-width: 840px) {
+  .lq-dorf {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    grid-template-rows: repeat(12, auto) 1fr;
+    column-gap: var(--lq-a-5);
+    align-items: start;
+  }
+  .lq-dorf > * {
+    grid-column: 2;
+  }
+  .lq-dorf > .lqd-dorf-fenster {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: 0;
+  }
+  .lq-dorf .lq-dorf-rahmen {
+    height: calc(100dvh - 180px);
+    min-height: 220px;
+  }
+  .lq-dorf > .lqd-gross-orte {
+    align-self: start;
+    justify-self: stretch;
+    justify-content: space-around;
+    margin: 0;
+  }
 }
 .lqd-gross-auf {
   position: absolute;
-  top: var(--lq-a-2);
-  right: var(--lq-a-2);
+  top: var(--lq-a-3);
+  right: var(--lq-a-3);
   display: inline-flex;
   align-items: center;
   gap: var(--lq-a-2);

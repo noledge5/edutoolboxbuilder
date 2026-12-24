@@ -725,7 +725,8 @@ export function KlasseSeite({
 }: {
   aktion: Aktion;
   aufgabe?: React.ReactNode;
-  dorf?: (mitschueler: Avatar[]) => React.ReactNode;
+  /** The village with the page around it (Dorf.tsx): `mitte` belongs under the map, `kurz` hides what follows. */
+  dorf: (d: { mitschueler: Avatar[]; titel: string; tage: number; mitte: React.ReactNode; kurz: boolean }) => React.ReactNode;
   /** The class's village is on: then „Dorf | Helden“ in two tabs, else the heroes right under the task. */
   dorfAn?: boolean;
 }) {
@@ -755,46 +756,45 @@ export function KlasseSeite({
 
   return (
     <section className="lq-klasse">
-      <h1 className="lq-seitentitel">{ansicht?.klasse ? `Klasse ${ansicht.klasse}` : 'Deine Klasse'}</h1>
+      {!ansicht && <h1 className="lq-seitentitel">Deine Klasse</h1>}
       <Meldung text={msg} nochmal={() => void laden()} />
       {laedt && !ansicht && <p className="lq-klein lq-mitte">Einen Moment …</p>}
-      {ansicht && (
-        <>
-          <div className="lq-box lq-klasse-tage">
-            <strong>{ansicht.tage}</strong>
-            <span>{ansicht.tage === 1 ? 'Lerntag' : 'Lerntage'} habt ihr diese Woche zusammen geschafft.</span>
-          </div>
-          {aufgabe}
-          {reiter && (
-            <div className="lq-umschalter lq-klasse-reiter" role="tablist" aria-label="Klasse">
-              <button type="button" role="tab" aria-selected={teil === 'dorf'} className={teil === 'dorf' ? 'an' : ''} onClick={() => setTeil('dorf')}>
-                Dorf
-              </button>
-              <button type="button" role="tab" aria-selected={teil === 'helden'} className={teil === 'helden' ? 'an' : ''} onClick={() => setTeil('helden')}>
-                Helden <span className="lq-zahl lq-zahl-gruen">{ansicht.kinder.length}</span>
-              </button>
-            </div>
-          )}
-          {/* The village gets the classmates' heroes (not the own one, no names): they walk on its road. It stays mounted
-              behind the other tab, so it does not load again. */}
-          <div className="lq-klasse-dorf" hidden={reiter && teil !== 'dorf'}>
-            {dorf?.(ansicht.kinder.filter((k) => !k.ich).map((k) => k.avatar))}
-          </div>
-          {reiter && teil !== 'helden' ? null : ansicht.kinder.length ? (
-            <ul className="lq-helden">
-              {ansicht.kinder.map((k, i) => (
-                <li key={`${k.name}:${i}`} className={k.ich ? 'ich' : ''}>
-                  <AvatarBild avatar={k.avatar} className="lq-helden-bild" />
-                  <span>{k.name}</span>
-                  {k.ich && <small>Du</small>}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="lq-leer">In deiner Klasse ist noch niemand.</p>
-          )}
-        </>
-      )}
+      {/* The village gets the classmates' heroes (not the own one, no names): they walk on its road. */}
+      {ansicht &&
+        dorf({
+          mitschueler: ansicht.kinder.filter((k) => !k.ich).map((k) => k.avatar),
+          titel: ansicht.klasse ? `Klasse ${ansicht.klasse}` : 'Deine Klasse',
+          tage: ansicht.tage,
+          kurz: reiter && teil !== 'dorf',
+          mitte: (
+            <>
+              {reiter && (
+                <div className="lq-umschalter lq-klasse-reiter" role="tablist" aria-label="Klasse">
+                  <button type="button" role="tab" aria-selected={teil === 'dorf'} className={teil === 'dorf' ? 'an' : ''} onClick={() => setTeil('dorf')}>
+                    Dorf
+                  </button>
+                  <button type="button" role="tab" aria-selected={teil === 'helden'} className={teil === 'helden' ? 'an' : ''} onClick={() => setTeil('helden')}>
+                    Helden <span className="lq-zahl lq-zahl-gruen">{ansicht.kinder.length}</span>
+                  </button>
+                </div>
+              )}
+              {(!reiter || teil === 'dorf') && aufgabe}
+              {reiter && teil !== 'helden' ? null : ansicht.kinder.length ? (
+                <ul className="lq-helden">
+                  {ansicht.kinder.map((k, i) => (
+                    <li key={`${k.name}:${i}`} className={k.ich ? 'ich' : ''}>
+                      <AvatarBild avatar={k.avatar} className="lq-helden-bild" />
+                      <span>{k.name}</span>
+                      {k.ich && <small>Du</small>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="lq-leer">In deiner Klasse ist noch niemand.</p>
+              )}
+            </>
+          ),
+        })}
     </section>
   );
 }

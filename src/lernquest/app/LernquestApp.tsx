@@ -1269,8 +1269,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         aktion={aktion}
         dorfAn={!!dorfInfo?.an}
         aufgabe={<KlassenAufgabeBox stand={stand} />}
-        dorf={(mitschueler) => (
-          <DorfBox aktion={aktion} stand={stand} setStand={setStand} mitschueler={mitschueler} zeltStart={!!screen.zelt} hausStart={!!screen.haus} onDorf={setDorfInfo} onZimmer={(platz) => hinein({ kind: 'zimmer', platz, gross: screen.gross !== undefined })} onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse', gross: screen.gross !== undefined })} gross={screen.gross} onGross={(gross) => setScreen({ kind: 'klasse', gross })} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} />
+        dorf={(seite) => (
+          <DorfBox {...seite} aktion={aktion} stand={stand} setStand={setStand} zeltStart={!!screen.zelt} hausStart={!!screen.haus} onDorf={setDorfInfo} onZimmer={(platz) => hinein({ kind: 'zimmer', platz, gross: screen.gross !== undefined })} onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse', gross: screen.gross !== undefined })} gross={screen.gross} onGross={(gross) => setScreen({ kind: 'klasse', gross })} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} />
         )}
       />,
     );
