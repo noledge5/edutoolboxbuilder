@@ -1230,12 +1230,14 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     return rahmen(<LadenSeite start={screen.slot} daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held', fach: screen.fach }, 'zurueck')} />);
   }
   if (screen.kind === 'ueben') {
+    const hier = regionen.find((r) => r.stationen.some((s) => s.zustand === 'aktuell')) ?? regionen.at(-1);
     return rahmen(
       <UebenSeite
         ansicht={screen.ansicht}
         setAnsicht={(ansicht) => setScreen({ kind: 'ueben', ansicht })}
         kind={sitzung.kind}
         stand={stand}
+        welt={hier ? weltVon(hier.id, hier.nummer).id : 'wiese'}
         pakete={pakete}
         dran={dueCount}
         morgen={morgen}

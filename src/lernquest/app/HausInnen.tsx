@@ -1,7 +1,7 @@
 // Inside a house (23.12.2026): the own one to furnish (tap a piece, tap a place), a classmate's one to look at and to
 // leave a sticker, never text. Rooms are small tile floors (moebel.ts); the server checks what is saved and owned.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { HAUS_STUFEN, hausName } from '../dorf';
+import { HAUS_STUFEN, hausName, istAbend } from '../dorf';
 import { ANBAU_AB, begehbar, BOEDEN, ersterPlatz, frei, GRUESSE, hatMoebel, laufweg, MOEBEL, moebel, moebelPreis, RAUM_DINGE_MAX, RAUM_GROESSE, readAussen, readInnen, WAENDE, type Aussen, type Ding, type GrussArt, type Innen, type Moebel, type MoebelPlatz } from '../moebel';
 import { besuch, gruessen, hausEinrichten, lqText, moebelKaufen, type Besuch } from '../server';
 import type { Avatar } from '../teile';
@@ -17,6 +17,8 @@ import { SymbolBurg, SymbolKarte, SymbolStern, SymbolTruhe } from '../figuren/sy
 import { AbzeichenKarte, Medaille, wofuer } from './Abzeichen';
 import { AvatarBild } from './avatar';
 import { HerzIcon, Meldung, Muenzen, MuenzIcon, SeitenKopf, Seltenheit, type Aktion } from './Held';
+import { Grund } from './HeldBuehne';
+import { ZurueckKnopf } from './ZurueckKnopf';
 import { konfettiHolen, salveAus } from './konfetti';
 import { brumm, flieg } from './feder';
 import { HeldFigur, nurAlsBild } from './heldVektor';
@@ -223,6 +225,18 @@ export const readTrophaeen = (roh: unknown): Trophaeen =>
     return n === 1 || n === 2 || n === 3 ? [[a.id, n]] : [];
   })) : {};
 
+/** The room, or the house from outside, stands on a meadow as if cut open; the sign on it says whose it is (24.12.2026;
+ *  before, a heading over a pale box). */
+function Schau({ kopf, children }: { kopf: ReactNode; children: ReactNode }) {
+  return (
+    <div className="lqd-schau">
+      <Grund id={istAbend(new Date()) ? 'nacht' : 'wiese'} />
+      {children}
+      {kopf}
+    </div>
+  );
+}
+
 /** What a tapped medal says. */
 function Schild({ id, stufe, onZu }: { id: Abzeichen['id']; stufe: number; onZu: () => void }) {
   return (
@@ -250,7 +264,7 @@ const FAECHER: { id: MoebelPlatz | 'zimmer' | 'trophaeen'; label: string }[] = [
 ];
 
 /** The child's own room. Every change shows at once and is saved a moment later (and when leaving). */
-function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: Stand; pakete: Pakete; aktion: Aktion; setStand: (s: Stand) => void }) {
+function Einrichten({ b, kopf, post, stand, pakete, aktion, setStand }: { b: Besuch; kopf: (titel: string) => ReactNode; post: ReactNode; stand: Stand; pakete: Pakete; aktion: Aktion; setStand: (s: Stand) => void }) {
   const besitz = stand.moebel ?? [];
   const n = RAUM_GROESSE[b.haus] ?? RAUM_GROESSE[0];
   const [raum, setRaum] = useState<{ innen: Innen; aussen: Aussen }>(() => ({ innen: readInnen(b.innen, b.haus, besitz), aussen: readAussen(b.aussen) }));
@@ -370,173 +384,174 @@ function Einrichten({ b, stand, pakete, aktion, setStand }: { b: Besuch; stand: 
   return (
     <div className="lqd-zwei">
       <div className="lqd-links">
-      {draus ? (
-        <svg viewBox={`-70 ${-Math.max(130, hausHoehe(b.haus, aussen) + 10)} 140 ${Math.max(130, hausHoehe(b.haus, aussen) + 10) + 40}`} className="lqd-raum lqd-von-aussen" role="img" aria-label={`Dein Haus von außen: ${hausName(b.haus)}`}>
-          <HausEinzeln stufe={b.haus} aussehen={b.aussehen} platz={b.platz} aussen={aussen} />
-        </svg>
-      ) : (
-        <div className="lqd-raum-rahmen">
-          <Raum
-            innen={innen}
-            n={n}
-            avatar={gewaehlt ? undefined : stand.avatar}
-            titel="Dein Zimmer"
-            gewaehlt={gewaehlt}
-            frisch={frisch}
-            abzeichen={abzeichen}
-            alleHaken
-            trophaee={trophaee}
-            onTrophaee={(id) => (ton('tipp'), setGewaehlt(null), setTrophaee(trophaee === id ? null : id))}
-            onDing={(id) => (setTrophaee(null), setGewaehlt(gewaehlt === id ? null : id))}
-            onPlatz={stellen}
-          />
-          {trophaee && !g && <Schild id={trophaee} stufe={abzeichen[trophaee] ?? 0} onZu={() => setTrophaee(null)} />}
-          {g && (
-            <div className="lqd-greifer" role="status">
-              <span>
-                <b>{g.name}</b>
-                <small>Tippe auf einen hellen Platz.</small>
-              </span>
-              <button
-                type="button"
-                className="lq-knopf lq-hell"
-                onClick={() => {
-                  dinge(innen.dinge.filter((d) => d[0] !== g.id));
-                  setGewaehlt(null);
-                  ton('tipp');
-                }}
-              >
-                Wegräumen
-              </button>
-              <button type="button" className="lq-knopf" onClick={() => setGewaehlt(null)}>
-                Fertig
-              </button>
-            </div>
+        <Schau kopf={kopf(draus ? 'Mein Haus' : 'Mein Zimmer')}>
+          {draus ? (
+            <svg viewBox={`-70 ${-Math.max(130, hausHoehe(b.haus, aussen) + 10)} 140 ${Math.max(130, hausHoehe(b.haus, aussen) + 10) + 40}`} className="lqd-raum lqd-von-aussen" role="img" aria-label={`Dein Haus von außen: ${hausName(b.haus)}`}>
+              <HausEinzeln stufe={b.haus} aussehen={b.aussehen} platz={b.platz} aussen={aussen} />
+            </svg>
+          ) : (
+              <Raum
+                innen={innen}
+                n={n}
+                avatar={gewaehlt ? undefined : stand.avatar}
+                titel="Dein Zimmer"
+                gewaehlt={gewaehlt}
+                frisch={frisch}
+                abzeichen={abzeichen}
+                alleHaken
+                trophaee={trophaee}
+                onTrophaee={(id) => (ton('tipp'), setGewaehlt(null), setTrophaee(trophaee === id ? null : id))}
+                onDing={(id) => (setTrophaee(null), setGewaehlt(gewaehlt === id ? null : id))}
+                onPlatz={stellen}
+              />
           )}
-        </div>
-      )}
-      <Meldung text={msg} nochmal={offen.current ? senden : undefined} />
+        </Schau>
+        {trophaee && !g && !draus && <Schild id={trophaee} stufe={abzeichen[trophaee] ?? 0} onZu={() => setTrophaee(null)} />}
+        {g && (
+          <div className="lqd-greifer" role="status">
+            <span>
+              <b>{g.name}</b>
+              <small>Tippe auf einen hellen Platz.</small>
+            </span>
+            <button
+              type="button"
+              className="lq-knopf lq-hell"
+              onClick={() => {
+                dinge(innen.dinge.filter((d) => d[0] !== g.id));
+                setGewaehlt(null);
+                ton('tipp');
+              }}
+            >
+              Wegräumen
+            </button>
+            <button type="button" className="lq-knopf" onClick={() => setGewaehlt(null)}>
+              Fertig
+            </button>
+          </div>
+        )}
+        <Meldung text={msg} nochmal={offen.current ? senden : undefined} />
       </div>
       <div className="lqd-rechts">
-      <div className="lq-faecher lq-faecher-alle" role="tablist" aria-label="Einrichten">
-        {FAECHER.filter((f) => f.id !== 'anbau' || stand.anbauten).map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            role="tab"
-            aria-selected={f.id === fach}
-            className={f.id === fach ? 'an' : ''}
-            onClick={() => {
-              setFach(f.id);
-              setGewaehlt(null);
-              setKauf(null);
-            }}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-      {fach === 'trophaeen' ? (
-        <AbzeichenKarte stand={stand} pakete={pakete} />
-      ) : fach === 'zimmer' ? (
-        <div className="lq-gestalten">
-          {(
-            [
-              ['boden', 'Boden', BOEDEN],
-              ['wand', 'Wände', WAENDE],
-            ] as const
-          ).map(([teil, name, wahl]) => (
-            <fieldset key={teil} className="lq-gestalten-teil">
-              <legend>{name}</legend>
-              <div className="lq-gestalten-wahl">
-                {wahl.map((w, k) => (
-                  <button key={w.name} type="button" className="lq-wahl" aria-pressed={innen[teil] === k} disabled={w.ab > b.haus} onClick={() => (ton('stoff'), aendern({ ...raum, innen: { ...innen, [teil]: k } }))}>
-                    <span className="lq-muster" style={{ background: `linear-gradient(90deg, ${RAUM_MUSTER[teil][k][0]} 50%, ${RAUM_MUSTER[teil][k][1]} 50%)` }} aria-hidden />
-                    <span>{w.name}</span>
-                    {w.ab > b.haus && <small>ab {HAUS_STUFEN[w.ab].name}</small>}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+        {post}
+        <div className="lq-faecher lq-faecher-alle" role="tablist" aria-label="Einrichten">
+          {FAECHER.filter((f) => f.id !== 'anbau' || stand.anbauten).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              role="tab"
+              aria-selected={f.id === fach}
+              className={f.id === fach ? 'an' : ''}
+              onClick={() => {
+                setFach(f.id);
+                setGewaehlt(null);
+                setKauf(null);
+              }}
+            >
+              {f.label}
+            </button>
           ))}
-          {b.haus < RAUM_GROESSE.length - 1 && <p className="lq-klein">Jede Haus-Stufe macht dein Zimmer größer.</p>}
         </div>
-      ) : (
-        <>
-          <div className="lqd-waren" role="tabpanel">
-            {meine.map((m) =>
-              fach === 'aussen' ? (
-                <div key={m.id} data-ware={m.id} className={`lqd-ware lq-s-${m.seltenheit}`}>
-                  <MoebelBild id={m.id} />
-                  <span>{m.name}</span>
-                  <span className="lqd-seiten">
-                    {(['vorne', 'hinten'] as const).map((wo, i) => (
-                      <button key={wo} type="button" aria-pressed={aussen[i] === m.id} aria-label={`${m.name} ${wo} hinstellen`} onClick={() => draussen(m, i as 0 | 1)}>
-                        {wo}
-                      </button>
-                    ))}
-                  </span>
-                </div>
-              ) : fach === 'anbau' ? (
-                <button key={m.id} type="button" data-ware={m.id} className={`lqd-ware lq-s-${m.seltenheit}`} aria-pressed={aussen.includes(m.id)} disabled={b.haus < ANBAU_AB} onClick={() => anbauen(m)}>
-                  <MoebelBild id={m.id} />
-                  <span>{m.name}</span>
-                  <small>{aussen.includes(m.id) ? 'angebaut' : m.platz === 'dach' ? 'aufs Dach' : 'neben das Haus'}</small>
-                </button>
-              ) : (
-                <button key={m.id} type="button" data-ware={m.id} className={`lqd-ware lq-s-${m.seltenheit}`} aria-pressed={gewaehlt === m.id} onClick={(e) => ausFach(m, e.currentTarget)}>
-                  <MoebelBild id={m.id} />
-                  <span>{m.name}</span>
-                  <small>{innen.dinge.some((d) => d[0] === m.id) ? 'steht' : 'im Lager'}</small>
-                </button>
-              ),
-            )}
-          </div>
-          {!meine.length && <p className="lq-leer">Hier hast du noch nichts. Truhen, Schmiede und Geschichten bringen Neues.</p>}
-          {imLaden.length > 0 && (
-            <section className="lqd-kaufen">
-              <div className="lq-zeile-zwischen">
-                <h2>Zu kaufen</h2>
-                <Muenzen n={stand.muenzen} />
-              </div>
-              <div className="lqd-waren">
-                {imLaden.map((m) => {
-                  const preis = moebelPreis(m)!;
-                  return (
-                    <button key={m.id} type="button" className={`lqd-ware lq-s-${m.seltenheit}`} aria-pressed={kauf === m.id} onClick={() => setKauf(kauf === m.id ? null : m.id)}>
-                      <MoebelBild id={m.id} />
-                      <span>{m.name}</span>
-                      <small className={preis > stand.muenzen ? 'lqd-zu-teuer' : ''}>
-                        <MuenzIcon /> {preis}
-                      </small>
+        {fach === 'trophaeen' ? (
+          <AbzeichenKarte stand={stand} pakete={pakete} />
+        ) : fach === 'zimmer' ? (
+          <div className="lq-gestalten">
+            {(
+              [
+                ['boden', 'Boden', BOEDEN],
+                ['wand', 'Wände', WAENDE],
+              ] as const
+            ).map(([teil, name, wahl]) => (
+              <fieldset key={teil} className="lq-gestalten-teil">
+                <legend>{name}</legend>
+                <div className="lq-gestalten-wahl">
+                  {wahl.map((w, k) => (
+                    <button key={w.name} type="button" className="lq-wahl" aria-pressed={innen[teil] === k} disabled={w.ab > b.haus} onClick={() => (ton('stoff'), aendern({ ...raum, innen: { ...innen, [teil]: k } }))}>
+                      <span className="lq-muster" style={{ background: `linear-gradient(90deg, ${RAUM_MUSTER[teil][k][0]} 50%, ${RAUM_MUSTER[teil][k][1]} 50%)` }} aria-hidden />
+                      <span>{w.name}</span>
+                      {w.ab > b.haus && <small>ab {HAUS_STUFEN[w.ab].name}</small>}
                     </button>
-                  );
-                })}
-              </div>
-              {rest > 0 && <p className="lq-klein">{rest === 1 ? '1 weiteres Stück gibt' : `${rest} weitere Stücke gibt`} es nur aus Truhen, Schmiede und Geschichten.</p>}
-            </section>
-          )}
-          {(() => {
-            const m = moebel(kauf);
-            const preis = m && moebelPreis(m);
-            if (!m || !preis) return null;
-            return (
-              <div className="lqd-greifer lqd-kasse" role="group" aria-label={`${m.name} kaufen`}>
-                <span>
-                  <b>{m.name}</b>
-                  <Seltenheit s={m.seltenheit} />
-                </span>
-                <button type="button" className="lq-knopf lq-gold" disabled={busy || preis > stand.muenzen} onClick={() => void kaufen(m)}>
-                  <MuenzIcon /> {preis > stand.muenzen ? `${preis - stand.muenzen} fehlen` : `Für ${preis} kaufen`}
-                </button>
-                <button type="button" className="lq-knopf lq-hell" onClick={() => setKauf(null)}>
-                  Nein
-                </button>
-              </div>
-            );
-          })()}
-        </>
-      )}
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+            {b.haus < RAUM_GROESSE.length - 1 && <p className="lq-klein">Jede Haus-Stufe macht dein Zimmer größer.</p>}
+          </div>
+        ) : (
+          <>
+            <div className="lqd-waren" role="tabpanel">
+              {meine.map((m) =>
+                fach === 'aussen' ? (
+                  <div key={m.id} data-ware={m.id} className={`lqd-ware lq-s-${m.seltenheit}`}>
+                    <MoebelBild id={m.id} />
+                    <span>{m.name}</span>
+                    <span className="lqd-seiten">
+                      {(['vorne', 'hinten'] as const).map((wo, i) => (
+                        <button key={wo} type="button" aria-pressed={aussen[i] === m.id} aria-label={`${m.name} ${wo} hinstellen`} onClick={() => draussen(m, i as 0 | 1)}>
+                          {wo}
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                ) : fach === 'anbau' ? (
+                  <button key={m.id} type="button" data-ware={m.id} className={`lqd-ware lq-s-${m.seltenheit}`} aria-pressed={aussen.includes(m.id)} disabled={b.haus < ANBAU_AB} onClick={() => anbauen(m)}>
+                    <MoebelBild id={m.id} />
+                    <span>{m.name}</span>
+                    <small>{aussen.includes(m.id) ? 'angebaut' : m.platz === 'dach' ? 'aufs Dach' : 'neben das Haus'}</small>
+                  </button>
+                ) : (
+                  <button key={m.id} type="button" data-ware={m.id} className={`lqd-ware lq-s-${m.seltenheit}`} aria-pressed={gewaehlt === m.id} onClick={(e) => ausFach(m, e.currentTarget)}>
+                    <MoebelBild id={m.id} />
+                    <span>{m.name}</span>
+                    <small>{innen.dinge.some((d) => d[0] === m.id) ? 'steht' : 'im Lager'}</small>
+                  </button>
+                ),
+              )}
+            </div>
+            {!meine.length && <p className="lq-leer">Hier hast du noch nichts. Truhen, Schmiede und Geschichten bringen Neues.</p>}
+            {imLaden.length > 0 && (
+              <section className="lqd-kaufen">
+                <div className="lq-zeile-zwischen">
+                  <h2>Zu kaufen</h2>
+                  <Muenzen n={stand.muenzen} />
+                </div>
+                <div className="lqd-waren">
+                  {imLaden.map((m) => {
+                    const preis = moebelPreis(m)!;
+                    return (
+                      <button key={m.id} type="button" className={`lqd-ware lq-s-${m.seltenheit}`} aria-pressed={kauf === m.id} onClick={() => setKauf(kauf === m.id ? null : m.id)}>
+                        <MoebelBild id={m.id} />
+                        <span>{m.name}</span>
+                        <small className={preis > stand.muenzen ? 'lqd-zu-teuer' : ''}>
+                          <MuenzIcon /> {preis}
+                        </small>
+                      </button>
+                    );
+                  })}
+                </div>
+                {rest > 0 && <p className="lq-klein">{rest === 1 ? '1 weiteres Stück gibt' : `${rest} weitere Stücke gibt`} es nur aus Truhen, Schmiede und Geschichten.</p>}
+              </section>
+            )}
+            {(() => {
+              const m = moebel(kauf);
+              const preis = m && moebelPreis(m);
+              if (!m || !preis) return null;
+              return (
+                <div className="lqd-greifer lqd-kasse" role="group" aria-label={`${m.name} kaufen`}>
+                  <span>
+                    <b>{m.name}</b>
+                    <Seltenheit s={m.seltenheit} />
+                  </span>
+                  <button type="button" className="lq-knopf lq-gold" disabled={busy || preis > stand.muenzen} onClick={() => void kaufen(m)}>
+                    <MuenzIcon /> {preis > stand.muenzen ? `${preis - stand.muenzen} fehlen` : `Für ${preis} kaufen`}
+                  </button>
+                  <button type="button" className="lq-knopf lq-hell" onClick={() => setKauf(null)}>
+                    Nein
+                  </button>
+                </div>
+              );
+            })()}
+          </>
+        )}
       </div>
     </div>
   );
@@ -561,7 +576,7 @@ const GrussBild = ({ art }: { art: GrussArt }) =>
     </svg>
   );
 
-function Besucht({ b, setB, stand, aktion }: { b: Besuch; setB: (b: Besuch) => void; stand: Stand; aktion: Aktion }) {
+function Besucht({ b, kopf, setB, stand, aktion }: { b: Besuch; kopf: ReactNode; setB: (b: Besuch) => void; stand: Stand; aktion: Aktion }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const n = RAUM_GROESSE[b.haus] ?? RAUM_GROESSE[0];
@@ -586,63 +601,65 @@ function Besucht({ b, setB, stand, aktion }: { b: Besuch; setB: (b: Besuch) => v
   };
   return (
     <div className="lqd-zwei">
-      <div className="lqd-links lqd-raum-rahmen">
-        <Raum innen={innen} n={n} avatar={b.avatar} gast={stand.avatar} titel={`Das Zimmer von ${b.name}`} abzeichen={errungen.length ? abzeichen : undefined} trophaee={trophaee} onTrophaee={(id) => (ton('tipp'), setTrophaee(trophaee === id ? null : id))} />
+      <div className="lqd-links">
+        <Schau kopf={kopf}>
+          <Raum innen={innen} n={n} avatar={b.avatar} gast={stand.avatar} titel={`Das Zimmer von ${b.name}`} abzeichen={errungen.length ? abzeichen : undefined} trophaee={trophaee} onTrophaee={(id) => (ton('tipp'), setTrophaee(trophaee === id ? null : id))} />
+        </Schau>
         {trophaee && <Schild id={trophaee} stufe={abzeichen[trophaee] ?? 0} onZu={() => setTrophaee(null)} />}
       </div>
       <div className="lqd-rechts">
-      <div className="lqd-steckbrief">
-        <svg viewBox="-70 -130 140 170" className="lqd-klein-haus" role="img" aria-label={`${hausName(b.haus)} von außen`}>
-          <HausEinzeln stufe={b.haus} aussehen={b.aussehen} platz={b.platz} aussen={readAussen(b.aussen)} />
-        </svg>
-      <ul className="lqd-regal" aria-label={`Was ${b.name} geschafft hat`}>
-        {(
-          [
-            [b.waechter, 'Wächter besiegt', SymbolBurg],
-            [b.quests, 'Kapitel erlebt', SymbolKarte],
-            [b.sammlung, 'Dinge gesammelt', SymbolTruhe],
-          ] as const
-        ).map(([zahl, text, Bild]) => (
-          <li key={text}>
-            <Bild groesse={26} />
-            <b>{zahl}</b>
-            <span>{text}</span>
-          </li>
-        ))}
-      </ul>
-      </div>
-      {errungen.length > 0 && (
-        <section className="lq-box lqd-trophaeen" aria-label={`Auszeichnungen von ${b.name}`}>
-          <h2>Trophäenwand</h2>
-          <ul>
-            {errungen.map((a) => (
-              <li key={a.id}>
-                <Medaille id={a.id} stufe={abzeichen[a.id]!} groesse={48} />
-                <b>{a.name}</b>
-                <span>{wofuer(a.id, abzeichen[a.id]!)}</span>
+        <div className="lqd-steckbrief">
+          <svg viewBox="-70 -130 140 170" className="lqd-klein-haus" role="img" aria-label={`${hausName(b.haus)} von außen`}>
+            <HausEinzeln stufe={b.haus} aussehen={b.aussehen} platz={b.platz} aussen={readAussen(b.aussen)} />
+          </svg>
+          <ul className="lqd-regal" aria-label={`Was ${b.name} geschafft hat`}>
+            {(
+              [
+                [b.waechter, 'Wächter besiegt', SymbolBurg],
+                [b.quests, 'Kapitel erlebt', SymbolKarte],
+                [b.sammlung, 'Dinge gesammelt', SymbolTruhe],
+              ] as const
+            ).map(([zahl, text, Bild]) => (
+              <li key={text}>
+                <Bild groesse={26} />
+                <b>{zahl}</b>
+                <span>{text}</span>
               </li>
             ))}
           </ul>
-        </section>
-      )}
-      <section className="lq-box lqd-gruss" ref={box}>
-        <h2>{b.gegruesst ? 'Dein Sticker klebt an der Tür' : 'Einen Sticker dalassen'}</h2>
-        <Meldung text={msg} />
-        {b.gegruesst ? (
-          <p role="status">{b.name} sieht ihn beim nächsten Besuch zu Hause.</p>
-        ) : b.rest < 1 ? (
-          <p>Für heute hast du genug Sticker verteilt. Morgen geht es weiter.</p>
-        ) : (
-          <div className="lqd-sticker-wahl">
-            {GRUESSE.map((x) => (
-              <button key={x.art} type="button" disabled={busy} onClick={() => void gruss(x.art)}>
-                <GrussBild art={x.art} />
-                {x.text}
-              </button>
-            ))}
-          </div>
+        </div>
+        {errungen.length > 0 && (
+          <section className="lq-box lqd-trophaeen" aria-label={`Auszeichnungen von ${b.name}`}>
+            <h2>Trophäenwand</h2>
+            <ul>
+              {errungen.map((a) => (
+                <li key={a.id}>
+                  <Medaille id={a.id} stufe={abzeichen[a.id]!} groesse={48} />
+                  <b>{a.name}</b>
+                  <span>{wofuer(a.id, abzeichen[a.id]!)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-      </section>
+        <section className="lq-box lqd-gruss" ref={box}>
+          <h2>{b.gegruesst ? 'Dein Sticker klebt an der Tür' : 'Einen Sticker dalassen'}</h2>
+          <Meldung text={msg} />
+          {b.gegruesst ? (
+            <p role="status">{b.name} sieht ihn beim nächsten Besuch zu Hause.</p>
+          ) : b.rest < 1 ? (
+            <p>Für heute hast du genug Sticker verteilt. Morgen geht es weiter.</p>
+          ) : (
+            <div className="lqd-sticker-wahl">
+              {GRUESSE.map((x) => (
+                <button key={x.art} type="button" disabled={busy} onClick={() => void gruss(x.art)}>
+                  <GrussBild art={x.art} />
+                  {x.text}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
@@ -660,23 +677,32 @@ export function HausInnenSeite({ platz, stand, pakete, aktion, setStand, onZurue
     laden();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [platz]);
+  const kopf = (name: string) => b && (
+    <>
+      <ZurueckKnopf wohin="Zum Dorf" onClick={onZurueck} />
+      <div className="lq-hb-schild">
+        <h1>{name}</h1>
+        <span>{b.ich ? hausName(b.haus) : `Heldenstufe ${b.heldenstufe} · ${titel(b.heldenstufe)}`}</span>
+      </div>
+    </>
+  );
+  const post = b?.ich && b.gruesse.length > 0 && (
+    <ul className="lqd-post" aria-label="Sticker an deiner Tür">
+      {b.gruesse.slice(0, 6).map((x, i) => (
+        <li key={i}>
+          <GrussBild art={x.art} />
+          <span>
+            <b>{x.von}</b> {GRUESSE.find((y) => y.art === x.art)?.text}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <div className="lqd-zimmer">
-      <SeitenKopf titel={!b ? 'Moment …' : b.ich ? 'Mein Zimmer' : `Bei ${b.name}`} onZurueck={onZurueck} zurueck="Zum Dorf" kicker={b ? (b.ich ? hausName(b.haus) : `Heldenstufe ${b.heldenstufe} · ${titel(b.heldenstufe)}`) : 'Haus'} />
+      {!b && <SeitenKopf titel="Moment …" onZurueck={onZurueck} zurueck="Zum Dorf" kicker="Haus" />}
       <Meldung text={msg} nochmal={b ? undefined : laden} />
-      {b?.ich && b.gruesse.length > 0 && (
-        <ul className="lqd-post" aria-label="Sticker an deiner Tür">
-          {b.gruesse.slice(0, 6).map((x, i) => (
-            <li key={i}>
-              <GrussBild art={x.art} />
-              <span>
-                <b>{x.von}</b> {GRUESSE.find((y) => y.art === x.art)?.text}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {b && (b.ich ? <Einrichten b={b} stand={stand} pakete={pakete} aktion={aktion} setStand={setStand} /> : <Besucht b={b} setB={setB} stand={stand} aktion={aktion} />)}
+      {b && (b.ich ? <Einrichten b={b} kopf={kopf} post={post} stand={stand} pakete={pakete} aktion={aktion} setStand={setStand} /> : <Besucht b={b} kopf={kopf(`Bei ${b.name}`)} setB={setB} stand={stand} aktion={aktion} />)}
     </div>
   );
 }

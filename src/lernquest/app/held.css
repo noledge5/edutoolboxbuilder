@@ -79,7 +79,9 @@
 .mit-kulisse > .lq-hb-schild {
   max-width: 44%;
 }
+.lq-hb-schild h1,
 .lq-hb-schild strong {
+  margin: 0;
   font:
     600 var(--lq-t-gross) Fredoka,
     sans-serif;

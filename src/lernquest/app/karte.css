@@ -683,8 +683,59 @@ button.lq-karten-knopf:active {
   flex-direction: column;
   gap: var(--lq-a-4);
   width: 100%;
-  max-width: 640px;
+  --spalte: 640px;
+  max-width: var(--spalte);
   align-self: center;
+}
+.lq-ueben-inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-4);
+}
+/* The way of the day as a scene: from edge to edge on a phone, else as wide as what is below it. */
+.lq-ueben-szene {
+  --lauf: 0s;
+  flex: none;
+  height: clamp(180px, 29svh, 270px);
+  max-height: none;
+  margin: calc(-1 * var(--lq-a-4)) calc(-1 * var(--lq-a-4)) 0;
+  border-radius: 0 0 var(--lq-r) var(--lq-r);
+  clip-path: none;
+  overflow: hidden;
+}
+.lq-ueben-szene .lq-hb-schild {
+  max-width: 60%;
+}
+.lq-ueben-held {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transition: transform 0.9s cubic-bezier(0.32, 0, 0.36, 1);
+}
+@media (min-width: 700px) {
+  .lq-ueben-szene {
+    height: clamp(136px, 29svh, 270px);
+    margin: 0;
+    border-radius: var(--lq-r);
+  }
+}
+@media (min-width: 840px) {
+  .lq-ueben {
+    --spalte: 1040px;
+  }
+  .lq-ueben .lq-aufgaben-reiter {
+    align-self: center;
+    width: 400px;
+  }
+  .lq-ueben-inhalt {
+    display: block;
+    columns: 2;
+    column-gap: var(--lq-a-5);
+  }
+  .lq-ueben-inhalt > * {
+    break-inside: avoid;
+    margin-bottom: var(--lq-a-4);
+  }
 }
 .lq-ueben-zeile {
   display: grid;

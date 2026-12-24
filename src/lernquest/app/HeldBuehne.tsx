@@ -21,7 +21,7 @@ const TIPP_BEWEGUNG = ['hallo', 'huepfen', 'jubeln', 'wirbel', 'nicken'];
 const KLEIN = 148;
 
 /** The background filling the stage: the ground stays at the bottom, the sky is cut. A new one comes up over the old one. */
-function Grund({ id }: { id: string }) {
+export function Grund({ id }: { id: string }) {
   const el = useRef<HTMLSpanElement>(null);
   const [alt, setAlt] = useState(id);
   useLayoutEffect(() => {

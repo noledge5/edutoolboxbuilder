@@ -190,7 +190,7 @@ export function Combo({ serie }: { serie: number }) {
 }
 
 /** A post by the way for every exercise: its pennant goes up when the hero has passed it; the last one is the goal. */
-function Posten({ x, da, letzter }: { x: number; da: boolean; letzter: boolean }) {
+export function Posten({ x, da, letzter }: { x: number; da: boolean; letzter: boolean }) {
   return (
     <g transform={`translate(${x.toFixed(1)} -9) scale(${letzter ? 1.5 : 1})`} className={`lqr-posten${da ? ' da' : ''}`}>
       <ellipse cx={3} cy={0} rx={9} ry={2.4} fill={P.schatten} opacity={0.2} />

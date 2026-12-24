@@ -85,30 +85,37 @@ export function TagesPfad({ stand, avatar, kurz = false, schritt }: { stand: Sta
           )}
         </span>
       )}
-      <ol className="lq-tagespfad-liste">
-        {w.halte.map((h) => (
-          <li key={h.id} className={h.ok ? 'ok' : ''}>
-            <span className="lq-aufgabe-icon" aria-hidden="true">
-              {h.ok ? <HakenIcon /> : <AufgabeIcon art={zaehlerVon(h.id)} />}
-            </span>
-            <span className="lq-aufgabe-text">
-              {h.text}
-              {h.ok && <span className="lq-unsichtbar"> (geschafft)</span>}
-              {!h.ok && h.ziel > 1 && (
-                <small>
-                  {h.n} von {h.ziel}
-                </small>
-              )}
-            </span>
-            {/* With a coin, so it says what it is (decided in the Varianten-Labor 05.12.2026; before a bare „+15“). */}
-            <small className="lq-gold-zahl lq-mit-muenze">
-              <SymbolMuenze groesse={20} />+{AUFGABE_MUENZEN}
-              <span className="lq-unsichtbar"> Münzen</span>
-            </small>
-          </li>
-        ))}
-      </ol>
+      <TagesListe stand={stand} />
     </div>
+  );
+}
+
+/** The three tasks in words, each with its coins. */
+export function TagesListe({ stand }: { stand: Stand }) {
+  return (
+    <ol className="lq-tagespfad-liste">
+      {tagesWeg(stand.aufgaben, heute()).halte.map((h) => (
+        <li key={h.id} className={h.ok ? 'ok' : ''}>
+          <span className="lq-aufgabe-icon" aria-hidden="true">
+            {h.ok ? <HakenIcon /> : <AufgabeIcon art={zaehlerVon(h.id)} />}
+          </span>
+          <span className="lq-aufgabe-text">
+            {h.text}
+            {h.ok && <span className="lq-unsichtbar"> (geschafft)</span>}
+            {!h.ok && h.ziel > 1 && (
+              <small>
+                {h.n} von {h.ziel}
+              </small>
+            )}
+          </span>
+          {/* With a coin, so it says what it is (decided in the Varianten-Labor 05.12.2026; before a bare „+15“). */}
+          <small className="lq-gold-zahl lq-mit-muenze">
+            <SymbolMuenze groesse={20} />+{AUFGABE_MUENZEN}
+            <span className="lq-unsichtbar"> Münzen</span>
+          </small>
+        </li>
+      ))}
+    </ol>
   );
 }
 
