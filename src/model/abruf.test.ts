@@ -31,6 +31,12 @@ describe('Abruf aus früheren Stunden', () => {
     expect(qs[0].q).toContain('ausleihen');
   });
 
+  it('mischt in Englisch Fragen und Vokabeln und fragt in der Sprache des Blatts', () => {
+    const e = lesson('Stunde 1', true, createBlock('merksatz', { text: 'We say [[past]] after the hour.' }), createBlock('open', { prompt: 'Name two subjects.', solution: 'Maths and Art' }), createBlock('vocab', { rows: 'ruler | | Lineal |\npencil | | Bleistift |' }));
+    e.doc.lang = 'en';
+    expect(recallQuestions([e]).map((q) => q.q)).toEqual(['Complete: We say … after the hour.', 'In English: Lineal', 'Name two subjects.']);
+  });
+
   it('schreibt die Zeilen des Bausteins und liest sie wieder', () => {
     const items = warmupItems([{ q: 'Was ist A | B?', a: 'c', where: 'Modul 1 · Stunde 4' }, { q: 'Nenne D.', a: 'd', where: 'Stunde 2' }], 'de');
     expect(items).toBe('Was ist A / B? | c | Modul 1 · Stunde 4\nNenne D. | d | Stunde 2');

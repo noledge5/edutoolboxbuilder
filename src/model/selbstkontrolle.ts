@@ -29,7 +29,7 @@ const plain = (s: string) =>
     .trim();
 /** One after the other in a line: a full stop at the end would stand before the next sign. */
 export const controlLine = (answers: string[]) => {
-  const list = answers.map((a) => (/[^.]\.$/.test(a) ? a.slice(0, -1) : a));
+  const list = answers.map((a) => (/[^.]\.$/.test(a) ? a.slice(0, -1) : a).replace(/ – /g, '\u00a0–\u00a0'));
   return list.join(list.some((a) => /[,:;]/.test(a)) || answers.some((a) => a.split(' ').length > 3) ? '; ' : ', ');
 };
 const isWord = (a: string) => a.length <= 24 && a.split(' ').length <= 3;
@@ -84,6 +84,8 @@ function sheetEntries(doc: Doc, front: number): ControlEntry[] {
   for (let p = front; p < doc.pages.length && (p === front || doc.pages[p].back); p++) {
     const nums = taskNumbers(doc.pages[p], taskStart(doc.pages, p));
     doc.pages[p].blocks.forEach((b, i) => {
+      // A Knicktest shows its own solutions behind the fold.
+      if (b.type === 'foldtest' && str(b.props.mode) !== 'test') return;
       if (nums[i]) out.push({ num: nums[i], ...answersOf(b, doc.lang) });
       else if (b.type === 'merksatz') {
         const answers = segments(str(b.props.text)).flatMap((s) => (s.solution ? [plain(s.solution)] : []));

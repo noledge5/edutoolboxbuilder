@@ -19,7 +19,7 @@ import type { Module } from './types';
 function taskText(b: Block): string {
   const prompt = slideText(str(b.props.prompt));
   const more = prompt.length > 28 ? '' : slideText(str(b.props.text) || str(b.props.items) || str(b.props.left)).replace(/\s*\n\s*/g, ', ');
-  return [prompt, more.length > 70 ? `${more.slice(0, 68).trimEnd()} …` : more].filter(Boolean).join(' ') || BLOCK_TYPES[b.type].label;
+  return [prompt, more.length > 70 ? `${more.slice(0, 68).trimEnd()} …` : more].filter(Boolean).join(' ').replace(/…\s*\./g, '…') || BLOCK_TYPES[b.type].label;
 }
 
 interface PracticeDialogProps {
@@ -42,11 +42,11 @@ export function PracticeDialog({ module: m, earlier, onCreate, onClose }: Practi
   const mix = useMemo(() => mixPractice(tasks, minutes, seed), [tasks, minutes, seed]);
   const chosen = mix.filter((t) => !off.has(t.block.id));
   const sum = chosen.reduce((n, t) => n + t.minutes, 0);
-  const recall = practiceRecall(lessons, chosen, seed, m.lang);
-  const count = recall ? recall.split('\n').length : 0;
   const wordTest = useMemo(() => practiceWords(lessons, seed), [lessons, seed]);
   const [withWords, setWithWords] = useState(true);
   const words = withWords ? wordTest : null;
+  const recall = practiceRecall(lessons, chosen, seed, m.lang, !!words);
+  const count = recall ? recall.split('\n').length : 0;
   const age = ageOf(m.grade);
   const total = sum + count + (words ? taskMinutes(words, age) : 0);
   const redraw = () => {

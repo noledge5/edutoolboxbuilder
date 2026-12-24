@@ -37,6 +37,7 @@ import { Canvas } from './Canvas';
 import { nextCut } from './fit';
 import { dropTargetAt, sameDrop } from './drop';
 import { ghostBesideCursor } from './ghostModifier';
+import { errorText } from '../ui/errorText';
 import { coherence } from '../model/coherence';
 import { subjectStart } from '../model/fachstart';
 import { addForLearning, warmupProps, type Sign } from '../model/lerncheck';
@@ -111,8 +112,6 @@ const flowWhere = (d: Doc, p: number, to: ops.FlowTo) =>
 
 /** Words of the notice for blocks put into the Ablage: "Lückentext liegt" or "3 Bausteine liegen". */
 const lieIn = (label: string, n: number) => `${label} ${n === 1 ? 'liegt' : 'liegen'} in der Ablage`;
-
-export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export interface EditorProps {
   initialDoc: Doc;

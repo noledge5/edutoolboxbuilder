@@ -1,15 +1,13 @@
 // "Mit KI erzeugen" in the picture dialog: describe the picture, choose a style and shape, get two suggestions, take one.
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Check, KeyRound, LoaderCircle, Sparkles } from 'lucide-react';
 import { Icon } from '../icons';
+import { AiGradeContext } from './gradeContext';
 import { AiSettingsDialog } from './AiSettingsDialog';
 import { defaultStyle, fileOfDataUrl, IMAGE_STYLES, imagePrompt, keepStyle, runImages, type ImageAspect, type ImageStyle, type MadeImage } from './images';
 import { dollars } from './prices';
 import { IMAGE_CHOICES, imageKeyOf } from './settings';
 import { useAiSettings } from './useAi';
-
-/** The grade of what is being edited (for the default picture style); set by the app. */
-export const AiGradeContext = createContext<number | undefined>(undefined);
 
 const ASPECTS: { v: ImageAspect; l: string }[] = [
   { v: '1:1', l: 'Quadrat' },

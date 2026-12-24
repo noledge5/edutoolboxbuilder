@@ -80,10 +80,21 @@ it('fragt im Rückblick nichts, was schon als Aufgabe auf dem Blatt steht', () =
   const [first] = practiceTasks(lessons);
   expect(practiceRecall(lessons, [first], 0, 'de')).toBe('Warum regnet es am Westhang? | Weil es dort regnet. | Stunde 1');
   expect(practiceRecall(lessons, practiceTasks(lessons), 0, 'de')).toBe('');
+  // What only its old sheet explains is asked nowhere.
+  const versuch = [earlier('Stunde 1', [mc('Unsere Vorhersage: Welches Glas wird wärmer?'), open('Welches Glas war am Ende wärmer?')])];
+  expect(practiceTasks(versuch)).toEqual([]);
+  expect(practiceRecall(versuch, [], 0, 'de')).not.toContain('Vorhersage');
+  // With a Knicktest on the sheet the recall leaves the words to it.
+  const words = [earlier('Stunde 1', [createBlock('vocab', { rows: 'ruler | | Lineal |' })])];
+  expect(practiceRecall(words, [], 0, 'de')).not.toBe('');
+  expect(practiceRecall(words, [], 0, 'de', true)).toBe('');
 });
 
 it('nimmt in Englisch Wörter aus den Vokabellisten dazu, wenn es genug sind', () => {
   const vocab = (n: number) => createBlock('vocab', { rows: Array.from({ length: n }, (_, i) => `word${i} | | Wort${i} | `).join('\n') });
+  const fold = createBlock('foldtest', { rows: 'Lineal | ruler\nPause | break' });
+  expect(practiceTasks([earlier('Stunde 1', [fold])])).toHaveLength(1);
+  expect(practiceTasks([earlier('Stunde 1', [fold, vocab(5)])])).toEqual([]);
   expect(practiceWords([earlier('Stunde 1', [vocab(3)])], 0)).toBeNull();
   const b = practiceWords([earlier('Stunde 2', [vocab(5)]), earlier('Stunde 1', [vocab(12)])], 1)!;
   expect(b.type).toBe('foldtest');

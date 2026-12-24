@@ -69,6 +69,9 @@ import './sheet/moreblocks.css';
 import './styles/app.css';
 import './library/library.css';
 import './ui/controls.css';
+// Their views load later (App.tsx), their styles do not: board.css and module.css share rules, so the order counts.
+import './library/module.css';
+import './editor/editor.css';
 import './styles/print.css';
 import { App } from './App';
 import { SperreRahmen } from './sperre/SperreRahmen';

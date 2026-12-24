@@ -5,7 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, MonitorPlay, QrCode, RefreshCw, X } from 'lucide-react';
 import { Icon } from '../icons';
 import { BLOCK_TYPES } from '../model/blockTypes';
-import { SearchButton } from '../library/SearchDialog';
+import { SearchButton } from '../library/SearchButton';
 import type { Competence } from '../library/types';
 import type { Block } from '../model/types';
 import { loadResults, saveResults, type StoredResult } from '../storage/library';

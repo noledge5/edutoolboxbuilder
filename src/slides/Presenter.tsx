@@ -5,6 +5,7 @@
 // presenting goes on (src/library/mitschrift.ts), and ending asks whether to keep it.
 // With the Referentenansicht a second window holds either the slides (for the projector) or the speaker view; both
 // show the same state from here.
+import { enterFullscreen } from './fullscreen';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Maximize, Minus, NotebookText, PenLine, Plus, X } from 'lucide-react';
@@ -55,19 +56,6 @@ const clock = (ms: number) => {
   const m = Math.floor((s % 3600) / 60);
   return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(s % 60).padStart(2, '0')}`;
 };
-
-type FullscreenEl = HTMLElement & { webkitRequestFullscreen?: () => void };
-
-/** Full screen for presenting, where the browser allows it (it needs a click or a key press first). */
-export function enterFullscreen(doc: Document = document) {
-  const el = doc.documentElement as FullscreenEl;
-  try {
-    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-    else el.webkitRequestFullscreen?.();
-  } catch {
-    // Not allowed here (e.g. an iPhone): the slides still fill the window.
-  }
-}
 
 function leaveFullscreen(doc: Document = document) {
   if (doc.fullscreenElement) doc.exitFullscreen().catch(() => {});

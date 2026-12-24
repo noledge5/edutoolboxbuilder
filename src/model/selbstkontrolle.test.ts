@@ -24,6 +24,13 @@ it('nimmt die Lücken des Merksatzes mit, der keine Nummer hat', () => {
   expect(controlWords(d, c).missing).toEqual([]);
 });
 
+it('lässt den Knicktest aus, der seine Lösungen selbst zeigt', () => {
+  const c = createBlock('control', {});
+  const rows = 'Lineal | ruler\nPause | break';
+  expect(controlEntries(doc(page([createBlock('foldtest', { rows }), gap, c])), c.id).map((e) => e.num)).toEqual([2]);
+  expect(controlEntries(doc(page([createBlock('foldtest', { rows, mode: 'test' }), gap, c])), c.id).map((e) => e.num)).toEqual([1, 2]);
+});
+
 it('reiht Antworten ohne doppelte Satzzeichen auf', () => {
   expect(controlLine(['−18', '15'])).toBe('−18, 15');
   expect(controlLine(['Er ist stetig gestiegen.', 'das Glas mit der Folie'])).toBe('Er ist stetig gestiegen; das Glas mit der Folie');

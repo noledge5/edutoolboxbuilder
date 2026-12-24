@@ -28,7 +28,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { Icon } from '../icons';
-import { SearchButton } from '../library/SearchDialog';
+import { SearchButton } from '../library/SearchButton';
 import type { Handout } from '../share/assignment';
 import { topicIcon } from '../topicIcons';
 

@@ -48,7 +48,7 @@
 
 /* — Grades 5–6: rounder and a little lighter — */
 .ws-page.is-age-1 { --k-r: 16px; }
-.ws-page.is-age-1:not(.is-solution) { --k-acc: var(--color-accent-600); }
+.ws-page.is-age-1:not(.is-solution):not(.is-bw) { --k-acc: var(--color-accent-600); }
 .ws-page.is-age-1 .ws-num { border-radius: 50%; }
 
 /* — Shared shapes (neutral form and Geographie): square filled numbers, framed tables — */

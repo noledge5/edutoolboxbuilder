@@ -6,7 +6,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { ArrowLeft, IdCard, Images, Lock, MessageCircleQuestion, Plus, Printer, RefreshCw, RotateCcw, ScanLine, Sparkles, Swords, Trash2, Unlock } from 'lucide-react';
 import { Icon } from '../../icons';
 import { isWorkedOut } from '../../library/model';
-import { SearchButton } from '../../library/SearchDialog';
+import { SearchButton } from '../../library/SearchButton';
 import type { ExtraPaket, Lesson, Library, Module } from '../../library/types';
 import { ExtraPakete, extraSenden } from './ExtraPakete';
 import { KlassenDorf } from './KlassenDorf';

@@ -63,7 +63,7 @@ export function questionsOf(doc: Doc): [string, string][] {
     if (b.type !== 'merksatz') continue;
     const text = str(b.props.text);
     const gaps = [...text.matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1]);
-    if (gaps.length) out.push([`Ergänze: ${slideText(text)}`, gaps.join(' · ')]);
+    if (gaps.length) out.push([`${doc.lang === 'en' ? 'Complete' : 'Ergänze'}: ${slideText(text)}`, gaps.join(' · ')]);
   }
   for (const b of all) {
     if (!BLOCK_TYPES[b.type]?.task) continue;
@@ -80,30 +80,31 @@ export function questionsOf(doc: Doc): [string, string][] {
   return out;
 }
 
-/** The words of a lesson's vocabulary lists as questions, for lessons with nothing else to ask. */
-const wordQuestions = (doc: Doc): [string, string][] => vocabOf([doc]).map((w) => [`Auf Englisch: ${entry(w.de)}`, entry(w.en)]);
+/** The words of a lesson's vocabulary lists as questions. */
+const wordQuestions = (doc: Doc): [string, string][] => vocabOf([doc]).map((w) => [`${doc.lang === 'en' ? 'In English' : 'Auf Englisch'}: ${entry(w.de)}`, entry(w.en)]);
 
 const norm = (q: string) => q.replace(/\s+/g, ' ').trim().toLowerCase();
 
 /**
  * Up to three questions from earlier lessons, spaced: one from the last lesson, one from an earlier lesson of the
- * module, one from an earlier module; more from the last lessons if some are missing. What a „Weißt du noch?“ of an
- * earlier lesson asked already comes after what no one asked yet. Another `seed` gives other questions.
+ * module, one from an earlier module; more from the last lessons if some are missing. Lessons with a vocabulary list
+ * give a question and a word in turn, so words come back over the weeks too. What a „Weißt du noch?“ of an
+ * earlier lesson asked already comes after what no one asked yet. Another `seed` gives other questions;
+ * `withWords` false: no vocabulary.
  */
-export function recallQuestions(earlier: EarlierLesson[], seed = 0, count = RECALL_ITEMS): RecallQuestion[] {
+export function recallQuestions(earlier: EarlierLesson[], seed = 0, count = RECALL_ITEMS, withWords = true): RecallQuestion[] {
   const asked = new Map<string, number>();
   for (const e of earlier) for (const b of e.doc.pages.flatMap((p) => p.blocks)) if (b.type === 'warmup') for (const r of warmupRows(b.props.items)) asked.set(norm(r.q), (asked.get(norm(r.q)) ?? 0) + 1);
   const pools = earlier
-    .map((e) => {
-      const own = questionsOf(e.doc);
-      return { e, qs: own.length ? own : wordQuestions(e.doc) };
-    })
-    .filter((p) => p.qs.length);
+    .map((e) => ({ e, kinds: [questionsOf(e.doc), withWords ? wordQuestions(e.doc) : []] }))
+    .filter((p) => p.kinds.some((k) => k.length));
   const used = new Set<string>();
   const out: RecallQuestion[] = [];
   const pickFrom = (p: (typeof pools)[number] | undefined) => {
     if (!p || out.length >= count) return false;
-    const left = p.qs.filter(([q]) => !used.has(norm(q)));
+    const [own, words] = p.kinds.map((k) => k.filter(([q]) => !used.has(norm(q))));
+    const [first, second] = out.length % 2 ? [words, own] : [own, words];
+    const left = first.length ? first : second;
     if (!left.length) return false;
     const least = Math.min(...left.map(([q]) => asked.get(norm(q)) ?? 0));
     const free = left.filter(([q]) => (asked.get(norm(q)) ?? 0) === least);

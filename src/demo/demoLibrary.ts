@@ -178,6 +178,12 @@ export function demoLibrary(): Library {
         b('gap', { prompt: 'Complete the sentences.', text: 'On Monday I have [[Maths]] first. My favourite subject is ___ because ___.' }),
         b('open', { prompt: 'Ask your partner: What is your favourite day? Why?', lines: 2 }),
       ]),
+      page('Words: At school', 'Class 6 · Unit 1: Back to school', 'vocab', 'allein', [
+        b('vocab', {
+          title: 'At school',
+          rows: 'timetable | ˈtaɪmteɪbl | Stundenplan | My timetable is on the wall.\nsubject | ˈsʌbdʒɪkt | Schulfach | Art is my favourite subject.\nbreak | breɪk | Pause | We play football in the break.\nhomework | ˈhəʊmwɜːk | Hausaufgaben | I do my homework at five.\nto borrow | ˈbɒrəʊ | ausleihen | Can I borrow your ruler?\nto be late | bi leɪt | zu spät kommen | Sorry, I’m late.',
+        }),
+      ]),
     ], '', 6),
     lesson(school, 2, 'Telling the time', [
       page('What time is it?', 'Class 6 · Unit 1: Back to school', 'uebung', 'allein', [

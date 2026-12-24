@@ -42,7 +42,7 @@ import { FieldVocabDialog, fieldSources } from './FieldVocabDialog';
 import { VocabAiDialog } from '../ai/VocabAiDialog';
 import { ModulePlanAiDialog } from '../ai/ModulePlanAiDialog';
 import type { ModulePlan } from '../ai/moduleplan';
-import { PagePreview } from '../ai/LessonAiDialog';
+import { PagePreview } from '../sheet/PagePreview';
 import type { Page } from '../model/types';
 import { IconPickerField, NumberField } from '../editor/fields';
 import { Menu, SlidesMenu } from '../editor/TopBar';

@@ -14,7 +14,7 @@ import { cropFigure, MAX_PAGES, readPdf, type PdfRead } from '../storage/pdf';
 import { ClassNotesLine } from './ClassNotesDialog';
 import { isTeacherPage, lessonFromAnswer } from './lesson';
 import type { LessonAi } from './LessonAiDialog';
-import { PagePreview } from './LessonAiDialog';
+import { PagePreview } from '../sheet/PagePreview';
 import { AiErrorNote, ChatPath, useAiJob } from './parts';
 import { figuresOf, pdfPrompt, placePages, titleOf, withFigures } from './pdfImport';
 import { useDialog } from '../ui/useDialog';
