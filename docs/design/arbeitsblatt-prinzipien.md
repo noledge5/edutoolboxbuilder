@@ -96,16 +96,16 @@ nicht nur beschreiben, sondern beim Bauen von selbst einhalten oder daran erinne
 - Schon vorher da: S/W-Kopiervorlage, Lösungsfassung, Schreiblinien, Tippkarten, Wortspeicher, Material mit Nummer
   vor der Aufgabe, Quellenzeile an Bildern, 12er-Raster mit halber und Zweidrittel-Breite.
 
-## 7. Offen (Entscheidung der Lehrkraft)
+## 7. Maße (Entscheidungen der Lehrkraft)
 
-1. **Schriftgröße**: Der Fließtext hat 14 px auf A4, das sind etwa 10,5 pt, unter den empfohlenen 11 bis 12 pt.
-   Vorschlag: 15 px (gut 11 pt) für alle, 16 px (12 pt) für Klasse 5 und 6. Bricht vorhandene Blätter neu um; volle
-   Seiten zeigt der Editor als „voll“ an.
-2. **Linker Rand**: Der Inhalt beginnt etwa 9 mm vom Rand; die Lochung sitzt bei etwa 12 mm. Vorschlag: links 20 mm.
-   Schmaler Inhalt, ebenfalls neuer Umbruch.
-3. **Zeilenlänge**: Infotexte über die ganze Breite sind etwa 18 cm lang, die Faustregel nennt bei 10,5 pt etwa
-   10,5 cm. Vorschlag: längere Texte in Zweidrittel-Breite neben ein Bild oder Material setzen (Anleitung für Claude).
-4. **Schreiblinien** für Klasse 5 und 6 etwas weiter (heute etwa 7 mm).
+1. **Schriftgröße** (27.11.2026): Fließtext 15 px (gut 11 pt), in Klasse 5 und 6 16 px (12 pt), `--fs` in `src/sheet/sheet.css`.
+2. **Ränder** (27.11.2026): 20 mm auf der Seite der Lochung, 12 mm gegenüber; auf der Rückseite getauscht.
+3. **Zeilenlänge** (24.12.2026): Über die ganze Breite stehen etwa 85 bis 90 Zeichen in einer Zeile, bei Zweidrittel-Breite
+   55 bis 60. Die Anleitung für Claude setzt Texte ab vier Zeilen deshalb auf Zweidrittel-Breite, daneben Bild, Wortspeicher
+   oder Hinweis. Der Baukasten ändert vorhandene Blätter nicht.
+4. **Schreiblinien** (24.12.2026): in Klasse 5 und 6 9 mm Abstand (34 px, vorher 7,4 mm), sonst 28 px (`--line-h`,
+   einzelne Linien `--wline-h`). Gilt auch für vorhandene Blätter; was dadurch übersteht, rutscht beim Öffnen auf die
+   nächste Seite.
 
 ## 8. Lernen: was der Baukasten dafür tut (24.12.2026)
 

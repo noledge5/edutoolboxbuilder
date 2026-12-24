@@ -29,6 +29,9 @@
      12 mm on the other; a back page has its holes on the right. Body text 11 to 12 pt (--fs, docs/design/arbeitsblatt-prinzipien.md). */
   padding: 26px 45px 20px 76px;
   --fs: calc(15 / 14);
+  /* From one writing line to the next: several to an answer (.ws-lines) and single ones (.ws-wline). Wider in grades 5–6, below. */
+  --line-h: 28px;
+  --wline-h: 26px;
   background: var(--paper);
   border-radius: 8px;
   box-shadow: var(--shadow-md);
@@ -342,7 +345,7 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
 .ws-prompt { padding-top: 3px; font-weight: 600; white-space: pre-wrap; text-wrap: pretty; }
 
 .ws-lines { display: flex; flex-direction: column; }
-.ws-lines > div:not(.ws-lines-answer) { height: 28px; border-bottom: 1.5px solid var(--color-neutral-400); }
+.ws-lines > div:not(.ws-lines-answer) { height: var(--line-h, 28px); border-bottom: 1.5px solid var(--color-neutral-400); }
 .ws-lines > .is-extra { border-bottom-style: dashed; }
 
 .ws-options { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -513,7 +516,7 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
   position: absolute;
   inset: 0 0 auto 0;
   padding: 0 4px;
-  line-height: 28px;
+  line-height: var(--line-h, 28px);
   font-weight: 600;
   color: var(--color-accent-700);
   white-space: pre-wrap;
@@ -672,8 +675,8 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
 .ws-points.is-split > span { white-space: nowrap; }
 /* A line to write on, with the answer on the solution sheet. */
 /* The answer sits on the line; a long one wraps and the line moves down under it (it never covers the text above). */
-.ws-wline { position: relative; display: flex; align-items: flex-end; min-height: 26px; flex: 1; border-bottom: 1.5px solid var(--color-neutral-400); }
-/* line-height in px: one line of answer (21 + 2) stays inside the 26px line at every font size, so it moves nothing. */
+.ws-wline { position: relative; display: flex; align-items: flex-end; min-height: var(--wline-h, 26px); flex: 1; border-bottom: 1.5px solid var(--color-neutral-400); }
+/* line-height in px: one line of answer (21 + 2) stays inside the line (26px, --wline-h) at every font size, so it moves nothing. */
 .ws-wline-answer { min-width: 0; padding: 0 4px 2px; line-height: 21px; font-weight: 700; color: var(--color-accent-700); overflow-wrap: break-word; }
 .ws-wline-answer.is-write { flex: 1; min-height: 23px; }
 .ws-wline-answer.is-ghost { color: var(--color-neutral-400); }
@@ -870,6 +873,7 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
 .ws-sym.is-form { background: none; box-shadow: inset 0 0 0 1.5px var(--k-mid, var(--color-accent-300)); }
 .is-bw .ws-sym { background: none; box-shadow: inset 0 0 0 1.5px var(--color-neutral-500); color: var(--color-text); }
 
-/* — Size and margins by grade and side: 12 pt in grades 5–6, the holes of a back page on the right — */
-.ws-page.is-age-1 { --fs: calc(16 / 14); }
+/* — Size and margins by grade and side: 12 pt and writing lines 9 mm apart (34 px, as in an exercise book; 24.12.2026)
+   in grades 5–6, the holes of a back page on the right — */
+.ws-page.is-age-1 { --fs: calc(16 / 14); --line-h: 34px; --wline-h: 34px; }
 .ws-page.is-back-page { padding-left: 45px; padding-right: 76px; }

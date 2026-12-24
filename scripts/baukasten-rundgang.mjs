@@ -506,6 +506,39 @@ async function main() {
           if (!ganz.length && (await page.locator(".ws-lines-answer").count()) < 2) funde.push(`${geraet} lösungsblatt: die langen Lösungen fehlen`);
           await schau("loesungsblatt-lang");
 
+          // Writing lines: 9 mm apart (34 px) in grades 5–6, 28 px above; a line of the answer is as high as a line (24.12.2026)
+          await page.evaluate(
+            async ([stunde, lang]) => {
+              const s = await import("/src/storage/library.ts");
+              const lib = await s.loadLibrary();
+              const l = lib.lessons.find((x) => x.id === stunde);
+              const b = (id, type, props) => ({ id, type, span: 12, props: { prompt: "Write.", competence: "", level: "", points: "", mat: "", ...props } });
+              const blocks = [b("lin-open", "open", { lines: 2, solution: lang }), b("lin-write", "writing", { starters: "My name is …\nI live in …", lines: 2, checklist: "" })];
+              await s.saveLesson({ ...l, id: "rundgang-linien", number: 98, title: "Schreiblinien", doc: { ...l.doc, pages: [{ ...l.doc.pages[0], back: false, blocks }] }, updatedAt: Date.now() });
+            },
+            ["demo-eng6-m1-s2", lang],
+          );
+          for (const [stunde, soll, einzeln] of [["rundgang-linien", 34, 34], ["rundgang-loesung", 28, 26]]) {
+            await page.goto("about:blank");
+            await page.goto(url + "#/stunde/" + stunde);
+            await page.waitForSelector(".page-frame .ws-lines-answer", { timeout: 20000 });
+            await page.waitForTimeout(500);
+            const mass = await page.evaluate(() => {
+              const blatt = document.querySelector(".page-frame");
+              const hoch = (q) => [...new Set([...blatt.querySelectorAll(q)].map((e) => e.offsetHeight))].join("/");
+              const antwort = [...blatt.querySelectorAll(".ws-lines-answer")];
+              return {
+                linie: hoch(".ws-lines > div:not(.ws-lines-answer)"),
+                einzeln: Math.min(...[...blatt.querySelectorAll(".ws-wline")].map((e) => parseFloat(getComputedStyle(e).minHeight))), // a long answer wraps and makes its line higher
+                text: [...new Set(antwort.map((e) => getComputedStyle(e).lineHeight))].join("/"),
+                reicht: antwort.every((e) => e.offsetHeight <= e.parentElement.offsetHeight + 2),
+              };
+            });
+            if (mass.linie !== String(soll) || mass.text !== soll + "px" || mass.einzeln !== einzeln || !mass.reicht)
+              funde.push(`${geraet} schreiblinien ${stunde}: ${JSON.stringify(mass)}, erwartet ${soll} und ${einzeln} px`);
+            if (soll === 34) await schau("schreiblinien-klasse-6");
+          }
+
           // „Mit KI bauen: Folien“ (Folien-Agent, Schritt 1): an answer from the chat shows as slides, is taken over, undo brings the old ones back
           await zu(`#/folien/${STUNDE}`, ".sl-app");
           const folienVorher = await page.locator(".sl-thumb-wrap").count();
