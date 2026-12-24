@@ -50,6 +50,7 @@ export function DorfBox({
   mitschueler = [],
   zeltStart = false,
   hausStart = false,
+  zuletzt = null,
   onDorf,
   onZimmer,
   onSchmiede,
@@ -69,6 +70,8 @@ export function DorfBox({
   zeltStart?: boolean;
   /** From the fox's „Zum Haus“: the own house opens as „Mein Haus“ at once. */
   hausStart?: boolean;
+  /** The village as the server sent it last: there at once, while the new one is on its way. */
+  zuletzt?: Dorf | null;
   /** Every new village state, so the app knows whether the fox still has to invite (zeltLeer). */
   onDorf?: (d: Dorf) => void;
   /** Dorf 2.0 (23.12.2026), used once the server knows it (`stand.moebel`): into a house, to the smithy, into the story. */
@@ -85,7 +88,7 @@ export function DorfBox({
   mitte?: ReactNode;
   kurz?: boolean;
 }) {
-  const [d, setD] = useState<Dorf | null>(null);
+  const [d, setD] = useState<Dorf | null>(zuletzt);
   // „Mein Haus“ as a dialog (28.11.2026): opened by tapping the own house on the map, or by the fox's tent button.
   const [haus, setHaus] = useState<{ zelt: boolean } | null>(null);
   const [msg, setMsg] = useState('');
@@ -130,7 +133,7 @@ export function DorfBox({
   }, [jetztStand, kind]);
 
   useEffect(() => {
-    aktion(dorfLaden).then(setD, () => setD(null));
+    aktion(dorfLaden).then(setD, () => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

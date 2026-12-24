@@ -722,6 +722,8 @@ export function KlasseSeite({
   aufgabe,
   dorf,
   dorfAn = false,
+  zuletzt = null,
+  onAnsicht,
 }: {
   aktion: Aktion;
   aufgabe?: React.ReactNode;
@@ -729,8 +731,11 @@ export function KlasseSeite({
   dorf: (d: { mitschueler: Avatar[]; titel: string; tage: number; mitte: React.ReactNode; kurz: boolean }) => React.ReactNode;
   /** The class's village is on: then „Dorf | Helden“ in two tabs, else the heroes right under the task. */
   dorfAn?: boolean;
+  /** What the server said last time: there at once, while the new answer is on its way. */
+  zuletzt?: KlasseAnsicht | null;
+  onAnsicht?: (a: KlasseAnsicht) => void;
 }) {
-  const [ansicht, setAnsicht] = useState<KlasseAnsicht | null>(null);
+  const [ansicht, setAnsicht] = useState<KlasseAnsicht | null>(zuletzt);
   // „Dorf | Helden“ in two tabs (decided in the Varianten-Labor 05.12.2026, „Zwei Reiter“; before, the heroes stood at
   // the end of a page over two phone screens, under the whole village).
   const [teil, setTeil] = useState<'dorf' | 'helden'>('dorf');
@@ -742,7 +747,9 @@ export function KlasseSeite({
     setLaedt(true);
     setMsg('');
     try {
-      setAnsicht(await aktion(klasseAnsicht));
+      const a = await aktion(klasseAnsicht);
+      setAnsicht(a);
+      onAnsicht?.(a);
     } catch (e) {
       setMsg(lqText(e));
     } finally {

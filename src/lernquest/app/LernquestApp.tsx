@@ -46,7 +46,7 @@ import {
   zeitUebrig,
 } from '../rules';
 import { meilensteinErreicht, neueRekorde, neuSitzend, rekordeNach, SATZ_ERGEBNIS, waehleSatz, wochenzieleGesamt, type ErgebnisArt } from '../selbst';
-import { abmelden, anmelden, bossOffen, dorf as dorfLaden, klasseOeffnen, LqError, lqText, meinStand, questMelden, rundeMelden, trainingMelden, waechterMelden, willkommen, type BossOffen, type KlasseOffen } from '../server';
+import { abmelden, anmelden, bossOffen, dorf as dorfLaden, klasseOeffnen, LqError, lqText, meinStand, questMelden, rundeMelden, trainingMelden, waechterMelden, willkommen, type BossOffen, type KlasseAnsicht, type KlasseOffen } from '../server';
 import { naechsterSchritt, tagesWeg, type Lage } from '../tagesweg';
 import { bonusMit } from '../talente';
 import { HERZEN } from '../teile';
@@ -615,6 +615,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   // The fox invites to the village (28.11.2026): once per visit, whether the class has houses and the own plot is still
   // empty. Asked quietly: offline or without a village the fox simply says what it always says.
   const [dorfInfo, setDorfInfo] = useState<Dorf | null>(null);
+  const [klasseInfo, setKlasseInfo] = useState<KlasseAnsicht | null>(null);
   const umzugGefragt = useRef(false);
   useEffect(() => {
     if (screen.kind !== 'karte' || umzugGefragt.current || !daten) return;
@@ -1270,9 +1271,11 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
       <KlasseSeite
         aktion={aktion}
         dorfAn={!!dorfInfo?.an}
+        zuletzt={klasseInfo}
+        onAnsicht={setKlasseInfo}
         aufgabe={<KlassenAufgabeBox stand={stand} />}
         dorf={(seite) => (
-          <DorfBox {...seite} aktion={aktion} stand={stand} setStand={setStand} zeltStart={!!screen.zelt} hausStart={!!screen.haus} onDorf={setDorfInfo} onZimmer={(platz) => hinein({ kind: 'zimmer', platz, gross: screen.gross !== undefined })} onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse', gross: screen.gross !== undefined })} gross={screen.gross} onGross={(gross) => setScreen({ kind: 'klasse', gross })} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} />
+          <DorfBox {...seite} aktion={aktion} stand={stand} setStand={setStand} zeltStart={!!screen.zelt} hausStart={!!screen.haus} zuletzt={dorfInfo} onDorf={setDorfInfo} onZimmer={(platz) => hinein({ kind: 'zimmer', platz, gross: screen.gross !== undefined })} onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse', gross: screen.gross !== undefined })} gross={screen.gross} onGross={(gross) => setScreen({ kind: 'klasse', gross })} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} />
         )}
       />,
     );
