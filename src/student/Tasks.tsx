@@ -1,7 +1,7 @@
 // A task as students do it on a device: the frame of the sheet (number, stars, instruction, help) with inputs instead
 // of blanks. Practice shows right and wrong after "Prüfen"; the solution can be shown after a check.
 import { useState, type ReactNode } from 'react';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { Icon } from '../icons';
 import { warmupRows } from '../model/abruf';
 import { exampleRows } from '../model/beispiel';
@@ -44,8 +44,28 @@ const state = (c: Ctx, key: string) => {
   return m === true ? ' is-right' : m === false ? ' is-wrong' : '';
 };
 
-/** The expected answer, shown after "Lösung zeigen" next to a wrong slot. */
+/** Right or wrong after a check as a sign, not only as a colour: not everyone tells red from green. */
+function Verdict({ c, k }: { c: Ctx; k: string }) {
+  const m = c.marks?.[k];
+  if (typeof m !== 'boolean') return null;
+  return (
+    <span className={'st-verdict' + (m ? ' is-right' : ' is-wrong')} role="img" aria-label={m ? c.t.markRight : c.t.markWrong}>
+      <Icon icon={m ? Check : X} size={16} />
+    </span>
+  );
+}
+
+/** The sign after a check and, after "Lösung zeigen", the expected answer next to a wrong slot. */
 function Expected({ c, k }: { c: Ctx; k: string }) {
+  return (
+    <>
+      <Verdict c={c} k={k} />
+      <Solution c={c} k={k} />
+    </>
+  );
+}
+
+function Solution({ c, k }: { c: Ctx; k: string }) {
   const slot = c.slots.get(k);
   if (!c.reveal || !slot?.expected || c.marks?.[k] !== false) return null;
   const text =
@@ -128,7 +148,7 @@ function Choices({ c, k, multi = false, labels }: { c: Ctx; k: string; multi?: b
         const mark = c.marks && c.marks[k] !== null ? (on ? (want.includes(o.v) ? ' is-right' : ' is-wrong') : c.reveal && want.includes(o.v) ? ' is-missed' : '') : '';
         return (
           <button key={o.v} type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={on} className={'st-choice' + (on ? ' is-on' : '') + mark} onClick={() => pick(o.v)} disabled={c.locked}>
-            <span className={'st-box' + (multi ? '' : ' is-round')}>{on && <Icon icon={Check} size={14} />}</span>
+            <span className={'st-box' + (multi ? '' : ' is-round')}>{on && <Icon icon={mark === ' is-wrong' ? X : Check} size={14} />}</span>
             <span><Marked text={typo(labels?.[o.v] ?? o.l, c.lang)} /></span>
           </button>
         );

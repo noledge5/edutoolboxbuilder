@@ -41,7 +41,7 @@ body { background: var(--ui-paper); }
   color: var(--color-text);
   font-family: var(--font-ui);
 }
-.app-loading { height: 100vh; background: var(--ui-paper); }
+.app-loading { height: 100vh; height: 100dvh; background: var(--ui-paper); }
 
 /* Buttons, fields, choices, menus and dialogs: src/ui/controls.css. */
 

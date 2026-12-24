@@ -50,5 +50,25 @@ On `<body>` the shared Organic names (`--color-text`, `--color-neutral-*`, `--co
 - Character: calm; press and hover only, 120 to 220 ms, one easing; rings appear at once; under reduced motion everything ends at once.
 - In the editor movement also shows where something went: blocks glide to their new place in 200 ms, the insert menu opens where the block will stand. Never while writing, never on the first look at a page.
 
+## Details
+Seventeen small things that show when a page goes live (24.12.2026, after a reel the teacher chose). Check them on every new screen.
+1. Edges: everything in a group begins at one edge.
+2. Link preview: each page has a title, a description and `og:` tags (`index.html`, `a/`, `lernquest/`).
+3. Movement is smooth (transform and opacity, no steps); only the timer blinks on purpose.
+4. Colours: steps of one hue, no mix (Tokens, Subjects).
+5. Buttons: short labels on one line, also at 360 px.
+6. Gradients are long and soft, never a hard band.
+7. Codes to type: a zero that cannot be read as O (JetBrains Mono), and typed O, I, L, U are read as 0, 1, 1, V (`codeZeichen`).
+8. A group fades as a whole, not part by part.
+9. Marked text has air around it and keeps it when it wraps.
+10. Good, bad and links have tones of the palette, not plain green, red and blue.
+11. Focus is always visible; a field may show it with its line and a ring.
+12. Nothing pushes the page sideways: long words and addresses break.
+13. No thin weights (400 and up).
+14. Meaning never by colour alone: right and wrong also carry a check or a cross.
+15. Heights on the phone in `dvh` or `svh` (with `vh` before it as a fallback).
+16. Shadows take the tone of the ground, never black.
+17. An opening quotation mark in large text hangs in the margin (`.is-hanging`).
+
 ## Exports
 `src/ui/tokens.css` and `src/ui/controls.css` in this project.

@@ -38,7 +38,7 @@ export function PinCards({ klasse, pins, link, onClose }: { klasse: KlasseInfo; 
                   <span>{klasse.name}</span>
                   <span className="lqt-pincard-name">{k.name}</span>
                   <span>
-                    Klassencode <b>{klasse.code}</b>
+                    Klassencode <b className="lqt-pincard-code">{klasse.code}</b>
                   </span>
                   <span>
                     PIN <b className="lqt-pincard-pin">{pins[k.id] ?? '____'}</b>

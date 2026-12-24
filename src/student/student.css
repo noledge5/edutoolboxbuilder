@@ -13,7 +13,7 @@ body { margin: 0; background: var(--color-neutral-200); color: var(--color-text)
 .st-start h1 { margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 26px; line-height: 1.15; }
 .st-name { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; font-weight: 700; font-size: 14px; }
 .st-name input { min-height: 48px; padding: 0 16px; border: 2px solid var(--color-divider); border-radius: 14px; font: inherit; font-size: 18px; font-weight: 600; background: white; color: var(--color-text); }
-.st-name input:focus { outline: none; border-color: var(--color-accent-1); }
+.st-name input:focus { outline: none; border-color: var(--color-accent-1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent-1) 30%, transparent); }
 .st-name small { font-weight: 500; color: var(--color-neutral-700); }
 .st-name small.is-bad { color: var(--color-accent-7-700); font-weight: 700; }
 .st-privacy { margin: 0; font-size: 12px; line-height: 1.45; color: var(--color-neutral-700); }
@@ -49,7 +49,7 @@ body { margin: 0; background: var(--color-neutral-200); color: var(--color-text)
 .ws-page.st-sheet { width: min(780px, 100%); height: auto; overflow: visible; padding: 20px 18px 26px; gap: 14px; }
 .st-band { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border-radius: 18px; background: var(--t-band); }
 .st-band-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--t-kicker); }
-.st-band-title { margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 24px; line-height: 1.15; }
+.st-band-title { margin: 0; hyphens: auto; font-family: var(--font-heading); font-weight: 400; font-size: 24px; line-height: 1.15; }
 .st-blocks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
 .st-block { min-width: 0; }
 @media (max-width: 620px) { .st-block { grid-column: span 12 !important; } }
@@ -62,11 +62,16 @@ body { margin: 0; background: var(--color-neutral-200); color: var(--color-text)
   min-height: 38px; box-sizing: border-box; padding: 4px 8px; margin: 2px 2px; border: 0; border-bottom: 2px solid var(--color-neutral-500);
   border-radius: 8px 8px 0 0; background: var(--color-neutral-100); color: var(--color-text); font: inherit; font-size: 16px; font-weight: 600; vertical-align: baseline;
 }
-.st-input:focus { outline: none; border-bottom-color: var(--color-accent-1); background: var(--color-accent-1-100); }
+.st-input:focus { outline: none; border-bottom-color: var(--color-accent-1); background: var(--color-accent-1-100); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent-1) 30%, transparent); }
 .st-input.is-wide { width: 100%; }
 textarea.st-input { display: block; border-radius: 10px; border: 2px solid var(--color-divider); line-height: 1.5; resize: vertical; }
 .st-input.is-right, .st-select.is-right, .st-order-line.is-right { background: var(--color-accent-2-100); border-color: var(--color-accent-2-600); }
 .st-input.is-wrong, .st-select.is-wrong, .st-order-line.is-wrong { background: var(--color-accent-7-100); border-color: var(--color-accent-7-600); }
+/* The sign beside a checked answer; the box of a choice carries its own. */
+.st-verdict { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0 2px; vertical-align: middle; border-radius: 50%; color: white; }
+.st-verdict.is-right { background: var(--color-accent-2-700); }
+.st-verdict.is-wrong { background: var(--color-accent-7-700); }
+.st-choice.is-wrong .st-box { color: var(--color-accent-7-700); border-color: var(--color-accent-7-600); }
 .st-expected { display: inline-block; margin: 0 6px; padding: 1px 8px; border-radius: 6px; background: var(--color-accent-2-100); color: var(--color-accent-2-800); font-weight: 700; font-size: 14px; }
 
 .st-choices { display: flex; flex-wrap: wrap; gap: 8px; }

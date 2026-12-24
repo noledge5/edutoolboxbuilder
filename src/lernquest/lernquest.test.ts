@@ -525,6 +525,8 @@ describe('Weltkarte', () => {
   it('liest den Klassencode aus dem QR-Link oder dem getippten Text', () => {
     expect(codeAus('https://noledge5.github.io/edutoolboxbuilder/lernquest/#7A2E2GJ9')).toBe('7A2E2GJ9');
     expect(codeAus(' 7a2e-2gj9 ')).toBe('7A2E2GJ9');
+    // codes have no O, I, L and U: who reads the zero as an O still gets in
+    expect(codeAus('ko7lqiu9')).toBe('K071Q1V9');
     expect(codeAus('https://example.com')).toBe('');
     expect(vorname('Mia K.')).toBe('Mia');
     expect(namensFarbe('Mia K.')).toBe(namensFarbe('Mia K.'));
