@@ -717,29 +717,29 @@ function ohneFigur(a: Avatar): Avatar {
 
 // — The class —
 
+/** One and the same empty class, so the village is not drawn again for it. */
+const KEINE_KINDER: KlasseAnsicht['kinder'] = [];
+
+/** The page „Klasse“: with a village it is the village (Dorf.tsx, 24.12.2026), else the class task and the heroes. */
 export function KlasseSeite({
   aktion,
+  klasse,
   aufgabe,
   dorf,
-  dorfAn = false,
   zuletzt = null,
   onAnsicht,
 }: {
   aktion: Aktion;
+  /** The name of the class as the app knows it, until the server answers. */
+  klasse?: string;
   aufgabe?: React.ReactNode;
-  /** The village with the page around it (Dorf.tsx): `mitte` belongs under the map, `kurz` hides what follows. */
-  dorf: (d: { mitschueler: Avatar[]; titel: string; tage: number; mitte: React.ReactNode; kurz: boolean }) => React.ReactNode;
-  /** The class's village is on: then „Dorf | Helden“ in two tabs, else the heroes right under the task. */
-  dorfAn?: boolean;
+  /** The village; it shows `ohne` for a class without one. */
+  dorf: (d: { kinder: KlasseAnsicht['kinder']; titel: string; tage?: string; meldung: React.ReactNode; ohne: React.ReactNode }) => React.ReactNode;
   /** What the server said last time: there at once, while the new answer is on its way. */
   zuletzt?: KlasseAnsicht | null;
   onAnsicht?: (a: KlasseAnsicht) => void;
 }) {
   const [ansicht, setAnsicht] = useState<KlasseAnsicht | null>(zuletzt);
-  // „Dorf | Helden“ in two tabs (decided in the Varianten-Labor 05.12.2026, „Zwei Reiter“; before, the heroes stood at
-  // the end of a page over two phone screens, under the whole village).
-  const [teil, setTeil] = useState<'dorf' | 'helden'>('dorf');
-  const reiter = dorfAn;
   const [msg, setMsg] = useState('');
   const [laedt, setLaedt] = useState(true);
 
@@ -761,49 +761,42 @@ export function KlasseSeite({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <section className="lq-klasse">
-      {!ansicht && <h1 className="lq-seitentitel">Deine Klasse</h1>}
-      <Meldung text={msg} nochmal={() => void laden()} />
-      {laedt && !ansicht && <p className="lq-klein lq-mitte">Einen Moment …</p>}
-      {/* The village gets the classmates' heroes (not the own one, no names): they walk on its road. */}
-      {ansicht &&
-        dorf({
-          mitschueler: ansicht.kinder.filter((k) => !k.ich).map((k) => k.avatar),
-          titel: ansicht.klasse ? `Klasse ${ansicht.klasse}` : 'Deine Klasse',
-          tage: ansicht.tage,
-          kurz: reiter && teil !== 'dorf',
-          mitte: (
-            <>
-              {reiter && (
-                <div className="lq-umschalter lq-klasse-reiter" role="tablist" aria-label="Klasse">
-                  <button type="button" role="tab" aria-selected={teil === 'dorf'} className={teil === 'dorf' ? 'an' : ''} onClick={() => setTeil('dorf')}>
-                    Dorf
-                  </button>
-                  <button type="button" role="tab" aria-selected={teil === 'helden'} className={teil === 'helden' ? 'an' : ''} onClick={() => setTeil('helden')}>
-                    Helden <span className="lq-zahl lq-zahl-gruen">{ansicht.kinder.length}</span>
-                  </button>
-                </div>
-              )}
-              {(!reiter || teil === 'dorf') && aufgabe}
-              {reiter && teil !== 'helden' ? null : ansicht.kinder.length ? (
-                <ul className="lq-helden">
-                  {ansicht.kinder.map((k, i) => (
-                    <li key={`${k.name}:${i}`} className={k.ich ? 'ich' : ''}>
-                      <AvatarBild avatar={k.avatar} className="lq-helden-bild" />
-                      <span>{k.name}</span>
-                      {k.ich && <small>Du</small>}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="lq-leer">In deiner Klasse ist noch niemand.</p>
-              )}
-            </>
-          ),
-        })}
-    </section>
-  );
+  const name = ansicht?.klasse || klasse;
+  const titel = name ? `Klasse ${name}` : 'Deine Klasse';
+  const tage = ansicht ? `${mitZahl(ansicht.tage, 'Lerntag', 'Lerntage')} diese Woche` : undefined;
+  const meldung = msg ? <Meldung text={msg} nochmal={() => void laden()} /> : null;
+  return dorf({
+    kinder: ansicht?.kinder ?? KEINE_KINDER,
+    titel,
+    tage,
+    meldung,
+    ohne: (
+      <section className="lq-klasse">
+        <h1 className="lq-seitentitel">{titel}</h1>
+        {meldung}
+        {laedt && !ansicht && <p className="lq-klein lq-mitte">Einen Moment …</p>}
+        {ansicht && (
+          <>
+            <p className="lq-klein">{tage}</p>
+            {aufgabe}
+            {ansicht.kinder.length ? (
+              <ul className="lq-helden">
+                {ansicht.kinder.map((k, i) => (
+                  <li key={`${k.name}:${i}`} className={k.ich ? 'ich' : ''}>
+                    <AvatarBild avatar={k.avatar} className="lq-helden-bild" />
+                    <span>{k.name}</span>
+                    {k.ich && <small>Du</small>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="lq-leer">In deiner Klasse ist noch niemand.</p>
+            )}
+          </>
+        )}
+      </section>
+    ),
+  });
 }
 
 // — Icons —

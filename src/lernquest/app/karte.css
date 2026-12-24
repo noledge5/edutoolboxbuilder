@@ -45,6 +45,13 @@
 .lq-mit-leiste > .lq-boss-band {
   margin-inline: var(--rand);
 }
+/* The village fills the page from bar to bar (Dorf.tsx). */
+.lq-ist-dorf > .lq-inhalt {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+}
 .lq-leiste {
   position: relative;
   z-index: 3;

@@ -459,6 +459,15 @@ export const GEBAEUDE_BILD: Record<string, () => ReactNode> =
   Object.fromEntries(
     Object.entries(BAUTEN).map(([k, b]) => [k, () => <Einzeln bau={b} />]),
   );
+/** Tight around each building (measured with its shadow), for a picture of one alone. */
+export const GEBAEUDE_RAHMEN: Record<string, string> = {
+  brunnen: "-70 -80 140 126",
+  bruecke: "-66 -58 132 106",
+  baeckerei: "-80 -182 176 246",
+  bibliothek: "-80 -150 184 222",
+  sternwarte: "-66 -146 146 208",
+  festwiese: "-82 -122 164 172",
+};
 export const Baustelle = () => <Einzeln bau={baustelle} />;
 
 const R: [number, number, number, number] = [-95, -160, 190, 230];
@@ -721,6 +730,8 @@ export function DorfKarte({
   orte,
   onPlatz,
   onGebaeude,
+  onBaustelle,
+  bauStand,
   onTipp,
   breite = KARTE_BREITE,
 }: {
@@ -750,9 +761,12 @@ export function DorfKarte({
   onPlatz?: (platz: number) => void;
   /** Tapping a community building. */
   onGebaeude?: (id: string) => void;
+  /** Tapping the building site; `bauStand` („310/900“) stands on its sign. */
+  onBaustelle?: () => void;
+  bauStand?: string;
   /** Whatever hops when tapped („huhn2“, „wasser0“, a building): for its sound. */
   onTipp?: (was: string) => void;
-  /** Width in map units: wider shows the whole island and the open sea around it (DorfGross.tsx). */
+  /** Width in map units: wider shows the whole island and the open sea around it (DorfBuehne.tsx). */
   breite?: number;
 }) {
   const tief = !!orte;
@@ -918,6 +932,9 @@ export function DorfKarte({
           },
         });
     }
+  const stelle = bauId && !gebaut.has(bauId) ? GEBAEUDE_ORT[bauId as keyof typeof GEBAEUDE_ORT] : undefined;
+  if (stelle && bauStand) schilder.push(schild([stelle.sx, stelle.sy - 30], bauStand, false, 9003));
+  if (stelle && onBaustelle) knoepfe.push({ key: "bau", x: stelle.sx, y: stelle.sy, hoehe: 56, name: `Baustelle: ${DORF_GEBAEUDE.find((g) => g.id === bauId)?.name ?? "mitbauen"}`, tun: onBaustelle });
   if (orte)
     for (const [id, bild, name, tun] of [
       ["schmiede", schmiede, "Schmiede", orte.onSchmiede],

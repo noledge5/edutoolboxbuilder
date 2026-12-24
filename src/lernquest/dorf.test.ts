@@ -15,6 +15,7 @@ import {
   hausAusbau,
   istAbend,
   istWinter,
+  nachbarn,
   naechsteDorfStufe,
   spendeMoeglich,
   spendeNoetig,
@@ -208,5 +209,45 @@ describe('Häuser gestalten', () => {
     for (const t of AUSSEHEN_ALT) expect(sql).toContain(`('${t}', array[${AUSSEHEN[t].wahl.slice(0, AUSSEHEN_ALT_ANZAHL[t]).map((w) => w.ab).join(', ')}])`);
     expect(sql).toContain(`jsonb_object_keys(p_aussehen)) = ${AUSSEHEN_ALT.length}`);
     expect(sql).toContain("'aussehen', h.aussehen");
+  });
+});
+
+describe('nachbarn', () => {
+  const kind = (name: string, ich = false) => ({ name, avatar: `bild-${name}`, ich });
+  const haus = (stufe: number | null, name?: string) => ({ stufe, ...(name ? { name } : {}) });
+
+  it('bringt Held und Haus über den Namen zusammen, in der Reihenfolge der Klasse', () => {
+    const liste = nachbarn([kind('Ali'), kind('Ben'), kind('Mia', true)], { an: true, ich: 0, plaetze: [haus(2, 'Mia'), haus(null), haus(1, 'Ali')] });
+    expect(liste.map((n) => [n.name, n.platz, n.ich])).toEqual([
+      ['Ali', 2, false],
+      ['Ben', null, false],
+      ['Mia', 0, true],
+    ]);
+  });
+
+  it('rät bei gleichen Namen nicht: Die Häuser stehen einzeln am Ende', () => {
+    const liste = nachbarn([kind('Ali'), kind('Ali'), kind('Ben')], { an: true, ich: null, plaetze: [haus(1, 'Ali'), haus(3, 'Ali'), haus(0, 'Ben')] });
+    expect(liste.map((n) => [n.name, n.avatar, n.platz])).toEqual([
+      ['Ali', 'bild-Ali', null],
+      ['Ali', 'bild-Ali', null],
+      ['Ben', 'bild-Ben', 2],
+      ['Ali', undefined, 0],
+      ['Ali', undefined, 1],
+    ]);
+  });
+
+  it('verwechselt ein Kind mit dem eigenen Namen nicht mit dem eigenen Haus', () => {
+    const liste = nachbarn([kind('Mia', true), kind('Mia')], { an: true, ich: 1, plaetze: [haus(2, 'Mia'), haus(4, 'Mia')] });
+    expect(liste.map((n) => [n.ich, n.platz])).toEqual([
+      [true, 1],
+      [false, 0],
+    ]);
+  });
+
+  it('kommt ohne Namen an den Häusern, ohne Häuser und ohne eigenes Haus aus', () => {
+    expect(nachbarn([kind('Ali')], { an: true, ich: null, plaetze: [haus(1), haus(2)] }).map((n) => n.platz)).toEqual([null]);
+    expect(nachbarn([kind('Ali')], null).map((n) => n.platz)).toEqual([null]);
+    expect(nachbarn([kind('Mia', true)], { an: true, ich: 0, plaetze: [haus(null)] }).map((n) => n.platz)).toEqual([null]);
+    expect(nachbarn([], { an: true, ich: null, plaetze: [haus(1, 'Ali')] })).toEqual([{ name: 'Ali', ich: false, platz: 0 }]);
   });
 });

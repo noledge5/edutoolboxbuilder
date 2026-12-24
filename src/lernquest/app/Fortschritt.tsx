@@ -120,18 +120,25 @@ export function TagesListe({ stand }: { stand: Stand }) {
 }
 
 /** Stufe D, Teil 2: the class collects new stars together this week; only the sum, no ranking. */
-export function KlassenAufgabeBox({ stand }: { stand: Stand }) {
+/** The class task of the week as it stands today; null on servers without it. */
+export function klassenAufgabe(stand: Stand) {
   const a = stand.klassenAufgabe;
   if (!a) return null;
   // A new week since the last answer of the server: nothing collected yet.
   const neu = a.woche !== wochenStart(heute());
   const sterne = neu ? 0 : a.sterne;
-  const geschafft = !neu && (a.geschafft || sterne >= a.ziel);
-  const eigene = neu ? 0 : (stand.sterneWoche ?? 0);
+  return { ziel: a.ziel, sterne, geschafft: !neu && (a.geschafft || sterne >= a.ziel), eigene: neu ? 0 : (stand.sterneWoche ?? 0) };
+}
+
+/** `ohneTitel`: on a sheet that already says so. */
+export function KlassenAufgabeBox({ stand, ohneTitel = false }: { stand: Stand; ohneTitel?: boolean }) {
+  const a = klassenAufgabe(stand);
+  if (!a) return null;
+  const { sterne, geschafft, eigene } = a;
   return (
-    <section className="lq-box lq-klassenaufgabe">
+    <section className={ohneTitel ? 'lq-klassenaufgabe' : 'lq-box lq-klassenaufgabe'}>
       <div className="lq-zeile-zwischen">
-        <h2>Klassen-Aufgabe</h2>
+        {!ohneTitel && <h2>Klassen-Aufgabe</h2>}
         <strong>{geschafft ? 'Geschafft!' : `${sterne} von ${mitZahl(a.ziel, 'Stern', 'Sternen')}`}</strong>
       </div>
       <div className="lq-balken" role="progressbar" aria-label="Sterne der Klasse diese Woche" aria-valuemin={0} aria-valuemax={a.ziel} aria-valuenow={Math.min(sterne, a.ziel)}>

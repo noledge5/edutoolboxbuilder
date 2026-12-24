@@ -817,7 +817,7 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
 | 05.12.2026 | Menü oben: was aufgeht | **Blatt von unten** (statt kleiner Liste mit Häkchen und Link): Held, Klasse, Stufe, Schalter für Töne und Bewegung, roter Knopf „Abmelden“ | `Menue.tsx`, `lernquest.css` (`.lq-blatt`, `.lq-schalter`) |
 | 05.12.2026 | Seiten wechseln | **Schieben** (statt sofort, weich blenden): die Seite schiebt sich nach der Richtung des Reiters, der grüne Rahmen gleitet mit; ohne View Transitions oder mit „Bewegung reduzieren“ sofort | `LernquestApp.tsx` (`wechseln`, `zuTab`, `.lq-tab-pille`), `lernquest.css` (`::view-transition-…`) |
 | 05.12.2026 | Der Weg zurück | **Runder Knopf** (statt grünem Textlink „← Zum Helden“ über dem Titel, Kopf bleibt oben): ein runder Knopf mit Pfeil neben Titel und kleiner Überschrift – im Laden, bei den Gutscheinen, an der Station und auf „So geht’s“ | `ZurueckKnopf.tsx`, `Held.tsx` (`SeitenKopf`), `Hilfe.tsx`, `lernquest.css` (`.lq-seitenkopf`, `.lq-zurueck-rund`) |
-| 05.12.2026 | Klassen-Seite: Aufbau | **Zwei Reiter** (statt einer langen Seite mit den Helden ganz unten, Helden als Köpfe oben): „Dorf \| Helden“ unter der Klassen-Aufgabe; hat die Klasse kein Dorf, stehen die Helden gleich dort, ohne Reiter | `Held.tsx` (`KlasseSeite`, `dorfAn`), `LernquestApp.tsx`, `lernquest.css` (`.lq-klasse-reiter`) |
+| 05.12.2026 | Klassen-Seite: Aufbau (24.12.2026 ersetzt: Dorf füllt den Reiter) | **Zwei Reiter** (statt einer langen Seite mit den Helden ganz unten, Helden als Köpfe oben): „Dorf \| Helden“ unter der Klassen-Aufgabe; hat die Klasse kein Dorf, stehen die Helden gleich dort, ohne Reiter | `Held.tsx` (`KlasseSeite`, `dorfAn`), `LernquestApp.tsx`, `lernquest.css` (`.lq-klasse-reiter`) |
 | 05.12.2026 | Held im Reiter „Schätze“ | **Wie beim Anziehen** (statt groß mit Titel): der Held bleibt stehen, nur der Inhalt unter den Reitern wechselt, die Seite springt nicht | `Held.tsx` (`HeldSeite`) |
 | 05.12.2026 | Karten bei den Schätzen | **Bündig** (statt wie gewachsen, Text 60 px versetzt): Symbol, Text und Knöpfe der Truhen- und Gutschein-Karte an denselben Linien, „Öffnen“ und „Laden“ gleich breit | `lernquest.css` (`.lq-truhen-leiste`) |
 | 05.12.2026 | Erklärtexte | **Kurz** (statt ausführlich): ein Satz statt drei bei Wiederholen, Training, Laden und der Truhen-Karte | `LernquestApp.tsx`, `Held.tsx` |
@@ -992,10 +992,16 @@ Namen an den Häusern; der Rest läuft mit dem alten Server.
   (`KampfSzene.tsx`), das Ergebnis und der Weg auf „Üben“ (drei Wimpel: Tagesaufgaben oder Lerntage, der Fuchs wartet am Ziel).
 - **Karte:** abends dunkler mit Licht in den Fenstern und Glühwürmchen, tags Wolken und Falter. Bäume und Steine antworten auf
   Antippen. In Runde, Truhe, Boss und zurück führt ein Kreis (`hinein`, `heraus` in `LernquestApp.tsx`).
-- **Klasse:** das Dorf groß oben mit Schild, darunter „Mein Haus, Schmiede, Quests, Besuchen“, dann „Dorf | Helden“ und die
-  Klassen-Aufgabe. Ab 840 px das Dorf links, alles andere rechts.
-- **Dorf im Vollbild** (`app/DorfGross.tsx`, Zahlen in `dorfblick.ts`): schieben, mit Fingern, Rad oder Knöpfen zoomen, zu Orten
-  springen, Liste „Wen möchtest du besuchen?“.
+- **Heldenpfad** (`Heldenpfad.tsx`): der Held steht so weit auf dem Weg, wie seine Erfahrung reicht; am Ziel wartet die nächste
+  Belohnung. Mit jedem Talentpunkt eine neue Welt.
+- **Klasse = Dorf** (Wunsch der Lehrkraft, 24.12.2026; ersetzt „Dorf | Helden“ vom 05.12.): das Dorf füllt den Reiter wie die Karte
+  (`app/DorfBuehne.tsx`, Zahlen in `dorfblick.ts`): schieben, mit Fingern, Rad oder Knöpfen zoomen, auf Wunsch „Vollbild“ ohne
+  Leisten. Darauf liegen Schild, zwei Ziele (Klassen-Aufgabe, Bauen) und die Orte (Mein Haus, Schmiede, Quests, Besuchen). Haus,
+  Aufgabe, Bauen und Klasse öffnen sich als Blatt von unten (`app/DorfBlatt.tsx`, Zustand `blatt` in `screen.ts`, damit die
+  Zurück-Taste nur das Blatt schließt). Zu Schmiede und Quests fährt der Blick erst hin. Die Baustelle auf der Karte trägt den
+  Spendenstand; nach der letzten Münze fährt der Blick zum fertigen Gebäude.
+- **Besuchen:** ein Bild je Kind, Held und Haus zusammen (`nachbarn` in `dorf.ts`: nur bei eindeutigem Namen; bei doppelten Namen
+  stehen die Häuser einzeln am Ende). Ohne Namen vom Server heißt der Knopf „Helden“. Klassen ohne Dorf behalten die schlichte Seite.
 - **Namen an den Häusern:** Kinder sehen dieselben Namen wie auf der Klassenseite, nur an gebauten Häusern. Vorher (Plan vom 25.11.)
   zeigte die Karte Kindern keine Namen. Der Beamer zeigt weiter keine.
 - **Zimmer** (`app/HausInnen.tsx`): der aufgeschnittene Raum steht auf der Wiese, abends in der Sternennacht. An der Wand hängen die

@@ -1130,144 +1130,23 @@ button.lqd-ware:active:not(:disabled) {
   flex: 1 0 44px;
 }
 
-/* — The village on the whole screen (24.12.2026, DorfGross.tsx) — */
-/* The class page: the village is its scene, from edge to edge on a phone, with the class's name on a sign; below it the
-   row of places, then the tabs and the rest. */
-.lq-dorf {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-4);
-}
-.lq-dorf > [hidden] {
-  display: none;
-}
-.lqd-dorf-fenster {
+/* — The page „Klasse“: the village from bar to bar, what the class can do floats on it (24.12.2026, DorfBuehne.tsx, Dorf.tsx) — */
+.lqd-dorf {
+  --luft: var(--lq-a-3);
+  --luft-unten: var(--lq-a-3);
+  --seite: max(var(--lq-a-3), env(safe-area-inset-left), env(safe-area-inset-right));
   position: relative;
-  margin: calc(-1 * var(--lq-a-4)) calc(-1 * var(--lq-a-4)) 0;
-}
-.lq-dorf .lq-dorf-rahmen {
-  height: clamp(260px, 46svh, 460px);
-  max-height: none;
-  overflow: hidden;
-  border-radius: 0 0 var(--lq-r) var(--lq-r);
-  box-shadow: none;
-}
-.lqd-dorf-schild {
-  position: absolute;
-  left: var(--lq-a-3);
-  top: var(--lq-a-3);
-  /* beside the button „Vollbild“ */
-  max-width: calc(100% - 172px);
-  padding: var(--lq-a-1) var(--lq-a-3);
-  border-radius: var(--lq-r-klein);
-  background: var(--lq-karte);
-  box-shadow: var(--lq-shadow);
-  line-height: 1.25;
-}
-.lqd-dorf-schild h1 {
-  margin: 0;
-  font:
-    600 var(--lq-t-gross) Fredoka,
-    sans-serif;
-}
-.lqd-dorf-schild span {
-  font-size: var(--lq-t-klein);
-  font-weight: 700;
-  color: var(--lq-primary-tief);
-}
-/* The places overlap the lower edge of the scene. */
-.lq-dorf > .lqd-gross-orte {
-  position: relative;
-  align-self: center;
-  margin-top: calc(-1 * (var(--lq-a-6) + var(--lq-a-3)));
-}
-.lq-dorf > .lqd-gross-orte button {
-  flex: 1 1 0;
   min-width: 0;
-  padding-inline: var(--lq-a-2);
-}
-.lqd-dorf-bau {
-  display: grid;
-  gap: var(--lq-a-3);
-}
-.lqd-dorf-bau > p {
-  margin: 0;
-}
-@media (min-width: 700px) {
-  .lqd-dorf-fenster {
-    margin: 0;
-  }
-  .lq-dorf .lq-dorf-rahmen {
-    height: clamp(260px, 56svh, 720px);
-    border-radius: var(--lq-r);
-  }
-}
-/* Side by side: the village left, as high as the page, what the class does beside it. */
-@media (min-width: 840px) {
-  .lq-dorf {
-    display: grid;
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    grid-template-rows: repeat(12, auto) 1fr;
-    column-gap: var(--lq-a-5);
-    align-items: start;
-  }
-  .lq-dorf > * {
-    grid-column: 2;
-  }
-  .lq-dorf > .lqd-dorf-fenster {
-    grid-column: 1;
-    grid-row: 1 / -1;
-    position: sticky;
-    top: 0;
-  }
-  .lq-dorf .lq-dorf-rahmen {
-    height: calc(100dvh - 180px);
-    min-height: 220px;
-  }
-  .lq-dorf > .lqd-gross-orte {
-    align-self: start;
-    justify-self: stretch;
-    justify-content: space-around;
-    margin: 0;
-  }
-}
-.lqd-gross-auf {
-  position: absolute;
-  top: var(--lq-a-3);
-  right: var(--lq-a-3);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lq-a-2);
-  min-height: var(--lq-tippen);
-  padding: 0 var(--lq-a-4);
-  border: 0;
-  border-radius: var(--lq-r-pille);
-  background: var(--lq-karte);
+  min-height: 0;
+  overflow: hidden;
   color: var(--lq-schrift);
-  font: inherit;
-  font-weight: 800;
-  box-shadow: var(--lq-shadow);
 }
-.lqd-gross-auf:active {
-  transform: translateY(2px);
-}
-.lqd-gross {
+/* Without the bars it reaches under the notch and the home line. */
+.lqd-dorf.ist-voll {
   --luft: max(var(--lq-a-3), env(safe-area-inset-top));
   --luft-unten: max(var(--lq-a-3), env(safe-area-inset-bottom));
-  --seite: max(var(--lq-a-3), env(safe-area-inset-left), env(safe-area-inset-right));
-  position: fixed;
-  inset: 0;
-  z-index: 15;
-  color: var(--lq-schrift);
-  animation: lqd-gross-auf var(--lq-dauer) ease-out;
 }
-@keyframes lqd-gross-auf {
-  from {
-    opacity: 0;
-    transform: scale(0.94);
-  }
-}
-.lqd-gross-feld {
+.lqd-feld {
   position: absolute;
   inset: 0;
   overflow: auto;
@@ -1278,46 +1157,95 @@ button.lqd-ware:active:not(:disabled) {
   user-select: none;
   -webkit-user-select: none;
 }
-.lqd-gross-feld::-webkit-scrollbar {
+.lqd-feld::-webkit-scrollbar {
   display: none;
 }
-.lqd-gross-feld.zieht {
+.lqd-feld.zieht {
   cursor: grabbing;
 }
-.lqd-gross-feld:focus-visible {
+.lqd-feld:focus-visible {
   outline: 4px solid var(--lq-gold);
   outline-offset: -4px;
 }
 /* What floats over the map; the map stays free to touch between it. */
-.lqd-gross-titel {
+.lqd-oben {
   position: absolute;
   top: var(--luft);
   left: var(--seite);
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  min-height: var(--lq-tippen);
-  margin: 0;
-  padding: var(--lq-a-1) var(--lq-a-4);
-  border-radius: var(--lq-r);
-  background: var(--lq-karte);
-  box-shadow: var(--lq-shadow);
-  line-height: 1.15;
+  align-items: flex-start;
+  gap: var(--lq-a-2);
+  /* beside the button „Vollbild“ */
+  max-width: calc(100% - 172px);
   pointer-events: none;
 }
-.lqd-gross-titel span {
-  color: var(--lq-gedaempft);
+.lqd-schild {
+  padding: var(--lq-a-1) var(--lq-a-3);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-karte);
+  box-shadow: var(--lq-shadow);
+  line-height: 1.25;
+}
+.lqd-schild h1 {
+  margin: 0;
+  font:
+    600 var(--lq-t-gross) Fredoka,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.lqd-schild span {
   font-size: var(--lq-t-klein);
   font-weight: 700;
+  color: var(--lq-primary-tief);
 }
-.lqd-gross-knopf {
+.lqd-ziele {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-2);
+}
+.lqd-ziele > * {
+  pointer-events: auto;
+}
+.lqd-ziel-balken {
+  display: block;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-linie);
+}
+.lqd-ziel-balken > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lq-gold);
+}
+.lqd-rechts-oben {
+  position: absolute;
+  top: var(--luft);
+  right: var(--seite);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--lq-a-4);
+  pointer-events: none;
+}
+.lqd-rechts-oben button {
+  pointer-events: auto;
+}
+.lqd-zoom {
+  display: grid;
+  gap: var(--lq-a-2);
+}
+.lqd-rund {
   display: grid;
   place-items: center;
   width: var(--lq-tippen);
   height: var(--lq-tippen);
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--lq-r-pille);
   background: var(--lq-karte);
   color: var(--lq-schrift);
   font: inherit;
@@ -1326,26 +1254,21 @@ button.lqd-ware:active:not(:disabled) {
   line-height: 1;
   box-shadow: var(--lq-shadow);
 }
-.lqd-gross-knopf:active:not(:disabled) {
+.lqd-voll-auf {
+  grid-auto-flow: column;
+  gap: var(--lq-a-2);
+  width: auto;
+  padding: 0 var(--lq-a-4);
+  font-size: var(--lq-t-text);
+}
+.lqd-rund:active:not(:disabled) {
   transform: translateY(2px);
 }
-.lqd-gross-knopf:disabled {
+.lqd-rund:disabled {
   color: var(--lq-stern-aus);
   box-shadow: none;
 }
-.lqd-gross-zu {
-  position: absolute;
-  top: var(--luft);
-  right: var(--seite);
-}
-.lqd-gross-zoom {
-  position: absolute;
-  top: calc(var(--luft) + var(--lq-tippen) + var(--lq-a-4));
-  right: var(--seite);
-  display: grid;
-  gap: var(--lq-a-2);
-}
-.lqd-gross-unten {
+.lqd-unten {
   position: absolute;
   right: var(--seite);
   bottom: var(--luft-unten);
@@ -1356,14 +1279,15 @@ button.lqd-ware:active:not(:disabled) {
   gap: var(--lq-a-2);
   pointer-events: none;
 }
-.lqd-gross-unten > * {
+.lqd-unten > * {
   pointer-events: auto;
 }
-.lqd-gross-unten .lqd-notiz {
+.lqd-unten .lqd-notiz {
   max-width: 520px;
   box-shadow: var(--lq-shadow);
+  animation: lq-hoch var(--lq-dauer) ease-out;
 }
-.lqd-gross-orte {
+.lqd-orte {
   display: flex;
   max-width: 100%;
   gap: var(--lq-a-1);
@@ -1372,13 +1296,15 @@ button.lqd-ware:active:not(:disabled) {
   background: var(--lq-karte);
   box-shadow: var(--lq-shadow);
 }
-.lqd-gross-orte button {
+.lqd-orte button {
+  position: relative;
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--lq-a-1);
-  min-width: 76px;
+  min-width: 0;
   min-height: var(--lq-tippen-haupt);
   padding: var(--lq-a-1) var(--lq-a-2);
   border: 0;
@@ -1390,26 +1316,90 @@ button.lqd-ware:active:not(:disabled) {
   font-weight: 800;
   white-space: nowrap;
 }
-.lqd-gross-orte button[aria-expanded='true'] {
-  background: var(--lq-primary-flaeche);
-  color: var(--lq-primary-tief);
+.lqd-orte .lq-zahl {
+  top: 0;
+  left: calc(50% + var(--lq-a-1));
+  min-width: 20px;
+  padding: 0 var(--lq-a-1);
+  line-height: 20px;
+  text-align: center;
 }
-.lqd-gross-liste {
-  width: min(100%, 640px);
-  max-height: 56dvh;
+.lqd-orte button:active {
+  background: var(--lq-primary-flaeche);
+}
+@media (min-width: 700px) {
+  .lqd-orte button {
+    min-width: 104px;
+  }
+}
+/* A phone on its side: little height, much width. */
+@media (max-height: 480px) {
+  .lqd-oben,
+  .lqd-ziele {
+    flex-direction: row;
+  }
+  .lqd-rechts-oben,
+  .lqd-zoom {
+    gap: var(--lq-a-2);
+  }
+  .lqd-orte button {
+    flex-direction: row;
+    min-height: var(--lq-tippen);
+  }
+}
+
+/* The sheets over the village. */
+.lqd-blatt-grund {
+  padding: var(--lq-a-3) 0 0;
+  background: color-mix(in srgb, var(--lq-nacht) 35%, transparent);
+}
+.lqd-blatt {
+  width: min(100%, 560px);
+  max-height: calc(100dvh - var(--lq-a-6));
+  margin: 0;
+  padding: var(--lq-a-5) 0 0;
+  border-radius: var(--lq-r) var(--lq-r) 0 0;
+}
+.lqd-blatt.ist-breit {
+  width: min(100%, 760px);
+}
+.lqd-blatt-kopf {
+  grid-template-columns: 1fr auto;
+  flex: none;
+  padding-inline: var(--lq-a-5) var(--lq-a-4);
+}
+.lqd-blatt-inhalt {
+  display: grid;
+  gap: var(--lq-a-3);
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--lq-a-4);
-  border-radius: var(--lq-r);
-  background: var(--lq-karte);
-  box-shadow: var(--lq-shadow);
-  animation: lq-hoch var(--lq-dauer) ease-out;
+  padding: var(--lq-a-1) var(--lq-a-5) max(var(--lq-a-5), env(safe-area-inset-bottom));
 }
-.lqd-gross-liste h2 {
-  margin: 0 0 var(--lq-a-3);
+.lqd-blatt-inhalt > p {
+  margin: 0;
+}
+.lqd-blatt .lq-haus {
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.lqd-bau-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-3);
   font-size: var(--lq-t-gross);
 }
-.lqd-gross-liste ul {
+.lqd-bau-kopf svg {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: var(--lq-r);
+  background: var(--lq-primary-flaeche);
+}
+/* The classmates: the hero, the own house in its corner, the name. */
+.lqd-leute {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: var(--lq-a-2);
@@ -1417,31 +1407,54 @@ button.lqd-ware:active:not(:disabled) {
   padding: 0;
   list-style: none;
 }
-.lqd-gross-liste button {
+.lqd-leute li > * {
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 100%;
-  min-height: 100%;
+  height: 100%;
   padding: var(--lq-a-2);
   border: 0;
   border-radius: var(--lq-r-klein);
-  background: var(--lq-primary-flaeche);
+  background: var(--lq-grund);
   color: var(--lq-schrift);
   font: inherit;
   line-height: 1.2;
+  text-align: center;
 }
-.lqd-gross-liste button:active {
+.lqd-leute button {
+  background: var(--lq-primary-flaeche);
+}
+.lqd-leute button:active {
   transform: scale(0.96);
 }
-.lqd-gross-liste svg {
+.lqd-leute .ich > * {
+  box-shadow: inset 0 0 0 3px var(--lq-primary);
+}
+.lqd-leute-bild {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin-bottom: var(--lq-a-1);
+}
+.lqd-leute-bild > svg:not(.lq-helden-bild) {
   width: 84px;
   height: 84px;
 }
-.lqd-gross-liste b {
+.lqd-leute-bild > svg.ist-klein {
+  position: absolute;
+  right: calc(-1 * var(--lq-a-3));
+  bottom: calc(-1 * var(--lq-a-1));
+  width: 56px;
+  height: 56px;
+}
+.lqd-leute b {
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
-.lqd-gross-liste small {
+.lqd-leute small {
   color: var(--lq-gedaempft);
   font-size: var(--lq-t-klein);
 }

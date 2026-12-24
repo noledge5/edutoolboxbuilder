@@ -241,6 +241,18 @@ export const SymbolAmboss = (p: Props) => (
   </Rahmen>
 );
 
+/** What the class builds (24.12.2026): three courses of bricks, a trowel on top. */
+export const SymbolBauen = (p: Props) => (
+  <Rahmen {...p}>
+    <path d="M4 14 H20 V28 H4 Z" {...flaeche(P.rotTief, 2)} />
+    <path d="M4 14 H11 V17.6 H4 Z M13.4 14 H20 V17.6 H13.4 Z M4 19.6 H7.4 V23 H4 Z M9.8 19.6 H16.4 V23 H9.8 Z M18.8 19.6 H28 V23 H18.8 Z M4 25 H13 V28.4 H4 Z M15.4 25 H24 V28.4 H15.4 Z M26.4 25 H29 V28.4 H26.4 Z" {...flaeche(P.rot, 0.8)} />
+    <path d="M4 14 H11 V15.4 H4 Z M13.4 14 H20 V15.4 H13.4 Z" fill={P.orangeHell} opacity={0.7} />
+    <path d="M22.4 9.4 L27.6 4" stroke={P.holz} strokeWidth={3.4} strokeLinecap="round" />
+    <path d="M9 9.6 L22.6 6.4 L20.6 12.6 Z" {...flaeche(P.metall, 1.8)} />
+    <path d="M9 9.6 L22.6 6.4 L21.8 8.8 Z" fill={P.metallHell} />
+  </Rahmen>
+);
+
 /** Each badge's symbol (rules.ts); a perfect round is a shield: no hit taken. */
 export const ABZEICHEN_SYMBOL: Record<Abzeichen['id'], (p: { groesse?: number }) => React.ReactElement> = {
   fleiss: SymbolAufgaben,

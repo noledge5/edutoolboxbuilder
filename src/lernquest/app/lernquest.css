@@ -3384,12 +3384,12 @@ button.lq-teil:active {
   gap: var(--lq-a-2);
 }
 .lq-klassenaufgabe .lq-balken,
-.lq-dorf .lq-balken {
+.lq-dorf-projekt .lq-balken {
   height: 14px;
   background: var(--lq-linie);
 }
 .lq-klassenaufgabe .lq-balken > span,
-.lq-dorf .lq-balken > span {
+.lq-dorf-projekt .lq-balken > span {
   background: var(--lq-gold);
 }
 .lq-willkommen {
@@ -3589,23 +3589,7 @@ button.lq-teil:active {
   overflow-y: auto;
 }
 
-/* Klassendorf (Stufe 1 „Dorfkasse“) on the class page. */
-.lq-dorf h3 {
-  margin: 0;
-  font: inherit;
-  font-size: var(--lq-t-gross);
-  font-weight: 800;
-}
-/* Richtung A (25.11.2026): the map in portrait, as wide as the box; the frame scrolls up and down and opens with
-   the own house in the middle (Dorf.tsx). */
-.lq-dorf-rahmen {
-  max-height: min(64vh, 560px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--lq-r-klein);
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-}
+/* The village of the class (Dorf.tsx). */
 .lq-dorf-karte {
   display: block;
   width: 100%;
@@ -3748,11 +3732,21 @@ button.lq-teil:active {
 }
 .lq-dorf-fertig li {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--lq-a-3);
   padding: var(--lq-a-2) var(--lq-a-3);
   border-radius: var(--lq-r-klein);
   background: var(--lq-grund);
   box-shadow: inset 0 0 0 2px var(--lq-linie);
+}
+.lq-dorf-fertig li > svg {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+.lq-dorf-fertig li > span {
+  display: grid;
+  min-width: 0;
 }
 /* Klassendorf Teil B1: the own house below the map (MeinHaus.tsx). */
 .lq-haus {
@@ -4682,19 +4676,6 @@ button.lq-teil:active {
   stroke: var(--lq-primary);
   stroke-width: 4;
 }
-.lq-haus-dialog {
-  max-height: calc(100dvh - 2 * var(--lq-a-4));
-  overflow-y: auto;
-}
-.lq-haus-dialog .lq-haus {
-  margin: 0;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
-.lq-haus-dialog .lq-haus h3 {
-  font-size: var(--lq-t-h3);
-}
 /* The fox's invitation into the village: the button sits in the speech bubble. */
 .lq-sprech p b {
   color: var(--lq-schrift);
@@ -5326,19 +5307,6 @@ button.lq-teil:active {
 .lq-zurueck-rund svg {
   width: 26px;
   height: 26px;
-}
-.lq-klasse-reiter {
-  align-self: stretch;
-}
-.lq-klasse-reiter button {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--lq-a-2);
-}
-.lq-klasse-reiter .lq-zahl {
-  position: static;
 }
 /* — Decided in the Varianten-Labor 05.12.2026 (3): „Heute | Woche“ as wide as the other switches (Held, Klasse) and a coin
    before the reward of each daily task — */

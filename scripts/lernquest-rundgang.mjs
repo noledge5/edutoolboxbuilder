@@ -636,6 +636,12 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
   await schritt("pfad", () => p.locator(".lq-karten-knopf", { hasText: "Pfad" }).click());
   await schritt("pfad-geholt", () => knopf("Abholen").click());
   await schritt("dorf", () => tab("Klasse").click(), 2300);
+  // the menus of the class lie over the village as sheets (24.12.2026)
+  for (const [name, wahl] of [["aufgabe", ".lqd-ziel >> nth=0"], ["bauen", ".lqd-ziel >> nth=1"], ["klasse", ".lqd-orte button >> nth=-1"]]) {
+    await schritt("dorf-" + name, () => p.locator(wahl).click(), 700);
+    await p.keyboard.press("Escape");
+    await p.waitForTimeout(450);
+  }
   await schritt("dorf-gross", () => knopf("Vollbild").click(), 1500);
   await schritt("dorf-gross-zu", () => p.keyboard.press("Escape"), 900);
   await schritt("mein-haus", () => knopf("Mein Haus: ansehen").click());

@@ -653,7 +653,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   useZurueck(screen.kind !== 'karte', () => {
     if (screen.kind === 'runde' || screen.kind === 'geschichte') setZurueckTaste((t) => t + 1);
     else if (screen.kind === 'zimmer' || (screen.kind === 'schmiede' && screen.zurueck === 'klasse')) setScreen(insDorf(screen));
-    else if (screen.kind === 'klasse' && screen.gross !== undefined) setScreen({ kind: 'klasse' });
+    else if (screen.kind === 'klasse' && screen.blatt) setScreen({ ...screen, blatt: undefined, zelt: undefined });
+    else if (screen.kind === 'klasse' && screen.voll) setScreen({ ...screen, voll: false });
     else if (screen.kind === 'schmiede' || screen.kind === 'pfad') setScreen({ kind: screen.zurueck });
     else if (screen.kind === 'laden' || screen.kind === 'gutscheine') setScreen({ kind: 'held' });
     else if (screen.kind === 'truhe') setScreen({ kind: screen.zurueck });
@@ -661,7 +662,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   });
 
   // The browser's full screen ends with the big village (and stays for the visits and the smithy opened from it).
-  const imVollbild = (screen.kind === 'klasse' && screen.gross !== undefined) || ((screen.kind === 'zimmer' || screen.kind === 'schmiede') && !!screen.gross);
+  const imVollbild = (screen.kind === 'klasse' || screen.kind === 'zimmer' || screen.kind === 'schmiede') && !!screen.voll;
   useEffect(() => {
     if (!imVollbild) vollbildAus();
   }, [imVollbild]);
@@ -1173,9 +1174,10 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
       {reiter('klasse', 'Klasse', SymbolKlasse, { kind: 'klasse' }, marke(umzug ? 1 : 0, ' Platz im Dorf ist frei für dich'))}
     </nav>
   );
-  const rahmen = (seite: React.ReactNode) => (
-    <main className="lq-app lq-mit-leiste">
-      <Kopf daten={daten} offline={offline} onSignOut={abmeldenFragen} />
+  /** `dorf`: the village fills the page between the bars, `voll`: without them. */
+  const rahmen = (seite: React.ReactNode, art?: 'dorf' | 'voll') => (
+    <main className={`lq-app lq-mit-leiste ${art ? 'lq-ist-dorf' : ''}`}>
+      {art !== 'voll' && <Kopf daten={daten} offline={offline} onSignOut={abmeldenFragen} />}
       {boss && (
         <button type="button" className="lq-boss-band" onClick={bossOeffnen}>
           <BossBild boss={boss.boss} size={56} />
@@ -1191,7 +1193,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
       <div className="lq-inhalt" ref={inhalt}>
         {seite}
       </div>
-      {leiste}
+      {art !== 'voll' && leiste}
     </main>
   );
 
@@ -1270,14 +1272,31 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     return rahmen(
       <KlasseSeite
         aktion={aktion}
-        dorfAn={!!dorfInfo?.an}
+        klasse={daten.klasse}
         zuletzt={klasseInfo}
         onAnsicht={setKlasseInfo}
         aufgabe={<KlassenAufgabeBox stand={stand} />}
         dorf={(seite) => (
-          <DorfBox {...seite} aktion={aktion} stand={stand} setStand={setStand} zeltStart={!!screen.zelt} hausStart={!!screen.haus} zuletzt={dorfInfo} onDorf={setDorfInfo} onZimmer={(platz) => hinein({ kind: 'zimmer', platz, gross: screen.gross !== undefined })} onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse', gross: screen.gross !== undefined })} gross={screen.gross} onGross={(gross) => setScreen({ kind: 'klasse', gross })} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} />
+          <DorfBox
+            {...seite}
+            aktion={aktion}
+            stand={stand}
+            setStand={setStand}
+            zuletzt={dorfInfo}
+            onDorf={setDorfInfo}
+            bei={screen.bei}
+            voll={screen.voll}
+            onVoll={(voll) => setScreen({ ...screen, voll })}
+            blatt={screen.blatt}
+            onBlatt={(blatt) => setScreen({ ...screen, blatt, zelt: undefined })}
+            zeltStart={screen.zelt}
+            onZimmer={(platz) => hinein({ kind: 'zimmer', platz, voll: screen.voll })}
+            onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse', voll: screen.voll })}
+            onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })}
+          />
         )}
       />,
+      dorfInfo?.an ? (screen.voll ? 'voll' : 'dorf') : undefined,
     );
   }
 
@@ -1303,8 +1322,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const knoepfe: KartenKnopf[] = [];
   if (abenteuer?.quest) knoepfe.push({ id: 'geschichte', text: `Kapitel ${abenteuer.kapitel}`, lang: `Geschichte, Kapitel ${abenteuer.kapitel}: ${abenteuer.quest.titel}`, bild: <SymbolBuch groesse={38} />, tun: tun.geschichte });
   if (abenteuer?.belohnungen) knoepfe.push({ id: 'pfad', text: 'Pfad', lang: `Heldenpfad: ${mitZahl(abenteuer.belohnungen, 'Belohnung wartet', 'Belohnungen warten')}`, bild: <SymbolStufe groesse={38} />, zahl: abenteuer.belohnungen, tun: () => wechseln({ kind: 'pfad', zurueck: 'karte' }) });
-  if (umzug) knoepfe.push({ id: 'dorf', text: 'Zelt', lang: 'Dein Platz im Dorf ist frei: Stell dein Zelt auf', bild: <SymbolHaus groesse={38} />, zahl: 1, tun: () => setScreen({ kind: 'klasse', zelt: true }) });
-  else if (ausbau !== null && ausbau === ausbauZeigen) knoepfe.push({ id: 'dorf', text: 'Ausbau', lang: `Dein Haus kann wachsen: ${HAUS_MIT_ARTIKEL[ausbau]} für ${HAUS_STUFEN[ausbau].preis} Münzen`, bild: <SymbolHaus groesse={38} />, tun: () => setScreen({ kind: 'klasse', haus: true }) });
+  if (umzug) knoepfe.push({ id: 'dorf', text: 'Zelt', lang: 'Dein Platz im Dorf ist frei: Stell dein Zelt auf', bild: <SymbolHaus groesse={38} />, zahl: 1, tun: () => setScreen({ kind: 'klasse', blatt: 'haus', zelt: true }) });
+  else if (ausbau !== null && ausbau === ausbauZeigen) knoepfe.push({ id: 'dorf', text: 'Ausbau', lang: `Dein Haus kann wachsen: ${HAUS_MIT_ARTIKEL[ausbau]} für ${HAUS_STUFEN[ausbau].preis} Münzen`, bild: <SymbolHaus groesse={38} />, tun: () => setScreen({ kind: 'klasse', blatt: 'haus' }) });
 
   return (
     <main className="lq-app lq-mit-leiste lq-ist-karte">

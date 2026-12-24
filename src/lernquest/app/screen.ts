@@ -6,6 +6,9 @@ import type { Abzeichen } from '../rules';
 import type { Uebung } from '../types';
 import type { RundenUebung } from './Runde';
 
+/** What the village can lay over itself: own house, building site, class task, the classmates. */
+export type DorfBlattArt = 'haus' | 'bau' | 'aufgabe' | 'klasse';
+
 export type Screen =
   | { kind: 'karte' }
   /** Stufe E: the station's help cards („So geht's“); `dann`: the round to start after them. */
@@ -18,12 +21,13 @@ export type Screen =
   | { kind: 'laden'; slot?: LadenSlot; fach?: Fach }
   | { kind: 'gutscheine' }
   | { kind: 'truhe'; zurueck: 'held' | 'karte' }
-  /** `gross`: the village fills the screen (24.12.2026), opened at this plot (null: the own one). */
-  | { kind: 'klasse'; zelt?: boolean; haus?: boolean; gross?: number | null }
+  /** The village (24.12.2026). `bei`: the plot to open at (else the own one); `voll`: on the whole screen, without the bars;
+   *  `blatt`: the sheet over it; `zelt`: „Mein Haus“ starts with the tent quiz. */
+  | { kind: 'klasse'; bei?: number | null; voll?: boolean; blatt?: DorfBlattArt; zelt?: boolean }
   /** Dorf 2.0 (23.12.2026): inside the house on this plot (the own one or a classmate's). */
-  | { kind: 'zimmer'; platz: number; gross?: boolean }
+  | { kind: 'zimmer'; platz: number; voll?: boolean }
   /** `platz`: the own plot, whose room must not be melted down. */
-  | { kind: 'schmiede'; platz: number | null; zurueck: 'held' | 'klasse'; gross?: boolean }
+  | { kind: 'schmiede'; platz: number | null; zurueck: 'held' | 'klasse'; voll?: boolean }
   | { kind: 'pfad'; zurueck: 'held' | 'karte' }
   /** A chapter of the story; `nr` as for a round. */
   | { kind: 'geschichte'; quest: Quest; nr: number }
@@ -99,4 +103,4 @@ export interface Meilenstein {
 }
 
 /** Out of a house or the smithy back into the village: on the whole screen again if it was, at the house just visited. */
-export const insDorf = (s: { platz: number | null; gross?: boolean }): Screen => (s.gross ? { kind: 'klasse', gross: s.platz } : { kind: 'klasse' });
+export const insDorf = (s: { platz: number | null; voll?: boolean }): Screen => ({ kind: 'klasse', bei: s.platz, voll: s.voll });

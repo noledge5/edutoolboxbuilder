@@ -1,82 +1,90 @@
-// The village on the whole screen (wish of the teacher, 24.12.2026): the same map (figuren/dorf.tsx) with the sea around
-// it, to push around and to zoom – with one or two fingers, the mouse, the wheel or the buttons –, a row of places to jump
-// to and the houses of the class to visit. Opened from the box on the class page (Dorf.tsx); numbers in ../dorfblick.ts.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { hausName, type HausPlatz } from '../dorf';
+// The village as a stage (24.12.2026): it fills the page „Klasse“ between the bars, and on demand the whole screen – to push
+// around and to zoom with one or two fingers, the mouse, the wheel or the buttons. What the class page offers floats on it
+// (Dorf.tsx): the sign and the goals top left, the places at the bottom. Numbers in ../dorfblick.ts.
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { begrenzt, blick, scrollNach } from '../dorfblick';
-import { HausEinzeln } from '../figuren/haeuser';
 import { P } from '../figuren/stil';
 import { SymbolAmboss, SymbolBuch, SymbolHaus, SymbolHeld } from '../figuren/symbole';
-import { readAussen } from '../moebel';
 import { KreuzIcon } from './icons';
 import { ruhigAn } from './speicher';
-import { ton } from './ton';
 
-/** Pictures of the houses need this much room (map units, the plot centre at 0, 0). */
-const HAUS_RAHMEN = '-62 -126 124 164';
+/** How long the view glides to a place before what is there opens. */
+const FAHRT_MS = 420;
 
-/** The row of places: over the village on the whole screen it goes there, on the class page it goes in. */
-export function DorfOrte({ onHaus, onSchmiede, onQuest, onBesuchen, liste }: { onHaus?: () => void; onSchmiede?: () => void; onQuest?: () => void; onBesuchen?: () => void; liste?: boolean }) {
+/** Four corners pointing outwards. */
+const GrossIcon = () => (
+  <svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+  </svg>
+);
+
+/** The row of places at the bottom of the village; `ruft`: why a place calls (a red mark, read out with its name). */
+export function DorfOrte({ onHaus, onSchmiede, onQuest, onKlasse, klasse = 'Helden', ruft }: { onHaus?: () => void; onSchmiede?: () => void; onQuest?: () => void; onKlasse?: () => void; klasse?: string; ruft?: { haus: string; quest: string } }) {
   const orte = [
-    { name: 'Mein Haus', Symbol: SymbolHaus, tun: onHaus },
+    { name: 'Mein Haus', Symbol: SymbolHaus, tun: onHaus, marke: ruft?.haus },
     { name: 'Schmiede', Symbol: SymbolAmboss, tun: onSchmiede },
-    { name: 'Quests', Symbol: SymbolBuch, tun: onQuest },
-    { name: 'Besuchen', Symbol: SymbolHeld, tun: onBesuchen },
+    { name: 'Quests', Symbol: SymbolBuch, tun: onQuest, marke: ruft?.quest },
+    { name: klasse, Symbol: SymbolHeld, tun: onKlasse },
   ].filter((o) => o.tun);
   if (!orte.length) return null;
   return (
-    <nav className="lqd-gross-orte" aria-label="Orte im Dorf">
-      {orte.map(({ name, Symbol, tun }) => (
-        <button key={name} type="button" onClick={tun} {...(name === 'Besuchen' && liste !== undefined ? { 'aria-expanded': liste, 'aria-controls': 'lqd-nachbarn' } : {})}>
+    <nav className="lqd-orte" aria-label="Orte im Dorf">
+      {orte.map(({ name, Symbol, tun, marke }) => (
+        <button key={name} type="button" onClick={tun}>
           <Symbol groesse={26} />
           {name}
+          {marke && (
+            <span className="lq-zahl">
+              <span aria-hidden>1</span>
+              <span className="lq-unsichtbar">, {marke}</span>
+            </span>
+          )}
         </button>
       ))}
     </nav>
   );
 }
 
-export function DorfGross({
-  stufe,
-  notiz,
-  zu,
-  ich,
-  haeuser = [],
-  orte = false,
+/** What the page may ask of its stage. */
+export interface DorfBlick {
+  /** The view glides to the first thing that matches, then `dann` runs (at once when it is there already). */
+  fahre: (wahl: string, dann?: () => void) => void;
+}
+
+export function DorfBuehne({
+  name,
+  bei,
+  voll,
+  onVoll,
   gesperrt = false,
-  mitListe = false,
-  onPlatz,
-  onZu,
+  oben,
+  unten,
+  steuer,
   children,
 }: {
-  /** „Dorf“, „Marktflecken“ … */
-  stufe: string;
-  /** What a tapped place says. */
-  notiz?: string;
+  /** What the region is called: „Euer Marktflecken“. */
+  name: string;
   /** The plot to open at (back from a visit), else the own one. */
-  zu?: number | null;
-  ich?: number | null;
-  haeuser?: HausPlatz[];
-  /** Smithy and notice board are there. */
-  orte?: boolean;
-  /** A dialog lies on top: its Escape is not ours. */
+  bei?: number | null;
+  /** On the whole screen, without the bars of the app. */
+  voll: boolean;
+  onVoll: (an: boolean) => void;
+  /** A sheet lies on top: its Escape is not ours. */
   gesperrt?: boolean;
-  /** Opens with „Wen möchtest du besuchen?“. */
-  mitListe?: boolean;
-  onPlatz?: (platz: number) => void;
-  onZu: () => void;
+  /** Top left: the sign and the goals. */
+  oben: ReactNode;
+  /** At the bottom: a note, the places. */
+  unten: ReactNode;
+  steuer?: Ref<DorfBlick>;
   /** The map, drawn `breite` units wide. */
   children: (breite: number) => ReactNode;
 }) {
   const feld = useRef<HTMLDivElement>(null);
   const blatt = useRef<HTMLDivElement>(null);
-  const schliessen = useRef<HTMLButtonElement>(null);
   const [mass, setMass] = useState(() => blick(window.innerWidth, window.innerHeight));
   const zoom = useRef(mass.start);
   const [z, setZ] = useState(mass.start);
-  const [liste, setListe] = useState(mitListe);
-  /** The point of the map in the middle of the screen, kept while the screen turns (map units). */
+  /** The point of the map in the middle of the stage, kept while its size changes (map units). */
   const mitte = useRef<[number, number] | null>(null);
   const lauf = useRef(0);
 
@@ -112,14 +120,45 @@ export function DorfGross({
     [mass, setze],
   );
 
-  const hin = useCallback((wahl: string, sanft = true) => {
+  /** The place's middle comes to the middle of the stage: at once, or gliding in FAHRT_MS. */
+  const hin = useCallback((wahl: string, sanft: boolean, dann?: () => void) => {
     const f = feld.current;
     const el = f?.querySelector(wahl);
-    if (!f || !el) return false;
+    cancelAnimationFrame(lauf.current);
+    if (!f || !el) {
+      dann?.();
+      return false;
+    }
     const a = f.getBoundingClientRect();
     const b = el.getBoundingClientRect();
-    f.scrollBy({ left: b.left + b.width / 2 - a.left - a.width / 2, top: b.top + b.height / 2 - a.top - a.height / 2, behavior: sanft && !ruhigAn() ? 'smooth' : 'instant' });
+    const grenze = (wert: number, max: number) => Math.min(Math.max(0, max), Math.max(0, wert));
+    const [x0, y0] = [f.scrollLeft, f.scrollTop];
+    const x1 = grenze(x0 + b.left + b.width / 2 - a.left - a.width / 2, f.scrollWidth - f.clientWidth);
+    const y1 = grenze(y0 + b.top + b.height / 2 - a.top - a.height / 2, f.scrollHeight - f.clientHeight);
+    if (!sanft || ruhigAn() || Math.hypot(x1 - x0, y1 - y0) < 48) {
+      f.scrollTo({ left: x1, top: y1, behavior: 'instant' });
+      dann?.();
+      return true;
+    }
+    const start = performance.now();
+    const schritt = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - start) / FAHRT_MS));
+      const e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2;
+      f.scrollTo({ left: x0 + (x1 - x0) * e, top: y0 + (y1 - y0) * e, behavior: 'instant' });
+      if (k < 1) lauf.current = requestAnimationFrame(schritt);
+      else dann?.();
+    };
+    lauf.current = requestAnimationFrame(schritt);
     return true;
+  }, []);
+  useImperativeHandle(steuer, () => ({ fahre: (wahl, dann) => void hin(wahl, true, dann) }), [hin]);
+  useEffect(() => () => cancelAnimationFrame(lauf.current), []);
+
+  const zurMitte = useCallback(() => {
+    const f = feld.current;
+    if (!f || !mitte.current) return;
+    const [x, y] = mitte.current;
+    f.scrollTo({ left: (x + Number(blatt.current?.dataset.breite ?? 0) / 2) * zoom.current - f.clientWidth / 2, top: y * zoom.current - f.clientHeight / 2, behavior: 'instant' });
   }, []);
 
   // The width of the sheet and the first look: at the plot asked for, the own one, else the square at the bottom.
@@ -130,43 +169,34 @@ export function DorfGross({
     zoom.current = begrenzt(mitte.current ? zoom.current : mass.start, mass);
     setZ(zoom.current);
     b.style.width = `${mass.breite * zoom.current}px`;
-    if (mitte.current) {
-      const [x, y] = mitte.current;
-      f.scrollTo({ left: (x + mass.breite / 2) * zoom.current - f.clientWidth / 2, top: y * zoom.current - f.clientHeight / 2, behavior: 'instant' });
-      return;
-    }
+    if (mitte.current) return zurMitte();
     f.scrollTo({ left: (b.offsetWidth - f.clientWidth) / 2, top: b.offsetHeight, behavior: 'instant' });
-    if (!(typeof zu === 'number' && hin(`[data-platz="${zu}"]`, false))) hin('[data-ich]', false);
+    if (!(typeof bei === 'number' && hin(`[data-platz="${bei}"]`, false))) hin('[data-ich]', false);
     if (mass.breite * zoom.current - f.clientWidth < 200) f.scrollLeft = (b.offsetWidth - f.clientWidth) / 2;
-    // only when the screen changes, not with every new plot
+    // only when the size changes, not with every new plot
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mass]);
 
-  // A turned or resized screen keeps its middle.
-  useEffect(() => {
-    const neu = () => {
-      const f = feld.current;
-      if (!f) return;
-      const b = Number(blatt.current?.dataset.breite ?? 0);
-      mitte.current = [(f.scrollLeft + f.clientWidth / 2) / zoom.current - b / 2, (f.scrollTop + f.clientHeight / 2) / zoom.current];
-      setMass(blick(window.innerWidth, window.innerHeight));
+  // The stage is as large as the page leaves it. Turned, resized or freed of the bars it keeps its middle.
+  useLayoutEffect(() => {
+    const f = feld.current;
+    if (!f) return;
+    let alt: [number, number] | null = null;
+    const messen = () => {
+      const [w, h] = [f.clientWidth, f.clientHeight];
+      if (!w || !h || (alt && alt[0] === w && alt[1] === h)) return;
+      if (alt) mitte.current = [(f.scrollLeft + alt[0] / 2) / zoom.current - Number(blatt.current?.dataset.breite ?? 0) / 2, (f.scrollTop + alt[1] / 2) / zoom.current];
+      alt = [w, h];
+      const neu = blick(w, h);
+      setMass((m) => (m.breite === neu.breite && m.min === neu.min && m.start === neu.start ? m : neu));
+      zurMitte();
     };
-    window.addEventListener('resize', neu);
-    return () => window.removeEventListener('resize', neu);
-  }, []);
-
-  // The page below rests: not scrolled, not reachable by keyboard or screen reader.
-  useEffect(() => {
-    const wurzel = document.getElementById('root');
-    const vorher = document.activeElement as HTMLElement | null;
-    wurzel?.setAttribute('inert', '');
-    schliessen.current?.focus({ preventScroll: true });
-    return () => {
-      wurzel?.removeAttribute('inert');
-      vorher?.focus?.({ preventScroll: true });
-      cancelAnimationFrame(lauf.current);
-    };
-  }, []);
+    messen();
+    if (typeof ResizeObserver === 'undefined') return;
+    const waechter = new ResizeObserver(messen);
+    waechter.observe(f);
+    return () => waechter.disconnect();
+  }, [zurMitte]);
 
   // Two fingers, the wheel with Ctrl and the mouse: listeners of our own, because they must be able to stop the browser.
   useEffect(() => {
@@ -251,78 +281,43 @@ export function DorfGross({
   useEffect(() => {
     if (gesperrt) return;
     const taste = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (liste) setListe(false);
-        else onZu();
-      } else if (e.key === '+' || e.key === '=') zoomen(1.35);
+      if (e.key === 'Escape' && voll) onVoll(false);
+      else if (e.key === '+' || e.key === '=') zoomen(1.35);
       else if (e.key === '-') zoomen(1 / 1.35);
     };
     window.addEventListener('keydown', taste);
     return () => window.removeEventListener('keydown', taste);
-  }, [gesperrt, liste, onZu, zoomen]);
+  }, [gesperrt, voll, onVoll, zoomen]);
 
-  const nachbarn = onPlatz ? haeuser.map((h, i) => ({ ...h, i })).filter((h) => h.i !== ich && h.stufe !== null && h.name) : [];
-  const sprung = (wahl: string) => () => {
-    ton('auf');
-    setListe(false);
-    hin(wahl);
-  };
-
-  return createPortal(
-    <div className="lqd-gross" role="dialog" aria-modal="true" aria-label={`Unser ${stufe} im Vollbild`} style={{ background: P.wasser }}>
-      <div className="lqd-gross-feld" ref={feld} tabIndex={0} role="region" aria-label="Dorfkarte, mit den Pfeiltasten verschieben">
+  return (
+    <section className={`lqd-dorf ${voll ? 'ist-voll' : ''}`} style={{ background: P.wasser }}>
+      <div className="lqd-feld" ref={feld} tabIndex={0} role="region" aria-label={`${name}, mit den Pfeiltasten verschieben`}>
         <div ref={blatt} data-breite={mass.breite}>
           {children(mass.breite)}
         </div>
       </div>
-      <p className="lqd-gross-titel">
-        <b>Unser Dorf</b>
-        <span>{stufe}</span>
-      </p>
-      <button ref={schliessen} type="button" className="lqd-gross-knopf lqd-gross-zu" aria-label="Vollbild schließen" onClick={onZu}>
-        <KreuzIcon />
-      </button>
-      <div className="lqd-gross-zoom" role="group" aria-label="Zoom">
-        <button type="button" className="lqd-gross-knopf" aria-label="Größer" disabled={z >= mass.max - 0.01} onClick={() => zoomen(1.35)}>
-          <span aria-hidden>+</span>
+      <div className="lqd-oben">{oben}</div>
+      <div className="lqd-rechts-oben">
+        <button type="button" className={voll ? 'lqd-rund' : 'lqd-rund lqd-voll-auf'} aria-label={voll ? 'Vollbild schließen' : undefined} onClick={() => onVoll(!voll)}>
+          {voll ? (
+            <KreuzIcon />
+          ) : (
+            <>
+              <GrossIcon />
+              Vollbild
+            </>
+          )}
         </button>
-        <button type="button" className="lqd-gross-knopf" aria-label="Kleiner" disabled={z <= mass.min + 0.01} onClick={() => zoomen(1 / 1.35)}>
-          <span aria-hidden>−</span>
-        </button>
+        <div className="lqd-zoom" role="group" aria-label="Zoom">
+          <button type="button" className="lqd-rund" aria-label="Größer" disabled={z >= mass.max - 0.01} onClick={() => zoomen(1.35)}>
+            <span aria-hidden>+</span>
+          </button>
+          <button type="button" className="lqd-rund" aria-label="Kleiner" disabled={z <= mass.min + 0.01} onClick={() => zoomen(1 / 1.35)}>
+            <span aria-hidden>−</span>
+          </button>
+        </div>
       </div>
-      <div className="lqd-gross-unten">
-        {notiz && (
-          <p className="lqd-notiz" role="status">
-            {notiz}
-          </p>
-        )}
-        {liste && (
-          <section className="lqd-gross-liste" id="lqd-nachbarn" aria-label="Wen möchtest du besuchen?">
-            <h2>Wen möchtest du besuchen?</h2>
-            <ul>
-              {nachbarn.map((h) => (
-                <li key={h.i}>
-                  <button type="button" onClick={() => onPlatz?.(h.i)}>
-                    <svg viewBox={HAUS_RAHMEN} aria-hidden>
-                      <HausEinzeln stufe={h.stufe!} aussehen={h.aussehen} platz={h.i} aussen={readAussen(h.aussen)} />
-                    </svg>
-                    <b>{h.name}</b>
-                    <small>{hausName(h.stufe)}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <DorfOrte
-          onHaus={typeof ich === 'number' ? sprung('[data-ich]') : undefined}
-          onSchmiede={orte ? sprung('[data-ort="schmiede"]') : undefined}
-          onQuest={orte ? sprung('[data-ort="quest"]') : undefined}
-          onBesuchen={nachbarn.length > 0 ? () => setListe((l) => !l) : undefined}
-          liste={liste}
-        />
-      </div>
-    </div>,
-    document.body,
+      <div className="lqd-unten">{unten}</div>
+    </section>
   );
 }

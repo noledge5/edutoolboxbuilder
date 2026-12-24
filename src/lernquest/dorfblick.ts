@@ -1,5 +1,5 @@
-// The village on the whole screen (24.12.2026): how wide the map is drawn and how far it zooms, and where the view goes
-// when it zooms. Pure numbers, the page is app/DorfGross.tsx.
+// The village as a stage (24.12.2026): how wide the map is drawn and how far it zooms, and where the view goes
+// when it zooms. Pure numbers, the page is app/DorfBuehne.tsx.
 import { KARTE_BREITE } from './dorfplan';
 
 /** The whole island with a little water on both sides (map units). */
