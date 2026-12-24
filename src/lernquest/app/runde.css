@@ -1,36 +1,80 @@
-/* A round (rebuilt 23.12.2026, RundenWeg.tsx): a strip of the map from edge to edge on top, the exercise in the middle, the
-   button within the thumb's reach. Loaded after lernquest.css by every page that plays rounds (app, preview, lab). */
+/* A round (rebuilt 24.12.2026, RundenSzene.tsx): on top the region's world with the hero running through it, over its lower
+   edge a sheet with the exercise, the button within the thumb's reach. The scene takes the height the exercise leaves.
+   Loaded after lernquest.css by every page that plays rounds (app, preview, lab). */
 
 .lq-spiel {
   --spalte: 640px;
   --rand: max(var(--lq-a-4), calc((100% - var(--spalte)) / 2));
-  /* Air above the exercise on tall screens, so the answers come closer to the thumbs. */
-  --luft: max(0px, calc((100dvh - 720px) * 0.2));
+  /* The least and the most height of the scene. */
+  --szene: 6.5rem;
+  --szene-hoch: min(42dvh, 24rem);
   max-width: none;
   padding: 0;
-  gap: var(--lq-a-4);
-}
-.lq-spiel > :not(.lq-fortschritt, .lq-fuss, .lq-dialog-grund, .lq-abgang) {
-  width: min(100% - 2 * var(--lq-a-4), var(--spalte));
-  margin-inline: auto;
+  gap: 0;
+  overflow-x: clip;
 }
 
-/* — The strip of map — */
-.lq-fortschritt {
+/* A limp pennant that goes up as he passes. */
+.lqr-wimpel {
+  transform-origin: 0 -38px;
+  transform: rotate(74deg) scale(0.9, 0.62);
+  transition: transform 0.5s var(--lq-feder-echt) 0.5s;
+}
+.lqr-posten.da .lqr-wimpel {
+  transform: none;
+}
+/* Wind past his ears, from three right in a row. */
+.lqr-wind {
+  position: absolute;
+  inset: 30% 0 24%;
+  pointer-events: none;
+}
+.lqr-wind i {
+  position: absolute;
+  left: 100%;
+  width: 28%;
+  height: 4px;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-karte);
+  opacity: 0.75;
+  animation: lqr-wind 0.42s linear 0.1s 2 backwards;
+}
+.lqr-wind i:nth-child(2) {
+  top: 30%;
+  width: 18%;
+  animation-delay: 0.22s;
+}
+.lqr-wind i:nth-child(3) {
+  top: 58%;
+  width: 34%;
+  animation-delay: 0.04s;
+}
+.lqr-wind i:nth-child(4) {
+  top: 88%;
+  width: 22%;
+  animation-delay: 0.3s;
+}
+@keyframes lqr-wind {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(-140vw);
+  }
+}
+
+/* A fight needs more height than a walk. */
+.lq-spiel:has(.lqr-szene.kampf) {
+  --szene: 9rem;
+}
+
+/* What is always in reach over the scene: out, how far, hearts. */
+.lqr-kopf {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--lq-a-3);
-  padding: max(var(--lq-a-4), env(safe-area-inset-top)) var(--rand) var(--lq-a-5);
-}
-.lq-weg-land {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.lq-fortschritt > :not(.lq-weg-land) {
-  position: relative;
+  padding: max(var(--lq-a-3), env(safe-area-inset-top)) var(--rand) 0;
 }
 .lq-fortschritt .lq-x {
   flex: none;
@@ -47,60 +91,33 @@
   background: var(--lq-karte);
   box-shadow: 0 3px 0 color-mix(in srgb, var(--lq-schrift) 22%, transparent);
 }
-.lq-weg {
-  flex: 1;
-  height: var(--lq-tippen);
-  margin-right: var(--lq-a-2);
-}
-.lq-weg .lq-balken {
-  position: absolute;
-  inset: auto 0 var(--lq-a-2);
-  height: 16px;
-  overflow: visible;
-  background: var(--pfad);
-  box-shadow: 0 3px 0 var(--pfad-rand);
-}
-.lq-weg .lq-balken::before {
-  content: '';
-  position: absolute;
-  inset: calc(50% - 1.5px) var(--lq-a-5) auto var(--lq-a-3);
-  border-top: 3px dashed var(--pfad-linie);
-}
-/* What lies behind the hero is gold. */
-.lq-weg .lq-balken > span {
+.lqr-strecke {
   position: relative;
-  background: var(--lq-gold);
-  box-shadow: inset 0 -4px 0 var(--lq-gold-tief);
-  transition: width var(--lq-dauer-lang) var(--lq-feder);
-}
-.lq-weg-ziel {
-  position: absolute;
-  right: calc(-1 * var(--lq-a-3));
-  bottom: var(--lq-a-3);
+  flex: 1;
   display: grid;
+  align-items: center;
 }
-/* The hero's place: at the start its left edge is the path's, at the end it stands before the flag. */
-.lq-weg-held {
-  --kopf: 37px;
+.lqr-strecke .lq-balken {
+  height: 18px;
+  padding: var(--lq-a-1);
+  background: var(--lq-karte);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--lq-schrift) 22%, transparent);
+}
+.lqr-strecke .lq-balken > span {
+  background: var(--lq-gold);
+  box-shadow: inset 0 -3px 0 var(--lq-gold-tief);
+  transition: width var(--lauf) cubic-bezier(0.32, 0, 0.36, 1);
+}
+.lqr-fahne {
   position: absolute;
-  bottom: var(--lq-a-3);
-  left: calc(var(--stand) * (100% - var(--kopf) - 12px));
-  width: var(--kopf);
-  height: calc(var(--kopf) * 1.3);
-  transition: left var(--lq-dauer-lang) var(--lq-feder-echt);
-}
-.lq-weg-kopf {
-  display: block;
-}
-.lq-weg-kopf svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+  right: calc(-1 * var(--lq-a-2));
+  bottom: 50%;
+  display: grid;
 }
 .lq-combo {
   position: absolute;
-  left: calc(100% - var(--lq-a-2));
-  bottom: 50%;
+  left: calc(var(--x0) + 40px * var(--k));
+  bottom: calc(100px * var(--k));
   display: inline-flex;
   align-items: center;
   padding: 0 var(--lq-a-2) 0 var(--lq-a-1);
@@ -111,6 +128,26 @@
   font-weight: 800;
   box-shadow: 0 2px 0 color-mix(in srgb, var(--lq-schrift) 22%, transparent);
   animation: lq-combo-plopp 0.45s var(--lq-feder);
+}
+
+/* — The sheet with the exercise — */
+.lq-blatt {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-4);
+  margin-top: calc(-1 * var(--lq-a-4));
+  padding: var(--lq-a-3) 0 var(--lq-a-4);
+  border-radius: var(--lq-r) var(--lq-r) 0 0;
+  background: var(--lq-grund);
+}
+.lq-blatt > :not(.lq-abgang) {
+  width: min(100% - 2 * var(--lq-a-4), var(--spalte));
+  margin-inline: auto;
+}
+.lq-blatt > .lq-uebung {
+  flex: 0 1 auto;
 }
 
 /* — Pictures instead of the device's emojis (Emoji.tsx) — */
@@ -156,9 +193,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--lq-a-3);
-  margin-top: var(--luft);
 }
-.lq-spiel > .lq-runde-zeile + .lq-uebung {
+.lq-blatt > .lq-runde-zeile + .lq-uebung {
   margin-top: calc(-1 * var(--lq-a-2));
 }
 .lq-spiel .lq-fuss {
@@ -182,16 +218,23 @@
   line-height: 1.4;
 }
 
-/* A phone held sideways: every line counts. */
+/* A phone held sideways: every line counts; the bar leaves the hero room. */
 @media (max-height: 480px) {
   .lq-spiel {
+    --szene: 4.25rem;
+  }
+  .lq-spiel:has(.lqr-szene.kampf) {
+    --szene: 5.5rem;
+  }
+  .lqr-strecke {
+    margin-left: 30%;
+  }
+  .lqr-kopf {
+    padding-top: var(--lq-a-1);
+  }
+  .lq-blatt {
     gap: var(--lq-a-3);
-  }
-  .lq-fortschritt {
-    padding-block: var(--lq-a-1) var(--lq-a-4);
-  }
-  .lq-weg-held {
-    --kopf: 30px;
+    padding-top: var(--lq-a-2);
   }
 }
 
@@ -199,13 +242,17 @@
 @media (min-width: 700px) and (min-height: 600px) {
   .lq-spiel {
     --spalte: 680px;
+    --szene: 9rem;
     --lq-t-klein: 16px;
     --lq-t-text: 19px;
     --lq-t-gross: 22px;
     --lq-t-knopf: 24px;
   }
-  .lq-fortschritt {
-    padding-block: max(var(--lq-a-5), env(safe-area-inset-top)) var(--lq-a-6);
+  .lqr-kopf {
+    padding-top: max(var(--lq-a-4), env(safe-area-inset-top));
+  }
+  .lq-blatt {
+    padding-top: var(--lq-a-5);
   }
   .lq-leicht .lq-spiel {
     --lq-t-klein: 19px;
@@ -213,7 +260,20 @@
     --lq-t-gross: 26px;
     --lq-t-knopf: 28px;
   }
-  .lq-weg-held {
-    --kopf: 44px;
+}
+
+/* iPad upright: there is room below the answers, so the task stands larger and the world higher. */
+@media (min-width: 700px) and (min-height: 1000px) {
+  .lq-spiel {
+    --szene-hoch: 30rem;
+    --lq-t-text: 22px;
+    --lq-t-gross: 26px;
+    --lq-t-knopf: 26px;
+  }
+  .lq-blatt {
+    gap: var(--lq-a-5);
+  }
+  .lq-spiel .lq-option {
+    min-height: 72px;
   }
 }

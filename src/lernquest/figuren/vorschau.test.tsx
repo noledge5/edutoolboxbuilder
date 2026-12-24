@@ -1,22 +1,30 @@
 // A quick look at drawings without the workshop: writes a page and a screenshot (Playwright) of one group.
 // Runs only when asked:  VORSCHAU=<ordner> VORSCHAU_TEIL=<kopf|werkzeug|begleiter|hintergrund|held|fuchs|eigen|dorf|karte|alles> [VORSCHAU_ITEM=<hut-id>] npx vitest run src/lernquest/figuren/vorschau
+// Film strips of moves: VORSCHAU_TEIL=film VORSCHAU_NUR=<move>,<move> [VORSCHAU_ITEM=<id>,<id> worn] [VORSCHAU_KLEID=<id>]
 // VORSCHAU_NUR=<id>,<id> keeps only these items, backgrounds, figures (all poses) and, with VORSCHAU_TEIL=held, parts.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { AUGEN_ARTEN, FIGUREN, FigurBild, FRISUR_ARTEN, held, ITEMS, ItemBild, KLEIDUNG, MUND_ARTEN, WAECHTER } from '.';
+import { ANIMATIONEN, AUGEN_ARTEN, FIGUREN, FigurBild, FRISUR_ARTEN, held, ITEMS, ItemBild, KLEID_RAHMEN, KleidBild, KLEIDUNG, MUND_ARTEN, WAECHTER } from '.';
 import { MoebelBild, hatBild, RaumBild } from './moebel';
 import { MOEBEL, START_RAUM } from '../moebel';
 import { DORF_GEBAEUDE } from '../dorf';
 import { Landkarte } from '../app/Landkarte';
 import { Landschaft } from '../app/Landschaft';
 import { DorfKarte, GEBAEUDE_BILD } from './dorf';
-import { HAUS_GESTALTET, HAUS_TEILE } from './haeuser';
+import { HAUS_GESTALTET, HAUS_TEILE, HausEinzeln } from './haeuser';
 import { GELAENDE } from './gelaende';
-import { MODUL_WELTEN, WELT_TEILE } from './welten';
+import { BODEN, HIMMEL, himmelVon, PanoramaStreifen } from './panorama';
+import { MODUL_WELTEN, WELT_TEILE, WELTEN } from './welten';
 import { HINTERGRUENDE } from './hintergruende';
+import type { ReactNode } from 'react';
+import { EsseAmboss, EsseBoden, EsseFeuer, EsseWand, Glutklumpen } from './esse';
+import { LadenBild } from './laden';
+import { KammerBoden, KammerSaeulen, KammerVorn, KammerWand } from './schatzkammer';
+import { LICHT, MuenzBerg, TruheZeichnung, truhenLage, truhenTransform, type TruhenLage } from './truhe';
+import { P } from './stil';
 import type { Figur, Item, Teil } from './typen';
 
 const ziel = process.env.VORSCHAU;
@@ -89,7 +97,7 @@ it.skipIf(!ziel)(
         );
       }
     }
-    if (teil !== 'hintergrund' && teil !== 'held' && teil !== 'dorf' && teil !== 'karte')
+    if (teil !== 'hintergrund' && teil !== 'held' && teil !== 'dorf' && teil !== 'karte' && teil !== 'film')
       for (const i of items) {
         const f = traeger(i);
         teile.push(
@@ -106,7 +114,98 @@ it.skipIf(!ziel)(
     if (teil === 'held' || teil === 'fuchs' || teil === 'alles')
       for (const f of FIGUREN.filter((x) => (nur ? nur.includes(x.id) : teil === 'fuchs' ? x.id === 'fuchs' : x.art === 'held')))
         for (const p of Object.keys(f.posen))
-          teile.push(`<figure>${renderToStaticMarkup(<FigurBild figur={f} pose={p} zeit={0} lebendig={false} breite={200} />)}<figcaption>${f.id} · ${p}</figcaption></figure>`);
+          teile.push(`<figure>${renderToStaticMarkup(<FigurBild figur={f} pose={p} zeit={0} lebendig={false} breite={200} items={ITEMS.filter((i) => process.env.VORSCHAU_ITEM?.split(',').includes(i.id))} />)}<figcaption>${f.id} · ${p}</figcaption></figure>`);
+    if (teil === 'film') {
+      const an = (process.env.VORSCHAU_ITEM ?? 'zauberhut,sternenschwert,katze').split(',');
+      const kleid = process.env.VORSCHAU_KLEID ?? 'tshirt';
+      const f = FIGUREN.find((x) => x.id === process.env.VORSCHAU_FIGUR) ?? held({ kleidung: kleid, frisur: process.env.VORSCHAU_HAAR ?? 'lang' });
+      const n = Number(process.env.VORSCHAU_BILDER ?? 12);
+      for (const id of nur ?? ['rennen']) {
+        const a = ANIMATIONEN[id];
+        const dauer = a.dauer * (a.wiederholen === 'immer' ? 1 : a.wiederholen) + (a.wiederholen === 'immer' ? 0 : 0.3);
+        const vor = a.wiederholen === 'immer' ? a.dauer * 4 : 0;
+        const bilder = Array.from({ length: n }, (_, i) => {
+          const zeit = vor + (dauer * i) / (a.wiederholen === 'immer' ? n : n - 1);
+          return `<div style="padding:26px 18px 6px;border-right:1px solid #eee">${renderToStaticMarkup(<FigurBild figur={f} animation={id} zeit={zeit} lebendig={false} items={ITEMS.filter((i) => an.includes(i.id))} breite={Number(process.env.VORSCHAU_BREITE ?? 150)} />)}<small>${(zeit - vor).toFixed(2)}</small></div>`;
+        });
+        teile.push(`<figure><div style="display:flex;flex-wrap:wrap">${bilder.join('')}</div><figcaption>${id} · ${a.dauer} s</figcaption></figure>`);
+      }
+    }
+    if (teil === 'kleid') {
+      // Clothes alone on a hanger (chest, shop), on light and on dark ground.
+      for (const id of Object.keys(KLEIDUNG).filter(gewaehlt))
+        teile.push(
+          `<figure><div class="reihe">${[P.weiss, P.dunkel].map((f) => `<svg width="130" height="130" viewBox="${KLEID_RAHMEN.join(' ')}" style="background:${f};overflow:visible">${renderToStaticMarkup(<KleidBild id={id} />)}</svg>`).join('')}</div><figcaption>${id}</figcaption></figure>`,
+        );
+    }
+    if (teil === 'kammer') {
+      // The treasure chamber with a chest on phone, iPad, landscape phone and projector.
+      for (const [w, h] of [[390, 520], [820, 860], [500, 390], [1280, 560]]) {
+        const svg = (kind: ReactNode) => `<svg viewBox="0 0 360 460" preserveAspectRatio="xMidYMax meet" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${renderToStaticMarkup(<>{kind}</>)}</svg>`;
+        const truhe = (
+          <g transform="translate(103 219) scale(0.86)">
+            <TruheZeichnung {...truhenLage(w === 820 ? 'auf' : 'warten', 3)} licht={LICHT[3]} />
+          </g>
+        );
+        const figur = (
+          <g transform="translate(-8 281) scale(0.65)">
+            <FigurBild figur={held({ kleidung: 'kapuzenpulli', frisur: 'locken' })} zeit={0} lebendig={false} breite={240} blick={[0.9, 0.1]} items={ITEMS.filter((i) => i.id === 'katze')} />
+          </g>
+        );
+        teile.push(`<figure><div style="position:relative;width:${w}px;height:${h}px;overflow:hidden;background:${P.dunkelTief}">${[<KammerWand key="w" />, <KammerSaeulen key="s" />, <KammerBoden key="b" />, truhe, figur, <KammerVorn key="v" />].map(svg).join('')}</div><figcaption>${w} × ${h}</figcaption></figure>`);
+      }
+    }
+    if (teil === 'esse') {
+      // The smithy on phone, iPad portrait and landscape phone.
+      for (const [w, h] of [[390, 292], [290, 362], [303, 210], [560, 420]]) {
+        const svg = (kind: ReactNode) => `<svg viewBox="0 0 360 270" preserveAspectRatio="xMidYMax meet" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${renderToStaticMarkup(<>{kind}</>)}</svg>`;
+        teile.push(`<figure><div style="position:relative;width:${w}px;height:${h}px;overflow:hidden">${[<EsseWand key="w" />, <EsseBoden key="b" />, <EsseFeuer key="f" />, <EsseAmboss key="a" />].map(svg).join('')}</div><figcaption>${w} × ${h}</figcaption></figure>`);
+      }
+      for (const n of [0, 1, 2, 3]) teile.push(`<figure><div style="width:120px">${renderToStaticMarkup(<Glutklumpen schlaege={n} />)}</div></figure>`);
+    }
+    if (teil === 'laden') {
+      // The shop behind the hero on phone, iPad portrait and landscape phone.
+      for (const [w, h] of [[390, 287], [290, 362], [260, 210], [480, 480]]) teile.push(`<figure><svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMax slice" style="width:${w}px;height:${h}px">${renderToStaticMarkup(<LadenBild zeit={0} />)}</svg><figcaption>${w} × ${h}</figcaption></figure>`);
+    }
+    if (teil === 'truhe') {
+      // The chest: big, as an icon, and film strips of its phases on the chamber's dark ground.
+      const bild = (b: number, l: Partial<TruhenLage> & { licht?: (typeof LICHT)[number] }, vb = '0 -60 240 270') => {
+        const lage = { auf: 0, glut: 0, schloss: 0, y: 0, sx: 1, sy: 1, dreh: 0, ...l };
+        return `<svg width="${b}" height="${(b * 270) / 240}" viewBox="${vb}" style="background:${P.dunkel}">${renderToStaticMarkup(<g transform={truhenTransform(lage)}><TruheZeichnung {...lage} /></g>)}</svg>`;
+      };
+      teile.push(`<figure><div class="reihe">${bild(330, {})}${bild(330, truhenLage('auf', 3))}</div><figcaption>zu · offen</figcaption></figure>`);
+      teile.push(`<figure><div class="reihe">${[96, 48, 32].map((b) => `<svg width="${b}" height="${b}" viewBox="8 26 224 184">${renderToStaticMarkup(<TruheZeichnung />)}</svg>`).join('')}<svg width="200" height="160" viewBox="-90 -80 180 110">${renderToStaticMarkup(<MuenzBerg />)}</svg></div><figcaption>klein · Münzberg</figcaption></figure>`);
+      const n = Number(process.env.VORSCHAU_BILDER ?? 14);
+      for (const [phase, von, bis] of [['klopfen', 0, 1.5], ['auf', 0, 0.9]] as const)
+        teile.push(`<figure><div style="display:flex;flex-wrap:wrap">${Array.from({ length: n }, (_, i) => von + ((bis - von) * i) / (n - 1)).map((t) => `<div>${bild(150, { ...truhenLage(phase, t), licht: LICHT[3] })}<small>${t.toFixed(2)}</small></div>`).join('')}</div><figcaption>${phase}</figcaption></figure>`);
+    }
+    if (teil === 'anbauten') {
+      // Every annex and roof piece on every house; VORSCHAU_NUR picks some.
+      const an = MOEBEL.filter((m) => m.platz === 'anbau' && gewaehlt(m.id));
+      const dach = MOEBEL.filter((m) => m.platz === 'dach' && gewaehlt(m.id));
+      for (let i = 0; i < Math.max(an.length, dach.length); i++)
+        for (let st = 1; st < 5; st++) {
+          const [a, d] = [an[i % (an.length || 1)]?.id ?? null, dach[i % (dach.length || 1)]?.id ?? null];
+          teile.push(`<figure style="width:300px"><svg width="300" height="380" viewBox="-70 -140 140 178">${renderToStaticMarkup(<HausEinzeln stufe={st} platz={i + 2} aussen={['m-steindrache', 'm-bienenkorb', a, d]} />)}</svg><figcaption>${st} ${a} ${d}</figcaption></figure>`);
+        }
+    }
+    if (teil === 'panorama') {
+      // Every world from the side, all strips at their place at the start, with the landmark at the end of the road.
+      for (const w of Object.values(WELTEN).filter((x) => gewaehlt(x.id)))
+        teile.push(
+          `<figure style="width:760px"><svg width="760" height="276" viewBox="0 -${HIMMEL - BODEN + 20} 760 ${HIMMEL + 20}" style="background:${himmelVon(w.id)}">${renderToStaticMarkup(
+            <>
+              {(['wolken', 'fern', 'mitte'] as const).map((art) => (
+                <PanoramaStreifen key={art} welt={w.id} art={art} b={760} ab={160} />
+              ))}
+              <g transform="translate(590 -16) scale(0.8)">{w.wahrzeichen()}</g>
+              {(['weg', 'davor'] as const).map((art) => (
+                <PanoramaStreifen key={art} welt={w.id} art={art} b={760} ab={160} />
+              ))}
+            </>,
+          )}</svg><figcaption>${w.name}</figcaption></figure>`,
+        );
+    }
     if (teil === 'moebel') {
       teile.push(`<figure style="width:420px">${renderToStaticMarkup(<RaumBild innen={START_RAUM} n={5} />)}<figcaption>Zimmer am Anfang</figcaption></figure>`);
       for (const id of MOEBEL.map((m) => m.id).filter((x) => hatBild(x) && gewaehlt(x)))

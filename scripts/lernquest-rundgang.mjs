@@ -331,7 +331,9 @@ async function rundgang(browser, [geraet, w, h]) {
                   muenzen: 0,
                   stand: { ...stand, truhen: 0 },
                 }
-              : KLASSE[fn];
+              : fn === "lq_avatar_setzen"
+                ? { ...stand, truhen: 0, avatar: JSON.parse(r.request().postData() || "{}").p_avatar }
+                : KLASSE[fn];
     return body === undefined
       ? r.abort()
       : r.fulfill({
@@ -424,16 +426,26 @@ async function rundgang(browser, [geraet, w, h]) {
   await p.waitForTimeout(1200);
   await tab("Karte").click();
   await p.waitForTimeout(800);
-  await schritt("truhe", () => knopf("Öffnen").click(), { warte: 1200 });
+  // The treasure chamber (24.12.2026): the hero runs in, it knocks, the light, the hat, the hero puts it on.
+  await schritt("truhe", () => knopf("Öffnen").click(), { warte: 1700 });
   await schritt(
-    "truhe-auf",
+    "truhe-klopft",
     () => p.getByRole("button", { name: "Öffnen", exact: true }).last().click(),
-    { warte: 1300 },
+    { warte: 1000 },
   );
-  await schritt("truhe-da", null, { warte: 2800 });
-  await schritt("nach-truhe", () => knopf("Weiter", true).click(), {
-    warte: 1200,
+  await schritt("truhe-licht", null, { warte: 800 });
+  await schritt(
+    "truhe-da",
+    () => p.getByRole("button", { name: "Weiter", exact: true }).waitFor(),
+    { warte: 900 },
+  );
+  await schritt("truhe-anlegen", () => knopf("Gleich anlegen").click(), {
+    warte: 1500,
   });
+  await schritt("nach-truhe", async () => {
+    await p.locator(".lqt-seite").waitFor({ state: "detached" });
+    await tab("Karte").click();
+  }, { warte: 1200 });
   await schritt(
     "runde",
     () => p.locator(".lq-knoten.aktuell").first().click(),
@@ -532,20 +544,22 @@ async function weltRundgang(browser, [geraet, w, h]) {
   return befunde;
 }
 
-/** Dorf 2.0 (23.12.2026): what a server with supabase/migrations/20261214_lernquest_dorf_zwei.sql answers (taken from a
- *  local run of that migration). Without these fields the app stays as it was – the walkthrough above plays that. */
+/** Dorf 2.0 (23./24.12.2026): what a server with supabase/migrations/20261214_lernquest_dorf_zwei.sql and
+ *  20261215_lernquest_trophaeen_anbauten.sql answers (taken from a local run of the migrations). Without these fields the app stays as it was – the walkthrough above plays that. */
 const DORF_ZWEI = {
   stand: {
     xp: 5000, muenzen: 2400, truhen: 3, pfad: 9, talente: { fleiss: 1 }, quests: [],
     inventar: ["wollmuetze", "stirnband", "entdeckerhut"],
-    moebel: ["m-korb", "m-fass", "m-globus", "m-thron", "m-spiegel", "m-goldbaum", "m-vogelhaus"],
+    moebel: ["m-korb", "m-fass", "m-globus", "m-thron", "m-spiegel", "m-goldbaum", "m-vogelhaus", "m-schuppen", "m-ballon"],
+    anbauten: true, geschmiedet: 2,
   },
   haus: (ich, platz) => ({
     ich, platz, haus: ich ? 2 : 4, name: ich ? "Mia K." : "Ben", rest: 4, gegruesst: false, heldenstufe: 13,
     innen: ich
       ? { wand: 0, boden: 0, dinge: [["m-bett", 0, 0], ["m-kiste", 2, 0], ["m-tisch", 2, 2], ["m-hocker", 3, 2]] }
       : { wand: 5, boden: 3, dinge: [["m-bett", 0, 0], ["m-thron", 3, 3], ["m-globus", 5, 1], ["m-spiegel", -1, 4], ["m-weltentor", 2, 6]] },
-    aussen: ich ? [null, null] : ["m-goldbaum", null],
+    aussen: ich ? [null, null] : ["m-goldbaum", null, "m-windmuehle", "m-taubenschlag"],
+    abzeichen: ich ? { fleiss: 1 } : { fleiss: 3, sterne: 2, perfekt: 1, entdecker: 2, sammler: 2, aufsteiger: 2 },
     avatar: ich ? { kopf: "wollmuetze", frisur: "zoepfe" } : { haut: 3, kopf: "kappe", frisur: "locken", kleidung: "kapuzenpulli" },
     aussehen: null, quests: 1, sammlung: 15, waechter: 0,
     gruesse: ich ? [{ von: "Ben", art: "stern", tag: "2026-12-22" }] : [],
@@ -555,7 +569,10 @@ DORF_ZWEI.dorf = {
   ...KLASSE.lq_dorf,
   haeuser: {
     an: true, ich: 0, gruesse: 1,
-    plaetze: [2, 4, 1, 3, null].map((stufe, i) => ({ stufe, aussehen: null, aussen: stufe === null ? null : [i === 1 ? "m-goldbaum" : null, null] })),
+    plaetze: [2, 4, 1, 3, null].map((stufe, i) => ({
+      stufe, name: stufe === null ? null : ["Mia K.", "Ben", "Cem", "Dora"][i], aussehen: null,
+      aussen: stufe === null ? null : i === 1 ? ["m-goldbaum", null, "m-windmuehle", "m-taubenschlag"] : [null, null],
+    })),
   },
 };
 
@@ -619,6 +636,14 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
   await schritt("pfad", () => p.locator(".lq-karten-knopf", { hasText: "Pfad" }).click());
   await schritt("pfad-geholt", () => knopf("Abholen").click());
   await schritt("dorf", () => tab("Klasse").click(), 2300);
+  // the menus of the class lie over the village as sheets (24.12.2026)
+  for (const [name, wahl] of [["aufgabe", ".lqd-ziel >> nth=0"], ["bauen", ".lqd-ziel >> nth=1"], ["klasse", ".lqd-orte button >> nth=-1"]]) {
+    await schritt("dorf-" + name, () => p.locator(wahl).click(), 700);
+    await p.keyboard.press("Escape");
+    await p.waitForTimeout(450);
+  }
+  await schritt("dorf-gross", () => knopf("Vollbild").click(), 1500);
+  await schritt("dorf-gross-zu", () => p.keyboard.press("Escape"), 900);
   await schritt("mein-haus", () => knopf("Mein Haus: ansehen").click());
   await schritt("zimmer", () => p.locator(".lq-dialog").getByRole("button", { name: "Hineingehen" }).click(), 1300);
   await schritt("zimmer-stellen", async () => {
@@ -626,7 +651,12 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
     await p.waitForTimeout(300);
     await p.locator(".lqd-frei").nth(9).click();
   });
-  for (const f of ["Wand", "Draußen", "Farben"]) await schritt("zimmer-" + f.toLowerCase().replace("ß", "ss"), () => p.getByRole("tab", { name: f }).click(), 500);
+  await schritt("zimmer-medaille", () => p.locator("[data-abzeichen]").first().dispatchEvent("click"), 500);
+  for (const f of ["Wand", "Farben", "Draußen", "Trophäen", "Anbauten"]) await schritt("zimmer-" + f.toLowerCase().replace("ß", "ss"), () => p.getByRole("tab", { name: f }).click(), 500);
+  await schritt("zimmer-angebaut", async () => {
+    await p.locator(".lqd-ware", { hasText: "Schuppen" }).first().click();
+    await p.locator(".lqd-ware", { hasText: "ballon" }).first().click();
+  });
   await schritt("besuch", async () => {
     await knopf("Zum Dorf").click();
     await p.waitForTimeout(1500);
@@ -643,7 +673,7 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
     await p.locator(".lqd-schmiede .lqd-ware").nth(0).click();
     await p.locator(".lqd-schmiede .lqd-ware").nth(1).click();
     await knopf("Schmieden").click();
-  }, 2400);
+  }, 4600);
   // the chest and the story last: a round played offline waits to be sent
   await p.reload();
   await p.waitForTimeout(1200);

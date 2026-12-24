@@ -122,20 +122,21 @@ export function hausAusbau(stufe: number | null, d: { muenzen: number; heldenstu
   return { geht: true, stufe: neu, preis: z.preis };
 }
 
-/** One plot of the class in plot order: the house stage (null = empty) and, for the teacher, the child's name. */
+/** One plot of the class in plot order: the house stage (null = empty) and the child's name, for the
+ *  teacher always, for the children at built houses (since 20261215, the names they see on the class page). */
 export interface HausPlatz {
   stufe: number | null;
   name?: string;
   /** The chosen look (20261204_lernquest_haus_aussehen.sql); null or missing = not chosen yet. */
   aussehen?: Partial<Aussehen> | null;
-  /** The two pieces outside (moebel.ts); sent since 20261214_lernquest_dorf_zwei.sql, `[null, null]` when empty. */
+  /** The pieces outside (`Aussen` in moebel.ts): two since 20261214_lernquest_dorf_zwei.sql, with annex and roof four since 20261215. */
   aussen?: unknown;
 }
 
 export interface Haeuser {
   /** The teacher's switch per class (default off). */
   an: boolean;
-  /** All plots of the class, ordered by when the child joined. Children see no names. */
+  /** All plots of the class, ordered by when the child joined. */
   plaetze: HausPlatz[];
   /** The own plot (children only). */
   ich: number | null;
@@ -388,4 +389,31 @@ export function aussehenVon(a: Partial<Record<string, unknown>> | null | undefin
     if (typeof v === 'number' && aussehenErlaubt(t, v, stufe)) out[t] = v;
   }
   return out;
+}
+
+/** A child on the sheet „Wen möchtest du besuchen?“: the hero from the class, the house from the village. */
+export interface Nachbar<A> {
+  name: string;
+  avatar?: A;
+  ich: boolean;
+  /** Its plot, once a house stands there and it is clear whose it is. */
+  platz: number | null;
+}
+
+/** Heroes and houses come from two answers of the server; only the name joins them. Two children with one name stay
+ *  apart from their houses, which then follow at the end on their own, so every house can be visited. */
+export function nachbarn<A>(kinder: { name: string; avatar: A; ich: boolean }[], haeuser: Haeuser | null): Nachbar<A>[] {
+  const plaetze = haeuser?.plaetze ?? [];
+  const oft = (namen: (string | undefined)[], name: string) => namen.filter((n) => n === name).length;
+  const hausNamen = plaetze.map((p, i) => (p.stufe !== null && i !== haeuser?.ich ? p.name : undefined));
+  const kindNamen = kinder.map((k) => (k.ich ? undefined : k.name));
+  const vergeben = new Set<number>();
+  const liste = kinder.map((k): Nachbar<A> => {
+    let platz: number | null = null;
+    if (k.ich) platz = haeuser && haeuser.ich !== null && plaetze[haeuser.ich]?.stufe !== null && plaetze[haeuser.ich] ? haeuser.ich : null;
+    else if (oft(hausNamen, k.name) === 1 && oft(kindNamen, k.name) === 1) platz = hausNamen.indexOf(k.name);
+    if (platz !== null) vergeben.add(platz);
+    return { name: k.name, avatar: k.avatar, ich: k.ich, platz };
+  });
+  return [...liste, ...hausNamen.flatMap((name, i): Nachbar<A>[] => (name && !vergeben.has(i) ? [{ name, ich: false, platz: i }] : []))];
 }

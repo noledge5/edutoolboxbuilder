@@ -3,7 +3,11 @@
 // app does not wait for it. Colours only from the app's tokens. „Bewegung reduzieren“: nothing flies.
 import { ruhig } from '../figuren/Figur';
 
-const laden = () => import('canvas-confetti').then((m) => m.default);
+type Werfer = ReturnType<typeof import('canvas-confetti').create>;
+let werfer: Werfer | undefined;
+/** Without its web worker (24.12.2026): the page's security rule (CSP) allows no worker from a blob. Chrome falls back by
+ *  itself, but a browser that only reports the refusal later would never show a piece. */
+const laden = () => import('canvas-confetti').then((m) => (werfer ??= m.default.create(undefined, { resize: true, useWorker: false })));
 
 /** Fetches the confetti ahead of the moment (at the start of a round); a failure just means no confetti. */
 export const konfettiHolen = () => void laden().catch(() => {});

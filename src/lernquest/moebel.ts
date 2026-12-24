@@ -1,8 +1,9 @@
 // Dorf 2.0 (23.12.2026): furniture for the inside of the own house and pieces for the outside, collected like the hero's
 // parts (chests, smithy, a few to buy, some only from stories). Same catalogue on the server (`lq_moebel` in
 // supabase/migrations/20261214_lernquest_dorf_zwei.sql); a test compares. Drawings: figuren/moebel.tsx.
+// 24.12.2026: annexes and roof pieces (`anbau`, `dach`, 20261215_lernquest_trophaeen_anbauten.sql, figuren/anbauten.tsx).
 
-export type MoebelPlatz = 'boden' | 'teppich' | 'wand' | 'aussen';
+export type MoebelPlatz = 'boden' | 'teppich' | 'wand' | 'aussen' | 'anbau' | 'dach';
 
 export interface Moebel {
   id: string;
@@ -78,7 +79,26 @@ export const MOEBEL: Moebel[] = [
   m('nebelglas', 'Nebel im Glas', 2, 'boden', [1, 1], { quest: true }),
   m('dorfglocke', 'Dorfglocke', 2, 'aussen', [1, 1], { quest: true }),
   m('erinnerungsbaum', 'Baum der Erinnerung', 3, 'boden', [1, 1], { quest: true }),
+  // — annexes beside the house and pieces on its roof (from the hut on) —
+  m('schuppen', 'Schuppen', 0, 'anbau'),
+  m('gewaechshaus', 'Gewächshaus', 1, 'anbau'),
+  m('backofen', 'Backofen', 1, 'anbau'),
+  m('rundturm', 'Rundturm', 2, 'anbau'),
+  m('windmuehle', 'Windmühle', 2, 'anbau'),
+  m('sternkuppel', 'Sternwarte', 3, 'anbau'),
+  m('kristallturm', 'Kristallturm', 4, 'anbau'),
+  m('dachgaube', 'Dachfenster', 0, 'dach'),
+  m('dachgarten', 'Dachgärtchen', 0, 'dach'),
+  m('taubenschlag', 'Taubenschlag', 1, 'dach'),
+  m('windrad', 'Windrad', 1, 'dach'),
+  m('ausguck', 'Ausguck', 2, 'dach'),
+  m('ballon', 'Heißluftballon', 3, 'dach'),
+  m('wolkenschloss', 'Wolkenschloss', 4, 'dach'),
 ];
+/** Annexes and roof pieces: only offered when the server knows them (`Stand.anbauten`). */
+export const istAnbau = (x: Pick<Moebel, 'platz'>) => x.platz === 'anbau' || x.platz === 'dach';
+/** The smallest house that carries them: a tent has neither wall nor roof. */
+export const ANBAU_AB = 1;
 
 const NACH_ID = new Map(MOEBEL.map((x) => [x.id, x]));
 export const moebel = (id: string | null | undefined): Moebel | undefined => (id ? NACH_ID.get(id) : undefined);
@@ -122,8 +142,8 @@ export interface Innen {
   wand: number;
   dinge: Ding[];
 }
-/** The two places outside: at the front left of the plot and at the back right. */
-export type Aussen = [string | null, string | null];
+/** Outside: a piece at the front left of the plot, one at the back right, the annex beside the house, one on the roof. */
+export type Aussen = [string | null, string | null, string | null, string | null];
 
 /** The room before the child moved anything: bed, table, stool and chest. */
 export const START_RAUM: Innen = {
@@ -159,6 +179,35 @@ function stossen(a: Ding, b: Ding): boolean {
 export function frei(dinge: readonly Ding[], d: Ding, n: number): boolean {
   const x = moebel(d[0]);
   return !!x && passt(x, d[1], d[2], n) && !dinge.some((e) => e[0] !== d[0] && stossen(d, e));
+}
+
+/** Whether somebody can stand on a tile: no floor piece covers it (rugs may). */
+export const begehbar = (dinge: readonly Ding[], x: number, y: number, n: number): boolean =>
+  x >= 0 && y >= 0 && x < n && y < n && !dinge.some(([id, a, b]) => {
+    const m = moebel(id);
+    return m?.platz === 'boden' && x >= a && x < a + m.groesse[0] && y >= b && y < b + m.groesse[1];
+  });
+
+/** The way over free tiles from one to another (without the first), or as near as one gets; empty when there is none. */
+export function laufweg(dinge: readonly Ding[], n: number, von: readonly [number, number], zu: readonly [number, number]): [number, number][] {
+  const nr = (x: number, y: number) => y * n + x;
+  const her = new Map<number, number>([[nr(von[0], von[1]), -1]]);
+  const reihe: [number, number][] = [[von[0], von[1]]];
+  let nah = reihe[0];
+  const fern = (p: readonly [number, number]) => Math.abs(p[0] - zu[0]) + Math.abs(p[1] - zu[1]);
+  for (let i = 0; i < reihe.length; i++) {
+    const [x, y] = reihe[i];
+    if (fern(reihe[i]) < fern(nah)) nah = reihe[i];
+    if (fern(nah) === 0) break;
+    for (const [a, b] of [[x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]] as const)
+      if (!her.has(nr(a, b)) && begehbar(dinge, a, b, n)) {
+        her.set(nr(a, b), nr(x, y));
+        reihe.push([a, b]);
+      }
+  }
+  const weg: [number, number][] = [];
+  for (let k = nr(nah[0], nah[1]); her.get(k) !== -1; k = her.get(k)!) weg.unshift([k % n, Math.floor(k / n)]);
+  return weg;
 }
 
 /** The first free place for a piece, the back first; null when the room is full. */
@@ -197,8 +246,9 @@ export function readInnen(raw: unknown, stufe: number, besitz?: readonly string[
 }
 
 export function readAussen(raw: unknown): Aussen {
-  const eins = (v: unknown) => (typeof v === 'string' && moebel(v)?.platz === 'aussen' ? v : null);
-  return Array.isArray(raw) ? [eins(raw[0]), eins(raw[1])] : [null, null];
+  const eins = (v: unknown, platz: MoebelPlatz) => (typeof v === 'string' && moebel(v)?.platz === platz ? v : null);
+  const r: unknown[] = Array.isArray(raw) ? raw : [];
+  return [eins(r[0], 'aussen'), eins(r[1], 'aussen'), eins(r[2], 'anbau'), eins(r[3], 'dach')];
 }
 
 // — Greetings: a sticker, never text —

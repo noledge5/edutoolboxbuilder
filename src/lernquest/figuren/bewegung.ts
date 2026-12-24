@@ -1,6 +1,6 @@
 // The motion engine: pose + animation + time → where every part is (a Stellung). Pure functions, no DOM, so the
 // app, the workshop and the tests all compute the same frame. Figur.tsx draws a Stellung; useZeit drives the clock.
-import type { Animation, Kurve, Pose, Punkt, Spur } from './typen';
+import type { Animation, Figur, Kurve, Lose, Pose, Punkt, Spur, Teil } from './typen';
 
 export interface Lage {
   drehen: number;
@@ -16,6 +16,8 @@ export interface Stellung {
   augenZu: boolean;
   extras: string[];
   vorne: string[];
+  hinten: string[];
+  blick: Punkt;
   zeit: number;
 }
 
@@ -71,9 +73,29 @@ const hermite = (y0: number, y1: number, m0: number, m1: number, h: number, u: n
 
 type Takt = Pick<Animation, 'zeiten' | 'kurve' | 'kurven'> & { wiederholen?: Animation['wiederholen'] };
 
+/** A number track made ready: its times and slopes once, not anew for every picture (the follow-through looks at a move a
+ *  dozen times per picture). */
+interface Kanal {
+  y: number[];
+  x: number[];
+  m: number[];
+}
+const FERTIG = new WeakMap<object, { zeiten?: number[]; schleife: boolean; kanaele: Kanal[] }>();
+function kanaele(werte: number[] | Punkt[], a: Takt): Kanal[] {
+  const schleife = a.wiederholen === 'immer';
+  const da = FERTIG.get(werte);
+  if (da && da.zeiten === a.zeiten && da.schleife === schleife) return da.kanaele;
+  const reihen = typeof werte[0] === 'number' ? [werte as number[]] : [0, 1].map((i) => (werte as Punkt[]).map((p) => p[i]));
+  const neu = reihen.map((y) => {
+    const x = zeitpunkte(a, y.length);
+    return { y, x, m: steigungen(y, x, schleife) };
+  });
+  FERTIG.set(werte, { zeiten: a.zeiten, schleife, kanaele: neu });
+  return neu;
+}
+
 /** One number track at phase `t` (0…1). */
-function kanal(y: number[], a: Takt, t: number): number {
-  const x = zeitpunkte(a, y.length);
+function wert({ y, x, m }: Kanal, a: Takt, t: number): number {
   if (y.length === 1 || t <= x[0]) return y[0];
   if (t >= x[y.length - 1]) return y[y.length - 1];
   let i = 1;
@@ -82,17 +104,20 @@ function kanal(y: number[], a: Takt, t: number): number {
   const u = (t - x[i - 1]) / Math.max(1e-9, h);
   const art = a.kurven?.[i - 1] ?? a.kurve ?? 'weich';
   if (art !== 'weich') return lerp(y[i - 1], y[i], KURVEN[art](u));
-  const m = steigungen(y, x, a.wiederholen === 'immer');
   return hermite(y[i - 1], y[i], m[i - 1], m[i], h, u);
 }
 
+const punktBei = (w: Punkt[], a: Takt, t: number): Punkt => {
+  const [px, py] = kanaele(w, a);
+  return [wert(px, a, t), wert(py, a, t)];
+};
+
 /** A track at phase `t`, as a Lage. */
 export function abtasten(spur: Spur, a: Takt, t: number): Lage {
-  const punkt = (w: Punkt[]): Punkt => [kanal(w.map((p) => p[0]), a, t), kanal(w.map((p) => p[1]), a, t)];
   return {
-    drehen: spur.drehen?.length ? kanal(spur.drehen, a, t) : 0,
-    schieben: spur.schieben?.length ? punkt(spur.schieben) : [0, 0],
-    strecken: spur.strecken?.length ? punkt(spur.strecken) : [1, 1],
+    drehen: spur.drehen?.length ? wert(kanaele(spur.drehen, a)[0], a, t) : 0,
+    schieben: spur.schieben?.length ? punktBei(spur.schieben, a, t) : [0, 0],
+    strecken: spur.strecken?.length ? punktBei(spur.strecken, a, t) : [1, 1],
   };
 }
 
@@ -145,7 +170,7 @@ export function mischeStellungen(a: Stellung, b: Stellung, k: number): Stellung 
   const e = KURVEN.raus(Math.max(0, k));
   const teile: Record<string, Lage> = {};
   for (const id of new Set([...Object.keys(a.teile), ...Object.keys(b.teile)])) teile[id] = mischeLage(a.teile[id] ?? RUHE, b.teile[id] ?? RUHE, e);
-  return { ...b, teile, ganz: mischeLage(a.ganz, b.ganz, e) };
+  return { ...b, teile, ganz: mischeLage(a.ganz, b.ganz, e), blick: [lerp(a.blick[0], b.blick[0], e), lerp(a.blick[1], b.blick[1], e)] };
 }
 
 /** Blinking: eyes shut for 0.14 s every 3.4 s, with a double blink every third time. */
@@ -156,15 +181,179 @@ export function blinzelt(zeit: number): boolean {
   return t > 3.0 && (t < 3.14 || (n % 3 === 2 && t > 3.22 && t < 3.34));
 }
 
+/** A living figure looks around now and then: a glance to one side, back, and later to the other. Smooth, and long quiet in
+ *  between, so it reads as curiosity and not as unrest. */
+export function umsehen(zeit: number): Punkt {
+  const zyklus = 11;
+  const n = Math.floor(zeit / zyklus);
+  const t = zeit - n * zyklus;
+  const seite = n % 2 ? -1 : 1;
+  const hin = (ab: number, bis: number) => {
+    const auf = Math.min(1, Math.max(0, (t - ab) / 0.35));
+    const ab_ = Math.min(1, Math.max(0, (t - bis) / 0.45));
+    return KURVEN.weich(auf) - KURVEN.weich(ab_);
+  };
+  const a = hin(4.6, 6.1);
+  const b = hin(8.2, 9.3);
+  return [seite * (0.75 * a - 0.6 * b), 0.12 * a - 0.25 * b];
+}
+
+// — Follow-through —
+
+/** Moves a point like `transform` does: stretched and turned around the pivot, then shifted. */
+function punktDurch(l: Lage, [px, py]: Punkt, [x, y]: Punkt): Punkt {
+  const sx = (x - px) * l.strecken[0];
+  const sy = (y - py) * l.strecken[1];
+  if (!l.drehen) return [px + sx + l.schieben[0], py + sy + l.schieben[1]];
+  const w = (l.drehen * Math.PI) / 180;
+  const c = Math.cos(w);
+  const s = Math.sin(w);
+  return [px + sx * c - sy * s + l.schieben[0], py + sx * s + sy * c + l.schieben[1]];
+}
+
+const PROBEN = 14;
+const GEWICHTE = new Map<string, { tau: number; w: number }[]>();
+/** The answer of a weight on a spring to a push, as weights for „where was the hand τ seconds ago“ (they add up to 1). */
+function federGewichte(takt: number, daempfung: number): { tau: number; w: number }[] {
+  const k = `${takt}|${daempfung}`;
+  const da = GEWICHTE.get(k);
+  if (da) return da;
+  const om = 2 * Math.PI * takt;
+  const wd = om * Math.sqrt(1 - daempfung ** 2);
+  const ende = 3 / (daempfung * om);
+  const roh = Array.from({ length: PROBEN }, (_, i) => {
+    const tau = ((i + 0.5) / PROBEN) * ende;
+    const e = Math.exp(-daempfung * om * tau);
+    return { tau, w: e * (2 * daempfung * om * Math.cos(wd * tau) + ((om ** 2 * (1 - 2 * daempfung ** 2)) / wd) * Math.sin(wd * tau)) };
+  });
+  const summe = roh.reduce((s, r) => s + r.w, 0);
+  const neu = roh.map((r) => ({ tau: r.tau, w: r.w / summe }));
+  GEWICHTE.set(k, neu);
+  return neu;
+}
+
+/** How far a loose thing lags behind its place at `zeit` when that place moves along `pfad` (figure units). */
+export function nachschwung(pfad: (zeit: number) => Punkt, zeit: number, takt = 1.7, daempfung = 0.38): Punkt {
+  const [x, y] = pfad(zeit);
+  let ux = 0;
+  let uy = 0;
+  for (const { tau, w } of federGewichte(takt, daempfung)) {
+    const [a, b] = pfad(zeit - tau);
+    ux += w * (a - x);
+    uy += w * (b - y);
+  }
+  return [ux, uy];
+}
+
+const klemme = (x: number, m: number) => Math.min(m, Math.max(-m, x));
+
+/** The lag of a loose thing as a turn, a stretch or a hop around the place it hangs from. */
+function loseLage(l: Omit<Lose, 'um'>, [ux, uy]: Punkt, drehung: number): Lage {
+  const lang = l.dehnen ? klemme(uy * l.dehnen, 0.22) : 0;
+  const hoch = l.heben ? Math.max(-16, Math.min(0, uy) * l.heben) : 0;
+  const druck = l.heben ? Math.min(0.12, Math.max(0, uy) * 0.012) : 0;
+  return {
+    drehen: klemme(-ux * l.grad, l.max) - drehung * (l.haengen ?? 0),
+    schieben: [0, hoch],
+    strecken: [1 - lang * 0.5 + druck, 1 + lang - druck],
+  };
+}
+
+const dazu = (a: Lage, b: Lage): Lage => ({
+  drehen: a.drehen + b.drehen,
+  schieben: [a.schieben[0] + b.schieben[0], a.schieben[1] + b.schieben[1]],
+  strecken: [a.strecken[0] * b.strecken[0], a.strecken[1] * b.strecken[1]],
+});
+
+/** The way from a part up to the figure: the part, its parents, its group. */
+function kette(figur: Figur, id: string): { id: string; um: Punkt }[] {
+  const suche = (teile: Teil[], davor: { id: string; um: Punkt }[]): { id: string; um: Punkt }[] | null => {
+    for (const t of teile) {
+      const hier = [{ id: t.id, um: t.drehpunkt }, ...davor];
+      if (t.id === id) return hier;
+      const unten = t.kinder && suche(t.kinder, hier);
+      if (unten) return unten;
+    }
+    return null;
+  };
+  for (const t of figur.teile) {
+    const g = t.gruppe && figur.gruppen?.[t.gruppe] ? [{ id: t.gruppe, um: figur.gruppen[t.gruppe] }] : [];
+    const da = suche([t], g);
+    if (da) return da;
+  }
+  return [];
+}
+
+interface LosesTeil {
+  /** Id in `Stellung.teile`: the part itself, or the anchor. */
+  id: string;
+  um: Punkt;
+  lose: Omit<Lose, 'um'>;
+  kette: { id: string; um: Punkt }[];
+}
+const LOSE_TEILE = new WeakMap<Figur, LosesTeil[]>();
+function loseTeile(figur: Figur): LosesTeil[] {
+  const da = LOSE_TEILE.get(figur);
+  if (da) return da;
+  const neu: LosesTeil[] = [];
+  const gehe = (t: Teil) => {
+    if (t.lose) neu.push({ id: t.id, um: t.lose.um, lose: t.lose, kette: kette(figur, t.wie ?? t.id) });
+    for (const [platz, l] of Object.entries(t.ankerLose ?? {})) if (t.anker?.[platz]) neu.push({ id: platz, um: t.anker[platz], lose: l, kette: kette(figur, t.id) });
+    t.kinder?.forEach(gehe);
+  };
+  figur.teile.forEach(gehe);
+  LOSE_TEILE.set(figur, neu);
+  return neu;
+}
+
+/** How late a companion hops after its hero, and how much of the hop it takes along. */
+const TIER_SPAET = 0.11;
+/** A companion lives by itself: it breathes, and every few seconds it hops or tilts. */
+export function tierLeben(zeit: number): Lage {
+  const atem = Math.sin(zeit * 2.6);
+  const zyklus = 6.4;
+  const n = Math.floor(zeit / zyklus);
+  const t = zeit - n * zyklus;
+  let y = 0;
+  let sx = 1 - 0.008 * atem;
+  let sy = 1 + 0.018 * atem;
+  let w = 0;
+  if (n % 3 === 1) {
+    // A look to the side: tilts, holds, comes back.
+    const auf = KURVEN.weich(Math.min(1, Math.max(0, (t - 3.2) / 0.3)));
+    const ab = KURVEN.weich(Math.min(1, Math.max(0, (t - 4.6) / 0.4)));
+    w = -7 * (auf - ab);
+  } else {
+    // Two hops: crouch, up, down, up, down, and out of the knees.
+    const h = (t - 3.4) / 0.42;
+    if (h > -0.4 && h < 2.4) {
+      const luft = h > 0 && h < 2;
+      const u = h - Math.floor(h);
+      const hoehe = luft ? 4 * u * (1 - u) : 0;
+      y = -9 * hoehe;
+      const boden = luft ? Math.max(0, 1 - 6 * Math.min(u, 1 - u)) : KURVEN.weich(1 - (h <= 0 ? -h : h - 2) / 0.4);
+      sx *= 1 + 0.1 * boden - 0.04 * hoehe;
+      sy *= 1 - 0.12 * boden + 0.05 * hoehe;
+    }
+  }
+  return { drehen: w, schieben: [0, y], strecken: [sx, sy] };
+}
+
 export interface StellungOptionen {
   animation?: Animation;
   /** Seconds since the animation started (and the clock for blinking and item loops). */
   zeit?: number;
-  /** Blink by itself. */
+  /** Blink by itself and look around. */
   lebendig?: boolean;
+  /** The figure: then its loose parts swing after the movement and its companion hops along. */
+  figur?: Figur;
+  /** The move that ran before this one began by itself (`danach`), so what swings keeps swinging across the change. */
+  vorher?: Animation;
+  /** Where the figure is asked to look; wins over the move and the looking around. */
+  blick?: Punkt;
 }
 
-export function stellung(pose: Pose, { animation, zeit = 0, lebendig = false }: StellungOptionen = {}): Stellung {
+export function stellung(pose: Pose, { animation, zeit = 0, lebendig = false, figur, vorher, blick: hin }: StellungOptionen = {}): Stellung {
   const teile: Record<string, Lage> = {};
   for (const [id, w] of Object.entries(pose.winkel ?? {})) teile[id] = { ...RUHE, drehen: w };
   let ganz = RUHE;
@@ -183,6 +372,8 @@ export function stellung(pose: Pose, { animation, zeit = 0, lebendig = false }: 
     for (const [ab, g] of animation.gesichter ?? []) if (t >= ab) gesicht = g;
   }
   const vorne = animation?.vorne && t !== null ? [...new Set([...(pose.vorne ?? []), ...animation.vorne])] : (pose.vorne ?? []);
+  const blick: Punkt = hin ?? (animation?.blick && t !== null ? punktBei(animation.blick, animation, t) : lebendig ? umsehen(zeit) : [0, 0]);
+  if (figur) schwinge(teile, figur, pose, animation, zeit, vorher, lebendig);
   return {
     teile,
     ganz,
@@ -190,8 +381,55 @@ export function stellung(pose: Pose, { animation, zeit = 0, lebendig = false }: 
     augenZu: lebendig && blinzelt(zeit),
     extras: pose.extras ?? [],
     vorne,
+    hinten: (t !== null && animation?.hinten) || [],
+    blick,
     zeit,
   };
+}
+
+/** One part at any time of a move: before its start the move before it (`vorher`), or rest. */
+function lageBei(id: string, pose: Pose, animation: Animation | undefined, zeit: number, vorher?: Animation): Lage {
+  let a = animation;
+  let z = zeit;
+  if (z < 0) {
+    if (vorher && vorher.wiederholen !== 'immer') {
+      a = vorher;
+      z = Math.max(0, vorher.dauer * vorher.wiederholen + zeit);
+    } else z = 0;
+  }
+  const w = pose.winkel?.[id] ?? 0;
+  const spur = a?.spuren[id];
+  const t = a && spur ? phase(a, z) : null;
+  if (!a || !spur || t === null) return w ? { ...RUHE, drehen: w } : RUHE;
+  const l = abtasten(spur, a, spur.versatz ? spurPhase(a, z, spur.versatz) : t);
+  return w ? { ...l, drehen: l.drehen + w } : l;
+}
+
+const NICHTS: Punkt = [0, 0];
+
+/** Adds the swing of hair, cape, hat and held things, and the companion's own hop, to the parts of a frame. */
+function schwinge(teile: Record<string, Lage>, figur: Figur, pose: Pose, animation: Animation | undefined, zeit: number, vorher: Animation | undefined, lebendig: boolean): void {
+  const ruhe = Object.values(figur.posen)[0]?.winkel ?? {};
+  for (const l of loseTeile(figur)) {
+    // How far the carrying parts are turned away from the way the figure stands: what hangs stays hanging, a held thing
+    // stays upright in a raised hand. A move that turns the wrist itself (a strike) says all there is to say.
+    let drehung = 0;
+    if (l.lose.haengen && !animation?.spuren[l.id])
+      for (const id of [...l.kette.map((g) => g.id), 'ganz']) drehung += lageBei(id, pose, animation, zeit, vorher).drehen - (ruhe[id] ?? 0);
+    const pfad = (z: number): Punkt => {
+      let p = l.um;
+      for (const g of l.kette) p = punktDurch(lageBei(g.id, pose, animation, z, vorher), g.um, p);
+      return punktDurch(lageBei('ganz', pose, animation, z, vorher), figur.boden, p);
+    };
+    const u = animation || vorher ? nachschwung(pfad, zeit, l.lose.takt, l.lose.daempfung) : NICHTS;
+    if (drehung || u !== NICHTS) teile[l.id] = dazu(teile[l.id] ?? RUHE, loseLage(l.lose, u, drehung));
+  }
+  for (const platz of figur.nebenan ?? []) {
+    const eigen = animation?.spuren[platz] ? teile[platz] : null;
+    const spaet = lageBei('ganz', pose, animation, zeit - TIER_SPAET, vorher);
+    const mit: Lage = eigen ?? { drehen: 0, schieben: [0, spaet.schieben[1] * 0.7], strecken: [Math.min(1.14, Math.max(0.88, spaet.strecken[0])), Math.min(1.14, Math.max(0.88, spaet.strecken[1]))] };
+    teile[platz] = lebendig ? dazu(mit, tierLeben(zeit)) : mit;
+  }
 }
 
 /** SVG transform of a Lage around a pivot: move, then turn and stretch around the pivot. */

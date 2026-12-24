@@ -151,7 +151,7 @@
     transform: translateX(-320px);
   }
   to {
-    transform: translateX(520px);
+    transform: translateX(var(--weit, 520px));
   }
 }
 .lq-ruft {
@@ -260,7 +260,6 @@ button.lqd-ware:active:not(:disabled) {
 
 /* — Inside a house — */
 .lqd-zimmer,
-.lqd-schmiede,
 .lqd-pfadseite {
   display: flex;
   flex-direction: column;
@@ -268,19 +267,59 @@ button.lqd-ware:active:not(:disabled) {
   width: min(100%, 720px);
   margin-inline: auto;
 }
-.lqd-raum-rahmen {
+@media (min-width: 840px) {
+  .lqd-pfadseite {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--lq-a-4) var(--lq-a-5);
+    width: min(100%, 1040px);
+  }
+  .lqd-pfadseite > :not(section, ol) {
+    grid-column: 1 / -1;
+  }
+  .lqd-pfadseite > section {
+    position: sticky;
+    top: 0;
+  }
+}
+/* The room as a scene: from edge to edge on a phone; its top corner leaves room for the sign beside it. */
+.lqd-schau {
   position: relative;
+  margin: calc(-1 * var(--lq-a-4)) calc(-1 * var(--lq-a-4)) 0;
+  padding: var(--lq-a-6) var(--lq-a-3) var(--lq-a-3);
+  overflow: hidden;
+  border-radius: 0 0 var(--lq-r) var(--lq-r);
+  background: var(--lq-primary-flaeche);
+}
+.lqd-schau > .lq-zurueck-rund {
+  position: absolute;
+  left: var(--lq-a-3);
+  top: var(--lq-a-3);
+}
+.lqd-schau > .lq-hb-schild {
+  left: calc(var(--lq-tippen) + var(--lq-a-5));
+  max-width: 60%;
 }
 .lqd-raum {
+  position: relative;
   display: block;
   width: 100%;
-  max-height: 58vh;
-  border-radius: var(--lq-r);
-  background: var(--lq-primary-flaeche);
+  height: clamp(260px, 46svh, 560px);
   touch-action: manipulation;
 }
 .lqd-von-aussen {
-  max-height: 40vh;
+  height: clamp(220px, 34svh, 560px);
+}
+@media (min-width: 700px) {
+  .lqd-schau {
+    margin: 0;
+    border-radius: var(--lq-r);
+  }
+  .lqd-raum {
+    height: min(calc(100dvh - 230px), 46vw, 560px);
+    min-height: 200px;
+  }
 }
 .lqd-ding {
   cursor: pointer;
@@ -321,7 +360,15 @@ button.lqd-ware:active:not(:disabled) {
   background: var(--lq-karte);
   box-shadow: inset 0 0 0 2px var(--lq-gold);
 }
-.lqd-greifer > span {
+.lqd-trophaee {
+  flex-wrap: nowrap;
+  gap: var(--lq-a-4);
+}
+.lqd-trophaee > .lq-knopf,
+.lqd-trophaee > .lq-medaille {
+  flex: none;
+}
+.lqd-greifer > span:not(.lq-medaille) {
   flex: 1 1 100%;
   display: flex;
   flex-direction: column;
@@ -345,14 +392,126 @@ button.lqd-ware:active:not(:disabled) {
   margin: 0;
   font-size: var(--lq-t-gross);
 }
+/* A visit: the house from outside beside what its owner has done. */
+.lqd-steckbrief {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--lq-a-2);
+}
 .lqd-klein-haus {
-  position: absolute;
-  top: var(--lq-a-2);
-  right: var(--lq-a-2);
-  width: 24%;
-  max-width: 130px;
+  width: 100%;
+  height: 100%;
   border-radius: var(--lq-r-klein);
-  background: var(--lq-karte);
+  background: var(--lq-primary-flaeche);
+}
+.lqd-trophaeen {
+  display: grid;
+  gap: var(--lq-a-3);
+}
+.lqd-trophaeen h2 {
+  margin: 0;
+  font-size: var(--lq-t-gross);
+}
+.lqd-trophaeen ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--lq-a-3) var(--lq-a-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lqd-trophaeen li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  line-height: 1.25;
+}
+.lqd-trophaeen li > b {
+  margin-top: var(--lq-a-2);
+}
+.lqd-trophaeen li > span:last-child {
+  color: var(--lq-gedaempft);
+  font-size: var(--lq-t-klein);
+}
+/* The medals on the wall swing on their hooks when tapped. */
+.lqd-medaille {
+  cursor: pointer;
+  transform-origin: 0 0;
+}
+.lqd-medaille.an {
+  animation: lqd-schwingt 1.4s ease-in-out;
+}
+@keyframes lqd-schwingt {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: rotate(17deg);
+  }
+  38% {
+    transform: rotate(-12deg);
+  }
+  60% {
+    transform: rotate(7deg);
+  }
+  80% {
+    transform: rotate(-3deg);
+  }
+}
+/* A piece put down falls the last bit and squashes. */
+.lqd-landet {
+  animation: lqd-landet 420ms 210ms both;
+}
+@keyframes lqd-landet {
+  0% {
+    opacity: 0;
+    transform: translateY(-15px) scale(0.94, 1.08);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.09, 0.86);
+    animation-timing-function: ease-out;
+  }
+  68% {
+    transform: translateY(-2px) scale(0.98, 1.04);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+/* Side by side from a phone on its side on. */
+.lqd-links,
+.lqd-rechts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-3);
+  min-width: 0;
+}
+.lqd-zwei {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lq-a-3);
+}
+@media (min-width: 700px) {
+  .lqd-zwei {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--lq-a-5);
+  }
+  .lqd-links {
+    position: sticky;
+    top: 0;
+  }
+  .lqd-zimmer {
+    width: min(100%, 1040px);
+  }
+  .lq-mit-leiste > .lq-inhalt:has(> .lqd-zimmer) {
+    --rand: max(var(--lq-a-4), (100% - 1040px) / 2);
+  }
 }
 .lqd-regal,
 .lqd-post,
@@ -431,105 +590,6 @@ button.lqd-ware:active:not(:disabled) {
 }
 
 /* — Smithy — */
-.lqd-esse {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--lq-r);
-}
-.lqd-esse-bild {
-  display: block;
-  width: 100%;
-}
-.lqd-bruno {
-  position: absolute;
-  right: 1%;
-  bottom: 2%;
-  width: 34%;
-  height: auto;
-}
-.lqd-hammer {
-  opacity: 0;
-}
-.lqd-esse.schlag .lqd-hammer {
-  opacity: 1;
-  animation: lqd-hammer 420ms cubic-bezier(0.6, 0, 1, 1) infinite;
-}
-.lqd-esse.schlag .lqd-feuer {
-  animation-duration: 0.25s;
-}
-@keyframes lqd-hammer {
-  0%,
-  30% {
-    transform: rotate(42deg);
-  }
-  92%,
-  100% {
-    transform: rotate(-14deg);
-  }
-}
-.lqd-ergebnis {
-  position: absolute;
-  inset: 8% 32% 24% 32%;
-  display: grid;
-  place-items: center;
-  border-radius: var(--lq-r-pille);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--lq-gold) 85%, transparent), transparent);
-  animation: lqd-da var(--lq-dauer-lang) var(--lq-feder);
-}
-.lqd-ergebnis > * {
-  width: 80%;
-  height: 80%;
-  min-height: 0;
-}
-@keyframes lqd-da {
-  from {
-    opacity: 0;
-    transform: scale(0.2) rotate(-30deg);
-  }
-}
-.lqd-neu {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-.lqd-neu :is(h2, p) {
-  margin: 0;
-}
-.lqd-plaetze {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--lq-a-3);
-}
-.lqd-platz {
-  --rand: var(--lq-linie);
-  --platte: var(--lq-karte);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 78px;
-  height: 78px;
-  padding: var(--lq-a-1);
-  border: 0;
-  border-radius: var(--lq-r);
-  background: var(--platte);
-  box-shadow: inset 0 0 0 3px var(--rand);
-  color: var(--lq-gedaempft);
-  font-size: var(--lq-t-gross);
-  font-weight: 800;
-}
-.lqd-platz small {
-  font-size: var(--lq-t-klein);
-}
-.lqd-platz > :is(svg, .lq-teil-bild) {
-  width: 100%;
-  height: 100%;
-}
-.lqd-pfeil {
-  font-size: var(--lq-t-h3);
-}
 .lqd-seltenheiten {
   width: 100%;
 }
@@ -735,70 +795,128 @@ button.lqd-ware:active:not(:disabled) {
 .lqd-buehne {
   position: relative;
   overflow: hidden;
-  height: min(38vh, 320px);
-  border-radius: var(--lq-r);
-  background: linear-gradient(var(--lq-event-vokabel-flaeche) 0 68%, var(--lq-primary-nacht) 68%);
+  container-type: size;
+  flex: 1000 0 14rem;
+  max-height: min(54dvh, 34rem);
+  margin-inline: calc(-1 * var(--lq-a-4));
+  background: var(--lq-event-vokabel-flaeche);
+}
+@media (min-width: 600px) {
+  .lqd-buehne {
+    margin-inline: 0;
+    border-radius: var(--lq-r);
+  }
 }
 .lqd-buehne-ort {
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: max(100%, 320px);
-  height: auto;
+  width: max(100cqw, 100cqh);
+  height: max(100cqw, 100cqh);
   transform: translateX(-50%);
 }
 .lqd-buehne-person {
+  --gross: min(84cqh, 66cqw);
   position: absolute;
-  right: 6%;
-  bottom: 4%;
-  height: 84%;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: end center;
+  right: 4%;
+  bottom: 12%;
+  width: var(--gross);
+  height: var(--gross);
 }
 .lqd-buehne-person > * {
   width: 100%;
   height: 100%;
 }
 .lqd-buehne-held {
+  --gross: min(58cqh, 44cqw);
   position: absolute;
   left: 4%;
-  bottom: 2%;
-  width: auto;
-  height: 58%;
+  bottom: 10%;
+  width: var(--gross);
+  height: var(--gross);
 }
+/* Four banks of fog, one behind the other, each drifting at its own pace; as the fog lifts they sink and fade one after the
+   other (24.12.2026; before, two pale ellipses). */
 .lqd-nebel {
   position: absolute;
-  inset: auto -30% -10% -30%;
-  height: 34%;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--lq-silber) 80%, transparent);
-  opacity: calc(var(--nebel) * 0.75);
-  transition: opacity 1.2s;
+  left: -60%;
+  width: 220%;
+  height: 44%;
+  bottom: 0;
+  --rest: var(--nebel);
+  opacity: calc(var(--rest) * 0.86);
+  translate: 0 calc((1 - var(--rest)) * 70%);
+  transition:
+    opacity 1.6s ease-out,
+    translate 1.6s ease-out;
   pointer-events: none;
-  animation: lqd-nebel 9s ease-in-out infinite alternate;
+  animation: lqd-nebel 13s ease-in-out infinite alternate;
 }
-.lqd-nebel.zwei {
-  inset: 2% -50% auto -10%;
-  height: 34%;
-  animation-delay: -5s;
-  opacity: calc(var(--nebel) * 0.5);
+.lqd-nebel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in srgb, var(--lq-silber) 70%, var(--lq-karte));
+}
+.lqd-nebel.hinten {
+  bottom: 16%;
+  height: 50%;
+  --rest: clamp(0, var(--nebel) * 1.6 - 0.6, 1);
+  opacity: calc(var(--rest) * 0.5);
+  animation-duration: 21s;
+}
+.lqd-nebel.mitte {
+  height: 38%;
+  --rest: clamp(0, var(--nebel) * 1.3 - 0.2, 1);
+  opacity: calc(var(--rest) * 0.7);
+  animation-duration: 16s;
+  animation-direction: alternate-reverse;
+}
+.lqd-nebel.vorn {
+  height: 24%;
+}
+.lqd-nebel.vorn svg {
+  fill: color-mix(in srgb, var(--lq-silber) 35%, var(--lq-karte));
+}
+.lqd-nebel.oben {
+  bottom: auto;
+  top: 0;
+  height: 30%;
+  scale: 1 -1;
+  translate: 0 calc((1 - var(--rest)) * -70%);
+  opacity: calc(var(--rest) * 0.6);
+  animation-duration: 25s;
 }
 @keyframes lqd-nebel {
   from {
-    transform: translateX(-7%);
+    transform: translateX(-9%);
   }
   to {
-    transform: translateX(7%);
+    transform: translateX(9%);
   }
 }
 .lqd-rede {
+  position: relative;
+  /* the bubble reaches into the stage; its tip points at who speaks */
+  z-index: 1;
+  margin-top: calc(-1 * var(--lq-a-6));
   padding: var(--lq-a-4);
   border-radius: var(--lq-r);
   background: var(--lq-karte);
   font-size: var(--lq-t-gross);
   line-height: 1.4;
   animation: lq-hoch var(--lq-dauer) ease-out;
+}
+.lqd-rede::before {
+  content: '';
+  position: absolute;
+  right: 24%;
+  bottom: 100%;
+  width: 28px;
+  height: 18px;
+  margin-bottom: -1px;
+  background: var(--lq-karte);
+  clip-path: polygon(0 100%, 100% 100%, 78% 0);
 }
 .lqd-rede small {
   color: var(--lq-gedaempft);
@@ -845,6 +963,18 @@ button.lqd-ware:active:not(:disabled) {
   align-items: center;
   text-align: center;
 }
+.lqd-lohn > .lqd-buehne {
+  align-self: stretch;
+  flex: 1 0 13rem;
+  max-height: 20rem;
+  margin-top: calc(-1 * var(--lq-a-4));
+}
+.lqd-lohn-stueck {
+  animation: lq-combo-plopp 0.5s var(--lq-feder) 0.5s both;
+}
+.lqd-lohn-stueck + .lqd-lohn-stueck {
+  animation-delay: 0.75s;
+}
 .lqd-lohn > :is(h1, p) {
   margin: 0;
 }
@@ -872,6 +1002,71 @@ button.lqd-ware:active:not(:disabled) {
 }
 .lqd-lohn-stueck small {
   font-size: var(--lq-t-klein);
+}
+
+/* A wide screen, a phone on its side: the stage left from top to bottom, the talk beside it. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .lq-app.lqd-geschichte {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    max-width: none;
+    padding: 0 var(--lq-a-5) 0 0;
+    column-gap: var(--lq-a-5);
+  }
+  .lqd-geschichte > * {
+    grid-column: 2;
+  }
+  .lqd-geschichte > .lqd-kopf {
+    grid-row: 1;
+    padding-top: var(--lq-a-4);
+  }
+  .lqd-geschichte > .lqd-buehne {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+  .lqd-geschichte > .lqd-rede {
+    margin: 0 0 0 calc(-1 * var(--lq-a-6));
+  }
+  .lqd-rede::before {
+    right: 100%;
+    bottom: auto;
+    top: 40px;
+    width: 18px;
+    height: 28px;
+    margin: 0 -1px 0 0;
+    clip-path: polygon(100% 0, 100% 100%, 0 22%);
+  }
+  .lqd-geschichte > :last-child {
+    margin-bottom: var(--lq-a-4);
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .lqd-geschichte > .lqd-wahl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .lqd-geschichte > .lqd-wahl > strong {
+    grid-column: 1 / -1;
+  }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
+  .lqd-geschichte > .lqd-kopf {
+    padding-top: var(--lq-a-6);
+  }
+  .lqd-geschichte > .lqd-rede {
+    font-size: var(--lq-t-h3);
+    padding: var(--lq-a-5);
+  }
+  .lqd-geschichte > :last-child {
+    margin-bottom: var(--lq-a-6);
+  }
 }
 
 /* — Cards on the map, words of a tapped place — */
@@ -933,4 +1128,347 @@ button.lqd-ware:active:not(:disabled) {
 }
 .lqd-seiten button {
   flex: 1 0 44px;
+}
+
+/* — The page „Klasse“: the village from bar to bar, what the class can do floats on it (24.12.2026, DorfBuehne.tsx, Dorf.tsx) — */
+.lqd-dorf {
+  --luft: var(--lq-a-3);
+  --luft-unten: var(--lq-a-3);
+  --seite: max(var(--lq-a-3), env(safe-area-inset-left), env(safe-area-inset-right));
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--lq-schrift);
+}
+/* Without the bars it reaches under the notch and the home line. */
+.lqd-dorf.ist-voll {
+  --luft: max(var(--lq-a-3), env(safe-area-inset-top));
+  --luft-unten: max(var(--lq-a-3), env(safe-area-inset-bottom));
+}
+.lqd-feld {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: none;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lqd-feld::-webkit-scrollbar {
+  display: none;
+}
+.lqd-feld.zieht {
+  cursor: grabbing;
+}
+.lqd-feld:focus-visible {
+  outline: 4px solid var(--lq-gold);
+  outline-offset: -4px;
+}
+/* What floats over the map; the map stays free to touch between it. */
+.lqd-oben {
+  position: absolute;
+  top: var(--luft);
+  left: var(--seite);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lq-a-2);
+  /* beside the button „Vollbild“ */
+  max-width: calc(100% - 172px);
+  pointer-events: none;
+}
+.lqd-schild {
+  padding: var(--lq-a-1) var(--lq-a-3);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-karte);
+  box-shadow: var(--lq-shadow);
+  line-height: 1.25;
+}
+.lqd-schild h1 {
+  margin: 0;
+  font:
+    600 var(--lq-t-gross) Fredoka,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.lqd-schild span {
+  font-size: var(--lq-t-klein);
+  font-weight: 700;
+  color: var(--lq-primary-tief);
+}
+.lqd-ziele {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-2);
+}
+.lqd-ziele > * {
+  pointer-events: auto;
+}
+.lqd-ziel-balken {
+  display: block;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-linie);
+}
+.lqd-ziel-balken > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lq-gold);
+}
+.lqd-rechts-oben {
+  position: absolute;
+  top: var(--luft);
+  right: var(--seite);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--lq-a-4);
+  pointer-events: none;
+}
+.lqd-rechts-oben button {
+  pointer-events: auto;
+}
+.lqd-zoom {
+  display: grid;
+  gap: var(--lq-a-2);
+}
+.lqd-rund {
+  display: grid;
+  place-items: center;
+  width: var(--lq-tippen);
+  height: var(--lq-tippen);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-karte);
+  color: var(--lq-schrift);
+  font: inherit;
+  font-size: var(--lq-t-h3);
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: var(--lq-shadow);
+}
+.lqd-voll-auf {
+  grid-auto-flow: column;
+  gap: var(--lq-a-2);
+  width: auto;
+  padding: 0 var(--lq-a-4);
+  font-size: var(--lq-t-text);
+}
+.lqd-rund:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.lqd-rund:disabled {
+  color: var(--lq-stern-aus);
+  box-shadow: none;
+}
+.lqd-unten {
+  position: absolute;
+  right: var(--seite);
+  bottom: var(--luft-unten);
+  left: var(--seite);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lq-a-2);
+  pointer-events: none;
+}
+.lqd-unten > * {
+  pointer-events: auto;
+}
+.lqd-unten .lqd-notiz {
+  max-width: 520px;
+  box-shadow: var(--lq-shadow);
+  animation: lq-hoch var(--lq-dauer) ease-out;
+}
+.lqd-orte {
+  display: flex;
+  max-width: 100%;
+  gap: var(--lq-a-1);
+  padding: var(--lq-a-1);
+  border-radius: var(--lq-r);
+  background: var(--lq-karte);
+  box-shadow: var(--lq-shadow);
+}
+.lqd-orte button {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lq-a-1);
+  min-width: 0;
+  min-height: var(--lq-tippen-haupt);
+  padding: var(--lq-a-1);
+  border: 0;
+  border-radius: var(--lq-r-klein);
+  background: none;
+  color: var(--lq-schrift);
+  font: inherit;
+  font-size: var(--lq-t-klein);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.lqd-orte .lq-zahl {
+  top: 0;
+  left: calc(50% + var(--lq-a-1));
+  min-width: 20px;
+  padding: 0 var(--lq-a-1);
+  line-height: 20px;
+  text-align: center;
+}
+.lqd-orte button:active {
+  background: var(--lq-primary-flaeche);
+}
+@media (min-width: 700px) {
+  .lqd-orte button {
+    min-width: 104px;
+    padding-inline: var(--lq-a-3);
+  }
+}
+/* „Leichter lesen“ on a narrow phone: larger letters, but no wider gaps between them where the words stand close. */
+.lq-leicht :is(.lqd-orte button, .lqd-leute small, .lqd-ziel) {
+  letter-spacing: 0;
+  word-spacing: 0;
+}
+.lq-leicht .lqd-leute {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+/* A phone on its side: little height, much width. */
+@media (max-height: 480px) {
+  .lqd-oben,
+  .lqd-ziele {
+    flex-direction: row;
+  }
+  .lqd-rechts-oben,
+  .lqd-zoom {
+    gap: var(--lq-a-2);
+  }
+  .lqd-orte button {
+    flex-direction: row;
+    min-height: var(--lq-tippen);
+  }
+}
+
+/* The sheets over the village. */
+.lqd-blatt-grund {
+  padding: var(--lq-a-3) 0 0;
+  background: color-mix(in srgb, var(--lq-nacht) 35%, transparent);
+}
+.lqd-blatt {
+  width: min(100%, 560px);
+  max-height: calc(100dvh - var(--lq-a-6));
+  margin: 0;
+  padding: var(--lq-a-5) 0 0;
+  border-radius: var(--lq-r) var(--lq-r) 0 0;
+}
+.lqd-blatt.ist-breit {
+  width: min(100%, 760px);
+}
+.lqd-blatt-kopf {
+  grid-template-columns: 1fr auto;
+  flex: none;
+  padding-inline: var(--lq-a-5) var(--lq-a-4);
+}
+.lqd-blatt-inhalt {
+  display: grid;
+  gap: var(--lq-a-3);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--lq-a-1) var(--lq-a-5) max(var(--lq-a-5), env(safe-area-inset-bottom));
+}
+.lqd-blatt-inhalt > p {
+  margin: 0;
+}
+.lqd-blatt .lq-haus {
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.lqd-bau-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-a-3);
+  font-size: var(--lq-t-gross);
+}
+.lqd-bau-kopf svg {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: var(--lq-r);
+  background: var(--lq-primary-flaeche);
+}
+/* The classmates: the hero, the own house in its corner, the name. */
+.lqd-leute {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--lq-a-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lqd-leute li > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: var(--lq-a-2) var(--lq-a-1);
+  border: 0;
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-grund);
+  color: var(--lq-schrift);
+  font: inherit;
+  line-height: 1.2;
+  text-align: center;
+}
+.lqd-leute button {
+  background: var(--lq-primary-flaeche);
+}
+.lqd-leute button:active {
+  transform: scale(0.96);
+}
+.lqd-leute .ich > * {
+  box-shadow: inset 0 0 0 3px var(--lq-primary);
+}
+.lqd-leute-bild {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin-bottom: var(--lq-a-1);
+}
+.lqd-leute-bild > svg:not(.lq-helden-bild) {
+  width: 84px;
+  height: 84px;
+}
+.lqd-leute-bild > svg.ist-klein {
+  position: absolute;
+  right: calc(-1 * var(--lq-a-3));
+  bottom: calc(-1 * var(--lq-a-1));
+  width: 56px;
+  height: 56px;
+}
+.lqd-leute :is(b, small) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.lqd-leute small {
+  color: var(--lq-gedaempft);
+  font-size: var(--lq-t-klein);
+}
+
+/* seven tabs in two rows on a phone */
+.lqd-rechts > .lq-faecher button {
+  padding: var(--lq-a-2) var(--lq-a-3);
 }

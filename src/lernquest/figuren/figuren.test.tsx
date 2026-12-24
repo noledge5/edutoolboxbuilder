@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ANIMATIONEN, FIGUREN, FigurBild, ITEMS, ItemBild } from '.';
+import { ANIMATIONEN, FIGUREN, FigurBild, held, ITEMS, ItemBild } from '.';
 import { versetzt } from './animationen';
 import { abtasten, blinzelt, mischePosen, phase, stellung, transform } from './bewegung';
 import { SELTEN_FARBE } from './stil';
@@ -13,6 +13,8 @@ import { SELTENHEITEN } from '../teile';
 const alle = (teile: Teil[]): Teil[] => teile.flatMap((t) => [t, ...alle(t.kinder ?? [])]);
 const ids = (f: Figur) => alle(f.teile).map((t) => t.id);
 const anker = (f: Figur) => alle(f.teile).flatMap((t) => Object.keys(t.anker ?? {}));
+/** What a move may name besides parts: groups of parts, and anchors (the wrist, the companion). */
+const spurZiele = (f: Figur) => [...ids(f), ...Object.keys(f.gruppen ?? {}), ...anker(f)];
 const jeFigur = FIGUREN.map((f) => [f.id, f] as const);
 
 describe('figures', () => {
@@ -33,7 +35,7 @@ describe('figures', () => {
   });
 
   it.each(jeFigur)('%s: each listed move moves one of its parts and uses its faces', (_, f) => {
-    const teile = new Set([...ids(f), 'ganz']);
+    const teile = new Set([...spurZiele(f), 'ganz']);
     for (const a of f.animationen) {
       expect(ANIMATIONEN[a], a).toBeDefined();
       expect(Object.keys(ANIMATIONEN[a].spuren).some((t) => teile.has(t)), a).toBe(true);
@@ -55,7 +57,8 @@ describe('figures', () => {
 
 describe('moves', () => {
   it('only name parts some figure has', () => {
-    const teile = new Set(['ganz', ...FIGUREN.flatMap(ids)]);
+    // The hero with a cape and hair behind the head has the two loose layers too.
+    const teile = new Set(['ganz', ...[...FIGUREN, held({ kleidung: 'goldruestung', frisur: 'lang' })].flatMap(spurZiele)]);
     for (const a of Object.values(ANIMATIONEN)) for (const t of Object.keys(a.spuren)) expect(teile.has(t), `${a.id}: ${t}`).toBe(true);
   });
 
@@ -64,6 +67,7 @@ describe('moves', () => {
       for (const [t, s] of Object.entries(a.spuren)) {
         for (const w of [s.drehen, s.schieben, s.strecken]) if (w) expect(w.at(-1), `${a.id}/${t}: Schleife`).toEqual(w[0]);
         if (a.wiederholen === 'immer') continue;
+        if (a.blick) expect([a.blick[0], a.blick.at(-1)], `${a.id}: Blick`).toEqual([[0, 0], [0, 0]]);
         if (s.drehen) expect([s.drehen[0], s.drehen.at(-1)], `${a.id}/${t}`).toEqual([0, 0]);
         if (s.schieben) expect([s.schieben[0], s.schieben.at(-1)], `${a.id}/${t}`).toEqual([[0, 0], [0, 0]]);
         if (s.strecken) expect([s.strecken[0], s.strecken.at(-1)], `${a.id}/${t}`).toEqual([[1, 1], [1, 1]]);
@@ -75,7 +79,7 @@ describe('moves', () => {
       if (!a.zeiten) continue;
       expect(a.zeiten[0], a.id).toBe(0);
       expect(a.zeiten.at(-1), a.id).toBe(1);
-      for (const s of Object.values(a.spuren)) for (const w of [s.drehen, s.schieben, s.strecken]) if (w) expect(w.length, a.id).toBe(a.zeiten.length);
+      for (const s of [...Object.values(a.spuren), { schieben: a.blick }]) for (const w of [(s as { drehen?: number[] }).drehen, s.schieben, (s as { strecken?: unknown[] }).strecken]) if (w) expect(w.length, a.id).toBe(a.zeiten.length);
     }
   });
 

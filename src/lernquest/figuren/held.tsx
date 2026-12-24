@@ -817,8 +817,13 @@ function Punktauge({ x, rx = 8, ry = 11, iris, funkeln = false, blick = [1.5, 2]
     </g>
   );
 }
-/** Where the plain eyes look in an expression. */
-const blickVon = (s: Stand): [number, number] => (s.gesicht === 'denken' ? [3, -4] : s.gesicht === 'traurig' ? [0, 4] : s.gesicht === 'staunen' ? [0, 0] : [1.5, 2]);
+/** Where the plain eyes look: as the expression says, plus the glance of the frame (`Stand.blick`). */
+const blickVon = (s: Stand): [number, number] => {
+  const [x, y] = s.gesicht === 'denken' ? [3, -4] : s.gesicht === 'traurig' ? [0, 4] : s.gesicht === 'staunen' ? [0, 0] : [1.5, 2];
+  const [bx, by] = s.blick ?? [0, 0];
+  const halten = (v: number, m: number) => Math.min(m, Math.max(-m, v));
+  return [halten(x + bx * 5, 5.5), halten(y + by * 5, 5.5)];
+};
 /** Eyes drawn white (Punktauge): they take the lids of an expression. */
 const WEISSE_AUGEN = new Set(['punktaugen', 'funkelaugen', 'feueraugen', 'kulleraugen', 'zwinkern']);
 /** The lids of an expression over white eyes, in the skin tone (face coordinates). */
@@ -853,14 +858,14 @@ const AUGEN_FORM: Record<string, (x: number, s: Stand) => ReactNode> = {
   punktaugen: (x, s) => <Punktauge x={x} ry={s.gesicht === 'staunen' ? 12.5 : 11} rx={s.gesicht === 'staunen' ? 9 : 8} blick={blickVon(s)} />,
   froehlich: (x) => froh(x),
   sternaugen: (x) => <path d={stern(x, AUGE_Y, 11)} {...flaeche(P.gold, 2)} stroke={P.goldTief} />,
-  funkelaugen: (x) => <Punktauge x={x} rx={8.5} ry={10.5} iris={P.lilaHell} funkeln />,
+  funkelaugen: (x, s) => <Punktauge x={x} rx={8.5} ry={10.5} iris={P.lilaHell} funkeln blick={blickVon(s)} />,
   herzaugen: (x) => (
     <path
       d={`M${x} ${AUGE_Y + 10} C${x - 14} ${AUGE_Y} ${x - 12} ${AUGE_Y - 11} ${x - 5} ${AUGE_Y - 9} C${x - 2} ${AUGE_Y - 8} ${x} ${AUGE_Y - 5} ${x} ${AUGE_Y - 4} C${x} ${AUGE_Y - 5} ${x + 2} ${AUGE_Y - 8} ${x + 5} ${AUGE_Y - 9} C${x + 12} ${AUGE_Y - 11} ${x + 14} ${AUGE_Y} ${x} ${AUGE_Y + 10} Z`}
       {...flaeche(P.herz, 2)}
     />
   ),
-  feueraugen: (x) => <Punktauge x={x} iris={P.lava} />,
+  feueraugen: (x, s) => <Punktauge x={x} iris={P.lava} blick={blickVon(s)} />,
   schlaefrig: (x) => (
     <g>
       <path d={`M${x - 9} 93 Q${x} 104 ${x + 9} 93 Z`} fill={P.auge} />
@@ -869,7 +874,7 @@ const AUGEN_FORM: Record<string, (x: number, s: Stand) => ReactNode> = {
   ),
   zwinkern: (x, s) => (x === AUGE_R ? froh(x) : AUGEN_FORM.punktaugen(x, s)),
   // — 13.11.2026 (20261129_lernquest_neue_teile.sql) —
-  kulleraugen: (x, s) => <Punktauge x={x} rx={s.gesicht === 'staunen' ? 11 : 10} ry={s.gesicht === 'staunen' ? 13.5 : 12} iris={P.holz} />,
+  kulleraugen: (x, s) => <Punktauge x={x} rx={s.gesicht === 'staunen' ? 11 : 10} ry={s.gesicht === 'staunen' ? 13.5 : 12} iris={P.holz} blick={blickVon(s)} />,
   katzenaugen: (x) => (
     <g>
       <path d={`M${x - 11} ${AUGE_Y} Q${x} ${AUGE_Y - 13} ${x + 11} ${AUGE_Y} Q${x} ${AUGE_Y + 13} ${x - 11} ${AUGE_Y} Z`} {...flaeche(P.gruenHell, 2.5)} stroke={P.auge} />
@@ -1343,6 +1348,7 @@ function arm(seite: 'l' | 'r', k: Kleid, haut: Ton): Teil {
   const h = k.hand ?? haut;
   return {
     id: `arm-${seite}`,
+    gruppe: 'oben',
     drehpunkt: schulter,
     zeichnung: () => <Glied von={schulter} bis={ellbogen} farbe={oben.farbe} schatten={k.aermel === 'haut' ? oben.tief : undefined} />,
     kinder: [
@@ -1372,8 +1378,52 @@ function arm(seite: 'l' | 'r', k: Kleid, haut: Ton): Teil {
           </g>
         ),
         anker: { [seite === 'l' ? 'hand-links' : 'hand-rechts']: hand },
+        // A held thing has weight: its far end trails the hand a little, and it stays upright in a raised hand (before, a
+        // sword held up in joy lay across the face).
+        ankerLose: { [seite === 'l' ? 'hand-links' : 'hand-rechts']: { grad: -0.55, max: 11, takt: 2.6, daempfung: 0.42, haengen: 0.85 } },
         // Held things a fifth larger on the broader hero.
         ankerSkala: { [seite === 'l' ? 'hand-links' : 'hand-rechts']: 1.2 },
+      },
+    ],
+  };
+}
+
+/** A leg (24.12.2026, a part of its own, so the hero can walk, run and kick up dust): thigh, shin and foot, each round at
+ *  the joint. Held 4: straight legs and pill feet (a sole stripe of light), set apart so the hero stands firmly. */
+function bein(seite: 'l' | 'r', k: Kleid): Teil {
+  const x = seite === 'l' ? 105 : 135;
+  const fuss = seite === 'l' ? 86 : 126;
+  return {
+    id: `bein-${seite}`,
+    drehpunkt: [x, 196],
+    zeichnung: () => (
+      <g>
+        <path d={`M${x} 194 V206`} stroke={k.hose.farbe} strokeWidth={20} strokeLinecap="round" />
+        {seite === 'r' && <path d={`M${x + 6} 198 V206`} stroke={k.hose.tief} strokeWidth={6} strokeLinecap="round" opacity={0.5} />}
+      </g>
+    ),
+    kinder: [
+      {
+        id: `schienbein-${seite}`,
+        drehpunkt: [x, 206],
+        zeichnung: () => (
+          <g>
+            <path d={`M${x} 206 V216`} stroke={k.hose.farbe} strokeWidth={20} strokeLinecap="round" />
+            {seite === 'r' && <path d={`M${x + 6} 208 V216`} stroke={k.hose.tief} strokeWidth={6} strokeLinecap="round" opacity={0.5} />}
+          </g>
+        ),
+        kinder: [
+          {
+            id: `fuss-${seite}`,
+            drehpunkt: [x, 218],
+            zeichnung: () => (
+              <g>
+                <rect x={fuss} y={216} width={28} height={12} rx={6} {...flaeche(k.schuhe.farbe, 1.5)} />
+                <path d={`M${fuss + 6} 219.5 H${fuss + 15}`} stroke={k.schuhe.hell} strokeWidth={3} strokeLinecap="round" />
+              </g>
+            ),
+          },
+        ],
       },
     ],
   };
@@ -1382,28 +1432,47 @@ function arm(seite: 'l' | 'r', k: Kleid, haut: Ton): Teil {
 function koerper(k: Kleid): Teil {
   return {
     id: 'koerper',
+    gruppe: 'oben',
     drehpunkt: [120, 200],
     anker: { begleiter: [BEGLEITER_X, 230] },
     ankerSkala: { begleiter: BEGLEITER_SKALA },
-    zeichnung: (s) => (
-      <g>
-        {/* Legs and shoes */}
-        {/* Held 4: straight legs and pill feet (a sole stripe of light), set apart so the hero stands firmly. */}
-        {[105, 135].map((x) => (
-          <path key={x} d={`M${x} 194 V216`} stroke={k.hose.farbe} strokeWidth={20} strokeLinecap="round" />
-        ))}
-        <path d="M141 198 V216" stroke={k.hose.tief} strokeWidth={6} strokeLinecap="round" opacity={0.5} />
-        {[86, 126].map((x) => (
-          <g key={x}>
-            <rect x={x} y={216} width={28} height={12} rx={6} {...flaeche(k.schuhe.farbe, 1.5)} />
-            <path d={`M${x + 6} 219.5 H${x + 15}`} stroke={k.schuhe.hell} strokeWidth={3} strokeLinecap="round" />
-          </g>
-        ))}
-        {/* The outfit 16 % wider than drawn: broad shoulders like the reference figures, the outfit reads. */}
-        <g transform="translate(120 172) scale(1.16 1.04) translate(-120 -172)">{k.rumpf(s)}</g>
-      </g>
-    ),
+    // The outfit 16 % wider than drawn: broad shoulders like the reference figures, the outfit reads.
+    zeichnung: (s) => <g transform="translate(120 172) scale(1.16 1.04) translate(-120 -172)">{k.rumpf(s)}</g>,
   };
+}
+
+/** Clothes alone on a wooden hanger (24.12.2026), for the chest and the shop: cape, sleeves and body as on the hero, but
+ *  without hands and legs. In figure coordinates (`KLEID_RAHMEN`), hung up at the hook above the collar. */
+export const KLEID_RAHMEN = [55, 98, 130, 130] as const;
+export function KleidBild({ id }: { id: string }): ReactNode {
+  const k = KLEIDUNG[id];
+  if (!k) return null;
+  const s: Stand = { gesicht: 'froh', augenZu: false, zeit: 0 };
+  const breiter = 'translate(120 172) scale(1.16 1.04) translate(-120 -172)';
+  const aermel = (seite: 'l' | 'r') => {
+    if (k.aermel === 'haut') return null;
+    const x = seite === 'l' ? 88 : 152;
+    const lang = k.unterarm !== 'haut';
+    const unten = lang ? (k.unterarm as Ton) : k.aermel;
+    return (
+      <g key={seite} transform={`rotate(${seite === 'l' ? 14 : -14} ${x} 148)`}>
+        <Glied von={[x, 148]} bis={[x, lang ? 184 : 166]} farbe={k.aermel.tief} />
+        {lang && <path d={`M${x} 166 V186`} stroke={unten.tief} strokeWidth={19} />}
+        {lang && <path d={`M${x - 9.5} 186 H${x + 9.5}`} stroke={unten.farbe} strokeWidth={6} strokeLinecap="round" />}
+      </g>
+    );
+  };
+  return (
+    <g>
+      {k.hinten && <g transform={breiter}>{k.hinten()}</g>}
+      <path d="M120 126 V118 a8 8 0 1 1 7 -8" fill="none" stroke={P.grau} strokeWidth={4.5} strokeLinecap="round" />
+      <path d="M86 146 Q120 118 154 146" fill="none" stroke={P.holz} strokeWidth={10} strokeLinecap="round" />
+      <path d="M98 136 Q109 129 120 129" fill="none" stroke={P.holzHell} strokeWidth={3.5} strokeLinecap="round" />
+      {aermel('l')}
+      {aermel('r')}
+      <g transform={breiter}>{k.rumpf(s)}</g>
+    </g>
+  );
 }
 
 /** Where the brim of a covering hat sits on the hero; the hair is cut a little above it (Held 4). */
@@ -1463,7 +1532,7 @@ function UnterHut({ an, children }: { an: boolean; children: ReactNode }) {
 /** The back of the outfit (a cape) as the backmost layer: it moves with the body (05.12.2026). */
 function umhang(k: Kleid): Teil[] {
   if (!k.hinten) return [];
-  return [{ id: 'umhang', wie: 'koerper', drehpunkt: [120, 200], zeichnung: () => <g transform="translate(120 172) scale(1.16 1.04) translate(-120 -172)">{k.hinten?.()}</g> }];
+  return [{ id: 'umhang', wie: 'koerper', gruppe: 'oben', drehpunkt: [120, 200], lose: { um: [120, 146], grad: 1.5, max: 24, dehnen: 0.008, haengen: 0.55, takt: 1.5 }, zeichnung: () => <g transform="translate(120 172) scale(1.16 1.04) translate(-120 -172)">{k.hinten?.()}</g> }];
 }
 
 /** The hair behind the head, a layer of its own behind the body and the arms that turns with the head (05.12.2026:
@@ -1471,15 +1540,25 @@ function umhang(k: Kleid): Teil[] {
 function hinterkopf(haar: Ton, frisur: string, haube: boolean): Teil[] {
   const f = FRISUR_FORM[frisur] ?? FRISUR_FORM.kurz;
   if (!f.hinten) return [];
-  return [{ id: 'haar', wie: 'kopf', drehpunkt: [120, 140], zeichnung: () => <UnterHut an={haube}>{f.hinten?.(haar)}</UnterHut> }];
+  return [{ id: 'haar', wie: 'kopf', gruppe: 'oben', drehpunkt: [120, 140], lose: { um: [120, 62], grad: 0.9, max: 11, dehnen: 0.005, haengen: 0.45, takt: 1.9 }, zeichnung: () => <UnterHut an={haube}>{f.hinten?.(haar)}</UnterHut> }];
 }
+
+/** How far a layer of the head slides with the glance (figure units), or nothing for a straight look. */
+const dreh = (s: Stand, x: number, y: number): string | undefined => {
+  const [bx, by] = s.blick ?? [0, 0];
+  if (!bx && !by) return undefined;
+  return `translate(${Math.round(bx * x * 100) / 100} ${Math.round(by * y * 100) / 100})`;
+};
 
 function kopf(haut: Ton, haar: Ton, frisur: string, augen: string, mund: string, haube = false): Teil {
   const f = FRISUR_FORM[frisur] ?? FRISUR_FORM.kurz;
   return {
     id: 'kopf',
+    gruppe: 'oben',
     drehpunkt: [120, 140],
     anker: { hut: [120, 38] },
+    // A hat hops up when the head drops away under it, and tilts after a fast turn.
+    ankerLose: { hut: { grad: -0.5, max: 6, heben: 0.7, takt: 2.8, daempfung: 0.4 } },
     // Covering hats sit low on the brow and as wide as the head (by the width of their drawing); crowns, bands and
     // wreaths sit on the hair, a little larger.
     ankerLage: (i) => (i.platz === 'hut' ? hutLage(i) : undefined),
@@ -1499,20 +1578,25 @@ function kopf(haut: Ton, haar: Ton, frisur: string, augen: string, mund: string,
         <path d={KOPF} {...flaeche(haut.farbe)} />
         <path d={KOPF_SCHATTEN} fill={haut.tief} opacity={0.45} />
         <path d="M78 62 Q80 48 94 42" fill="none" stroke={haut.hell} strokeWidth={5} strokeLinecap="round" opacity={0.9} />
-        {/* Face: brows (their angle carries the mood), white eyes with lids, a bold nose, the mouth */}
-        <g transform="translate(20 -8)">
-          <Brauen s={s} t={haar} />
+        {/* Face: brows (their angle carries the mood), white eyes with lids, a bold nose, the mouth. A glance turns the head:
+            the face slides that way, the nose furthest, the hair a little (24.12.2026). */}
+        <g transform={dreh(s, 5, 2.5)}>
+          <g transform="translate(20 -8)">
+            <Brauen s={s} t={haar} />
+          </g>
+          <g transform="translate(20 -1)">
+            <Augen augen={augen} s={s} />
+            {WEISSE_AUGEN.has(augen) && !s.augenZu && <Lider s={s} farbe={haut.farbe} />}
+            {s.gesicht === 'traurig' && <path d="M131 106 q4 6 0 9 q-4 -3 0 -9 Z" fill={P.blauHell} stroke={P.blauTief} strokeWidth={1.5} />}
+          </g>
+          <path d="M120 99 Q130 113 125 118 Q120 121 115 118 Q110 113 120 99 Z" fill={haut.tief} transform={dreh(s, 3, 1)} />
+          <g transform="translate(20 8)">
+            <Mund mund={mund} s={s} />
+          </g>
         </g>
-        <g transform="translate(20 -1)">
-          <Augen augen={augen} s={s} />
-          {WEISSE_AUGEN.has(augen) && !s.augenZu && <Lider s={s} farbe={haut.farbe} />}
-          {s.gesicht === 'traurig' && <path d="M131 106 q4 6 0 9 q-4 -3 0 -9 Z" fill={P.blauHell} stroke={P.blauTief} strokeWidth={1.5} />}
+        <g transform={dreh(s, 1.8, 0)}>
+          <UnterHut an={haube}>{f.vorn?.(haar)}</UnterHut>
         </g>
-        <path d="M120 99 Q130 113 125 118 Q120 121 115 118 Q110 113 120 99 Z" fill={haut.tief} />
-        <g transform="translate(20 8)">
-          <Mund mund={mund} s={s} />
-        </g>
-        <UnterHut an={haube}>{f.vorn?.(haar)}</UnterHut>
       </g>
     ),
   };
@@ -1523,12 +1607,14 @@ const posen: Record<string, Pose> = {
   stehen: { name: 'Stehen', gesicht: 'froh', winkel: ruhe },
   winken: { name: 'Winken', gesicht: 'lachen', winkel: { ...ruhe, 'arm-r': -120, 'unterarm-r': -35 }, vorne: ['arm-r'] },
   jubeln: { name: 'Jubeln', gesicht: 'jubel', winkel: { 'arm-l': 95, 'unterarm-l': 40, 'arm-r': -95, 'unterarm-r': -40 }, extras: ['sterne'] },
-  denken: { name: 'Denken', gesicht: 'denken', winkel: { ...ruhe, 'arm-r': -164, 'unterarm-r': -96, kopf: -4 }, vorne: ['arm-r'], extras: ['gedanken'] },
+  // The empty hand goes to the chin: things are held in the other one and would lie across the face.
+  denken: { name: 'Denken', gesicht: 'denken', winkel: { ...ruhe, 'arm-l': 164, 'unterarm-l': 96, kopf: 4 }, vorne: ['arm-l'], extras: ['gedanken'] },
   staunen: { name: 'Staunen', gesicht: 'staunen', winkel: { 'arm-l': 40, 'unterarm-l': 30, 'arm-r': -40, 'unterarm-r': -30 }, extras: ['ausruf'] },
   traurig: { name: 'Traurig', gesicht: 'traurig', winkel: { 'arm-l': 4, 'unterarm-l': -4, 'arm-r': -4, 'unterarm-r': 4, kopf: 6 } },
 };
 /** The fox's extras (stars, thought bubbles, „!“), moved over to the hero's head. */
-const extras = Object.fromEntries((['sterne', 'gedanken', 'ausruf'] as const).map((e) => [e, (s: Stand) => <g transform="translate(20 0)">{FUCHS.extras![e](s)}</g>]));
+// The exclamation mark stands on the left: what gives the hero a start lies on the right (a chest, a boss, the next stop).
+const extras = Object.fromEntries((['sterne', 'gedanken', 'ausruf'] as const).map((e) => [e, (s: Stand) => <g transform={e === 'ausruf' ? 'translate(-134 0)' : 'translate(20 0)'}>{FUCHS.extras![e](s)}</g>]));
 
 const SPEICHER = new Map<string, Figur>();
 const nimm = <W,>(liste: Record<string, W>, id: string | undefined, sonst: string) => (id && id in liste ? id : sonst);
@@ -1551,10 +1637,13 @@ export function held(a: Aussehen = {}): Figur {
     art: 'held',
     groesse: [240, 240],
     boden: [120, 230],
-    teile: [...umhang(k), ...hinterkopf(haar, frisur, !!a.haube), koerper(k), arm('l', k, haut), arm('r', k, haut), kopf(haut, haar, frisur, augen, mund, !!a.haube)],
+    // Everything above the legs leans and bobs together; the companion stands beside on its own feet.
+    gruppen: { oben: [120, 198] },
+    nebenan: ['begleiter'],
+    teile: [...umhang(k), ...hinterkopf(haar, frisur, !!a.haube), bein('l', k), bein('r', k), koerper(k), arm('l', k, haut), arm('r', k, haut), kopf(haut, haar, frisur, augen, mund, !!a.haube)],
     posen,
     gesichter: ['froh', 'lachen', 'jubel', 'denken', 'sanft', 'staunen', 'traurig', 'au'],
-    animationen: ['atmen', 'hallo', 'winken', 'huepfen', 'jubeln', 'staunen', 'seufzen', 'nicken', 'kopfschuetteln', 'treffer'],
+    animationen: ['atmen', 'gehen', 'rennen', 'ankommen', 'stolpern', 'schlag', 'zauber', 'getroffen', 'wirbel', 'landen', 'umschauen', 'recken', 'wippen', 'hallo', 'winken', 'huepfen', 'jubeln', 'staunen', 'seufzen', 'nicken', 'kopfschuetteln', 'treffer'],
     extras,
   };
   SPEICHER.set(schluessel, f);

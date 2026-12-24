@@ -2,13 +2,16 @@
 // exercise counts for the result, hearts and the repetition boxes; the second meeting is there to learn it. Leaving a
 // round that has answers asks first, so a slip of the finger (or the phone's back key) does not throw them away.
 import { naechsterSatz, SATZ_FALSCH, SATZ_RICHTIG } from '../selbst';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import { fastRichtig, fehlgriffHinweis, heute, istRichtig, karteKey, karteNach, loesungText, nachAntwort, serieMeilenstein, tagesLast, tagNummer, type Antwort } from '../rules';
 import { zumLegen } from '../formate';
 import { emojisVorladen } from '../emoji';
 import { mitStuetze, verwechslung } from '../lehren';
 import type { Avatar } from '../teile';
 import type { Paket, Stand, Uebung } from '../types';
+import { trefferNach } from './angriff';
+import type { KampfSzeneProps } from './KampfSzene';
+import { WeltSzene } from './WeltSzene';
 import { KopfBild } from './avatar';
 import { Fuchs } from './Fuchs';
 import { SymbolStern } from '../figuren/symbole';
@@ -21,7 +24,7 @@ import { GluehbirneIcon, HilfeKarten, Tipp } from './Hilfe';
 import { abgang, brumm, spiele } from './feder';
 import { HeldBild, nurAlsBild } from './heldVektor';
 import { konfettiHolen } from './konfetti';
-import { RundenWeg } from './RundenWeg';
+import { Combo, RundenSzene, SzenenKopf } from './RundenSzene';
 import { ruhigAn, tonAn } from './speicher';
 import { ton } from './ton';
 import { Rich, UebungView, Vorlesen } from './Uebungen';
@@ -60,15 +63,23 @@ export interface RundeProps {
   gefuehrt?: boolean;
   /** The Meilenstein: the world of the region's guard, fought with the first tries (Solo-Boss, 28.11.2026). */
   gegner?: WeltId;
-  /** The region's world: the strip of map at the top (RundenWeg.tsx); a meadow without one. */
+  /** The region's world: the scene at the top (RundenSzene.tsx); a meadow without one. */
   welt?: WeltId;
 }
+
+/** The fight comes with the first Meilenstein (it is not in the start bundle); without a network the world stands there alone. */
+const KampfSzene = lazy<ComponentType<KampfSzeneProps>>(() =>
+  import('./KampfSzene').then(
+    (m) => ({ default: m.KampfSzene }),
+    () => ({ default: ({ welt, blatt, className, davor }: KampfSzeneProps) => <WeltSzene welt={welt} blatt={blatt} className={className} davor={davor} children={() => null} /> }),
+  ),
+);
 
 /** In English: the sentence a child hears after checking a gap or word order. */
 /** Formats that check themselves with the last tap (no „Prüfen“). */
 const prueftSelbst = (u: Uebung) => u.art === 'paare' || u.art === 'punkt';
 /** Formats that show the solution on the exercise itself once it is checked; the others get „Richtig wäre: …“. */
-const loesungSichtbar = (u: Uebung) => prueftSelbst(u) || u.art === 'bild';
+const loesungSichtbar = (u: Uebung) => prueftSelbst(u) || u.art === 'bild' || u.art === 'richtigfalsch';
 
 export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel: kicker, held, wieder = true, zurueck = 0, onAbbruch, onFertig, paketVon, gefuehrt = false, gegner, welt }: RundeProps) {
   /** A new word is laid with letters, a known one typed (formate.ts); a test always asks it typed. Decided once, so the
@@ -111,6 +122,9 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
   // the page glides up just so far that the answers sit right above it, so the child can compare its answer with the
   // solution. The footer is sticky, so everything was reachable by scrolling, but children do not know that.
   const fussRef = useRef<HTMLElement>(null);
+  const blatt = useRef<HTMLElement>(null);
+  /** The scene showed enough of the hero when the answer was checked. */
+  const [zuSehen, setZuSehen] = useState(false);
   // Varianten-Labor (04.12.2026): how the answers move above the feedback, and an extra for „Richtig“
   const gleiten = useVariante('antworten-gleiten', 'gleiten');
   // Varianten-Labor (06.12.2026, Paket 1): the heading after an answer varies and praises the practice (selbst.ts).
@@ -148,6 +162,7 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
 
   const pruefen = (a = antwort) => {
     if (!a || ok !== null || !item) return;
+    setZuSehen((blatt.current?.getBoundingClientRect().top ?? 0) > 150);
     const right = istRichtig(item.u, a);
     if (saetze === 'wachstum') setSatz((alt) => naechsterSatz(right ? SATZ_RICHTIG : SATZ_FALSCH, alt));
     // A run of right answers climbs the scale, so a streak can be heard (22.12.2026).
@@ -200,7 +215,7 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
 
   const weiter = () => {
     if (pos + 1 >= reihe.length) return onFertig(stunde, runde, ergebnisse.filter((_, i) => !uebungen[i].alt), leitner);
-    abgang(document.querySelector<HTMLElement>('.lq-spiel > .lq-uebung:not(.lq-abgang)'));
+    abgang(blatt.current?.querySelector<HTMLElement>('.lq-uebung:not(.lq-abgang)') ?? null);
     setPos(pos + 1);
     setAntwort(null);
     setOk(null);
@@ -222,35 +237,66 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
   const kommtWieder = ok === false && reihe.length > pos + 1 && reihe.indexOf(reihe[pos], pos + 1) > 0;
   const offen = new Set(reihe.slice(pos + (ok === null || kommtWieder ? 0 : 1))).size;
   const fehler = ergebnisse.filter((x, i) => !x && !uebungen[i].alt).length;
+  const treffer = ergebnisse.filter(Boolean).length;
   const verwechselt = ok === false ? verwechslung(item.u, antwort, paket?.uebungen ?? uebungen.map((x) => x.u)) : null;
   const feiern = ok === true && !nochmal && serieMeilenstein(serie);
+  const kopf = (
+    <>
+      <SzenenKopf n={n} fertig={n - offen} herzen={Math.max(0, herzen - fehler)} vonHerzen={herzen} onAbbruch={abbrechen} />
+      <Combo serie={serie} />
+    </>
+  );
   return (
     <main className="lq-app lq-spiel">
-      <RundenWeg welt={gegner ?? welt} held={held} n={n} fertig={n - offen} serie={serie} herzen={Math.max(0, herzen - fehler)} vonHerzen={herzen} onAbbruch={abbrechen} />
-      {gegner && <WaechterLeiste welt={gegner} leben={waechterLeben(n)} treffer={ergebnisse.length - fehler} fehler={fehler} />}
-      <div className="lq-runde-zeile">
-        <span className="lq-kicker">{dritte ? 'Noch einmal, mit Hilfe' : nochmal ? 'Noch einmal: das war vorhin falsch' : item.alt ? 'Kennst du das noch?' : kicker}</span>
-        {!!paket?.hilfe?.length && (
-          <button type="button" className="lq-hilfe-knopf" onClick={() => setHilfeAuf(true)} aria-label="Hilfe: So geht’s">
-            <GluehbirneIcon />
-            <span>Hilfe</span>
-          </button>
-        )}
-      </div>
-      <UebungView
-        key={pos}
-        u={item.u}
-        seed={`${item.u.id}:${versuch}:${pos}`}
-        locked={ok !== null}
-        lang={paket?.lang}
-        bilder={paket?.bilder}
-        onEnter={() => pruefen()}
-        onChange={(a) => {
-          setAntwort(a);
-          if (a && prueftSelbst(item.u)) pruefen(a);
-        }}
-      />
-      {item.u.tipp && ok === null && <Tipp key={`tipp-${pos}`} text={item.u.tipp} offen={dritte || (gefuehrt && !nochmal && !item.alt)} />}
+      {gegner ? (
+        <Suspense
+          fallback={
+            <WeltSzene welt={gegner} blatt={blatt} className="lq-fortschritt kampf" davor={kopf}>
+              {() => null}
+            </WeltSzene>
+          }
+        >
+          <KampfSzene
+            welt={gegner}
+            feind={{ art: 'waechter', welt: gegner }}
+            held={held}
+            leben={Math.max(0, waechterLeben(n) - treffer)}
+            von={waechterLeben(n)}
+            schlag={ok === null ? null : { nr: pos, art: ok ? (nochmal || treffer > waechterLeben(n) ? 'jubel' : 'treffer') : nochmal || treffer >= waechterLeben(n) ? 'daneben' : 'angriff' }}
+            blatt={blatt}
+            className="lq-fortschritt kampf"
+            davor={kopf}
+          />
+        </Suspense>
+      ) : (
+        <RundenSzene welt={welt} held={held} n={n} fertig={n - offen} serie={serie} herzen={Math.max(0, herzen - fehler)} vonHerzen={herzen} ok={ok} feiern={feiern} blatt={blatt} onAbbruch={abbrechen} />
+      )}
+      <section className="lq-blatt" ref={blatt} aria-label="Aufgabe">
+        {gegner && <WaechterLeiste welt={gegner} leben={waechterLeben(n)} treffer={treffer} fehler={fehler} nach={trefferNach(held?.werkzeug)} />}
+        <div className="lq-runde-zeile">
+          <span className="lq-kicker">{dritte ? 'Noch einmal, mit Hilfe' : nochmal ? 'Noch einmal: das war vorhin falsch' : item.alt ? 'Kennst du das noch?' : kicker}</span>
+          {!!paket?.hilfe?.length && (
+            <button type="button" className="lq-hilfe-knopf" onClick={() => setHilfeAuf(true)} aria-label="Hilfe: So geht’s">
+              <GluehbirneIcon />
+              <span>Hilfe</span>
+            </button>
+          )}
+        </div>
+        <UebungView
+          key={pos}
+          u={item.u}
+          seed={`${item.u.id}:${versuch}:${pos}`}
+          locked={ok !== null}
+          lang={paket?.lang}
+          bilder={paket?.bilder}
+          onEnter={() => pruefen()}
+          onChange={(a) => {
+            setAntwort(a);
+            if (a && prueftSelbst(item.u)) pruefen(a);
+          }}
+        />
+        {item.u.tipp && ok === null && <Tipp key={`tipp-${pos}`} text={item.u.tipp} offen={dritte || (gefuehrt && !nochmal && !item.alt)} />}
+      </section>
       <footer ref={fussRef} className={`lq-fuss ${ok === true ? 'ok' : ok === false ? 'nein' : prueftSelbst(item.u) ? 'leer' : ''}`} aria-live="polite">
         {ok === true && funken === 'sterne' && (
           <span className="lq-funken" aria-hidden>
@@ -264,17 +310,20 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
         {ok === true && funken === 'konfetti' && <Jubel />}
         {ok !== null && (
           <div className="lq-rueckmeldung">
-            {/* Right: the child's hero cheers (or the fox, without a hero); wrong: the fox comforts. */}
+            {/* Right: the hero runs on in the scene; where that is small or scrolled away, he cheers here (or the fox, without a
+                hero). Wrong: the fox comforts. */}
             {/* A streak of 3, 5, 10 … gets its own moment: a gold badge, a ring, a higher jump (27.11.2026). */}
-            <span className={`lq-rueck-figur ${ok ? 'freut' : 'troestet'}${feiern ? ' feiert' : ''}`} aria-hidden>
-              {ok && held && !nurAlsBild(held) ? (
-                <HeldBild avatar={held} pose="jubeln" animation={feiern ? 'huepfen' : 'jubeln'} ohneHintergrund ausschnitt="20 0 200 200" />
-              ) : ok && held ? (
-                <KopfBild avatar={{ ...held, mund: 'lachen' }} />
-              ) : (
-                <Fuchs pose={ok ? 'jubeln' : 'troesten'} groesse={104} />
-              )}
-            </span>
+            {(!ok || !zuSehen) && (
+              <span className={`lq-rueck-figur ${ok ? 'freut' : 'troestet'}${feiern ? ' feiert' : ''}`} aria-hidden>
+                {ok && held && !nurAlsBild(held) ? (
+                  <HeldBild avatar={held} pose="jubeln" animation={feiern ? 'huepfen' : 'jubeln'} ohneHintergrund ausschnitt="20 0 200 200" />
+                ) : ok && held ? (
+                  <KopfBild avatar={{ ...held, mund: 'lachen' }} />
+                ) : (
+                  <Fuchs pose={ok ? 'jubeln' : 'troesten'} groesse={104} />
+                )}
+              </span>
+            )}
             <div className="lq-rueck-text">
               {feiern ? (
                 <strong className="lq-serie-marke lq-serie-neu">{serie} in Folge!</strong>

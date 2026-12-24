@@ -1,6 +1,6 @@
 // Klassendorf Teil B1 „Eigenes Haus“ (decided 25.11.2026) on the children's class page: the own plot with its house,
 // the tent quiz that sets up the tent (zelt.ts) and the button for the next stage (HAUS_STUFEN, the server takes the
-// coins). Shown inside the village box when the teacher unlocked the houses for the class.
+// coins). Shown on a sheet over the village (Dorf.tsx) when the teacher unlocked the houses for the class.
 // Häuser gestalten (25.11.2026): „Haus gestalten“ opens the house large with one row of choices per part (AUSSEHEN);
 // free and changeable any time, locked choices show from which stage they come.
 import { useState } from 'react';
@@ -23,13 +23,11 @@ interface Props {
   setDorf: (d: Dorf) => void;
   /** Opened from the fox's „Zum Zelt-Quiz“ (28.11.2026): an empty plot starts with the tent quiz. */
   zeltStart?: boolean;
-  /** Id of the heading, for a dialog that names itself by it. */
-  titelId?: string;
   /** Dorf 2.0: into the own room. */
   onZimmer?: (platz: number) => void;
 }
 
-export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = false, titelId, onZimmer }: Props) {
+export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = false, onZimmer }: Props) {
   const h = dorf.haeuser;
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,7 +54,8 @@ export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = f
       const r = await aktion((t) => hausBauen(t, ziel));
       setDorf(r.dorf);
       setStand(r.stand);
-      ton('fertig');
+      ton('bauen');
+      window.setTimeout(() => ton('fertig'), 700);
       setFreude(ziel === 0 ? 'Dein Zelt steht! Jetzt kannst du es ausbauen.' : `Geschafft! Du hast jetzt ${HAUS_MIT_ARTIKEL[ziel]}. Mit „Haus gestalten“ machst du es zu deinem.`);
       setQuiz(false);
       setSicher(false);
@@ -69,10 +68,6 @@ export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = f
 
   return (
     <div className="lq-haus">
-      <div className="lq-zeile-zwischen">
-        <h3 id={titelId}>Mein Haus</h3>
-        {stufe !== null && <strong>{hausName(stufe)}</strong>}
-      </div>
       <Meldung text={msg} />
       {stufe !== null && gestalten && kannGestalten ? (
         <HausGestalten
@@ -86,7 +81,7 @@ export function MeinHaus({ dorf, aktion, stand, setStand, setDorf, zeltStart = f
             try {
               const r = await aktion((t) => hausGestalten(t, a));
               setDorf(r.dorf);
-              ton('richtig');
+              ton('bauen');
               setFreude('Dein Haus sieht jetzt so aus. Schau es dir im Dorf an!');
               setGestalten(false);
             } catch (e) {

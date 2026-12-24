@@ -1,6 +1,7 @@
 // The app's own symbols (tab bar, status row): flat and filled like the figures, in the palette of stil.ts, light top
 // left and one shade bottom right, no outline (docs/design/prinzipien.md). They replace the generic line icons next to
 // drawn art (Oberfläche neu, 27.11.2026). Each is drawn on 32 × 32; `groesse` sets the size in px.
+import type { Abzeichen } from '../rules';
 import { P, flaeche } from './stil';
 
 type Props = { groesse?: number; className?: string };
@@ -229,3 +230,37 @@ export const SymbolBuch = (p: Props) => (
     <path d="M20.6 23 V29.4 L22.4 27.8 L24.2 29.4 V22.8 Z" {...flaeche(P.rot, 1)} />
   </Rahmen>
 );
+
+/** The smithy (24.12.2026): an anvil with a hammer over it. */
+export const SymbolAmboss = (p: Props) => (
+  <Rahmen {...p}>
+    <path d="M3 13.6 H27 V17.4 Q21.6 18 20.4 22 V24.4 H24 V28.6 H8.6 V24.4 H12.2 V22.4 Q11.4 18.6 3 13.6 Z" {...flaeche(P.metallTief, 2)} />
+    <path d="M4.4 13.6 H27 V15.8 H7.4 Z" fill={P.metallHell} />
+    <path d="M16 11 L24.6 3.4" stroke={P.holz} strokeWidth={3.2} strokeLinecap="round" />
+    <path d="M10.4 8.4 L16.2 3 L20 7 L14.2 12.4 Z" {...flaeche(P.metall, 1.6)} />
+  </Rahmen>
+);
+
+/** What the class builds (24.12.2026): three courses of bricks, a trowel on top. */
+export const SymbolBauen = (p: Props) => (
+  <Rahmen {...p}>
+    <path d="M4 14 H20 V28 H4 Z" {...flaeche(P.rotTief, 2)} />
+    <path d="M4 14 H11 V17.6 H4 Z M13.4 14 H20 V17.6 H13.4 Z M4 19.6 H7.4 V23 H4 Z M9.8 19.6 H16.4 V23 H9.8 Z M18.8 19.6 H28 V23 H18.8 Z M4 25 H13 V28.4 H4 Z M15.4 25 H24 V28.4 H15.4 Z M26.4 25 H29 V28.4 H26.4 Z" {...flaeche(P.rot, 0.8)} />
+    <path d="M4 14 H11 V15.4 H4 Z M13.4 14 H20 V15.4 H13.4 Z" fill={P.orangeHell} opacity={0.7} />
+    <path d="M22.4 9.4 L27.6 4" stroke={P.holz} strokeWidth={3.4} strokeLinecap="round" />
+    <path d="M9 9.6 L22.6 6.4 L20.6 12.6 Z" {...flaeche(P.metall, 1.8)} />
+    <path d="M9 9.6 L22.6 6.4 L21.8 8.8 Z" fill={P.metallHell} />
+  </Rahmen>
+);
+
+/** Each badge's symbol (rules.ts); a perfect round is a shield: no hit taken. */
+export const ABZEICHEN_SYMBOL: Record<Abzeichen['id'], (p: { groesse?: number }) => React.ReactElement> = {
+  fleiss: SymbolAufgaben,
+  gedaechtnis: SymbolWiederholen,
+  sterne: SymbolStern,
+  perfekt: SymbolHeld,
+  entdecker: SymbolKarte,
+  regionen: SymbolBurg,
+  sammler: SymbolTruhe,
+  aufsteiger: SymbolStufe,
+};

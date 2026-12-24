@@ -1,19 +1,16 @@
-// Stufe 2 „Held und Beute“ for the children (docs/design/lernquest/Held.dc.html, Truhe.dc.html): the hero with parts
-// to wear, chests, the shop and the class. Coins, chests and parts come from the server only (`server.ts`); this page
+// Stufe 2 „Held und Beute“ for the children (docs/design/lernquest/Held.dc.html): the hero with parts to wear, the shop and
+// the class (opening a chest: Truhe.tsx). Coins, chests and parts come from the server only (`server.ts`); this page
 // shows them and sends what the child chooses.
-import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SymbolFlamme, SymbolMuenze, SymbolStufe } from '../figuren/symbole';
-import { moebel } from '../moebel';
 import { bonusMit } from '../talente';
 import { heldenstufe, ladenAb, mitZahl, titel } from '../rules';
-import { avatarSetzen, kaufen, klasseAnsicht, lqText, truheOeffnen, type KlasseAnsicht, type TruheInhalt } from '../server';
+import { avatarSetzen, kaufen, klasseAnsicht, lqText, type KlasseAnsicht } from '../server';
 import {
   bonusText,
-  CHANCEN,
   frisurAusTeil,
   frisurTeil,
   frisurVon,
-  GARANTIE,
   HAARFARBEN,
   haarfarbeVon,
   hatFrisur,
@@ -22,13 +19,11 @@ import {
   ladenFrisuren,
   ladenWare,
   MUENDER,
-  MUENZ_CHANCEN,
   mundVon,
   PREISE,
   SELTENHEITEN,
   SLOTS,
   standardTeil,
-  teil,
   type Avatar,
   type Slot,
   type Teil,
@@ -39,24 +34,19 @@ import { AvatarBild, KopfBild, TeilBild } from './avatar';
 import { useVariante } from '../labor/useVariante';
 import { ZurueckKnopf } from './ZurueckKnopf';
 import { AbzeichenKarte } from './Abzeichen';
+import { FLUG } from './anzug';
 import { WaechterRegal } from './Waechter';
 import { TruheZeichnung } from '../figuren';
-import { ruhig } from '../figuren/Figur';
+import { LADEN_HELD, LadenBild } from '../figuren/laden';
 import { Zaehler } from './Zaehler';
-import { Fuchs } from './Fuchs';
-import { Jubel } from './Jubel';
-import { BilderNeuLaden, useAlleFrisuren, useAlleTeile } from './bilderKontext';
+import { useAlleFrisuren, useAlleTeile } from './bilderKontext';
 import { GutscheinLeiste } from './Gutscheine';
-import { brumm } from './feder';
-import { konfettiHolen, salveAus } from './konfetti';
+import { brumm, flieg, LEBENDIG, spiele, zahlen } from './feder';
+import { HeldBuehne } from './HeldBuehne';
+import { konfettiHolen } from './konfetti';
 import { ladeMeilensteine, tonAn, type Daten } from './speicher';
 import { ton } from './ton';
 
-/** Drawn only when a chest holds furniture. */
-const MoebelBild = lazy(async () => ({ default: (await import('../figuren/moebel')).MoebelBild }));
-
-/** What the hero does when tapped on the stage, in turn. */
-const TIPP_BEWEGUNG = ['hallo', 'huepfen', 'jubeln', 'nicken'];
 
 /** Runs a server call for the child (sends waiting rounds first); throws on refusal or when offline. */
 export type Aktion = <T>(f: (token: string) => Promise<T>) => Promise<T>;
@@ -150,19 +140,20 @@ interface HeldProps {
   onSchmiede?: () => void;
 }
 
+/** The part leaves its tile for the hero, and a new one springs up in its place. Hats land on the head, tools in the hand. */
+function zumHelden(kachel: HTMLElement, slot: Slot) {
+  const bild = kachel.querySelector('.lq-platte > *');
+  const r = document.querySelector('.lq-hb-held')?.getBoundingClientRect();
+  if (!bild || !r?.width) return;
+  const [x, y, breite] = { kopf: [0.5, 0.14, 0.46], augen: [0.5, 0.4, 0.4], kleidung: [0.5, 0.72, 0.4], werkzeug: [0.7, 0.68, 0.34], begleiter: [0.16, 0.82, 0.34], hintergrund: [0.5, 0.5, 1.2] }[slot];
+  flieg(bild, { x: r.left + r.width * x, y: r.top + r.height * y, breite: r.width * breite }, FLUG);
+  spiele(bild, [{ transform: 'scale(0.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], LEBENDIG, { delay: FLUG - 60 });
+}
+
 export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutscheine, onPfad, onSchmiede, startFach }: HeldProps) {
   const { stand } = daten;
   const [msg, setMsg] = useState('');
-  const [tipp, setTipp] = useState(0);
-  /** Counts what was put on, so the hero hops each time. */
-  const [anzug, setAnzug] = useState(0);
-  const [zug, setZug] = useState<string>();
   useEffect(konfettiHolen, []);
-  const beruehren = () => {
-    brumm(8, tonAn());
-    setZug(TIPP_BEWEGUNG[tipp % TIPP_BEWEGUNG.length]);
-    setTipp(tipp + 1);
-  };
   const letzte = useRef(0);
   const kette = useRef<Promise<unknown>>(Promise.resolve());
   const h = heldenstufe(stand.xp);
@@ -191,13 +182,10 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
     });
   };
 
-  /** Something new on: the hero hops and it glitters (22.12.2026). */
+  /** What the hero does with it, he decides himself (HeldBuehne.tsx); here only what the finger feels. */
   const freuen = () => {
     ton('tipp');
     brumm(10, tonAn());
-    setZug('jubeln');
-    setAnzug((n) => n + 1);
-    salveAus(document.querySelector('.lq-buehne-knopf'), 18, true);
   };
   /** Skin, hair, mouth: the same joy, but not for what is on already. */
   const waehlen = (neu: Avatar) => {
@@ -209,7 +197,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   // Own hair taken out of the choice stays only for who wears it.
   // Hairstyles not to be had show only to who has them (see below).
   const frisuren = useAlleFrisuren();
-  const tippen = (t: Teil) => {
+  const tippen = (t: Teil, kachel: HTMLElement) => {
     const an = stand.avatar[t.slot] ?? standardTeil(t.slot)?.id ?? '';
     if (an === t.id) {
       if (ABNEHMBAR.includes(t.slot)) anlegen({ ...stand.avatar, [t.slot]: '' });
@@ -217,6 +205,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
     }
     anlegen({ ...stand.avatar, [t.slot]: t.id });
     freuen();
+    zumHelden(kachel, t.slot);
   };
 
   /** The parts of a place, own ones first. */
@@ -232,7 +221,7 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
         className={`lq-teil ${an ? 'an' : ''}`}
         aria-pressed={an}
         aria-label={`${t.name}, ${SELTENHEITEN[t.seltenheit].name}${an ? ', angelegt' : ''}`}
-        onClick={() => tippen(t)}
+        onClick={(e) => tippen(t, e.currentTarget)}
       >
         {an && <span className="lq-angelegt">Angelegt</span>}
         <span className={`lq-platte lq-s-${t.seltenheit}`} aria-hidden>
@@ -270,24 +259,26 @@ export function HeldSeite({ daten, aktion, setStand, onTruhe, onLaden, onGutsche
   };
 
   const buehne = (
-    <div className="lq-buehne">
-      <button type="button" className="lq-buehne-knopf" onClick={beruehren} aria-label="Held antippen">
-        <AvatarBild key={`${tipp}-${anzug}`} avatar={stand.avatar} className="lq-buehne-bild" lebendig animation={zug} />
-      </button>
-      <div className="lq-buehne-name">
-        <strong>{daten.name}</strong>
-        <span>
-          Heldenstufe {h.stufe} · {titel(h.stufe)}
-        </span>
-      </div>
-      {bonus && <span className="lq-buehne-bonus">Bonus im Spiel: {bonus}</span>}
+    <HeldBuehne
+      avatar={stand.avatar}
+      schild={
+        <>
+          <strong>{daten.name}</strong>
+          <span className="lq-hb-stufe">
+            Stufe {h.stufe} · {titel(h.stufe)}
+          </span>
+          {bonus && <span className="lq-hb-bonus">{bonus}</span>}
+        </>
+      }
+    >
       {stand.pfad !== undefined && onPfad && (
-        <button type="button" className="lq-knopf lq-hell lq-pfad-knopf" onClick={onPfad}>
-          <SymbolStufe groesse={26} /> Heldenpfad
+        <button type="button" className="lq-karten-knopf lq-pfad-knopf" aria-label="Heldenpfad" onClick={onPfad}>
+          <SymbolStufe groesse={38} />
+          <span aria-hidden>Pfad</span>
           {h.stufe > Math.max(1, stand.pfad) && <span className="lq-zahl lq-zahl-gold" role="img" aria-label="Belohnungen warten">{h.stufe - Math.max(1, stand.pfad)}</span>}
         </button>
       )}
-    </div>
+    </HeldBuehne>
   );
   const schaetze = (
     <>
@@ -558,6 +549,9 @@ export function LadenSeite({ daten, aktion, setStand, onZurueck, start }: { date
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [gekauft, setGekauft] = useState<Teil | null>(null);
+  /** What the fox behind the counter does; it greets when one comes in. */
+  const [handel, setHandel] = useState({ zug: 'hallo', nr: 0 });
+  const fuchs = (zug: string) => setHandel((v) => ({ zug, nr: v.nr + 1 }));
   useAlleTeile(); // own parts and the teacher's values arrive later: show them then
   // Hairstyles are parts too (`frisur-<id>`): shown as a head with that hair.
   const ware = slot === 'frisur' ? ladenFrisuren(stand.inventar).map((x) => x.t) : ladenWare(stand.inventar, slot);
@@ -572,10 +566,14 @@ export function LadenSeite({ daten, aktion, setStand, onZurueck, start }: { date
     try {
       setStand(await aktion((t) => kaufen(t, wahl.id)));
       ton('fertig');
+      const b = document.querySelector('.lq-hb')?.getBoundingClientRect();
+      if (b) zahlen(document.querySelector('.lq-kopf .lq-muenzen svg'), { x: b.left + b.width * 0.66, y: b.top + b.height * 0.68, breite: 18 });
       setGekauft(wahl);
       setWahl(null);
+      fuchs('jubeln');
     } catch (e) {
       setMsg(lqText(e));
+      fuchs('kopfschuetteln');
     } finally {
       setBusy(false);
     }
@@ -599,92 +597,103 @@ export function LadenSeite({ daten, aktion, setStand, onZurueck, start }: { date
     }
   };
 
+  // Whatever is tapped the hero tries on, large, before any coins go (27.11.2026; since 24.12.2026 in front of the counter).
+  const probe = wahl ?? gekauft;
+  const probeSlot = probe && frisurAusTeil(probe.id) ? 'frisur' : probe?.slot;
   return (
-    <section className="lq-laden">
-      <SeitenKopf
-        titel="Laden"
-        onZurueck={onZurueck}
-        reiter={
-          <SlotTabs
-            slot={slot}
-            setSlot={(s) => {
-              setSlot(s);
-              setWahl(null);
-            }}
-            label="Bereiche im Laden"
-            frisur
-          />
-        }
-      >
-        <p className="lq-klein">
-          Bezahlt wird mit Münzen aus deinen Runden. Manches gibt es nur in Truhen.
-        </p>
-      </SeitenKopf>
-      {gekauft && (
-        <div className="lq-hinweis-gold" role="status">
-          <strong>{gekauft.name} gehört jetzt dir!</strong>
-          <button type="button" className="lq-knopf lq-gold" disabled={busy} onClick={() => void anlegen(gekauft)}>
-            Gleich anlegen
-          </button>
-        </div>
-      )}
-      <Meldung text={msg} />
-      <div className="lq-teile">
-        {ware.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`lq-teil ${wahl?.id === t.id ? 'gewaehlt' : ''}`}
-            aria-pressed={wahl?.id === t.id}
-            aria-label={`${t.name}, ${SELTENHEITEN[t.seltenheit].name}, ${stufe < ladenAb(t.seltenheit) ? `ab Heldenstufe ${ladenAb(t.seltenheit)}` : `${PREISE[t.seltenheit]} Münzen`}`}
-            onClick={() => {
-              setGekauft(null);
-              setWahl(wahl?.id === t.id ? null : t);
-            }}
-          >
-            <span className={`lq-platte lq-s-${t.seltenheit}`} aria-hidden>
-              <WareBild teil={t} avatar={stand.avatar} />
-            </span>
-            <span className="lq-teil-name">{t.name}</span>
-            <Seltenheit s={t.seltenheit} />
-            {stufe < ladenAb(t.seltenheit) ? (
-              <span className="lq-teil-ab">
-                <SchlossIcon /> Stufe {ladenAb(t.seltenheit)}
-              </span>
-            ) : (
-              <Muenzen n={PREISE[t.seltenheit]} />
-            )}
-          </button>
-        ))}
+    <section className="lq-laden lq-held-raster lq-umkleide">
+      <div className="lq-held-links">
+        <HeldBuehne
+          avatar={probe ? mit(probe) : stand.avatar}
+          was={probeSlot}
+          mitte={probeSlot === 'hintergrund' ? undefined : LADEN_HELD}
+          kulisse={probeSlot === 'hintergrund' ? undefined : <LadenBild zug={handel.zug} nr={handel.nr} />}
+          schild={
+            <>
+              <strong>{probe?.name ?? 'Laden'}</strong>
+              {probe ? <Seltenheit s={probe.seltenheit} /> : <span className="lq-hb-stufe">Tippe an, was du probieren willst</span>}
+              {probe && bonusText(probe) && <span className="lq-hb-bonus">{bonusText(probe)}</span>}
+            </>
+          }
+        >
+          <ZurueckKnopf wohin="Zum Helden" onClick={onZurueck} />
+        </HeldBuehne>
+        <Meldung text={msg} />
       </div>
-      {!ware.length && <p className="lq-leer">Hier hast du schon alles. Schau in einem anderen Bereich.</p>}
-      {wahl && (
-        <div className="lq-kaufleiste">
-          {/* Try it on (27.11.2026): the own hero wears the part and cheers, before any coins go */}
-          <div className="lq-anprobe">
-            <AvatarBild key={wahl.id} avatar={{ ...mit(wahl), hintergrund: wahl.slot === 'hintergrund' ? wahl.id : '' }} className="lq-anprobe-held" lebendig animation="jubeln" />
-            <div className="lq-anprobe-text">
-              <strong>{wahl.name}</strong>
-              <Seltenheit s={wahl.seltenheit} />
-            </div>
-          </div>
-          {stufe < ladenAb(wahl.seltenheit) ? (
-            <button type="button" className="lq-knopf" disabled>
-              <SchlossIcon />
-              Ab Heldenstufe {ladenAb(wahl.seltenheit)} · {titel(ladenAb(wahl.seltenheit))}
+      <div className="lq-held-rechts">
+        <h1 className="lq-unsichtbar">Laden</h1>
+        <SlotTabs
+          slot={slot}
+          setSlot={(s) => {
+            setSlot(s);
+            setWahl(null);
+          }}
+          label="Bereiche im Laden"
+          frisur
+        />
+        <div className="lq-teile">
+          {ware.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`lq-teil ${wahl?.id === t.id ? 'gewaehlt' : ''}`}
+              aria-pressed={wahl?.id === t.id}
+              aria-label={`${t.name}, ${SELTENHEITEN[t.seltenheit].name}, ${stufe < ladenAb(t.seltenheit) ? `ab Heldenstufe ${ladenAb(t.seltenheit)}` : `${PREISE[t.seltenheit]} Münzen`}`}
+              onClick={(e) => {
+                setGekauft(null);
+                const weg = wahl?.id === t.id;
+                setWahl(weg ? null : t);
+                ton('tipp');
+                if (weg) return;
+                fuchs('nicken');
+                if (!frisurAusTeil(t.id)) zumHelden(e.currentTarget, t.slot);
+              }}
+            >
+              <span className={`lq-platte lq-s-${t.seltenheit}`} aria-hidden>
+                <WareBild teil={t} avatar={stand.avatar} />
+              </span>
+              <span className="lq-teil-name">{t.name}</span>
+              <Seltenheit s={t.seltenheit} />
+              {stufe < ladenAb(t.seltenheit) ? (
+                <span className="lq-teil-ab">
+                  <SchlossIcon /> Stufe {ladenAb(t.seltenheit)}
+                </span>
+              ) : (
+                <Muenzen n={PREISE[t.seltenheit]} />
+              )}
             </button>
-          ) : stand.muenzen >= preis ? (
-            <button type="button" className="lq-knopf lq-gold" disabled={busy} aria-busy={busy} onClick={() => void kauf()}>
-              {busy ? 'Einen Moment …' : `${wahl.name} kaufen · ${preis} Münzen`}
-            </button>
-          ) : (
-            <button type="button" className="lq-knopf" disabled>
-              <SchlossIcon />
-              Noch {mitZahl(preis - stand.muenzen, 'Münze', 'Münzen')} sammeln
-            </button>
-          )}
+          ))}
         </div>
-      )}
+        {!ware.length && <p className="lq-leer">Hier hast du schon alles. Schau in einem anderen Bereich.</p>}
+        <p className="lq-klein">Bezahlt wird mit Münzen aus deinen Runden. Manches gibt es nur in Truhen.</p>
+        {gekauft && !wahl && (
+          <div className="lq-kaufleiste" role="status">
+            <strong className="lq-gekauft">{gekauft.name} gehört jetzt dir!</strong>
+            <button type="button" className="lq-knopf lq-gold" disabled={busy} onClick={() => void anlegen(gekauft)}>
+              Gleich anlegen
+            </button>
+          </div>
+        )}
+        {wahl && (
+          <div className="lq-kaufleiste">
+            {stufe < ladenAb(wahl.seltenheit) ? (
+              <button type="button" className="lq-knopf" disabled>
+                <SchlossIcon />
+                Ab Heldenstufe {ladenAb(wahl.seltenheit)} · {titel(ladenAb(wahl.seltenheit))}
+              </button>
+            ) : stand.muenzen >= preis ? (
+              <button type="button" className="lq-knopf lq-gold" disabled={busy} aria-busy={busy} onClick={() => void kauf()}>
+                {busy ? 'Einen Moment …' : `${wahl.name} kaufen · ${preis} Münzen`}
+              </button>
+            ) : (
+              <button type="button" className="lq-knopf" disabled>
+                <SchlossIcon />
+                Noch {mitZahl(preis - stand.muenzen, 'Münze', 'Münzen')} sammeln
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -706,217 +715,31 @@ function ohneFigur(a: Avatar): Avatar {
   return rest;
 }
 
-// — A chest —
-
-const ZEIT_TRUHE = 1200;
-
-export function TruheSeite({ daten, aktion, setStand, onFertig }: { daten: Daten; aktion: Aktion; setStand: (s: Stand) => void; onFertig: (anlegen?: boolean) => void }) {
-  const { stand } = daten;
-  const [phase, setPhase] = useState<'zu' | 'auf' | 'da'>('zu');
-  const [inhalt, setInhalt] = useState<TruheInhalt | null>(null);
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [uebersprungen, setUebersprungen] = useState(false);
-  const [zeitUm, setZeitUm] = useState(false);
-  const sicher = stand.pech >= GARANTIE - 1;
-
-  // The result shows when the server answered and the opening played (at most ~1.2 s) or was skipped.
-  useEffect(() => {
-    if (phase === 'auf' && inhalt && (zeitUm || uebersprungen)) {
-      setPhase('da');
-      ton((inhalt.teil || inhalt.moebel) && inhalt.seltenheit >= 2 ? 'truhe' : 'richtig');
-    }
-  }, [phase, inhalt, zeitUm, uebersprungen]);
-
-  const oeffnen = async () => {
-    setMsg('');
-    setInhalt(null);
-    setZeitUm(false);
-    setUebersprungen(ruhig());
-    setPhase('auf');
-    const timer = window.setTimeout(() => setZeitUm(true), ZEIT_TRUHE);
-    try {
-      const r = await aktion((t) => truheOeffnen(t, !!stand.moebel));
-      setInhalt(r);
-      setStand(r.stand);
-    } catch (e) {
-      window.clearTimeout(timer);
-      setPhase('zu');
-      setMsg(lqText(e));
-    }
-  };
-
-  const anlegen = async () => {
-    if (!inhalt) return;
-    setBusy(true);
-    try {
-      const f = frisurAusTeil(inhalt.teil);
-      const neu = teil(inhalt.teil ?? undefined);
-      if (!neu && !f) return;
-      setStand(await aktion((t) => avatarSetzen(t, f ? { ...ohneFigur(stand.avatar), frisur: f.id } : { ...stand.avatar, [neu!.slot]: neu!.id })));
-      onFertig(true);
-    } catch (e) {
-      setMsg(lqText(e));
-      setBusy(false);
-    }
-  };
-
-  // A hairstyle from the chest shows as a part with its head picture.
-  const fr = frisurAusTeil(inhalt?.teil);
-  const t = inhalt?.teil ? (fr ? frisurTeil(fr) : teil(inhalt.teil)) : undefined;
-  // A part made on the teacher page after this device loaded the parts: load them (and their pictures) again.
-  const neuLaden = useContext(BilderNeuLaden);
-  const unbekannt = !!inhalt?.teil && !t;
-  useEffect(() => {
-    if (unbekannt) neuLaden();
-  }, [unbekannt, neuLaden]);
-  const m = moebel(inhalt?.moebel);
-  const nurMuenzen = !!inhalt && !inhalt.teil && !m;
-  return (
-    <main className="lq-app lq-nacht lq-truhe" data-phase={phase}>
-      <span className="lq-truhe-kicker">{phase === 'da' ? 'Aus deiner Truhe' : stand.truhen > 1 ? `${stand.truhen} Truhen warten` : 'Deine Truhe'}</span>
-      <div
-        className={`lq-truhe-buehne ${phase}${inhalt ? (!nurMuenzen ? ` lq-glanz-s-${inhalt.seltenheit}` : ' lq-glanz-muenzen') : ''}`}
-        onClick={() => (phase === 'auf' ? setUebersprungen(true) : phase === 'zu' && stand.truhen > 0 && void oeffnen())}
-        aria-busy={phase === 'auf'}
-        role={phase === 'auf' ? 'button' : undefined}
-        aria-label={phase === 'auf' ? 'Überspringen' : undefined}
-        tabIndex={phase === 'auf' ? 0 : undefined}
-        onKeyDown={(e) => phase === 'auf' && (e.key === 'Enter' || e.key === ' ') && setUebersprungen(true)}
-      >
-        <svg className="lq-truhe-glanz" viewBox="-120 -120 240 240" aria-hidden focusable="false">
-          <circle r="84" className="lq-glanz-ring" />
-          {Array.from({ length: 12 }, (_, i) => (
-            <path key={i} d="M0 0 L-10 -120 L10 -120 Z" transform={`rotate(${i * 30})`} />
-          ))}
-        </svg>
-        {phase === 'da' && t ? (
-          <WareBild teil={t} avatar={stand.avatar} className="lq-truhe-teil" />
-        ) : phase === 'da' && m ? (
-          <span className="lq-truhe-teil">
-            <Suspense fallback={null}>
-              <MoebelBild id={m.id} />
-            </Suspense>
-          </span>
-        ) : phase === 'da' && nurMuenzen ? (
-          <MuenzHaufen />
-        ) : (
-          <TruheGross offen={phase === 'auf'} />
-        )}
-        {/* The reveal (Belohnungen): a flash, the light in the rarity's colour, sparkles from „Selten“ on. */}
-        {phase === 'da' && <span className="lq-truhe-blitz" aria-hidden />}
-        {phase === 'da' && (t || m) && inhalt && inhalt.seltenheit >= 2 && (
-          <span className="lq-truhe-funken" aria-hidden>
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <i key={i} style={{ ['--w' as string]: `${i * 60 + 20}deg`, ['--v' as string]: `${i * 150}ms` }} />
-            ))}
-          </span>
-        )}
-        {phase === 'da' && (t || m) && inhalt && inhalt.seltenheit >= 2 && <Jubel stark={inhalt.seltenheit >= 3} />}
-        {phase === 'da' && (
-          <span className="lq-truhe-fuchs" aria-hidden>
-            <Fuchs pose="jubeln" groesse={84} />
-          </span>
-        )}
-      </div>
-      <div aria-live="polite" className="lq-truhe-text">
-        {phase === 'auf' && <p className="lq-klein">{zeitUm ? 'Einen Moment …' : 'Tippen zum Überspringen'}</p>}
-        {phase === 'da' && (t || m) && inhalt && (
-          <>
-            <span className={`lq-badge lq-s-${inhalt.seltenheit}`}>
-              <Seltenheit s={inhalt.seltenheit} />
-            </span>
-            <h1>{(t ?? m)!.name}</h1>
-            <p>
-              {m ? 'Für dein Haus im Dorf' : fr ? 'Frisur' : slotName(t!.slot)}
-              {t && bonusText(t) ? ` · Bonus im Spiel: ${bonusText(t)}` : ''}
-            </p>
-            {inhalt.doppelt && <p className="lq-truhe-doppelt">Hast du schon – dafür bekommst du {inhalt.muenzen} Münzen.</p>}
-          </>
-        )}
-        {phase === 'da' && nurMuenzen && inhalt && (
-          <>
-            <h1>
-              <Zaehler wert={inhalt.muenzen} verzoegerung={300} klang /> Münzen
-            </h1>
-            <p>Diesmal nur Münzen – damit kannst du im Laden einkaufen.</p>
-          </>
-        )}
-        {phase === 'zu' && !stand.truhen && <p>Gerade wartet keine Truhe. Truhen gibt es für je 3 Sterne, fürs Wochenziel und den Bosssieg.</p>}
-      </div>
-      <Meldung text={msg} />
-      {/* Walkthrough 27.11.2026: after the reveal the full table pushed „Weiter“ below a phone's screen; one line names the
-          chance that came true instead. */}
-      {phase === 'da' && inhalt && (
-        <p className="lq-chance-treffer">
-          Chance auf {nurMuenzen ? 'Münzen' : SELTENHEITEN[inhalt.seltenheit]?.name}: {(nurMuenzen ? MUENZ_CHANCEN.reduce((a, b) => a + b, 0) : (CHANCEN[inhalt.seltenheit] ?? 0)).toLocaleString('de-DE')} %
-        </p>
-      )}
-      {phase === 'zu' && (
-        <section className="lq-chancen" aria-label="Chancen in dieser Truhe">
-          <strong>Chancen in dieser Truhe</strong>
-          <div>
-            <span>
-              <b>{MUENZ_CHANCEN.reduce((a, b) => a + b, 0)} %</b>
-              <small>Münzen</small>
-            </span>
-            {CHANCEN.map((c, i) => (
-              <span key={i}>
-                <b>{c.toLocaleString('de-DE')} %</b>
-                <small>{SELTENHEITEN[i].kurz}</small>
-              </span>
-            ))}
-          </div>
-          <span className="lq-klein">
-            Doppelte Teile werden zu Münzen. {sicher ? 'Diese Truhe hat sicher etwas Seltenes!' : `Spätestens jede ${GARANTIE}. Truhe hat etwas Seltenes.`}
-          </span>
-        </section>
-      )}
-      <div className="lq-platz" />
-      {phase === 'zu' &&
-        (stand.truhen ? (
-          <button type="button" className="lq-knopf lq-gold" onClick={() => void oeffnen()}>
-            Öffnen
-          </button>
-        ) : null)}
-      {phase === 'da' && t && inhalt && !inhalt.doppelt && (
-        <button type="button" className="lq-knopf lq-gold" disabled={busy} aria-busy={busy} onClick={() => void anlegen()}>
-          {busy ? 'Einen Moment …' : 'Gleich anlegen'}
-        </button>
-      )}
-      {phase === 'da' && stand.truhen > 0 && (
-        <button type="button" className="lq-knopf lq-nacht-knopf" onClick={() => void oeffnen()}>
-          Nächste Truhe öffnen
-        </button>
-      )}
-      {phase !== 'auf' && (
-        <button type="button" className="lq-knopf lq-nacht-knopf" onClick={() => onFertig()}>
-          {phase === 'da' ? 'Weiter' : 'Später'}
-        </button>
-      )}
-    </main>
-  );
-}
-
 // — The class —
 
+/** One and the same empty class, so the village is not drawn again for it. */
+const KEINE_KINDER: KlasseAnsicht['kinder'] = [];
+
+/** The page „Klasse“: with a village it is the village (Dorf.tsx, 24.12.2026), else the class task and the heroes. */
 export function KlasseSeite({
   aktion,
+  klasse,
   aufgabe,
   dorf,
-  dorfAn = false,
+  zuletzt = null,
+  onAnsicht,
 }: {
   aktion: Aktion;
+  /** The name of the class as the app knows it, until the server answers. */
+  klasse?: string;
   aufgabe?: React.ReactNode;
-  dorf?: (mitschueler: Avatar[]) => React.ReactNode;
-  /** The class's village is on: then „Dorf | Helden“ in two tabs, else the heroes right under the task. */
-  dorfAn?: boolean;
+  /** The village; it shows `ohne` for a class without one. */
+  dorf: (d: { kinder: KlasseAnsicht['kinder']; titel: string; tage?: string; meldung: React.ReactNode; ohne: React.ReactNode }) => React.ReactNode;
+  /** What the server said last time: there at once, while the new answer is on its way. */
+  zuletzt?: KlasseAnsicht | null;
+  onAnsicht?: (a: KlasseAnsicht) => void;
 }) {
-  const [ansicht, setAnsicht] = useState<KlasseAnsicht | null>(null);
-  // „Dorf | Helden“ in two tabs (decided in the Varianten-Labor 05.12.2026, „Zwei Reiter“; before, the heroes stood at
-  // the end of a page over two phone screens, under the whole village).
-  const [teil, setTeil] = useState<'dorf' | 'helden'>('dorf');
-  const reiter = dorfAn;
+  const [ansicht, setAnsicht] = useState<KlasseAnsicht | null>(zuletzt);
   const [msg, setMsg] = useState('');
   const [laedt, setLaedt] = useState(true);
 
@@ -924,7 +747,9 @@ export function KlasseSeite({
     setLaedt(true);
     setMsg('');
     try {
-      setAnsicht(await aktion(klasseAnsicht));
+      const a = await aktion(klasseAnsicht);
+      setAnsicht(a);
+      onAnsicht?.(a);
     } catch (e) {
       setMsg(lqText(e));
     } finally {
@@ -936,50 +761,42 @@ export function KlasseSeite({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <section className="lq-klasse">
-      <h1 className="lq-seitentitel">{ansicht?.klasse ? `Klasse ${ansicht.klasse}` : 'Deine Klasse'}</h1>
-      <Meldung text={msg} nochmal={() => void laden()} />
-      {laedt && !ansicht && <p className="lq-klein lq-mitte">Einen Moment …</p>}
-      {ansicht && (
-        <>
-          <div className="lq-box lq-klasse-tage">
-            <strong>{ansicht.tage}</strong>
-            <span>{ansicht.tage === 1 ? 'Lerntag' : 'Lerntage'} habt ihr diese Woche zusammen geschafft.</span>
-          </div>
-          {aufgabe}
-          {reiter && (
-            <div className="lq-umschalter lq-klasse-reiter" role="tablist" aria-label="Klasse">
-              <button type="button" role="tab" aria-selected={teil === 'dorf'} className={teil === 'dorf' ? 'an' : ''} onClick={() => setTeil('dorf')}>
-                Dorf
-              </button>
-              <button type="button" role="tab" aria-selected={teil === 'helden'} className={teil === 'helden' ? 'an' : ''} onClick={() => setTeil('helden')}>
-                Helden <span className="lq-zahl lq-zahl-gruen">{ansicht.kinder.length}</span>
-              </button>
-            </div>
-          )}
-          {/* The village gets the classmates' heroes (not the own one, no names): they walk on its road. It stays mounted
-              behind the other tab, so it does not load again. */}
-          <div className="lq-klasse-dorf" hidden={reiter && teil !== 'dorf'}>
-            {dorf?.(ansicht.kinder.filter((k) => !k.ich).map((k) => k.avatar))}
-          </div>
-          {reiter && teil !== 'helden' ? null : ansicht.kinder.length ? (
-            <ul className="lq-helden">
-              {ansicht.kinder.map((k, i) => (
-                <li key={`${k.name}:${i}`} className={k.ich ? 'ich' : ''}>
-                  <AvatarBild avatar={k.avatar} className="lq-helden-bild" />
-                  <span>{k.name}</span>
-                  {k.ich && <small>Du</small>}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="lq-leer">In deiner Klasse ist noch niemand.</p>
-          )}
-        </>
-      )}
-    </section>
-  );
+  const name = ansicht?.klasse || klasse;
+  const titel = name ? `Klasse ${name}` : 'Deine Klasse';
+  const tage = ansicht ? `${mitZahl(ansicht.tage, 'Lerntag', 'Lerntage')} diese Woche` : undefined;
+  const meldung = msg ? <Meldung text={msg} nochmal={() => void laden()} /> : null;
+  return dorf({
+    kinder: ansicht?.kinder ?? KEINE_KINDER,
+    titel,
+    tage,
+    meldung,
+    ohne: (
+      <section className="lq-klasse">
+        <h1 className="lq-seitentitel">{titel}</h1>
+        {meldung}
+        {laedt && !ansicht && <p className="lq-klein lq-mitte">Einen Moment …</p>}
+        {ansicht && (
+          <>
+            <p className="lq-klein">{tage}</p>
+            {aufgabe}
+            {ansicht.kinder.length ? (
+              <ul className="lq-helden">
+                {ansicht.kinder.map((k, i) => (
+                  <li key={`${k.name}:${i}`} className={k.ich ? 'ich' : ''}>
+                    <AvatarBild avatar={k.avatar} className="lq-helden-bild" />
+                    <span>{k.name}</span>
+                    {k.ich && <small>Du</small>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="lq-leer">In deiner Klasse ist noch niemand.</p>
+            )}
+          </>
+        )}
+      </section>
+    ),
+  });
 }
 
 // — Icons —
@@ -991,38 +808,10 @@ export const HerzIcon = () => (
   </svg>
 );
 export const TruheIcon = () => (
-  <svg width="48" height="42" viewBox="8 12 144 124" aria-hidden className="lq-truhe-icon">
+  <svg width="48" height="40" viewBox="8 22 224 186" aria-hidden className="lq-truhe-icon">
     <TruheZeichnung />
   </svg>
 );
-/** The coins of a chest that held only coins. */
-function MuenzHaufen() {
-  return (
-    <svg viewBox="0 0 160 140" className="lq-truhe-teil lq-muenz-haufen" aria-hidden>
-      {[
-        [44, 104],
-        [80, 110],
-        [116, 104],
-        [62, 84],
-        [98, 84],
-        [80, 60],
-      ].map(([x, y], i) => (
-        <g key={i} transform={`translate(${x - 24} ${y - 24}) scale(2)`}>
-          <circle cx="12" cy="12" r="10" className="lq-muenz-voll" />
-          <circle cx="12" cy="12" r="6.5" fill="none" strokeWidth="2" className="lq-muenz-ring" />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-function TruheGross({ offen }: { offen: boolean }) {
-  return (
-    <svg viewBox="0 0 160 140" className={`lq-truhe-gross ${offen ? 'offen' : ''}`} role="img" aria-label={offen ? 'Die Truhe geht auf' : 'Geschlossene Truhe'}>
-      <TruheZeichnung offen={offen} />
-    </svg>
-  );
-}
 export const HeldIcon = () => (
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M12 3 19 5.5V11c0 4.5-3 8-7 10-4-2-7-5.5-7-10V5.5Z" />

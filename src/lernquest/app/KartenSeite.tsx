@@ -1,11 +1,12 @@
 // The map (23.12.2026): the country fills the whole screen, and below it, where the thumb is, stands the one next step
 // („Dein Weg heute“, rules in ../tagesweg.ts). Everything else that can be done here floats over the map as small
 // buttons, and only while there is something to do. From 1024 px the step stands beside the map.
-import { useLayoutEffect, useState, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { BossBild } from './BossBild';
 import type { BossOffen } from '../server';
 import { BOSSE } from '../boss';
 import { eventFortschritt, type KlassenEvent } from '../event';
+import { istAbend } from '../dorf';
 import { EVENT_FARBEN } from '../figuren/fest';
 import { WAECHTER_NAMEN } from '../figuren/waechter';
 import { weltVon } from '../figuren/welten';
@@ -85,6 +86,7 @@ function useMass(ref: RefObject<HTMLElement | null>): { breit: number; hoch: num
 export function KartenSeite(p: KartenSeiteProps) {
   const { breit, hoch } = useMass(p.inhalt);
   const { event, faecher, fach, regionen, stand } = p;
+  const abend = istAbend(new Date());
   const pillen = faecher.length > 1;
   const letzte = regionen.at(-1);
   const grund = letzte ? weltVon(letzte.id, letzte.nummer) : weltVon('leer', 1);
@@ -93,7 +95,7 @@ export function KartenSeite(p: KartenSeiteProps) {
       <Dock lage={p.lage} stand={stand} tun={p.tun} />
       <div className="lq-welt-buehne">
         <div className="lq-inhalt lq-inhalt-karte" ref={p.inhalt} style={{ background: grund.boden }}>
-          <div className={event ? `lq-karte ist-event event-${event.art}` : 'lq-karte'}>
+          <div className={event ? `lq-karte ist-event event-${event.art}` : 'lq-karte'} style={{ '--klebt': pillen ? '60px' : '8px' } as CSSProperties}>
             {!regionen.length && (
               <section className="lq-region">
                 <Landkarte
@@ -102,6 +104,7 @@ export function KartenSeite(p: KartenSeiteProps) {
                   mitBoss={false}
                   raum={breit}
                   mindestens={hoch}
+                  abend={abend}
                   kopf={
                     <div className="lq-schild">
                       <h2>{event ? 'Noch keine Station offen' : 'Bald geht es los'}</h2>
@@ -116,6 +119,7 @@ export function KartenSeite(p: KartenSeiteProps) {
                 key={r.id}
                 r={r}
                 erste={i === 0}
+                abend={abend}
                 raum={breit}
                 platzOben={i === 0 && pillen ? 56 : 0}
                 mindestens={regionen.length === 1 ? hoch : 0}
@@ -253,12 +257,13 @@ function RegionsKarte({
   platzOben,
   mindestens,
   kopfDavor,
+  abend,
   stand,
   pakete,
   meilensteine,
   event,
   tun,
-}: KartenSeiteProps & { r: Region; erste: boolean; raum: number; platzOben: number; mindestens: number; kopfDavor: ReactNode }) {
+}: KartenSeiteProps & { r: Region; abend: boolean; erste: boolean; raum: number; platzOben: number; mindestens: number; kopfDavor: ReactNode }) {
   const mitWaechter = !event && r.stationen.length >= 2;
   const punkte: Wegpunkt[] = r.stationen.map((st) => stationsPunkt(st, stand, pakete, tun));
   if (mitWaechter) punkte.push(waechterPunkt(r, stand, meilensteine[r.id], tun));
@@ -276,6 +281,7 @@ function RegionsKarte({
         erste={erste}
         platzOben={platzOben}
         mindestens={mindestens}
+        abend={abend}
         punkte={punkte}
         kopf={
           <>
@@ -283,7 +289,7 @@ function RegionsKarte({
             <div className="lq-schild">
               <h2>{r.titel}</h2>
               <p>
-                {regionName(r.id, r.nummer)}
+                <span className="lq-schild-region">{regionName(r.id, r.nummer)}</span>
                 <span className="lq-schild-sterne" role="img" aria-label={`${sterne} von ${alle} Sternen`}>
                   <SternIcon />
                   {sterne}/{alle}

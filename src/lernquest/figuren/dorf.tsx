@@ -17,7 +17,9 @@ import {
   HUEHNER,
   insel,
   laternen,
+  KARTE_BREITE,
   MAUER,
+  meer,
   ORTE,
   plaetzchen,
   rahmen,
@@ -32,8 +34,9 @@ import {
 } from "../dorfplan";
 import { questbrett, ruft, schmetterling, schmiede, wolke } from "./dorfneu";
 import { baum, blume, boot, busch, ente, glitzer, huhn, laterne, rauch, stein, wimpel } from "./dorfdeko";
+import { meerBild } from "./dorfmeer";
 import type { GelaendeTeil } from "./gelaende";
-import { HAUS_GESTALTET, HAUS_HOEHE, HAUS_TEILE, hausMitGarten } from "./haeuser";
+import { HAUS_GESTALTET, HAUS_HOEHE, HAUS_TEILE, hausHoehe, hausMitGarten } from "./haeuser";
 import { BRUCH, HOLZ, isoStift, PUTZ, SCHIEFER, type Flaechen, type IsoStift } from "./iso";
 import { imDunkeln } from "./nacht";
 import { P } from "./stil";
@@ -456,6 +459,15 @@ export const GEBAEUDE_BILD: Record<string, () => ReactNode> =
   Object.fromEntries(
     Object.entries(BAUTEN).map(([k, b]) => [k, () => <Einzeln bau={b} />]),
   );
+/** Tight around each building (measured with its shadow), for a picture of one alone. */
+export const GEBAEUDE_RAHMEN: Record<string, string> = {
+  brunnen: "-70 -80 140 126",
+  bruecke: "-66 -58 132 106",
+  baeckerei: "-80 -182 176 246",
+  bibliothek: "-80 -150 184 222",
+  sternwarte: "-66 -146 146 208",
+  festwiese: "-82 -122 164 172",
+};
 export const Baustelle = () => <Einzeln bau={baustelle} />;
 
 const R: [number, number, number, number] = [-95, -160, 190, 230];
@@ -718,6 +730,10 @@ export function DorfKarte({
   orte,
   onPlatz,
   onGebaeude,
+  onBaustelle,
+  bauStand,
+  onTipp,
+  breite = KARTE_BREITE,
 }: {
   fertig: string[];
   baustelle?: string | null;
@@ -745,11 +761,21 @@ export function DorfKarte({
   onPlatz?: (platz: number) => void;
   /** Tapping a community building. */
   onGebaeude?: (id: string) => void;
+  /** Tapping the building site; `bauStand` („310/900“) stands on its sign. */
+  onBaustelle?: () => void;
+  bauStand?: string;
+  /** Whatever hops when tapped („huhn2“, „wasser0“, a building): for its sound. */
+  onTipp?: (was: string) => void;
+  /** Width in map units: wider shows the whole island and the open sea around it (DorfBuehne.tsx). */
+  breite?: number;
 }) {
   const tief = !!orte;
   /** What was tapped last hops once: a building or an animal. */
   const [hops, setHops] = useState<{ was: string; mal: number } | null>(null);
-  const tippen = (was: string) => setHops((h) => ({ was, mal: (h?.mal ?? 0) + 1 }));
+  const tippen = (was: string) => {
+    setHops((h) => ({ was, mal: (h?.mal ?? 0) + 1 }));
+    onTipp?.(was);
+  };
   const huepf = (was: string, node: ReactNode, mitte: Pt) => (
     <g key={hops?.was === was ? hops.mal : 0} className={hops?.was === was ? "lq-hopst" : undefined} style={{ transformOrigin: `${mitte[0]}px ${mitte[1]}px` }}>
       {node}
@@ -758,7 +784,7 @@ export function DorfKarte({
   const n = anzahl(Math.max(plaetze, haeuser?.length ?? 0));
   const stufe = dorfStufe(new Set(fertig).size);
   const s = isoStift(0, 0, { schnee: winter, nacht: abend });
-  const [vx, vy, vw, vh] = rahmen(n, tief);
+  const [vx, vy, vw, vh] = rahmen(n, tief, breite);
   const ins = insel(n, tief);
   const plots = grundstuecke(n);
   const ende = wegEnde(n);
@@ -798,7 +824,7 @@ export function DorfKarte({
   const grund = (
     <g>
       <rect x={vx} y={vy} width={vw} height={vh} fill={winter ? P.wasserTief : P.wasser} />
-      {wasser(n, tief).map((p, i) => (
+      {wasser(n, tief, breite).map((p, i) => (
         <g key={i}>{glitzer(p, i, winter ? P.eisHell : P.wasserHell)}</g>
       ))}
       {!winter &&
@@ -876,6 +902,16 @@ export function DorfKarte({
       neu: !!bau && !!neu?.gebaeude?.includes(id),
     });
   }
+  meer(n, tief, breite).forEach((m, i) =>
+    dinge.push({
+      k: m.p[1],
+      node: (
+        <g className="lq-tippbar" onClick={() => tippen(`meer${i}`)}>
+          {huepf(`meer${i}`, meerBild(m.art, m.p, winter, abend), m.p)}
+        </g>
+      ),
+    }),
+  );
   const schilder: ReactNode[] = [];
   /** Invisible buttons over what can be entered, on top of everything (a tree in front never hides them). */
   const knoepfe: { key: string; x: number; y: number; hoehe: number; name: string; tun: () => void }[] = [];
@@ -896,6 +932,9 @@ export function DorfKarte({
           },
         });
     }
+  const stelle = bauId && !gebaut.has(bauId) ? GEBAEUDE_ORT[bauId as keyof typeof GEBAEUDE_ORT] : undefined;
+  if (stelle && bauStand) schilder.push(schild([stelle.sx, stelle.sy - 30], bauStand, false, 9003));
+  if (stelle && onBaustelle) knoepfe.push({ key: "bau", x: stelle.sx, y: stelle.sy, hoehe: 56, name: `Baustelle: ${DORF_GEBAEUDE.find((g) => g.id === bauId)?.name ?? "mitbauen"}`, tun: onBaustelle });
   if (orte)
     for (const [id, bild, name, tun] of [
       ["schmiede", schmiede, "Schmiede", orte.onSchmiede],
@@ -920,19 +959,21 @@ export function DorfKarte({
     const h = haeuser?.[i];
     const st = h && h.stufe !== null && h.stufe >= 0 && h.stufe < HAUS_HOEHE.length ? h.stufe : null;
     const neuesHaus = st !== null && !!neu?.haeuser?.includes(i);
+    const aussen = readAussen(h?.aussen);
+    const hoehe = st === null ? 24 : hausHoehe(st, aussen);
     dinge.push({
       k: p.sy,
       node: (
         <g data-platz={i}>
-          {st === null ? grundstueck(s, p.x, p.y) : hausMitGarten(s, p.x, p.y, st, aussehenVon(h?.aussehen, i, st), neuesHaus, readAussen(h?.aussen))}
+          {st === null ? grundstueck(s, p.x, p.y) : hausMitGarten(s, p.x, p.y, st, aussehenVon(h?.aussehen, i, st), neuesHaus, aussen)}
         </g>
       ),
       neu: neuesHaus,
     });
-    if (onPlatz && st !== null && i !== ich) knoepfe.push({ key: `p${i}`, x: p.sx, y: p.sy, hoehe: HAUS_HOEHE[st], name: h?.name ? `Haus von ${h.name}` : `Haus ${i + 1}: besuchen`, tun: () => onPlatz(i) });
-    if (i === ich) meinKnopf = { x: p.sx, y: p.sy, hoehe: st === null ? 24 : HAUS_HOEHE[st] };
+    if (onPlatz && st !== null && i !== ich) knoepfe.push({ key: `p${i}`, x: p.sx, y: p.sy, hoehe, name: h?.name ? `Haus von ${h.name}` : `Haus ${i + 1}: besuchen`, tun: () => onPlatz(i) });
+    if (i === ich) meinKnopf = { x: p.sx, y: p.sy, hoehe };
     const text = i === ich ? "Du" : h?.name;
-    if (text) schilder.push(schild([p.sx, p.sy - (st === null ? 24 : HAUS_HOEHE[st])], text, i === ich, i));
+    if (text) schilder.push(schild([p.sx, p.sy - hoehe], text, i === ich, i));
   });
   for (const d of deko(n)) {
     const node =
@@ -1039,7 +1080,7 @@ export function DorfKarte({
             {abend ? imDunkeln(d.node, P.nachtTief, NACHT_DECKUNG) : d.node}
           </g>
         ))}
-      {orte && <g opacity={abend ? 0.25 : 1}>{[0.16, 0.45, 0.78].map((t, i) => wolke([vx - 20, vy + vh * t], 0.9 + (i % 2) * 0.3, i))}</g>}
+      {orte && <g opacity={abend ? 0.25 : 1}>{[0.16, 0.45, 0.78].map((t, i) => wolke([vx - 20, vy + vh * t], 0.9 + (i % 2) * 0.3, i, vw))}</g>}
       {schilder}
       {knoepfe.map((b) => (
         <g

@@ -647,7 +647,8 @@ export function wissen(leitner: Stand['leitner'], gueltig?: Set<string>): { sitz
 }
 
 // — Badges (27.11.2026): learning behaviour made visible – days, cards that sit, stars, perfect rounds, stations,
-// parts, level – each in bronze, silver and gold. Only what the Spielstand already holds, no server. —
+// things, level – each in bronze, silver and gold. Only what the Spielstand already holds; for a visit the server
+// counts the same (`lq_abzeichen` in supabase/migrations/20261215_lernquest_trophaeen_anbauten.sql). —
 
 export interface Abzeichen {
   id: 'fleiss' | 'gedaechtnis' | 'sterne' | 'perfekt' | 'entdecker' | 'regionen' | 'sammler' | 'aufsteiger';
@@ -665,7 +666,7 @@ export const ABZEICHEN: Abzeichen[] = [
   { id: 'entdecker', name: 'Entdecker', was: 'Stationen mit Stern', stufen: [2, 8, 20] },
   // 28.11.2026, wish of the teacher („geschaffte Regionen“): every station of a region with a star
   { id: 'regionen', name: 'Eroberer', was: 'Regionen geschafft', stufen: [1, 3, 6] },
-  { id: 'sammler', name: 'Sammler', was: 'Teile', stufen: [5, 15, 35] },
+  { id: 'sammler', name: 'Sammler', was: 'Dinge', stufen: [5, 15, 35] },
   { id: 'aufsteiger', name: 'Aufsteiger', was: 'Heldenstufe', stufen: [3, 8, 16] },
 ];
 export const ABZEICHEN_STUFEN = ['Bronze', 'Silber', 'Gold'] as const;
@@ -676,7 +677,8 @@ function regionenGeschafft(s: Stand, pakete: { stunde: string; uebungen: Uebung[
   const je = new Map<string, { mitStern: number; alle: number }>();
   for (const p of pakete) {
     if (!p.modul) continue;
-    const r = je.get(p.modul.id) ?? { mitStern: 0, alle: p.modul.stunden?.length ?? 0 };
+    const r = je.get(p.modul.id) ?? { mitStern: 0, alle: 0 };
+    r.alle = Math.max(r.alle, p.modul.stunden?.length ?? 0);
     if (sterneVon(s, p) > 0) r.mitStern++;
     je.set(p.modul.id, r);
   }
@@ -695,7 +697,7 @@ export function abzeichenWerte(s: Stand, pakete: { stunde: string; uebungen: Ueb
       .filter((w) => w >= 100).length,
     entdecker: sterneJe.filter((n) => n > 0).length,
     regionen: regionenGeschafft(s, pakete),
-    sammler: s.inventar.length,
+    sammler: s.inventar.length + (s.moebel?.length ?? 0) + (s.geschmiedet ?? 0),
     aufsteiger: heldenstufe(s.xp).stufe,
   };
 }

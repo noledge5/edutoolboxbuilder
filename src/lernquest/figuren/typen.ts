@@ -5,12 +5,34 @@ import type { ReactNode } from 'react';
 
 export type Punkt = readonly [number, number];
 
-/** What a part's drawing may depend on: the face of the pose (eyes, mouth, brows), closed eyes (blinking) and the
- *  time in seconds (for small loops inside a drawing, like a flame). */
+/** What a part's drawing may depend on: the face of the pose (eyes, mouth, brows), closed eyes (blinking), where the
+ *  figure looks and the time in seconds (for small loops inside a drawing, like a flame). */
 export interface Stand {
   gesicht: string;
   augenZu: boolean;
   zeit: number;
+  /** Where it looks: −1 … 1 to the right and down, 0 = straight at us. The whole face turns a little with it (24.12.2026). */
+  blick?: Punkt;
+}
+
+/** Follow-through (24.12.2026): hair, a cape, a hat or a held thing sits loosely on its part. It trails every movement and
+ *  swings after it by itself, like a weight on a soft spring (bewegung.ts `nachschwung`), so no move has to draw it. */
+export interface Lose {
+  /** Where it hangs or stands, in figure coordinates of the rest pose. */
+  um: Punkt;
+  /** Degrees per unit it lags behind sideways: positive for what hangs (hair, cape), negative for what stands (a hat). */
+  grad: number;
+  /** At most so many degrees. */
+  max: number;
+  /** Up and down: it stretches and bunches up by this share per unit (hair, cape). */
+  dehnen?: number;
+  /** Up and down: it lifts off by this share of the lag when its part drops away under it (a hat). */
+  heben?: number;
+  /** How far it keeps hanging straight down while its part turns (0 = turns along, 1 = stays upright). */
+  haengen?: number;
+  /** How stiffly it is held: swings per second (default 1.7), and how fast it calms down (default 0.38). */
+  takt?: number;
+  daempfung?: number;
 }
 
 export interface Teil {
@@ -26,6 +48,12 @@ export interface Teil {
    *  order, like the hero's back hair behind the body that still turns with the head (05.12.2026). Poses and moves
    *  never name such a part. */
   wie?: string;
+  /** Moves along with a group of parts (`Figur.gruppen`), e.g. everything above the legs (24.12.2026). */
+  gruppe?: string;
+  /** Hangs loosely and swings after the movement (on top of `wie`); a move may also turn it directly. */
+  lose?: Lose;
+  /** Things on these anchors sit loosely (`um` is the anchor itself). */
+  ankerLose?: Record<string, Omit<Lose, 'um'>>;
   /** Places for items (`hut`, `hand-rechts`, …) in figure coordinates of the rest pose. They follow the part. */
   anker?: Record<string, Punkt>;
   /** The closed fingers, drawn over a thing held in this part's hand, so it is gripped and not stuck on (23.12.2026). */
@@ -82,11 +110,17 @@ export interface Animation {
   /** Curve per segment (between keyframe i and i + 1), over `kurve`; for moves with `zeiten`. E.g. `rein` from the top
    *  of a jump to the landing, so the figure falls and hits the ground instead of floating down. */
   kurven?: (Kurve | null)[];
-  /** Per part id, or `ganz` for the whole figure (turns and stretches around its `boden`). */
+  /** Per part id, or `ganz` for the whole figure (turns and stretches around its `boden`), a group of the figure
+   *  (`oben`: the hero above its legs) or an anchor (`hand-rechts`: the wrist, turns the thing in the hand;
+   *  `begleiter`: the companion on its own feet). */
   spuren: Record<string, Spur>;
   /** Top-level parts drawn in front (of the head) while the move runs, added to the pose's `vorne`: an arm raised
    *  to wave would otherwise vanish behind the big head. */
   vorne?: string[];
+  /** Top-level parts drawn behind the others while the move runs (the far arm of a runner). */
+  hinten?: string[];
+  /** Where the figure looks during the move, at the same keyframe times as the tracks (`Stand.blick`). */
+  blick?: Punkt[];
   /** Faces during the move: [from time 0…1, face]; before the first entry the pose's face. */
   gesichter?: [number, string][];
 }
@@ -101,6 +135,11 @@ export interface Figur {
   boden: Punkt;
   /** Top-level parts in drawing order (back to front). */
   teile: Teil[];
+  /** Groups of top-level parts that a move can shift and turn together, with their pivot. */
+  gruppen?: Record<string, Punkt>;
+  /** Anchors whose items stand beside the figure on their own feet (a companion): they hop after it in their own time
+   *  instead of being glued to it. */
+  nebenan?: string[];
   posen: Record<string, Pose>;
   /** Ids of the animations (animationen.ts) that fit this figure. */
   animationen: string[];

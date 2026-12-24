@@ -30,6 +30,9 @@ export const P = {
   gold: '#FFC531',
   goldTief: '#C98F00',
   goldHell: '#FFE38A',
+  bronze: '#CD8A4C',
+  bronzeTief: '#9A5F2C',
+  bronzeHell: '#E9B585',
   metall: '#C9D3DC',
   metallTief: '#8C99A6',
   metallHell: '#F2F6FA',
@@ -70,6 +73,8 @@ export const P = {
   nacht: '#4B2D6E',
   nachtHell: '#7A55A8',
   nachtTief: '#2E1A47',
+  /** The veil over the map in the evening (it multiplies). */
+  abend: '#6E77B6',
   schatten: '#4A2414',
 
   // The hero (held.tsx, Stufe E Teil 4): skin tones in the order of HAUT in src/lernquest/teile.ts, hair in the order
@@ -125,6 +130,10 @@ export const P = {
   dunkel: '#3A3550',
   dunkelHell: '#5C5677',
   dunkelTief: '#231F33',
+  // The treasure chamber (schatzkammer.tsx): stone at night, a tone lighter than `dunkel`, so columns stand before the wall.
+  kammer: '#4F4869',
+  kammerHell: '#776F98',
+  kammerTief: '#2C2640',
   lava: '#FF5A1F',
   lavaHell: '#FFB13D',
   lavaTief: '#B8300E',

@@ -122,6 +122,38 @@ export function useFlug<T extends HTMLElement>() {
   return feld;
 }
 
+/** A picture flies in an arc from where it lies to another place, e.g. a part from its tile to the hero. The one that lies
+ *  there stays; `ziel.breite` is how wide it arrives. */
+export function flieg(bild: Element | null | undefined, ziel: { x: number; y: number; breite: number }, ms = 300) {
+  const von = bild?.getBoundingClientRect();
+  if (!bild || !von?.width || ruhig() || typeof bild.animate !== 'function') return;
+  const kopie = document.createElement('span');
+  kopie.className = 'lq-flug';
+  kopie.setAttribute('aria-hidden', 'true');
+  kopie.append(bild.cloneNode(true));
+  Object.assign(kopie.style, { left: `${von.left}px`, top: `${von.top}px`, width: `${von.width}px`, height: `${von.height}px` });
+  document.body.append(kopie);
+  const dx = ziel.x - (von.left + von.width / 2);
+  const dy = ziel.y - (von.top + von.height / 2);
+  const s = ziel.breite / von.width;
+  const weg = () => kopie.remove();
+  kopie
+    .animate(
+      [
+        { transform: 'none', opacity: 1, easing: 'cubic-bezier(0.3, 0, 0.7, 0.9)' },
+        { transform: `translate(${dx * 0.45}px, ${dy * 0.55 - 34}px) scale(${Math.max(1.12, (1 + s) / 2)}) rotate(${dx < 0 ? -10 : 10}deg)`, opacity: 1, offset: 0.5, easing: 'cubic-bezier(0.3, 0.1, 0.7, 1)' },
+        { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0.6 },
+      ],
+      { duration: ms, fill: 'forwards' },
+    )
+    .finished.then(weg, weg);
+}
+
+/** Coins fly one after the other from the bar on top to where they are paid. */
+export function zahlen(von: Element | null | undefined, ziel: { x: number; y: number; breite: number }, n = 6) {
+  for (let i = 0; i < n; i++) window.setTimeout(() => flieg(von, { ...ziel, x: ziel.x + ((i % 3) - 1) * 9 }, 420), i * 70);
+}
+
 /** A short buzz under the finger, where the device can (Android; iPhones have no such thing for web pages). Off together
  *  with the sounds, so a silent phone in class stays silent. */
 export function brumm(muster: number | number[], an: boolean) {

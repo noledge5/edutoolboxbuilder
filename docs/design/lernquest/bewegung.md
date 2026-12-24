@@ -56,7 +56,13 @@ klassischen Grundsätze der Animation, passend zu „keine plötzlichen Bewegung
   ausprobieren (Werkstatt „Pose“); beim Helden winkt die Hand bei Oberarm etwa −110° und Unterarm +15…+45° neben dem Kopf.
 - Keine Spur springt von Bild zu Bild: `bewegung.test.ts` prüft jede Bewegung bei 60 Bildern je Sekunde.
 
+## Bewegung in Szenen (24.12.2026)
+- **Ein Ort, ein Tempo je Tiefe:** Ferne Streifen laufen langsamer als nahe (`TEMPO` in `figuren/panorama.tsx`).
+- **Bewegung gehört zur Handlung:** Während einer Aufgabe bewegt sich nur, was dazu gehört. Der Held rennt nach „Richtig“, nicht davor.
+- **Ruhe-Bewegungen** kommen zufällig alle 6 bis 13 Sekunden (`app/lebendig.ts`), nie im Takt.
+- **Ein Auftritt je Ding:** Was aus der Truhe kommt, zeigt sich 1,1 bis 2,1 Sekunden lang auf seine eigene Art (`app/auftritte.ts`), dann steht es still.
+- **Ton und Bild treffen sich beim Aufprall,** nicht beim Losfliegen.
+
 ## Als Nächstes
-- Ruhe-Varianten: kurze Kopf- und Körperbewegungen, zufällig kombiniert, statt nur `atmen`.
 - Beine für den Helden (Absprung aus den Knien) und Nachschwingen für Haare, Hut und Begleiter.
 - Messen, ob viele Figuren gleichzeitig ruckeln (jede zeichnet je Bild in React neu); wenn ja, Transformationen direkt setzen.

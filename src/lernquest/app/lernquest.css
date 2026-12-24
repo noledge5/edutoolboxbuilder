@@ -34,6 +34,8 @@
   --lq-nacht: #173a1c;
   --lq-nacht-ink: #f6f1df;
   --lq-herz: #e0344b;
+  /* The treasure chamber (Truhe.tsx): its floor, `P.dunkelTief` of the drawings */
+  --lq-kammer: #231f33;
   /* Boss fight: muted ink on the dark ground, and the four answers (each also has a shape) */
   --lq-nacht-gedaempft: #c5d9b8;
   --lq-antwort-1: #2459b8;
@@ -1427,12 +1429,6 @@ mark {
     sans-serif;
   white-space: nowrap;
 }
-.lq-muenz-voll {
-  fill: var(--lq-gold);
-}
-.lq-muenz-ring {
-  stroke: var(--lq-gold-tief);
-}
 .lq-gold-zahl {
   color: var(--lq-gold-schrift);
 }
@@ -1545,62 +1541,6 @@ mark {
   gap: var(--lq-a-4);
   min-width: 0;
 }
-.lq-buehne {
-  position: relative;
-  width: 100%;
-  max-width: 300px;
-  align-self: center;
-  border-radius: var(--lq-r);
-  overflow: hidden;
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-}
-.lq-buehne-knopf {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  border-radius: inherit;
-}
-.lq-buehne-bild {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-}
-.lq-buehne-name {
-  position: absolute;
-  left: var(--lq-a-3);
-  top: var(--lq-a-3);
-  display: flex;
-  flex-direction: column;
-  padding: var(--lq-a-1) var(--lq-a-3);
-  border-radius: var(--lq-r-klein);
-  background: color-mix(in srgb, var(--lq-karte) 92%, transparent);
-}
-.lq-buehne-name strong {
-  font:
-    600 var(--lq-t-text) Fredoka,
-    sans-serif;
-}
-.lq-buehne-name span {
-  font-size: var(--lq-t-klein);
-  font-weight: 800;
-  color: var(--lq-primary);
-}
-.lq-buehne-bonus {
-  position: absolute;
-  right: var(--lq-a-3);
-  bottom: var(--lq-a-3);
-  max-width: 60%;
-  padding: var(--lq-a-1) var(--lq-a-3);
-  border-radius: var(--lq-r-klein);
-  background: var(--lq-nacht);
-  color: var(--lq-nacht-ink);
-  font-size: var(--lq-t-klein);
-}
-
 .lq-haut {
   display: flex;
   flex-wrap: wrap;
@@ -1824,107 +1764,12 @@ button.lq-teil:active {
   margin-top: var(--lq-a-2);
 }
 
-/* — A chest: dark ground, at most 2 s, tap to skip — */
-.lq-truhe {
-  max-width: none;
-  align-items: center;
-  text-align: center;
-  gap: var(--lq-a-3);
-}
-.lq-truhe > * {
-  width: 100%;
-  max-width: 560px;
-}
+/* The small line over a heading on a dark page (opening a chest: truhe.css). */
 .lq-truhe-kicker {
   font-size: var(--lq-t-klein);
   font-weight: 800;
   color: var(--lq-primary-nacht);
   padding-top: var(--lq-a-4);
-}
-.lq-truhe-buehne {
-  position: relative;
-  height: 260px;
-  display: grid;
-  place-items: center;
-}
-.lq-truhe-glanz {
-  position: absolute;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--lq-primary-nacht) 45%, transparent), transparent 70%);
-}
-.lq-truhe-gross,
-.lq-truhe-teil {
-  position: relative;
-  width: 200px;
-  height: 200px;
-}
-.lq-truhe-buehne.auf .lq-truhe-gross {
-  animation: lq-ruetteln 600ms ease-out 2;
-}
-.lq-truhe-deckel {
-  transform-box: fill-box;
-  transform-origin: bottom left;
-  transition: transform var(--lq-dauer-lang) ease-out;
-}
-.lq-truhe-gross.offen .lq-truhe-deckel {
-  transform: translateY(-12px) rotate(-14deg);
-  transition-delay: 600ms;
-}
-.lq-truhe-buehne.auf .lq-truhe-glanz {
-  animation: lq-glanz 1200ms ease-out both;
-}
-.lq-truhe-buehne.da .lq-truhe-teil {
-  animation: lq-auftauchen var(--lq-dauer-lang) var(--lq-feder) both;
-}
-@keyframes lq-ruetteln {
-  0%,
-  100% {
-    transform: none;
-  }
-  25% {
-    transform: rotate(-4deg);
-  }
-  75% {
-    transform: rotate(4deg);
-  }
-}
-@keyframes lq-glanz {
-  from {
-    transform: scale(0.6);
-    opacity: 0.4;
-  }
-  to {
-    transform: scale(1.3);
-    opacity: 1;
-  }
-}
-@keyframes lq-auftauchen {
-  from {
-    transform: translateY(40px) scale(0.6);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-.lq-truhe-text {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--lq-a-2);
-}
-.lq-truhe-text h1 {
-  font-size: var(--lq-t-h2);
-}
-.lq-truhe-text p {
-  margin: 0;
-  color: color-mix(in srgb, var(--lq-nacht-ink) 80%, transparent);
-}
-.lq-truhe .lq-klein {
-  color: color-mix(in srgb, var(--lq-nacht-ink) 80%, transparent);
 }
 .lq-badge {
   display: inline-flex;
@@ -1941,72 +1786,7 @@ button.lq-teil:active {
 .lq-badge .lq-punkte i.an {
   background: var(--lq-auf-farbe);
 }
-.lq-truhe-doppelt {
-  font-weight: 800;
-}
-.lq-chancen {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-2);
-  padding: var(--lq-a-3) var(--lq-a-4);
-  border-radius: var(--lq-r);
-  background: color-mix(in srgb, var(--lq-nacht-ink) 8%, transparent);
-  text-align: left;
-}
-.lq-chancen strong {
-  font:
-    600 var(--lq-t-text) Fredoka,
-    sans-serif;
-}
-.lq-chancen > div {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--lq-a-1);
-  text-align: center;
-}
-@media (min-width: 480px) {
-  .lq-chancen > div {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-.lq-chancen span:not(.lq-klein) {
-  display: flex;
-  flex-direction: column;
-  padding: var(--lq-a-1) 0;
-  border-radius: var(--lq-r-klein);
-}
-.lq-chance-treffer {
-  margin: 0;
-  font-weight: 700;
-  color: var(--lq-primary-nacht);
-}
-.lq-chancen b {
-  font-size: var(--lq-t-gross);
-}
-.lq-chancen small {
-  font-size: var(--lq-t-klein);
-  color: color-mix(in srgb, var(--lq-nacht-ink) 80%, transparent);
-}
-.lq-truhe .lq-knopf {
-  width: 100%;
-  max-width: 560px;
-}
-.lq-truhe .lq-band {
-  text-align: left;
-}
-
 /* — The class: names and heroes, no points, no ranking — */
-.lq-klasse-tage {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--lq-a-4);
-}
-.lq-klasse-tage strong {
-  font:
-    600 var(--lq-t-h2) Fredoka,
-    sans-serif;
-  color: var(--lq-ok);
-}
 .lq-helden {
   list-style: none;
   margin: 0;
@@ -2074,19 +1854,6 @@ button.lq-teil:active {
 
 /* iPad landscape and laptop: hero left, parts right. */
 @media (min-width: 1024px) {
-  .lq-held-raster {
-    display: grid;
-    grid-template-columns: minmax(300px, 380px) 1fr;
-    align-items: start;
-    gap: var(--lq-a-6);
-  }
-  .lq-held-links {
-    position: sticky;
-    top: 0;
-  }
-  .lq-buehne {
-    max-width: 380px;
-  }
   .lq-helden {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -2108,6 +1875,11 @@ button.lq-teil:active {
 .lq-zeitring.gross {
   width: 80px;
   height: 80px;
+}
+.lq-zeitring {
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-nacht);
+  color: var(--lq-nacht-ink);
 }
 .lq-zeitring svg {
   width: 100%;
@@ -2152,20 +1924,11 @@ button.lq-teil:active {
   font-weight: 800;
   color: var(--lq-nacht-gedaempft);
 }
-.lq-lebensbalken-zahl {
-  text-align: center;
-  font-size: var(--lq-t-klein);
-  font-weight: 800;
-  color: var(--lq-nacht-gedaempft);
-}
 .lq-balken {
   height: 12px;
   border-radius: var(--lq-r-pille);
   background: color-mix(in srgb, var(--lq-nacht-ink) 12%, transparent);
   overflow: hidden;
-}
-.lq-lebensbalken.gross .lq-balken {
-  height: 20px;
 }
 .lq-balken > div {
   height: 100%;
@@ -2253,39 +2016,38 @@ button.lq-teil:active {
   font-weight: 600;
 }
 
-/* — The phone — */
+/* — The phone: the arena (KampfSzene.tsx) on top, the answers on a dark sheet below (24.12.2026) — */
 .lq-boss-handy {
-  min-height: 100dvh;
+  --szene: 11rem;
+  --szene-hoch: min(44dvh, 30rem);
   max-width: none;
-  gap: var(--lq-a-4);
+  padding: 0;
+  gap: 0;
+  overflow-x: clip;
 }
-.lq-boss-handy > * {
-  width: 100%;
-  max-width: 640px;
-  margin-inline: auto;
+.lq-boss-arena .lq-zeitring {
+  position: absolute;
+  top: max(var(--lq-a-3), env(safe-area-inset-top));
+  left: max(var(--lq-a-3), calc((100% - 640px) / 2));
+}
+.lq-boss-blatt {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-3);
+  margin-top: calc(-1 * var(--lq-a-3));
+  --spalte: 640px;
+  padding: var(--lq-a-4) max(var(--lq-a-4), calc((100% - var(--spalte)) / 2)) max(var(--lq-a-4), env(safe-area-inset-bottom));
+  border-radius: var(--lq-r) var(--lq-r) 0 0;
+  background: var(--lq-nacht);
 }
 .lq-boss-kopf {
   display: flex;
-  align-items: center;
-  gap: var(--lq-a-3);
-}
-.lq-boss-kopf > div {
-  flex: 1;
-  display: flex;
   flex-direction: column;
-  min-width: 0;
 }
 .lq-boss-kopf h1 {
   font-size: var(--lq-t-h3);
-}
-.lq-boss-mitte {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--lq-a-4);
-  text-align: center;
 }
 .lq-boss-handy .lq-meldung {
   color: var(--lq-nacht-ink);
@@ -2294,7 +2056,7 @@ button.lq-teil:active {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(120px, 1fr);
+  grid-auto-rows: minmax(104px, 1fr);
   gap: var(--lq-a-3);
 }
 .lq-pad {
@@ -2392,11 +2154,30 @@ button.lq-teil:active {
   font-family: Fredoka, Nunito, sans-serif;
   font-weight: 600;
 }
-.lq-boss-handy .lq-band {
-  justify-content: center;
+/* iPad: read from further away. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .lq-boss-handy {
+    --lq-t-klein: 16px;
+    --lq-t-text: 19px;
+    --lq-t-gross: 24px;
+    --lq-t-h3: 30px;
+  }
+}
+/* A phone lying on its side: the four answers side by side. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .lq-boss-handy {
+    --szene: 7rem;
+  }
+  .lq-boss-blatt {
+    padding-inline: max(var(--lq-a-4), env(safe-area-inset-left));
+  }
+  .lq-pads.n4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
-/* — The projector: a 1080 × 608 stage, scaled to the window — */
+/* — The projector: a 1080 × 608 stage, scaled to the window. All of it is the boss's world (KampfSzene.tsx, 24.12.2026):
+   the question on the left over the sky, the boss on the right, what counts in two dark bars above and below — */
 .lq-beamer-rahmen {
   position: fixed;
   inset: 0;
@@ -2409,22 +2190,38 @@ button.lq-teil:active {
   top: 50%;
   width: 1080px;
   height: 608px;
+  overflow: hidden;
   transform-origin: center;
   display: flex;
   flex-direction: column;
   gap: var(--lq-a-4);
-  padding: var(--lq-a-5) var(--lq-a-6);
+}
+.lqr-szene.lq-beamer-welt {
+  position: absolute;
+  inset: 0;
+  max-height: none;
+}
+.lq-beamer-kopf,
+.lq-beamer-mitte,
+.lq-beamer-fuss {
+  position: relative;
 }
 .lq-beamer-kopf {
   display: flex;
   align-items: center;
   gap: var(--lq-a-5);
+  padding: var(--lq-a-2) var(--lq-a-5);
+  background: var(--lq-nacht);
 }
 .lq-beamer-kopf > div:first-child {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+.lq-beamer-kopf .lq-zeitring {
+  width: 72px;
+  height: 72px;
 }
 .lq-beamer-kopf h1 {
   font-size: var(--lq-t-h3);
@@ -2451,16 +2248,25 @@ button.lq-teil:active {
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: var(--lq-a-6);
+  width: 690px;
+  padding-left: var(--lq-a-5);
 }
-.lq-beamer-boss {
-  width: 300px;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--lq-a-3);
+/* The boss's name and life over its head. */
+.lq-beamer-leben {
+  position: absolute;
+  top: 104px;
+  right: var(--lq-a-5);
+  width: 336px;
+  padding: var(--lq-a-2) var(--lq-a-4) var(--lq-a-3);
+  border-radius: var(--lq-r);
+  background: var(--lq-nacht);
+}
+.lq-beamer-leben .lq-lebensbalken-kopf {
+  font-size: var(--lq-t-text);
+  color: var(--lq-nacht-ink);
+}
+.lq-beamer-leben .lq-balken {
+  height: 20px;
 }
 .lq-beamer-frage {
   flex: 1;
@@ -2492,15 +2298,21 @@ button.lq-teil:active {
   color: inherit;
   opacity: 0.85;
 }
+/* What was wrong steps back, but still covers the world behind it. */
+.lq-beamer .lq-antwort.aus {
+  opacity: 1;
+  filter: grayscale(0.75) brightness(0.5);
+}
 .lq-beamer-antworten {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--lq-a-3);
+  gap: var(--lq-a-4);
 }
 .lq-antwort {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--lq-a-3);
@@ -2517,9 +2329,23 @@ button.lq-teil:active {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* How many chose it: a badge on the corner, so nothing moves when it comes. */
 .lq-antwort-zahl {
+  position: absolute;
+  top: calc(-1 * var(--lq-a-4));
+  right: calc(-1 * var(--lq-a-1));
+  padding: 0 var(--lq-a-3);
+  border-radius: var(--lq-r-pille);
+  background: var(--lq-nacht);
+  color: var(--lq-nacht-ink);
   font-family: Fredoka, Nunito, sans-serif;
   font-weight: 600;
+}
+.lq-beamer-geantwortet,
+.lq-beamer-frage > .lq-beamer-klein {
+  padding: var(--lq-a-2) var(--lq-a-4);
+  border-radius: var(--lq-r);
+  background: var(--lq-nacht);
 }
 .lq-beamer-geantwortet {
   display: flex;
@@ -2536,9 +2362,8 @@ button.lq-teil:active {
   display: flex;
   align-items: center;
   gap: var(--lq-a-4);
-  padding: var(--lq-a-2) var(--lq-a-4);
-  border-radius: var(--lq-r);
-  background: color-mix(in srgb, var(--lq-nacht-ink) 7%, transparent);
+  padding: var(--lq-a-2) var(--lq-a-5);
+  background: var(--lq-nacht);
 }
 .lq-beamer-klasse {
   font-family: Fredoka, Nunito, sans-serif;
@@ -2780,6 +2605,19 @@ button.lq-teil:active {
   min-height: 64px;
   overflow-wrap: anywhere;
 }
+/* Three or more on a phone: a long heading („Kontinent“) keeps to one line. */
+@media (max-width: 599px) {
+  .lq-gruppen.eng {
+    gap: var(--lq-a-2);
+  }
+  .lq-gruppen.eng .lq-option {
+    padding-inline: var(--lq-a-1);
+    hyphens: auto;
+  }
+  .lq-gruppen.eng .lq-gruppe-kopf {
+    font-size: var(--lq-t-gross);
+  }
+}
 .lq-gruppe-karte {
   font-size: var(--lq-t-text);
   text-align: center;
@@ -2985,8 +2823,11 @@ button.lq-teil:active {
 .lq-beamer-erkannt {
   display: flex;
   flex-direction: column;
-  gap: var(--lq-a-2);
-  min-height: 0;
+  flex: none;
+  gap: var(--lq-a-1);
+  padding: var(--lq-a-2) var(--lq-a-4) var(--lq-a-3);
+  border-radius: var(--lq-r);
+  background: var(--lq-nacht);
 }
 .lq-beamer-erkannt > span {
   font-family: Fredoka, Nunito, sans-serif;
@@ -3543,12 +3384,12 @@ button.lq-teil:active {
   gap: var(--lq-a-2);
 }
 .lq-klassenaufgabe .lq-balken,
-.lq-dorf .lq-balken {
+.lq-dorf-projekt .lq-balken {
   height: 14px;
   background: var(--lq-linie);
 }
 .lq-klassenaufgabe .lq-balken > span,
-.lq-dorf .lq-balken > span {
+.lq-dorf-projekt .lq-balken > span {
   background: var(--lq-gold);
 }
 .lq-willkommen {
@@ -3646,27 +3487,6 @@ button.lq-teil:active {
 .lq-aufgabe-text small {
   color: var(--lq-gedaempft);
   font-weight: 400;
-}
-
-/* The fox cheers beside what the chest held (Stufe E, Teil 5). */
-.lq-truhe-fuchs {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 84px;
-  pointer-events: none;
-}
-.lq-truhe-fuchs svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-/* The hero above the result of a round. */
-.lq-ergebnis-held {
-  width: 132px;
-  height: 132px;
-  align-self: center;
 }
 
 /* „Bewegung reduzieren“ in the app's menu stops every animation. The system setting does not (decision of the teacher,
@@ -3769,23 +3589,7 @@ button.lq-teil:active {
   overflow-y: auto;
 }
 
-/* Klassendorf (Stufe 1 „Dorfkasse“) on the class page. */
-.lq-dorf h3 {
-  margin: 0;
-  font: inherit;
-  font-size: var(--lq-t-gross);
-  font-weight: 800;
-}
-/* Richtung A (25.11.2026): the map in portrait, as wide as the box; the frame scrolls up and down and opens with
-   the own house in the middle (Dorf.tsx). */
-.lq-dorf-rahmen {
-  max-height: min(64vh, 560px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--lq-r-klein);
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-}
+/* The village of the class (Dorf.tsx). */
 .lq-dorf-karte {
   display: block;
   width: 100%;
@@ -3928,11 +3732,21 @@ button.lq-teil:active {
 }
 .lq-dorf-fertig li {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--lq-a-3);
   padding: var(--lq-a-2) var(--lq-a-3);
   border-radius: var(--lq-r-klein);
   background: var(--lq-grund);
   box-shadow: inset 0 0 0 2px var(--lq-linie);
+}
+.lq-dorf-fertig li > svg {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+.lq-dorf-fertig li > span {
+  display: grid;
+  min-width: 0;
 }
 /* Klassendorf Teil B1: the own house below the map (MeinHaus.tsx). */
 .lq-haus {
@@ -4041,7 +3855,6 @@ button.lq-teil:active {
   border-radius: var(--lq-r-pille);
   box-shadow: inset 0 0 0 2px var(--lq-linie);
 }
-
 
 
 /* ===== Oberfläche neu, Stufe 1 (27.11.2026): eine Statuszeile, eigene Symbole (figuren/symbole.tsx), Seltenheit als
@@ -4176,32 +3989,6 @@ button.lq-teil:active {
 
 /* The chest stands in a slow ray burst (flat shapes, no gradient). Turned, the burst is wider than a phone: the page
    must not scroll sideways (walkthrough 27.11.2026). */
-.lq-truhe {
-  overflow-x: clip;
-}
-.lq-truhe-glanz {
-  width: 280px;
-  height: 280px;
-  background: none;
-  border-radius: 0;
-  animation: lq-strahlen 30s linear infinite;
-}
-.lq-truhe-glanz path,
-.lq-truhe-glanz .lq-glanz-ring {
-  fill: var(--lq-primary-nacht);
-  opacity: 0.12;
-}
-@keyframes lq-strahlen {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lq-truhe-glanz {
-    animation: none;
-  }
-}
-
 /* Daily tasks: rows inside the card are separated by a line, not boxed again. */
 
 
@@ -4285,119 +4072,8 @@ button.lq-teil:active {
   }
 }
 
-/* The chest: its light takes the colour of the rarity as soon as the server has answered. */
-.lq-truhe-buehne.lq-glanz-s-0 .lq-truhe-glanz :is(path, circle) {
-  fill: var(--lq-selten-1);
-}
-.lq-truhe-buehne.lq-glanz-s-1 .lq-truhe-glanz :is(path, circle) {
-  fill: var(--lq-selten-2);
-}
-.lq-truhe-buehne.lq-glanz-s-2 .lq-truhe-glanz :is(path, circle) {
-  fill: var(--lq-selten-3);
-}
-.lq-truhe-buehne.lq-glanz-s-3 .lq-truhe-glanz :is(path, circle) {
-  fill: var(--lq-selten-4);
-}
-.lq-truhe-buehne.lq-glanz-s-4 .lq-truhe-glanz :is(path, circle),
-.lq-truhe-buehne.lq-glanz-muenzen .lq-truhe-glanz :is(path, circle) {
-  fill: var(--lq-gold);
-}
-.lq-truhe-buehne:is(.auf, .da) .lq-truhe-glanz :is(path, circle) {
-  opacity: 0.34;
-}
-.lq-truhe-buehne.da .lq-truhe-glanz {
-  animation-duration: 14s;
-}
-
 /* Reveal: a flash, then the part springs up and settles; the text slides in after it. */
-.lq-truhe-blitz {
-  position: absolute;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background: var(--lq-auf-farbe);
-  opacity: 0;
-  pointer-events: none;
-  animation: lq-blitz var(--lq-dauer-lang) ease-out both;
-}
-@keyframes lq-blitz {
-  from {
-    transform: scale(0.3);
-    opacity: 0.85;
-  }
-  to {
-    transform: scale(1.7);
-    opacity: 0;
-  }
-}
-.lq-truhe-buehne.da .lq-truhe-teil,
-.lq-truhe-buehne.da .lq-muenz-haufen {
-  animation: lq-enthuellen calc(var(--lq-dauer-lang) * 1.4) var(--lq-feder) both;
-}
-@keyframes lq-enthuellen {
-  0% {
-    transform: scale(0.2) rotate(-14deg);
-    opacity: 0;
-  }
-  55% {
-    transform: scale(1.18) rotate(5deg);
-    opacity: 1;
-  }
-  80% {
-    transform: scale(0.96) rotate(-2deg);
-  }
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-}
-.lq-truhe[data-phase='da'] .lq-truhe-text > * {
-  animation: lq-hochkommen var(--lq-dauer) ease-out both;
-}
-.lq-truhe[data-phase='da'] .lq-truhe-text > :nth-child(1) {
-  animation-delay: 350ms;
-}
-.lq-truhe[data-phase='da'] .lq-truhe-text > :nth-child(2) {
-  animation-delay: 480ms;
-}
-.lq-truhe[data-phase='da'] .lq-truhe-text > :nth-child(n + 3) {
-  animation-delay: 600ms;
-}
-@keyframes lq-hochkommen {
-  from {
-    transform: translateY(16px);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
 /* Sparkles round a rare part: six small stars that twinkle in turn. */
-.lq-truhe-funken {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.lq-truhe-funken i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 22px;
-  height: 22px;
-  margin: -11px 0 0 -11px;
-  transform: rotate(var(--w)) translateY(-112px) rotate(calc(-1 * var(--w)));
-}
-.lq-truhe-funken i::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--lq-gold);
-  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
-  animation: lq-funkeln 1.6s ease-in-out infinite;
-  animation-delay: var(--v);
-}
 @keyframes lq-funkeln {
   0%,
   100% {
@@ -4410,18 +4086,10 @@ button.lq-teil:active {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lq-zaehler.fertig,
-  .lq-truhe-blitz,
-  .lq-truhe-buehne.da .lq-truhe-teil,
-  .lq-truhe-buehne.da .lq-muenz-haufen,
-  .lq-truhe[data-phase='da'] .lq-truhe-text > *,
-  .lq-truhe-funken i::before {
+  .lq-zaehler.fertig {
     animation: none;
   }
-  .lq-truhe-blitz {
-    display: none;
   }
-}
 
 /* The counted value in a result tile keeps the tile's big number style (the labels are spans too). */
 
@@ -4460,19 +4128,11 @@ button.lq-teil:active {
   align-self: flex-start;
   animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) both;
 }
-.lq-ergebnis-fuchs {
-  margin-bottom: var(--lq-a-1);
-}
 
-/* Boss fight with more life (27.11.2026): the own damage pops up over the boss's bar, which flashes; the chosen answer
-   hops when right and shakes when wrong; a win brings confetti and the own hero beside the fallen boss. */
-.lq-lebensbalken {
-  position: relative;
-}
+/* Boss fight with more life (27.11.2026): the damage pops up over the boss (KampfSzene.tsx), its bar flashes; the chosen
+   answer hops when right and shakes when wrong. */
 .lq-schaden {
-  /* where the bar shrank (left is set to the fill's end), rising out of the bar */
   position: absolute;
-  bottom: 0;
   font:
     700 var(--lq-t-h2) Fredoka,
     sans-serif;
@@ -4510,25 +4170,10 @@ button.lq-teil:active {
   animation: lq-huepfen var(--lq-dauer-lang) var(--lq-feder);
 }
 .lq-pad.daneben {
+  opacity: 0.8;
   animation: lq-wackeln var(--lq-dauer);
 }
-.lq-boss-sieg {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: var(--lq-a-2);
-}
-.lq-boss-held {
-  width: 132px;
-  height: 132px;
-}
-/* The projector: the class's damage bigger, a lost heart breaks, the fox in the free space after the fight. */
-.lq-lebensbalken.gross .lq-schaden {
-  /* over the boss, not over the line of numbers under the big bar */
-  bottom: auto;
-  top: calc(-3 * var(--lq-a-6));
-  font-size: var(--lq-t-h1);
-}
+/* The projector: a lost heart breaks. */
 .lq-klassen-herzen .weg {
   animation: lq-herz-weg 0.9s ease-out;
 }
@@ -4552,35 +4197,6 @@ button.lq-teil:active {
     transform: scale(1);
   }
 }
-.lq-beamer-fuchs {
-  display: flex;
-  justify-content: center;
-  padding-top: var(--lq-a-4);
-}
-
-/* The shop: try a part on before buying (27.11.2026) – the own hero wearing it, beside its name and rarity. */
-.lq-anprobe {
-  display: flex;
-  align-items: center;
-  gap: var(--lq-a-3);
-  margin-bottom: var(--lq-a-2);
-}
-.lq-anprobe-held {
-  width: 104px;
-  height: 104px;
-  flex: none;
-  border-radius: var(--lq-r);
-  background: var(--lq-karte);
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
-}
-.lq-anprobe-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lq-a-1);
-  min-width: 0;
-  font-size: var(--lq-t-gross);
-}
-
 /* „Das sitzt schon“ on the review page (27.11.2026): one bar per subject, green sits, gold is getting there, soft red
    still needs practice. */
 .lq-wissen {
@@ -4863,7 +4479,8 @@ button.lq-teil:active {
   color: var(--lq-bronze-tief);
 }
 .lq-abzeichen-stufe.s2 {
-  color: var(--lq-silber-tief);
+  /* the silver itself is too pale for words */
+  color: color-mix(in srgb, var(--lq-silber-tief) 55%, var(--lq-schrift));
 }
 .lq-abzeichen-stufe.s3 {
   color: var(--lq-gold-schrift);
@@ -4920,44 +4537,40 @@ button.lq-teil:active {
   color: var(--lq-gedaempft);
 }
 
-/* The region's guard over the exercise in the Meilenstein (Solo-Boss, 28.11.2026): picture, name, life as pips. */
+/* The guard's name and life over the exercise in the Meilenstein (Solo-Boss, 28.11.2026); it stands in the scene above
+   (KampfSzene.tsx, 24.12.2026). */
 .lq-waechter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--lq-a-3);
-  padding: var(--lq-a-1) var(--lq-a-3);
-  border-radius: var(--lq-r);
-  background: var(--lq-karte);
-  box-shadow: inset 0 0 0 2px var(--lq-linie);
+  gap: var(--lq-a-1) var(--lq-a-3);
+  padding: var(--lq-a-2) var(--lq-a-3);
+  border-radius: var(--lq-r-klein);
+  background: var(--lq-fehler-flaeche);
 }
 .lq-waechter.besiegt {
   background: var(--lq-gold-flaeche);
-  box-shadow: inset 0 0 0 2px var(--lq-gold);
 }
 .lq-waechter-bild {
   flex: none;
   overflow: visible;
 }
-.lq-waechter-text {
-  display: grid;
-  gap: var(--lq-a-1);
-  min-width: 0;
-}
-.lq-waechter-text strong {
+.lq-waechter strong {
   font:
     700 var(--lq-t-text) Fredoka,
     sans-serif;
 }
 .lq-waechter-leben {
+  flex: 1;
   display: flex;
-  flex-wrap: wrap;
   gap: var(--lq-a-1);
+  min-width: 7rem;
 }
 .lq-waechter-leben i {
-  width: 18px;
-  height: 10px;
+  flex: 1;
+  height: 12px;
   border-radius: var(--lq-r-pille);
-  background: var(--lq-stern-aus);
+  background: var(--lq-karte);
 }
 .lq-waechter-leben i.voll {
   background: var(--lq-herz);
@@ -4967,7 +4580,7 @@ button.lq-teil:active {
 }
 @keyframes lq-waechter-schlag {
   0% {
-    transform: scale(1.6);
+    transform: scale(1.1, 2);
     background: var(--lq-gold);
   }
   100% {
@@ -4976,18 +4589,13 @@ button.lq-teil:active {
 }
 .lq-waechter-rest {
   font-size: var(--lq-t-klein);
-  color: var(--lq-gedaempft);
+  font-weight: 700;
 }
 .lq-waechter.besiegt .lq-waechter-rest {
   color: var(--lq-gold-schrift);
   font-weight: 800;
 }
-@media (prefers-reduced-motion: reduce) {
-  .lq-waechter-leben i.weg {
-    animation: none;
-  }
-}
-/* The moment the guard falls (28.11.2026): the band lights up once, „Besiegt!“ pops. */
+/* The moment the guard falls (28.11.2026): the band jumps once, „Besiegt!“ pops. */
 .lq-waechter.faellt {
   animation: lq-waechter-faellt var(--lq-dauer-lang) var(--lq-feder) both;
 }
@@ -4995,54 +4603,18 @@ button.lq-teil:active {
   animation: lq-plopp var(--lq-dauer-lang) var(--lq-feder) 0.15s both;
 }
 @keyframes lq-waechter-faellt {
-  0% {
-    transform: scale(1);
-    box-shadow: inset 0 0 0 2px var(--lq-gold);
-  }
   40% {
     transform: scale(1.04);
-    box-shadow:
-      inset 0 0 0 2px var(--lq-gold),
-      0 0 0 6px var(--lq-gold-flaeche);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: inset 0 0 0 2px var(--lq-gold);
+    box-shadow: 0 0 0 4px var(--lq-gold);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .lq-waechter.faellt,
-  .lq-waechter.faellt .lq-waechter-rest {
-    animation: none;
-  }
-}
-/* Short screens (small phones): the band stays one line high so the answers keep clear of the footer. */
+/* Short screens: the pips say it all. */
 @media (max-height: 720px) {
-  .lq-waechter {
-    gap: var(--lq-a-2);
-  }
-  .lq-waechter .lq-waechter-bild {
-    width: 44px;
-    height: 48px;
-  }
   .lq-waechter-rest {
     display: none;
   }
   .lq-waechter.besiegt .lq-waechter-rest {
     display: inline;
-  }
-}
-/* Very short screens (360 × 640): only a small guard and the pips, so a 2 × 2 picture exercise still fits. */
-@media (max-height: 660px) {
-  .lq-waechter {
-    padding: 0 var(--lq-a-2);
-  }
-  .lq-waechter .lq-waechter-bild {
-    width: 30px;
-    height: 33px;
-  }
-  .lq-waechter-text strong {
-    display: none;
   }
 }
 
@@ -5104,23 +4676,6 @@ button.lq-teil:active {
   stroke: var(--lq-primary);
   stroke-width: 4;
 }
-.lq-dorf-tipp {
-  margin: 0;
-  text-align: center;
-}
-.lq-haus-dialog {
-  max-height: calc(100dvh - 2 * var(--lq-a-4));
-  overflow-y: auto;
-}
-.lq-haus-dialog .lq-haus {
-  margin: 0;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
-.lq-haus-dialog .lq-haus h3 {
-  font-size: var(--lq-t-h3);
-}
 /* The fox's invitation into the village: the button sits in the speech bubble. */
 .lq-sprech p b {
   color: var(--lq-schrift);
@@ -5156,11 +4711,6 @@ button.lq-teil:active {
 .lq-advent {
   padding: 0;
   overflow: hidden;
-}
-@keyframes lq-advent-funkeln {
-  50% {
-    transform: rotate(12deg) scale(1.12);
-  }
 }
 .lq-advent-fenster {
   width: min(100%, 520px);
@@ -5536,27 +5086,6 @@ button.lq-teil:active {
     600 var(--lq-t-h3) Fredoka,
     sans-serif;
 }
-/* While dressing, on the phone the hero stays at the top and the parts scroll under it, so every tap shows on him. */
-@media (max-width: 1023px) {
-  .lq-umkleide .lq-held-links {
-    position: sticky;
-    top: calc(-1 * var(--lq-a-4));
-    z-index: 3;
-    margin: calc(-1 * var(--lq-a-4)) calc(-1 * var(--lq-a-4)) 0;
-    padding: var(--lq-a-2) var(--lq-a-4);
-    gap: var(--lq-a-2);
-    background: var(--lq-grund);
-    box-shadow: 0 2px 0 var(--lq-linie);
-  }
-  .lq-umkleide .lq-buehne {
-    max-width: 176px;
-  }
-  .lq-umkleide .lq-buehne-name,
-  .lq-umkleide .lq-buehne-bonus {
-    display: none;
-  }
-}
-
 /* The gear at the right of the top bar (the bar has two columns on the phone; the gear takes a third). */
 .lq-kopf:has(> .lq-zahnrad) {
   grid-template-columns: auto 1fr auto;
@@ -5779,26 +5308,6 @@ button.lq-teil:active {
   width: 26px;
   height: 26px;
 }
-.lq-klasse-reiter {
-  align-self: stretch;
-}
-.lq-klasse-reiter button {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--lq-a-2);
-}
-.lq-klasse-reiter .lq-zahl {
-  position: static;
-}
-.lq-klasse-dorf {
-  display: contents;
-}
-.lq-klasse-dorf[hidden] {
-  display: none;
-}
-
 /* — Decided in the Varianten-Labor 05.12.2026 (3): „Heute | Woche“ as wide as the other switches (Held, Klasse) and a coin
    before the reward of each daily task — */
 .lq-aufgaben-reiter {
@@ -6139,6 +5648,26 @@ button.lq-teil:active {
   :root[data-lq-richtung='hinein']::view-transition-new(root) {
     mix-blend-mode: normal;
     animation: lq-kreis-auf 420ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  /* and back out of it: the round closes on the same place, the page behind is already there (24.12.2026) */
+  :root[data-lq-richtung='heraus'] :is(.lq-inhalt, .lq-welt, .lq-tab-pille) {
+    view-transition-name: none;
+  }
+  :root[data-lq-richtung='heraus']::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+  :root[data-lq-richtung='heraus']::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: lq-kreis-zu 380ms cubic-bezier(0.4, 0, 0.3, 1) both;
+  }
+  @keyframes lq-kreis-zu {
+    from {
+      clip-path: circle(142vmax at var(--tipp-x, 50vw) var(--tipp-y, 50vh));
+    }
+    to {
+      clip-path: circle(0 at var(--tipp-x, 50vw) var(--tipp-y, 50vh));
+    }
   }
   @keyframes lq-kreis-auf {
     from {

@@ -817,7 +817,7 @@ umschaltet und seine Wahl an Claude zurückgibt. Lernquest ist ein Spiel: verspi
 | 05.12.2026 | Menü oben: was aufgeht | **Blatt von unten** (statt kleiner Liste mit Häkchen und Link): Held, Klasse, Stufe, Schalter für Töne und Bewegung, roter Knopf „Abmelden“ | `Menue.tsx`, `lernquest.css` (`.lq-blatt`, `.lq-schalter`) |
 | 05.12.2026 | Seiten wechseln | **Schieben** (statt sofort, weich blenden): die Seite schiebt sich nach der Richtung des Reiters, der grüne Rahmen gleitet mit; ohne View Transitions oder mit „Bewegung reduzieren“ sofort | `LernquestApp.tsx` (`wechseln`, `zuTab`, `.lq-tab-pille`), `lernquest.css` (`::view-transition-…`) |
 | 05.12.2026 | Der Weg zurück | **Runder Knopf** (statt grünem Textlink „← Zum Helden“ über dem Titel, Kopf bleibt oben): ein runder Knopf mit Pfeil neben Titel und kleiner Überschrift – im Laden, bei den Gutscheinen, an der Station und auf „So geht’s“ | `ZurueckKnopf.tsx`, `Held.tsx` (`SeitenKopf`), `Hilfe.tsx`, `lernquest.css` (`.lq-seitenkopf`, `.lq-zurueck-rund`) |
-| 05.12.2026 | Klassen-Seite: Aufbau | **Zwei Reiter** (statt einer langen Seite mit den Helden ganz unten, Helden als Köpfe oben): „Dorf \| Helden“ unter der Klassen-Aufgabe; hat die Klasse kein Dorf, stehen die Helden gleich dort, ohne Reiter | `Held.tsx` (`KlasseSeite`, `dorfAn`), `LernquestApp.tsx`, `lernquest.css` (`.lq-klasse-reiter`) |
+| 05.12.2026 | Klassen-Seite: Aufbau (24.12.2026 ersetzt: Dorf füllt den Reiter) | **Zwei Reiter** (statt einer langen Seite mit den Helden ganz unten, Helden als Köpfe oben): „Dorf \| Helden“ unter der Klassen-Aufgabe; hat die Klasse kein Dorf, stehen die Helden gleich dort, ohne Reiter | `Held.tsx` (`KlasseSeite`, `dorfAn`), `LernquestApp.tsx`, `lernquest.css` (`.lq-klasse-reiter`) |
 | 05.12.2026 | Held im Reiter „Schätze“ | **Wie beim Anziehen** (statt groß mit Titel): der Held bleibt stehen, nur der Inhalt unter den Reitern wechselt, die Seite springt nicht | `Held.tsx` (`HeldSeite`) |
 | 05.12.2026 | Karten bei den Schätzen | **Bündig** (statt wie gewachsen, Text 60 px versetzt): Symbol, Text und Knöpfe der Truhen- und Gutschein-Karte an denselben Linien, „Öffnen“ und „Laden“ gleich breit | `lernquest.css` (`.lq-truhen-leiste`) |
 | 05.12.2026 | Erklärtexte | **Kurz** (statt ausführlich): ein Satz statt drei bei Wiederholen, Training, Laden und der Truhen-Karte | `LernquestApp.tsx`, `Held.tsx` |
@@ -967,21 +967,57 @@ nächste Schritt ist.
   (weniger Antworten, Buchstaben zum Legen, Tipp offen). Nach „Richtig“ gibt es „Warum stimmt das?“.
 - **Denkfehler im Fragenpool:** Claude schreibt zu typischen falschen Antworten einen eigenen Satz (`denkfehler`), die
   Lehrkraft kann ihn ändern (eine Zeile je Antwort: `am = am passt nur zu I.`). Alte Fragen gehen ohne weiter.
-- **Kopf der Runde** (`app/RundenWeg.tsx`, `app/runde.css`): ein Streifen der Karte in den Farben der Welt; der eigene Held geht mit
-  jeder geschafften Aufgabe ein Stück zur Fahne.
-- **Ergebnis** (`app/Ergebnis.tsx`): Held und Fuchs auf dem Boden ihrer Welt, Neues in einer Liste, ein Hauptknopf.
+- **Kopf der Runde und Ergebnis** sind seit dem 24.12. eigene Szenen, siehe nächster Abschnitt.
 - **Eigene Bilder statt Geräte-Emojis** (`emoji.ts`, `app/Emoji.tsx`): Fluent Emoji (Microsoft, MIT), beim Bauen als einzelne
   Dateien nach `assets/emoji/` gelegt (`emojiBilder` in `vite.config.ts`) und erst geladen, wenn eine Aufgabe sie braucht.
   Länderflaggen haben kein Bild und bleiben Emojis des Geräts.
 - **„Leichter lesen“** im Menü (Klasse `lq-leicht` auf `<html>`, je Gerät gemerkt): größere Schrift, mehr Abstand.
-- **Klasse ab 1024 px:** Dorf links, Klassen-Aufgabe und Reiter daneben.
 
-**Regeln fürs CSS:** `lernquest.css.test.ts` prüft alle vier Dateien (`lernquest.css`, `karte.css`, `runde.css`, `dorfzwei.css`): nur
+**Regeln fürs CSS:** `lernquest.css.test.ts` prüft alle Dateien der App (`lernquest`, `karte`, `runde`, `szene`, `dorfzwei`, `buehne`, `truhe`, `held`, `schmiede`): nur
 Tokens für Farben, Schrift und Abstände. Andere eigene Variablen beginnen nicht mit `--lq-`.
 
 **Geprüft wird es** mit `npm run rundgang`. `TEIL=kern,beamer,dorf2,welt` und `GERAET=handy,klein,ipad,quer` spielen nur einen Teil; `welt` ist ein
 Kind mitten im Jahr, auch mit „Leichter lesen“. Auf `handy` und `quer` prüft axe-core jede Seite auf Barrieren (WCAG 2.2 A und AA:
 Kontrast, Namen der Knöpfe, Rollen).
+
+## Szenen, Klang und Besuche (24.12.2026, Wunsch der Lehrkraft)
+
+Leitgedanke: Jede Seite beginnt mit einem Ort, nicht mit einer Überschrift. Der Held steht wirklich dort, wo das Kind gerade ist.
+
+Server: `supabase/migrations/20261215_lernquest_trophaeen_anbauten.sql`. Ohne sie fehlen nur Anbauten, Trophäen beim Besuch und die
+Namen an den Häusern; der Rest läuft mit dem alten Server.
+
+- **Welt-Szene** (`app/WeltSzene.tsx`, `figuren/panorama.tsx`, `app/szene.css`): die Welt der Region in Streifen hintereinander, jeder
+  bewegt sich in seinem Tempo. Darauf stehen die Runde (`RundenSzene.tsx`: der Held rennt von Wimpel zu Wimpel), Wächter und Boss
+  (`KampfSzene.tsx`), das Ergebnis und der Weg auf „Üben“ (drei Wimpel: Tagesaufgaben oder Lerntage, der Fuchs wartet am Ziel).
+- **Karte:** abends dunkler mit Licht in den Fenstern und Glühwürmchen, tags Wolken und Falter. Bäume und Steine antworten auf
+  Antippen. In Runde, Truhe, Boss und zurück führt ein Kreis (`hinein`, `heraus` in `LernquestApp.tsx`).
+- **Heldenpfad** (`Heldenpfad.tsx`): der Held steht so weit auf dem Weg, wie seine Erfahrung reicht; am Ziel wartet die nächste
+  Belohnung. Mit jedem Talentpunkt eine neue Welt.
+- **Klasse = Dorf** (Wunsch der Lehrkraft, 24.12.2026; ersetzt „Dorf | Helden“ vom 05.12.): das Dorf füllt den Reiter wie die Karte
+  (`app/DorfBuehne.tsx`, Zahlen in `dorfblick.ts`): schieben, mit Fingern, Rad oder Knöpfen zoomen, auf Wunsch „Vollbild“ ohne
+  Leisten. Darauf liegen Schild, zwei Ziele (Klassen-Aufgabe, Bauen) und die Orte (Mein Haus, Schmiede, Quests, Besuchen). Haus,
+  Aufgabe, Bauen und Klasse öffnen sich als Blatt von unten (`app/DorfBlatt.tsx`, Zustand `blatt` in `screen.ts`, damit die
+  Zurück-Taste nur das Blatt schließt). Zu Schmiede und Quests fährt der Blick erst hin. Die Baustelle auf der Karte trägt den
+  Spendenstand; nach der letzten Münze fährt der Blick zum fertigen Gebäude.
+- **Besuchen:** ein Bild je Kind, Held und Haus zusammen (`nachbarn` in `dorf.ts`: nur bei eindeutigem Namen; bei doppelten Namen
+  stehen die Häuser einzeln am Ende). Ohne Namen vom Server heißt der Knopf „Helden“. Klassen ohne Dorf behalten die schlichte Seite.
+- **Namen an den Häusern:** Kinder sehen dieselben Namen wie auf der Klassenseite, nur an gebauten Häusern. Vorher (Plan vom 25.11.)
+  zeigte die Karte Kindern keine Namen. Der Beamer zeigt weiter keine.
+- **Zimmer** (`app/HausInnen.tsx`): der aufgeschnittene Raum steht auf der Wiese, abends in der Sternennacht. An der Wand hängen die
+  Abzeichen als Medaillen (`figuren/trophaeen.tsx`); wer noch keine hat, sieht leere Haken. Besucher sehen nur verdiente, als Stufe
+  ohne Zahlen.
+- **Anbauten** (`moebel.ts`, `figuren/moebelAussen.tsx`): 14 Dinge für Hauswand und Dach aus Truhen, Schmiede und Laden, ab Haus-Stufe
+  `ANBAU_AB`. Der Truhen-Topf enthält Heldenteile, Möbel und Anbauten.
+- **Truhe** (`app/Truhe.tsx`, `Buehne.tsx`, `auftritte.ts`, `Schaustueck.tsx`): eine Schatzkammer. Klopfen, Licht in der Farbe der
+  Seltenheit, dann der Auftritt, den das Ding verdient. Die Chancen stehen vorher da. Kein „fast hättest du“.
+- **Geschichten** (`app/Geschichte.tsx`): eine Bühne mit Nebelbänken, die sich mit jeder Szene lichten; die Figuren zeigen mit Gesten,
+  was sie sagen.
+- **Klang** (`app/klang.ts`, `app/ton.ts`): 36 Klänge, im Gerät erzeugt aus Materialien (Holz, Glas, Metall, Luft, Fläche …), alle in
+  einer Tonart und über einen gemeinsamen Pegelbegrenzer. „Richtig“ steigt mit der Serie. Die Musik im Bosskampf (`musik.ts`) wächst
+  mit der Spannung. Im Bosskampf der Klasse klingt nur der Beamer, die Geräte der Kinder bleiben still. Keine Dauergeräusche: In
+  einem Raum mit 25 Tablets wären sie Lärm. `ton.test.ts` und `musik.test.ts` prüfen Tonart, Reihenfolge der Lautstärken und den Aufbau der Musik.
+- **„Bewegung reduzieren“** stellt alles davon still; jede Szene muss auch als Bild funktionieren.
 
 ## Feinschliff am Abend (27.11.2026, eigenständig)
 

@@ -141,7 +141,7 @@ function Waehlen({ u, seed, locked, onChange, lang }: P<'waehlen'>) {
   const multi = u.richtig.length > 1;
   const tap = (i: number) => {
     if (locked) return;
-    ton('tipp');
+    ton(multi && chosen.includes(i) ? 'zuruecklegen' : 'waehlen');
     const next = multi ? (chosen.includes(i) ? chosen.filter((x) => x !== i) : [...chosen, i]) : [i];
     setChosen(next);
     onChange(next.length ? { art: 'waehlen', gewaehlt: next } : null);
@@ -180,7 +180,7 @@ function RichtigFalsch({ u, locked, onChange, lang }: P<'richtigfalsch'>) {
   const [wert, setWert] = useState<boolean | null>(null);
   const tap = (w: boolean) => {
     if (locked) return;
-    ton('tipp');
+    ton('waehlen');
     setWert(w);
     onChange({ art: 'richtigfalsch', wert: w });
   };
@@ -225,7 +225,7 @@ function Paare({ u, seed, locked, onChange }: P<'paare'>) {
   const tap = (side: 'l' | 'r', i: number) => {
     if (locked || done[side].includes(i)) return;
     if (!sel || sel.side === side) {
-      ton('tipp');
+      ton('waehlen');
       setSel({ side, i });
       return;
     }
@@ -278,7 +278,7 @@ function useTiles(kacheln: string[], slots: number | null, locked: boolean, repo
   };
   const put = (k: number) => {
     if (locked || gelegt.includes(k)) return;
-    ton('tipp');
+    ton('legen');
     if (slots === null) return update([...gelegt, k]);
     const free = gelegt.indexOf(null);
     if (free < 0) return;
@@ -288,7 +288,7 @@ function useTiles(kacheln: string[], slots: number | null, locked: boolean, repo
   };
   const take = (pos: number) => {
     if (locked || gelegt[pos] === null) return;
-    ton('tipp');
+    ton('zuruecklegen');
     update(slots === null ? gelegt.filter((_, i) => i !== pos) : gelegt.map((x, i) => (i === pos ? null : x)));
   };
   return { gelegt, put, take };
@@ -386,12 +386,12 @@ function Gruppen({ u, seed, locked, onChange }: P<'gruppen'>) {
   };
   const legen = (g: number) => {
     if (locked || naechste === undefined) return;
-    ton('tipp');
+    ton('legen');
     update(wo.map((x, i) => (i === naechste ? g : x)));
   };
   const zurueck = (i: number) => {
     if (locked) return;
-    ton('tipp');
+    ton('zuruecklegen');
     update(wo.map((x, k) => (k === i ? null : x)));
   };
   const feld = useFlug<HTMLDivElement>();
@@ -406,7 +406,7 @@ function Gruppen({ u, seed, locked, onChange }: P<'gruppen'>) {
       ) : (
         !locked && <p className="lq-hinweis">Alle Karten liegen. Tippe eine Karte an, um sie zurückzuholen.</p>
       )}
-      <div className="lq-gruppen" style={{ gridTemplateColumns: `repeat(${u.gruppen.length}, minmax(0, 1fr))` }}>
+      <div className={`lq-gruppen${u.gruppen.length > 2 ? ' eng' : ''}`} style={{ gridTemplateColumns: `repeat(${u.gruppen.length}, minmax(0, 1fr))` }}>
         {u.gruppen.map((g, gi) => (
           <div key={gi} className="lq-gruppe">
             <button type="button" className="lq-option lq-gruppe-kopf" disabled={locked || naechste === undefined} onClick={() => legen(gi)}>
@@ -444,7 +444,7 @@ function Bild({ u, seed, locked, onChange, lang, bilder = {} }: P<'bild'>) {
   const [chosen, setChosen] = useState<number | null>(null);
   const tap = (i: number) => {
     if (locked) return;
-    ton('tipp');
+    ton('waehlen');
     setChosen(i);
     onChange({ art: 'bild', gewaehlt: i });
   };
@@ -593,7 +593,7 @@ function Markieren({ u, locked, onChange, lang }: P<'markieren'>) {
   const n = u.richtig.length;
   const tap = (i: number) => {
     if (locked) return;
-    ton('tipp');
+    ton(gewaehlt.includes(i) ? 'zuruecklegen' : 'waehlen');
     const next = gewaehlt.includes(i) ? gewaehlt.filter((x) => x !== i) : [...gewaehlt, i].slice(-n);
     setGewaehlt(next);
     onChange(next.length === n ? { art: 'markieren', gewaehlt: next } : null);

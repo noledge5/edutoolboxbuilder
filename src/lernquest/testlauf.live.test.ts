@@ -265,10 +265,10 @@ describe.skipIf(!an)('Testlauf: Lernquest wie ein Kind spielen (live)', () => {
       // Stufe 2: the chest from 3 stars, the part worn at once, the class.
       await page.getByRole('button', { name: exact('Truhe öffnen') }).click();
       await page.getByRole('button', { name: exact('Öffnen') }).click();
-      await page.locator('.lq-truhe-buehne.da').first().waitFor({ timeout: 15_000 });
+      await page.locator('.lqt-seite[data-phase="da"]').first().waitFor({ timeout: 15_000 });
       await page.waitForTimeout(700);
       await page.screenshot({ path: join(BILDER, 'handy-4-truhe.png') });
-      const gefunden = ((await page.locator('.lq-truhe-text h1').first().textContent()) ?? '').trim();
+      const gefunden = ((await page.locator('.lqt-text h1').first().textContent()) ?? '').trim();
       // A chest may hold only coins („25 Münzen“); then there is nothing to wear.
       const truhenMuenzen = Number(/^(\d+) Münzen$/.exec(gefunden)?.[1] ?? 0);
       if (truhenMuenzen) {

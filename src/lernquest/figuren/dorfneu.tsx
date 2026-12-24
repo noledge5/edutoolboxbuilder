@@ -102,8 +102,9 @@ export const questbrett = (s: IsoStift, x: number, y: number): ReactNode => {
 };
 
 /** A flat cloud with its shadow, drifting over the map. */
-export const wolke = (p: Pt, k: number, i: number) => (
-  <g key={i} className="lq-wolkenzug" style={{ animationDuration: `${70 + i * 22}s`, animationDelay: `${-i * 31}s` }} aria-hidden>
+/** `weit`: how wide the map is; the cloud crosses all of it, as fast as on a narrow one. */
+export const wolke = (p: Pt, k: number, i: number, weit = 330) => (
+  <g key={i} className="lq-wolkenzug" style={{ ['--weit' as string]: `${weit + 190}px`, animationDuration: `${Math.round(((70 + i * 22) * (weit + 510)) / 840)}s`, animationDelay: `${-i * 31}s` }} aria-hidden>
     <ellipse cx={p[0] + 14 * k} cy={p[1] + 64 * k} rx={34 * k} ry={11 * k} fill={P.schatten} opacity={0.08} />
     <path d={`M${p[0] - 34 * k} ${p[1]} q-2 ${-15 * k} ${15 * k} ${-14 * k} q${5 * k} ${-15 * k} ${21 * k} ${-10 * k} q${14 * k} ${-6 * k} ${19 * k} ${9 * k} q${15 * k} 0 ${13 * k} ${15 * k}Z`} fill={P.weiss} opacity={0.88} />
     <path d={`M${p[0] - 34 * k} ${p[1]} q${32 * k} ${-7 * k} ${68 * k} 0Z`} fill={P.wolke} opacity={0.9} />

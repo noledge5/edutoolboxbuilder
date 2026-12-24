@@ -5,13 +5,66 @@ import { heldenstufe, mitZahl, titel } from '../rules';
 import { lohn, oeffnet, pfadOffen, TALENTE, TALENT_JE, TALENT_MAX, talentPunkte, talentSumme, type TalentId } from '../pfad';
 import { lqText, pfadHolen, talenteSetzen } from '../server';
 import type { Stand } from '../types';
-import { SymbolStern, SymbolStufe } from '../figuren/symbole';
-import { HerzIcon, Meldung, MuenzIcon, SeitenKopf, TruheIcon, type Aktion } from './Held';
+import { SymbolMuenze, SymbolStern, SymbolStufe, SymbolTruhe } from '../figuren/symbole';
+import type { WeltId } from '../figuren/welten';
+import { AvatarBild } from './avatar';
+import { HerzIcon, Meldung, MuenzIcon, TruheIcon, type Aktion } from './Held';
+import { HELD_ZUEGE, Kitzeln } from './Kitzeln';
 import { salveAus } from './konfetti';
+import { Posten } from './RundenSzene';
 import { ton } from './ton';
+import { DAVOR, WeltSzene } from './WeltSzene';
+import { ZurueckKnopf } from './ZurueckKnopf';
 import './dorfzwei.css';
 
 const TalentIcon = ({ id }: { id: TalentId }) => (id === 'fleiss' ? <MuenzIcon /> : id === 'mut' ? <HerzIcon /> : id === 'glueck' ? <TruheIcon /> : <SymbolStufe groesse={28} />);
+
+/** With every talent point the path leads into another land. */
+const LAENDER: readonly WeltId[] = ['wiese', 'wald', 'strand', 'wueste', 'schnee', 'vulkan', 'turm', 'weltall'];
+/** The way from one level to the next, in units of the scene. */
+const WEG = 236;
+
+/** The hero on the way to the next level: he stands as far as the experience goes, what the level brings waits at the end. */
+function PfadSzene({ stand, onZurueck }: { stand: Stand; onZurueck: () => void }) {
+  const h = heldenstufe(stand.xp);
+  const l = lohn(h.stufe + 1);
+  const Lohn = l.truhe ? SymbolTruhe : SymbolMuenze;
+  return (
+    <WeltSzene
+      welt={LAENDER[Math.floor(h.stufe / TALENT_JE) % LAENDER.length]}
+      className="lq-ueben-szene"
+      stand={[0.17, 0.4]}
+      hoch={212}
+      breitMin={WEG + 72}
+      ziel={(weit) => ({ x: Math.max(weit - 60, WEG + 130), y: -22, k: 0.7 })}
+      amWeg={<Posten x={DAVOR + WEG - 34} da={false} letzter />}
+      davor={
+        <>
+          <ZurueckKnopf wohin="Zum Helden" onClick={onZurueck} />
+          <div className="lq-hb-schild">
+            <h1>Heldenpfad</h1>
+            <span>
+              Stufe {h.stufe} · {titel(h.stufe)}
+            </span>
+          </div>
+        </>
+      }
+    >
+      {() => (
+        <>
+          <span className="lqr-feind lqd-pfad-ziel" style={{ left: WEG }}>
+            <Lohn groesse={58} />
+          </span>
+          <span className="lq-ueben-held" style={{ transform: `translateX(${Math.round((h.drin / h.noetig) * (WEG - 76))}px)` }}>
+            <Kitzeln zuege={HELD_ZUEGE} className="lqr-laeufer">
+              {(zug, nr) => <AvatarBild key={nr} avatar={{ ...stand.avatar, hintergrund: '' }} animation={zug} lebendig />}
+            </Kitzeln>
+          </span>
+        </>
+      )}
+    </WeltSzene>
+  );
+}
 
 export function HeldenpfadSeite({ stand, aktion, setStand, onZurueck, onTruhe }: { stand: Stand; aktion: Aktion; setStand: (s: Stand) => void; onZurueck: () => void; onTruhe: () => void }) {
   const h = heldenstufe(stand.xp);
@@ -52,7 +105,7 @@ export function HeldenpfadSeite({ stand, aktion, setStand, onZurueck, onTruhe }:
   const bis = Math.max(h.stufe + 5, 10);
   return (
     <div className="lqd-pfadseite">
-      <SeitenKopf titel="Heldenpfad" onZurueck={onZurueck} kicker={`Heldenstufe ${h.stufe} · ${titel(h.stufe)}`} />
+      <PfadSzene stand={stand} onZurueck={onZurueck} />
       <Meldung text={msg} />
       <div className="lqd-holen" ref={knopf}>
         {offen.stufen.length > 0 ? (
@@ -69,7 +122,7 @@ export function HeldenpfadSeite({ stand, aktion, setStand, onZurueck, onTruhe }:
           <>
             <p role="status">
               <b>{geholt ? `${geholt} geholt!` : `Weiter zu Stufe ${h.stufe + 1}`}</b>
-              <span>Mit jeder Runde sammelst du Erfahrung.</span>
+              <span>Noch {h.noetig - h.drin} Erfahrung. Jede Runde bringt dich weiter.</span>
             </p>
             {geholt && stand.truhen > 0 && (
               <button type="button" className="lq-knopf lq-gold" onClick={onTruhe}>

@@ -42,8 +42,7 @@ describe('moving into the village', () => {
   it('opens „Mein Haus“ straight at the tent quiz from the fox', () => {
     const props = { dorf: dorf(null), aktion: (async () => undefined) as never, stand: LEERER_STAND, setStand: () => {}, setDorf: () => {} };
     expect(renderToStaticMarkup(<MeinHaus {...props} />)).toContain('Zelt aufstellen');
-    const quiz = renderToStaticMarkup(<MeinHaus {...props} zeltStart titelId="t" />);
-    expect(quiz).toContain('id="t"');
+    const quiz = renderToStaticMarkup(<MeinHaus {...props} zeltStart />);
     expect(quiz).not.toContain('Dein Grundstück ist noch leer');
   });
 });

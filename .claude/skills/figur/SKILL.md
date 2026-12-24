@@ -20,7 +20,7 @@ An **item** is drawn around (0, 0) on an anchor (`hut`, `hand-rechts`, `hand-lin
 (`FIGUREN`), new items into `items.tsx` (`ITEMS`) or, for the hero's parts, `items-kopf.tsx`, `items-werkzeug.tsx`,
 `begleiter.tsx` (anchor `begleiter`); backgrounds into `hintergruende.tsx`; skin, hair, mouth, eyes and clothes are drawn
 inside `held.tsx`. The workshop and the tests pick them up (`held.test.tsx`: every part of `teile.ts` has a drawing).
-Quick look without the workshop: `VORSCHAU=<ordner> VORSCHAU_TEIL=held|kopf|werkzeug|begleiter|hintergrund|boss|moebel npx vitest run src/lernquest/figuren/vorschau` (`VORSCHAU_NUR=<ids>`, `VORSCHAU_DPR=2`).
+Quick look without the workshop: `VORSCHAU=<ordner> VORSCHAU_TEIL=held|kopf|werkzeug|begleiter|hintergrund|boss|moebel|anbauten|panorama|kammer|esse|film npx vitest run src/lernquest/figuren/vorschau` (`VORSCHAU_NUR=<ids>`, `VORSCHAU_DPR=2`).
 
 ## Style rules (the look of the teacher's mockup, docs/design/lernquest/mockup-stufe-e.png)
 - The rules above all: `docs/design/prinzipien.md` (goals, form rules, checklist; ADR 0001). Figures are flat and seen

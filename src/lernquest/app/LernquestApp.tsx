@@ -46,7 +46,7 @@ import {
   zeitUebrig,
 } from '../rules';
 import { meilensteinErreicht, neueRekorde, neuSitzend, rekordeNach, SATZ_ERGEBNIS, waehleSatz, wochenzieleGesamt, type ErgebnisArt } from '../selbst';
-import { abmelden, anmelden, bossOffen, dorf as dorfLaden, klasseOeffnen, LqError, lqText, meinStand, questMelden, rundeMelden, trainingMelden, waechterMelden, willkommen, type BossOffen, type KlasseOffen } from '../server';
+import { abmelden, anmelden, bossOffen, dorf as dorfLaden, klasseOeffnen, LqError, lqText, meinStand, questMelden, rundeMelden, trainingMelden, waechterMelden, willkommen, type BossOffen, type KlasseAnsicht, type KlasseOffen } from '../server';
 import { naechsterSchritt, tagesWeg, type Lage } from '../tagesweg';
 import { bonusMit } from '../talente';
 import { HERZEN } from '../teile';
@@ -59,14 +59,14 @@ import { ErgebnisSeite } from './Ergebnis';
 import { KlassenAufgabeBox } from './Fortschritt';
 import { Fuchs, FuchsHut, FuchsSagt } from './Fuchs';
 import { GutscheineSeite } from './Gutscheine';
-import { HeldSeite, KlasseSeite, LadenSeite, Meldung as MeldungText, TruheIcon, TruheSeite, type Aktion } from './Held';
+import { HeldSeite, KlasseSeite, LadenSeite, Meldung as MeldungText, TruheIcon, type Aktion } from './Held';
 import { HilfeSeite } from './Hilfe';
 import { LoeschIcon, Pfeil, ScanIcon } from './icons';
 import { ansage, KartenSeite, schrittTun, type KartenKnopf, type KartenTun } from './KartenSeite';
 import { Kopf } from './Kopf';
 import { Landschaft } from './Landschaft';
 import { Runde, type RundenUebung } from './Runde';
-import type { Meilenstein, Screen } from './screen';
+import { insDorf, type Meilenstein, type Screen } from './screen';
 import {
   allesWeg,
   hilfeGesehen,
@@ -94,6 +94,7 @@ import {
 } from './speicher';
 import { ton } from './ton';
 import { UebenSeite } from './Ueben';
+import { vollbildAus } from './vollbild';
 import { useZurueck } from './zurueck';
 
 /** The tabs of the bar from left to right (the direction a page slides in). */
@@ -134,6 +135,9 @@ const BossBeamer = spaeter(async () => (await bossHolen()).BossBeamer);
 const ProbeApp = spaeter(async () => (await import('./Probe')).ProbeApp);
 /** The village with its drawings (23.12.2026: with quests and furniture it would weigh on the start). */
 const DorfBox = spaeter<Parameters<typeof DorfBoxArt>[0]>(async () => (await import('./Dorf')).DorfBox, null);
+/** The treasure chamber (24.12.2026); fetched ahead as soon as a chest waits. */
+const truheHolen = () => import('./Truhe');
+const TruheSeite = spaeter(async () => (await truheHolen()).TruheSeite, <main className="lq-app lq-nacht" aria-busy />);
 const HausInnenSeite = spaeter(async () => (await import('./HausInnen')).HausInnenSeite);
 const SchmiedeSeite = spaeter(async () => (await import('./Schmiede')).SchmiedeSeite);
 const HeldenpfadSeite = spaeter(async () => (await import('./Heldenpfad')).HeldenpfadSeite);
@@ -611,6 +615,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   // The fox invites to the village (28.11.2026): once per visit, whether the class has houses and the own plot is still
   // empty. Asked quietly: offline or without a village the fox simply says what it always says.
   const [dorfInfo, setDorfInfo] = useState<Dorf | null>(null);
+  const [klasseInfo, setKlasseInfo] = useState<KlasseAnsicht | null>(null);
   const umzugGefragt = useRef(false);
   useEffect(() => {
     if (screen.kind !== 'karte' || umzugGefragt.current || !daten) return;
@@ -647,12 +652,20 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const [zurueckTaste, setZurueckTaste] = useState(0);
   useZurueck(screen.kind !== 'karte', () => {
     if (screen.kind === 'runde' || screen.kind === 'geschichte') setZurueckTaste((t) => t + 1);
-    else if (screen.kind === 'zimmer') setScreen({ kind: 'klasse' });
+    else if (screen.kind === 'zimmer' || (screen.kind === 'schmiede' && screen.zurueck === 'klasse')) setScreen(insDorf(screen));
+    else if (screen.kind === 'klasse' && screen.blatt) setScreen({ ...screen, blatt: undefined, zelt: undefined });
+    else if (screen.kind === 'klasse' && screen.voll) setScreen({ ...screen, voll: false });
     else if (screen.kind === 'schmiede' || screen.kind === 'pfad') setScreen({ kind: screen.zurueck });
     else if (screen.kind === 'laden' || screen.kind === 'gutscheine') setScreen({ kind: 'held' });
     else if (screen.kind === 'truhe') setScreen({ kind: screen.zurueck });
     else setScreen({ kind: 'karte' });
   });
+
+  // The browser's full screen ends with the big village (and stays for the visits and the smithy opened from it).
+  const imVollbild = (screen.kind === 'klasse' || screen.kind === 'zimmer' || screen.kind === 'schmiede') && !!screen.voll;
+  useEffect(() => {
+    if (!imVollbild) vollbildAus();
+  }, [imVollbild]);
 
   const stand = daten?.stand;
   const allePakete = useMemo(() => Object.values(daten?.pakete ?? {}), [daten]);
@@ -686,7 +699,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   // View Transitions; where the browser has none, or with "Bewegung reduzieren", the page just changes.
   // Paket 1 of the Duolingo study on the child's side (docs/lernquest-duolingo.md), chosen in the Varianten-Labor on 06.12.2026.
   const fuchsSaetze = useVariante('fuchs-saetze', 'wachstum');
-  const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' | 'hinein' = 'vor') => {
+  const wechseln = (s: Screen, richtung: 'vor' | 'zurueck' | 'hinein' | 'heraus' = 'vor') => {
     if (typeof document.startViewTransition !== 'function' || ruhigAn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setScreen(s);
     document.documentElement.dataset.lqRichtung = richtung;
     document.startViewTransition(() => flushSync(() => setScreen(s)));
@@ -694,10 +707,17 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
 
   /** Into a round: it opens as a circle out of the place the child tapped (22.12.2026). */
   const hinein = (s: Screen) => {
+    ton('auf');
     const w = document.documentElement;
     w.style.setProperty('--tipp-x', `${letzterTipp.x}px`);
     w.style.setProperty('--tipp-y', `${letzterTipp.y}px`);
     wechseln(s, 'hinein');
+  };
+
+  /** Out of it again: the circle closes where the station was, or in the middle. */
+  const heraus = (s: Screen) => {
+    ton('zu');
+    wechseln(s, 'heraus');
   };
 
   // A new page starts at its top, the map at the current station (not where the page before was scrolled to).
@@ -733,6 +753,13 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   useEffect(() => {
     if (boss) void bossHolen().catch(() => {});
   }, [boss]);
+  const truheWartet = !!stand && stand.truhen > 0;
+  useEffect(() => {
+    if (!truheWartet) return;
+    // After the map has come up, so it does not take anything from the start.
+    const u = window.setTimeout(() => void truheHolen().catch(() => {}), 1500);
+    return () => window.clearTimeout(u);
+  }, [truheWartet]);
   const langsam = useLangsam(!daten && !offline);
   if (!daten || !stand) {
     return (
@@ -889,7 +916,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         stand={stand}
         herzen={HERZEN + bonusMit(stand.avatar, stand.talente).herz}
         titel={screen.willkommen ? 'Deine erste Runde' : screen.stunde && daten.pakete[screen.stunde] ? `Station ${daten.pakete[screen.stunde].nummer} · ${daten.pakete[screen.stunde].titel}` : screen.meilenstein ? `Wächter · ${screen.meilenstein.titel}` : screen.training ? 'Training · ohne Belohnung' : 'Wiederholen'}
-        onAbbruch={() => setScreen({ kind: 'karte' })}
+        onAbbruch={() => heraus({ kind: 'karte' })}
         onFertig={(st, r, e, l) => {
           if (screen.training) return trainingFertig(e);
           // A round of „Wiederholen“ (not the Meilenstein or the welcome, also sent without a lesson): counts for the daily limit.
@@ -917,8 +944,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         tag={heute()}
         herzen={HERZEN + bonusMit(stand.avatar, stand.talente).herz}
         zurueck={zurueckTaste}
-        onAbbruch={() => setScreen({ kind: 'karte' })}
-        onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'karte' })}
+        onAbbruch={() => heraus({ kind: 'karte' })}
+        onTruhe={() => hinein({ kind: 'truhe', zurueck: 'karte' })}
         onMelden={(e, l, fertigErzaehlt) => {
           merkeWiederholt(heute(), Object.keys(l).length);
           const m: Meldung = {
@@ -1106,8 +1133,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         naechsteRunde={p && offeneRunde !== undefined ? () => starte(p, offeneRunde) : undefined}
         weiter={schritt.art === 'warten' ? undefined : { text: `Weiter: ${ansage(schritt, () => 'Wächter').titel}`, los: () => schrittTun(schritt, lage, tun) }}
         tagFertig={tagesWeg(stand.aufgaben, heuteTag).fertig === 3}
-        onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'karte' })}
-        onKarte={() => setScreen({ kind: 'karte' })}
+        onTruhe={() => hinein({ kind: 'truhe', zurueck: 'karte' })}
+        onKarte={() => heraus({ kind: 'karte' })}
       />
     );
   }
@@ -1123,7 +1150,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
       : 'Abmelden? Zum Weiterspielen brauchst du wieder Klassencode, Namen und PIN.';
     if (window.confirm(frage)) onSignOut();
   };
-  const bossOeffnen = () => boss && setScreen({ kind: 'boss', id: boss.id });
+  const bossOeffnen = () => boss && hinein({ kind: 'boss', id: boss.id });
   const marke = (n: number, text: string) =>
     n > 0 && (
       <span className="lq-zahl">
@@ -1147,9 +1174,10 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
       {reiter('klasse', 'Klasse', SymbolKlasse, { kind: 'klasse' }, marke(umzug ? 1 : 0, ' Platz im Dorf ist frei für dich'))}
     </nav>
   );
-  const rahmen = (seite: React.ReactNode) => (
-    <main className="lq-app lq-mit-leiste">
-      <Kopf daten={daten} offline={offline} onSignOut={abmeldenFragen} />
+  /** `dorf`: the village fills the page between the bars, `voll`: without them. */
+  const rahmen = (seite: React.ReactNode, art?: 'dorf' | 'voll') => (
+    <main className={`lq-app lq-mit-leiste ${art ? 'lq-ist-dorf' : ''}`}>
+      {art !== 'voll' && <Kopf daten={daten} offline={offline} onSignOut={abmeldenFragen} />}
       {boss && (
         <button type="button" className="lq-boss-band" onClick={bossOeffnen}>
           <BossBild boss={boss.boss} size={56} />
@@ -1165,7 +1193,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
       <div className="lq-inhalt" ref={inhalt}>
         {seite}
       </div>
-      {leiste}
+      {art !== 'voll' && leiste}
     </main>
   );
 
@@ -1182,21 +1210,21 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
             </button>
           </div>
           <div className="lq-inhalt" ref={inhalt}>
-            <HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={(wo) => wechseln({ kind: 'laden', ...wo })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} />
+            <HeldSeite daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => hinein({ kind: 'truhe', zurueck: 'held' })} onLaden={(wo) => wechseln({ kind: 'laden', ...wo })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} />
           </div>
         </main>
       );
     }
-    return rahmen(<HeldSeite key={screen.fach ?? ''} startFach={screen.fach} daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} onLaden={(wo) => wechseln({ kind: 'laden', ...wo })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} onPfad={() => wechseln({ kind: 'pfad', zurueck: 'held' })} onSchmiede={() => wechseln({ kind: 'schmiede', platz: dorfInfo?.haeuser?.ich ?? null, zurueck: 'held' })} />);
+    return rahmen(<HeldSeite key={screen.fach ?? ''} startFach={screen.fach} daten={daten} aktion={aktion} setStand={setStand} onTruhe={() => hinein({ kind: 'truhe', zurueck: 'held' })} onLaden={(wo) => wechseln({ kind: 'laden', ...wo })} onGutscheine={() => wechseln({ kind: 'gutscheine' })} onPfad={() => wechseln({ kind: 'pfad', zurueck: 'held' })} onSchmiede={() => wechseln({ kind: 'schmiede', platz: dorfInfo?.haeuser?.ich ?? null, zurueck: 'held' })} />);
   }
   if (screen.kind === 'pfad') {
-    return rahmen(<HeldenpfadSeite stand={stand} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: screen.zurueck }, 'zurueck')} onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'held' })} />);
+    return rahmen(<HeldenpfadSeite stand={stand} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: screen.zurueck }, 'zurueck')} onTruhe={() => hinein({ kind: 'truhe', zurueck: 'held' })} />);
   }
   if (screen.kind === 'schmiede') {
-    return rahmen(<SchmiedeSeite stand={stand} aktion={aktion} setStand={setStand} platz={screen.platz} zurueck={screen.zurueck === 'held' ? 'Zum Helden' : 'Zum Dorf'} onZurueck={() => wechseln({ kind: screen.zurueck }, 'zurueck')} />);
+    return rahmen(<SchmiedeSeite stand={stand} aktion={aktion} setStand={setStand} platz={screen.platz} zurueck={screen.zurueck === 'held' ? 'Zum Helden' : 'Zum Dorf'} onZurueck={() => wechseln(screen.zurueck === 'klasse' ? insDorf(screen) : { kind: 'held' }, 'zurueck')} />);
   }
   if (screen.kind === 'zimmer') {
-    return rahmen(<HausInnenSeite key={screen.platz} platz={screen.platz} stand={stand} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'klasse' }, 'zurueck')} />);
+    return rahmen(<HausInnenSeite key={screen.platz} platz={screen.platz} stand={stand} pakete={Object.values(daten.pakete)} aktion={aktion} setStand={setStand} onZurueck={() => wechseln(insDorf(screen), 'zurueck')} />);
   }
   if (screen.kind === 'gutscheine') {
     return rahmen(<GutscheineSeite daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held' }, 'zurueck')} />);
@@ -1205,12 +1233,14 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     return rahmen(<LadenSeite start={screen.slot} daten={daten} aktion={aktion} setStand={setStand} onZurueck={() => wechseln({ kind: 'held', fach: screen.fach }, 'zurueck')} />);
   }
   if (screen.kind === 'ueben') {
+    const hier = regionen.find((r) => r.stationen.some((s) => s.zustand === 'aktuell')) ?? regionen.at(-1);
     return rahmen(
       <UebenSeite
         ansicht={screen.ansicht}
         setAnsicht={(ansicht) => setScreen({ kind: 'ueben', ansicht })}
         kind={sitzung.kind}
         stand={stand}
+        welt={hier ? weltVon(hier.id, hier.nummer).id : 'wiese'}
         pakete={pakete}
         dran={dueCount}
         morgen={morgen}
@@ -1219,7 +1249,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         schwer={schwer}
         wiederholen={() => wiederholen()}
         trainieren={trainieren}
-        onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'karte' })}
+        onTruhe={() => hinein({ kind: 'truhe', zurueck: 'karte' })}
         abenteuer={stand.quests && <AbenteuerKarten stand={stand} tag={heuteTag} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} onPfad={() => wechseln({ kind: 'pfad', zurueck: 'held' })} />}
       />,
     );
@@ -1242,12 +1272,31 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
     return rahmen(
       <KlasseSeite
         aktion={aktion}
-        dorfAn={!!dorfInfo?.an}
+        klasse={daten.klasse}
+        zuletzt={klasseInfo}
+        onAnsicht={setKlasseInfo}
         aufgabe={<KlassenAufgabeBox stand={stand} />}
-        dorf={(mitschueler) => (
-          <DorfBox aktion={aktion} stand={stand} setStand={setStand} mitschueler={mitschueler} zeltStart={!!screen.zelt} hausStart={!!screen.haus} onDorf={setDorfInfo} onZimmer={(platz) => hinein({ kind: 'zimmer', platz })} onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse' })} onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })} />
+        dorf={(seite) => (
+          <DorfBox
+            {...seite}
+            aktion={aktion}
+            stand={stand}
+            setStand={setStand}
+            zuletzt={dorfInfo}
+            onDorf={setDorfInfo}
+            bei={screen.bei}
+            voll={screen.voll}
+            onVoll={(voll) => setScreen({ ...screen, voll })}
+            blatt={screen.blatt}
+            onBlatt={(blatt) => setScreen({ ...screen, blatt, zelt: undefined })}
+            zeltStart={screen.zelt}
+            onZimmer={(platz) => hinein({ kind: 'zimmer', platz, voll: screen.voll })}
+            onSchmiede={(platz) => hinein({ kind: 'schmiede', platz, zurueck: 'klasse', voll: screen.voll })}
+            onQuest={(quest) => hinein({ kind: 'geschichte', quest, nr: Date.now() })}
+          />
         )}
       />,
+      dorfInfo?.an ? (screen.voll ? 'voll' : 'dorf') : undefined,
     );
   }
 
@@ -1273,8 +1322,8 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const knoepfe: KartenKnopf[] = [];
   if (abenteuer?.quest) knoepfe.push({ id: 'geschichte', text: `Kapitel ${abenteuer.kapitel}`, lang: `Geschichte, Kapitel ${abenteuer.kapitel}: ${abenteuer.quest.titel}`, bild: <SymbolBuch groesse={38} />, tun: tun.geschichte });
   if (abenteuer?.belohnungen) knoepfe.push({ id: 'pfad', text: 'Pfad', lang: `Heldenpfad: ${mitZahl(abenteuer.belohnungen, 'Belohnung wartet', 'Belohnungen warten')}`, bild: <SymbolStufe groesse={38} />, zahl: abenteuer.belohnungen, tun: () => wechseln({ kind: 'pfad', zurueck: 'karte' }) });
-  if (umzug) knoepfe.push({ id: 'dorf', text: 'Zelt', lang: 'Dein Platz im Dorf ist frei: Stell dein Zelt auf', bild: <SymbolHaus groesse={38} />, zahl: 1, tun: () => setScreen({ kind: 'klasse', zelt: true }) });
-  else if (ausbau !== null && ausbau === ausbauZeigen) knoepfe.push({ id: 'dorf', text: 'Ausbau', lang: `Dein Haus kann wachsen: ${HAUS_MIT_ARTIKEL[ausbau]} für ${HAUS_STUFEN[ausbau].preis} Münzen`, bild: <SymbolHaus groesse={38} />, tun: () => setScreen({ kind: 'klasse', haus: true }) });
+  if (umzug) knoepfe.push({ id: 'dorf', text: 'Zelt', lang: 'Dein Platz im Dorf ist frei: Stell dein Zelt auf', bild: <SymbolHaus groesse={38} />, zahl: 1, tun: () => setScreen({ kind: 'klasse', blatt: 'haus', zelt: true }) });
+  else if (ausbau !== null && ausbau === ausbauZeigen) knoepfe.push({ id: 'dorf', text: 'Ausbau', lang: `Dein Haus kann wachsen: ${HAUS_MIT_ARTIKEL[ausbau]} für ${HAUS_STUFEN[ausbau].preis} Münzen`, bild: <SymbolHaus groesse={38} />, tun: () => setScreen({ kind: 'klasse', blatt: 'haus' }) });
 
   return (
     <main className="lq-app lq-mit-leiste lq-ist-karte">
@@ -1293,7 +1342,7 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
         boss={boss}
         onBoss={bossOeffnen}
         knoepfe={knoepfe}
-        onTruhe={() => setScreen({ kind: 'truhe', zurueck: 'karte' })}
+        onTruhe={() => hinein({ kind: 'truhe', zurueck: 'karte' })}
         tun={tun}
         inhalt={inhalt}
       />
