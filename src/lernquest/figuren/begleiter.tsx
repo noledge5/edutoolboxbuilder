@@ -2,9 +2,11 @@
 // Each pet is drawn around (0, 0) = the ground under its feet and faces RIGHT. Few big flat shapes (8-14 per pet,
 // face included), chibi build (big head, small body), no outline: `flaeche` fills and strokes in its own colour
 // (docs/design/prinzipien.md). Light animals get a hard `tief` shadow shape down right so they read on cream.
+import { useContext } from 'react';
 import type { ReactNode } from 'react';
 import type { Item } from './typen';
 import { Flaeche, ovalPfad } from './flaeche';
+import { TierAugenZu } from './leben';
 import { flaeche, P, STRICH } from './stil';
 import { Funkeln, stern } from './zeichnen';
 
@@ -35,8 +37,11 @@ const rr = (x: number, y: number, w: number, h: number, r: number) =>
 
 /** Eye (Held 4, 27.11.2026): white with a dark pupil looking the way the pet faces (right), no shine. `dunkel`: the
  *  older flat dark eye, for pets whose fur is as light as the white of the eye. */
-const Auge = ({ x, y, r = 4.6, dunkel = false }: { x: number; y: number; r?: number; dunkel?: boolean }) =>
-  dunkel ? (
+const Auge = ({ x, y, r = 4.6, dunkel = false }: { x: number; y: number; r?: number; dunkel?: boolean }) => {
+  // Blinking (leben.ts): beside its hero the companion shuts its eyes now and then; its icon keeps them open.
+  const zu = useContext(TierAugenZu);
+  if (zu) return <path d={`M${x - r * 1.2} ${y} Q${x} ${y + r * 1.1} ${x + r * 1.2} ${y}`} fill="none" stroke={P.auge} strokeWidth={Math.max(2.4, r * 0.6)} strokeLinecap="round" />;
+  return dunkel ? (
     <ellipse cx={x} cy={y} rx={r} ry={r * 1.15} fill={P.auge} />
   ) : (
     <g>
@@ -44,6 +49,7 @@ const Auge = ({ x, y, r = 4.6, dunkel = false }: { x: number; y: number; r?: num
       <ellipse cx={x + r * 0.35} cy={y + r * 0.2} rx={r * 0.85} ry={r * 1.0} fill={P.auge} />
     </g>
   );
+};
 const Backe = ({ x, y, rx = 4.2, ry = 2.7 }: { x: number; y: number; rx?: number; ry?: number }) => (
   <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={P.backe} opacity={0.6} />
 );

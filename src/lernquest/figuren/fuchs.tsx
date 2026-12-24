@@ -52,7 +52,9 @@ function arm(seite: 'l' | 'r'): Teil {
 // expressions, thick brows; the cream mask sits below the eyes. No shine (rule of 12.11.).
 const FAUGE_Y = 86;
 const FAUGEN = [78, 122];
-function Augen({ gesicht, augenZu }: Stand) {
+/** How far a layer of the head slides with the glance, as on the hero (held.tsx `dreh`). */
+const dreh = ({ blick }: Stand, x: number, y: number) => (blick && (blick[0] || blick[1]) ? `translate(${(blick[0] * x).toFixed(2)} ${(blick[1] * y).toFixed(2)})` : undefined);
+function Augen({ gesicht, augenZu, blick = [0, 0] }: Stand) {
   const Y = FAUGE_Y;
   const linie = { fill: 'none', stroke: P.auge, strokeWidth: 6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   if (gesicht === 'jubel')
@@ -78,7 +80,9 @@ function Augen({ gesicht, augenZu }: Stand) {
         ))}
       </g>
     );
-  const [bx, by] = gesicht === 'denken' ? [3, -4] : gesicht === 'traurig' ? [0, 4] : gesicht === 'staunen' ? [0, 0] : [1.5, 2];
+  const [ax, ay] = gesicht === 'denken' ? [3, -4] : gesicht === 'traurig' ? [0, 4] : gesicht === 'staunen' ? [0, 0] : [1.5, 2];
+  const bx = Math.min(6, Math.max(-6, ax + blick[0] * 5));
+  const by = Math.min(6.5, Math.max(-6.5, ay + blick[1] * 5));
   const rx = gesicht === 'staunen' ? 13.5 : 12.5;
   const ry = gesicht === 'staunen' ? 16.5 : 15;
   return (
@@ -159,6 +163,8 @@ function Ohr({ d, spitze }: { d: string; spitze: string }) {
 const schwanz: Teil = {
   id: 'schwanz',
   drehpunkt: [124, 190],
+  // The brush trails every movement of the body.
+  lose: { um: [124, 190], grad: 1.1, max: 14, haengen: 0.3, takt: 1.8 },
   zeichnung: () => (
     <g>
       <path d="M120 200 C154 204 184 176 182 138 C181 116 170 102 160 98 C164 128 152 160 120 174 Z" {...flaeche(P.fell)} />
@@ -219,11 +225,13 @@ const kopf: Teil = {
       <path d="M163 86 L174 100 L159 104 C151 124 128 136 100 136 C126 128 146 114 152 90 Q158 86 163 86 Z" {...flaeche(P.fellTief)} opacity={0.35} />
       {/* Cream muzzle below the eyes, so the white eyes sit on the fur */}
       <path d="M100 102 C116 102 134 105 151 108 C143 126 124 134 100 134 C76 134 57 126 49 108 C66 105 84 102 100 102 Z" fill={P.creme} />
-      <Brauen {...s} />
-      <Augen {...s} />
-      <path d="M90 106 Q100 100 110 106 Q106 115 100 116 Q94 115 90 106 Z" fill={P.auge} />
-      <g transform="translate(0 3)">
-        <Mund {...s} />
+      <g transform={dreh(s, 4, 2)}>
+        <Brauen {...s} />
+        <Augen {...s} />
+        <path d="M90 106 Q100 100 110 106 Q106 115 100 116 Q94 115 90 106 Z" fill={P.auge} transform={dreh(s, 4, 1.5)} />
+        <g transform="translate(0 3)">
+          <Mund {...s} />
+        </g>
       </g>
       {s.gesicht === 'traurig' && <path d="M134 100 q4 6 0 9 q-4 -3 0 -9 Z" fill={P.blauHell} stroke={P.blauTief} strokeWidth={1.5} />}
     </g>
@@ -250,7 +258,7 @@ export const FUCHS: Figur = {
   teile: [schwanz, koerper, arm('l'), arm('r'), kragen, kopf],
   posen,
   gesichter: ['froh', 'lachen', 'jubel', 'denken', 'sanft', 'staunen', 'traurig', 'au'],
-  animationen: ['atmen', 'winken', 'huepfen', 'jubeln', 'staunen', 'seufzen', 'nicken', 'kopfschuetteln', 'wedeln', 'treffer'],
+  animationen: ['atmen', 'umschauen', 'winken', 'huepfen', 'jubeln', 'staunen', 'seufzen', 'nicken', 'kopfschuetteln', 'wedeln', 'treffer'],
   extras: {
     herz: ({ zeit }) => {
       const s = 1 + Math.max(0, Math.sin(zeit * 5)) * 0.08;

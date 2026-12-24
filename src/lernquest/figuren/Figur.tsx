@@ -4,8 +4,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { ANIMATIONEN } from './animationen';
-import { RUHE, UEBERGANG, mischeStellungen, stellung, transform } from './bewegung';
-import type { Stellung } from './bewegung';
+import { blinzelt, RUHE, UEBERGANG, mischeStellungen, stellung, transform } from './bewegung';
+import type { Lage, Stellung } from './bewegung';
+import { TierAugenZu } from './leben';
 import { P, SELTEN_FARBE } from './stil';
 import type { Animation, Figur, Item, Pose, Punkt, Teil } from './typen';
 
@@ -93,6 +94,7 @@ interface Kontext {
   st: Stellung;
   items: Item[];
   hilfen: Hilfen;
+  figur: Figur;
 }
 
 function Punktmarke({ p, farbe, gross = false }: { p: Punkt; farbe: string; gross?: boolean }) {
@@ -103,31 +105,45 @@ function Punktmarke({ p, farbe, gross = false }: { p: Punkt; farbe: string; gros
  *  disappears behind the big head; they still follow the arm. Everything else sits with its part. */
 export const ganzVorne = (i: Item) => !i.hinten && i.platz.startsWith('hand');
 
-/** The transform of an item on its anchor: the part may move or scale particular items (`ankerLage`, `ankerSkala`). */
-function lageVon(teil: Teil, platz: string, anker: Punkt, i: Item): string {
+/** The transform of an item on its anchor: the part may move or scale particular items (`ankerLage`, `ankerSkala`); the
+ *  move and the swing (`lage`) turn it around the anchor, like a wrist or a loose hat. */
+function lageVon(teil: Teil, platz: string, anker: Punkt, i: Item, lage?: Lage): string {
   const l = teil.ankerLage?.(i);
   const [x, y] = l?.p ?? anker;
   const s = l?.s ?? teil.ankerSkala?.[platz];
-  return `translate(${x} ${y})${s && s !== 1 ? ` scale(${Math.round(s * 1000) / 1000})` : ''}${i.imGriff ? ` ${i.imGriff}` : ''}`;
+  const w = lage && transform(lage, NULL);
+  return `translate(${x} ${y})${w ? ` ${w}` : ''}${s && s !== 1 ? ` scale(${Math.round(s * 1000) / 1000})` : ''}${i.imGriff ? ` ${i.imGriff}` : ''}`;
+}
+const NULL: Punkt = [0, 0];
+
+/** Where a part stands in this frame: with its group, like the part it follows, and swinging by itself. */
+function teilTransform(teil: Teil, k: Kontext): string | undefined {
+  const g = teil.gruppe ? k.figur.gruppen?.[teil.gruppe] : undefined;
+  const reihe = [
+    g && transform(k.st.teile[teil.gruppe!] ?? RUHE, g),
+    transform(k.st.teile[teil.wie ?? teil.id] ?? RUHE, teil.drehpunkt),
+    teil.wie && k.st.teile[teil.id] && transform(k.st.teile[teil.id], teil.lose?.um ?? teil.drehpunkt),
+  ].filter(Boolean);
+  return reihe.length ? reihe.join(' ') : undefined;
 }
 
 /** A part with its children. `oben`: the second pass, only the transforms and the items held in front. */
 function TeilG({ teil, k, oben = false }: { teil: Teil; k: Kontext; oben?: boolean }): ReactNode {
-  const lage = k.st.teile[teil.wie ?? teil.id] ?? RUHE;
-  const stand = { gesicht: k.st.gesicht, augenZu: k.st.augenZu, zeit: k.st.zeit };
+  const stand = { gesicht: k.st.gesicht, augenZu: k.st.augenZu, zeit: k.st.zeit, blick: k.st.blick };
+  const wo = teilTransform(teil, k);
   const amAnker = (hinten: boolean) =>
     Object.entries(teil.anker ?? {}).flatMap(([platz, [ax, ay]]) =>
       k.items
-        .filter((i) => i.platz === platz && !!i.hinten === hinten && ganzVorne(i) === oben)
+        .filter((i) => i.platz === platz && !!i.hinten === hinten && ganzVorne(i) === oben && !k.figur.nebenan?.includes(platz))
         .map((i) => (
-          <g key={i.id} transform={lageVon(teil, platz, [ax, ay], i)} data-item={i.id}>
+          <g key={i.id} transform={lageVon(teil, platz, [ax, ay], i, k.st.teile[platz])} data-item={i.id}>
             {i.zeichnung(k.st.zeit)}
           </g>
         )),
     );
   if (oben)
     return (
-      <g transform={transform(lage, teil.drehpunkt)}>
+      <g transform={wo}>
         {teil.kinder?.map((c) => (
           <TeilG key={c.id} teil={c} k={k} oben />
         ))}
@@ -136,7 +152,7 @@ function TeilG({ teil, k, oben = false }: { teil: Teil; k: Kontext; oben?: boole
       </g>
     );
   return (
-    <g data-teil={teil.id} transform={transform(lage, teil.drehpunkt)}>
+    <g data-teil={teil.id} transform={wo}>
       {amAnker(true)}
       {teil.zeichnung(stand)}
       {teil.kinder?.map((c) => (
@@ -147,6 +163,30 @@ function TeilG({ teil, k, oben = false }: { teil: Teil; k: Kontext; oben?: boole
       {k.hilfen.anker && Object.values(teil.anker ?? {}).map((a, i) => <Punktmarke key={i} p={a} farbe={P.rot} gross />)}
     </g>
   );
+}
+
+/** What stands beside the figure on its own feet (`Figur.nebenan`: the companion), in front of it, each on its own shadow:
+ *  it hops after the figure instead of being glued to it, breathes and blinks in its own time (24.12.2026). */
+function Nebenan({ k, lebendig }: { k: Kontext; lebendig: boolean }): ReactNode {
+  return (k.figur.nebenan ?? []).flatMap((platz) => {
+    const traeger = k.figur.teile.find((t) => t.anker?.[platz]);
+    if (!traeger) return [];
+    const [x, y] = traeger.anker![platz];
+    const lage = k.st.teile[platz];
+    const s = traeger.ankerSkala?.[platz] ?? 1;
+    const hoch = Math.max(0, -(lage?.schieben[1] ?? 0));
+    const auf = Math.max(0.6, 1 - hoch / 60);
+    return k.items
+      .filter((i) => i.platz === platz)
+      .map((i) => (
+        <g key={i.id}>
+          <ellipse cx={x + (lage?.schieben[0] ?? 0)} cy={y} rx={Math.min(30, i.rahmen[2] * 0.4) * s * auf} ry={4.5 * auf} fill={P.schatten} opacity={0.16 * auf} />
+          <g transform={lageVon(traeger, platz, [x, y], i, lage)} data-item={i.id}>
+            <TierAugenZu.Provider value={lebendig && blinzelt(k.st.zeit + 1.9)}>{i.zeichnung(k.st.zeit)}</TierAugenZu.Provider>
+          </g>
+        </g>
+      ));
+  });
 }
 
 export interface FigurBildProps {
@@ -161,6 +201,8 @@ export interface FigurBildProps {
   zeit?: number;
   /** Blinks by itself (default on). */
   lebendig?: boolean;
+  /** Where it looks (−1 … 1 to the right and down); missing = as the move says, or around by itself. */
+  blick?: Punkt;
   items?: Item[];
   /** Width in px; the height follows the figure. */
   breite?: number;
@@ -171,12 +213,12 @@ export interface FigurBildProps {
   className?: string;
 }
 
-export function FigurBild({ figur, pose, animation, danach, zeit, lebendig = true, items = [], breite = 160, hilfen = {}, spiegeln = false, titel, className }: FigurBildProps) {
+export function FigurBild({ figur, pose, animation, danach, zeit, lebendig = true, blick, items = [], breite = 160, hilfen = {}, spiegeln = false, titel, className }: FigurBildProps) {
   const po: Pose = typeof pose === 'object' ? pose : (figur.posen[pose ?? ''] ?? Object.values(figur.posen)[0]);
   const anim = typeof animation === 'object' ? animation : animation ? ANIMATIONEN[animation] : undefined;
   const nach = danach ? ANIMATIONEN[danach] : undefined;
   const still = ruhig();
-  const schluessel = `${po.name}|${anim?.id ?? ''}`;
+  const schluessel = `${po.name}|${anim?.id ?? ''}|${blick ?? ''}`;
   // Keeps the clock running while a blend is under way, even for a figure that otherwise stands still.
   const [blendet, setBlendet] = useState(false);
   const eigeneUhr = zeit === undefined && !still && (lebendig || !!anim || !!nach || blendet);
@@ -188,14 +230,16 @@ export function FigurBild({ figur, pose, animation, danach, zeit, lebendig = tru
   const uhr = useZeit(eigeneUhr, 1, anim?.id, () => !sichtbar.current, Math.max(UEBERGANG, ende === Infinity ? 0 : ende) + 0.1);
   const jetzt = zeit ?? uhr;
   const [aktiv, t] = nach && jetzt >= ende ? [nach, jetzt - ende] : [anim, jetzt];
-  const roh = stellung(po, { animation: aktiv, zeit: t, lebendig: lebendig && (zeit !== undefined || eigeneUhr) });
+  const lebt = lebendig && (zeit !== undefined || eigeneUhr);
+  const roh = stellung(po, { animation: aktiv, zeit: t, lebendig: lebt, figur, vorher: aktiv === nach ? anim : undefined, blick });
   const { st, laeuft } = useUebergang(roh, schluessel, zeit === undefined && !still);
   useEffect(() => {
     if (laeuft !== blendet) setBlendet(laeuft);
   }, [laeuft, blendet]);
-  const k: Kontext = { st, items, hilfen };
+  const k: Kontext = { st, items, hilfen, figur };
   const vorne = new Set(st.vorne);
-  const teile = [...figur.teile.filter((t) => !vorne.has(t.id)), ...figur.teile.filter((t) => vorne.has(t.id))];
+  const hinten = new Set(st.hinten);
+  const teile = [...figur.teile.filter((t) => hinten.has(t.id)), ...figur.teile.filter((t) => !vorne.has(t.id) && !hinten.has(t.id)), ...figur.teile.filter((t) => vorne.has(t.id))];
   const [gw, gh] = figur.groesse;
   const [bx, by] = figur.boden;
   // The shadow shrinks when the figure is lifted.
@@ -226,6 +270,7 @@ export function FigurBild({ figur, pose, animation, danach, zeit, lebendig = tru
             <g key={e}>{figur.extras?.[e]?.({ gesicht: st.gesicht, augenZu: st.augenZu, zeit: st.zeit })}</g>
           ))}
         </g>
+        {figur.nebenan && <Nebenan k={k} lebendig={lebt} />}
         {hilfen.drehpunkte && <Punktmarke p={figur.boden} farbe={P.gruen} gross />}
       </g>
     </svg>

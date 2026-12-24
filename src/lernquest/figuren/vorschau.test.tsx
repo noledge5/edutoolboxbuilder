@@ -1,12 +1,13 @@
 // A quick look at drawings without the workshop: writes a page and a screenshot (Playwright) of one group.
 // Runs only when asked:  VORSCHAU=<ordner> VORSCHAU_TEIL=<kopf|werkzeug|begleiter|hintergrund|held|fuchs|eigen|dorf|karte|alles> [VORSCHAU_ITEM=<hut-id>] npx vitest run src/lernquest/figuren/vorschau
+// Film strips of moves: VORSCHAU_TEIL=film VORSCHAU_NUR=<move>,<move> [VORSCHAU_ITEM=<id>,<id> worn] [VORSCHAU_KLEID=<id>]
 // VORSCHAU_NUR=<id>,<id> keeps only these items, backgrounds, figures (all poses) and, with VORSCHAU_TEIL=held, parts.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { AUGEN_ARTEN, FIGUREN, FigurBild, FRISUR_ARTEN, held, ITEMS, ItemBild, KLEIDUNG, MUND_ARTEN, WAECHTER } from '.';
+import { ANIMATIONEN, AUGEN_ARTEN, FIGUREN, FigurBild, FRISUR_ARTEN, held, ITEMS, ItemBild, KLEIDUNG, MUND_ARTEN, WAECHTER } from '.';
 import { MoebelBild, hatBild, RaumBild } from './moebel';
 import { MOEBEL, START_RAUM } from '../moebel';
 import { DORF_GEBAEUDE } from '../dorf';
@@ -89,7 +90,7 @@ it.skipIf(!ziel)(
         );
       }
     }
-    if (teil !== 'hintergrund' && teil !== 'held' && teil !== 'dorf' && teil !== 'karte')
+    if (teil !== 'hintergrund' && teil !== 'held' && teil !== 'dorf' && teil !== 'karte' && teil !== 'film')
       for (const i of items) {
         const f = traeger(i);
         teile.push(
@@ -106,7 +107,23 @@ it.skipIf(!ziel)(
     if (teil === 'held' || teil === 'fuchs' || teil === 'alles')
       for (const f of FIGUREN.filter((x) => (nur ? nur.includes(x.id) : teil === 'fuchs' ? x.id === 'fuchs' : x.art === 'held')))
         for (const p of Object.keys(f.posen))
-          teile.push(`<figure>${renderToStaticMarkup(<FigurBild figur={f} pose={p} zeit={0} lebendig={false} breite={200} />)}<figcaption>${f.id} · ${p}</figcaption></figure>`);
+          teile.push(`<figure>${renderToStaticMarkup(<FigurBild figur={f} pose={p} zeit={0} lebendig={false} breite={200} items={ITEMS.filter((i) => process.env.VORSCHAU_ITEM?.split(',').includes(i.id))} />)}<figcaption>${f.id} · ${p}</figcaption></figure>`);
+    if (teil === 'film') {
+      const an = (process.env.VORSCHAU_ITEM ?? 'zauberhut,sternenschwert,katze').split(',');
+      const kleid = process.env.VORSCHAU_KLEID ?? 'tshirt';
+      const f = FIGUREN.find((x) => x.id === process.env.VORSCHAU_FIGUR) ?? held({ kleidung: kleid, frisur: process.env.VORSCHAU_HAAR ?? 'lang' });
+      const n = Number(process.env.VORSCHAU_BILDER ?? 12);
+      for (const id of nur ?? ['rennen']) {
+        const a = ANIMATIONEN[id];
+        const dauer = a.dauer * (a.wiederholen === 'immer' ? 1 : a.wiederholen) + (a.wiederholen === 'immer' ? 0 : 0.3);
+        const vor = a.wiederholen === 'immer' ? a.dauer * 4 : 0;
+        const bilder = Array.from({ length: n }, (_, i) => {
+          const zeit = vor + (dauer * i) / (a.wiederholen === 'immer' ? n : n - 1);
+          return `<div style="padding:26px 18px 6px;border-right:1px solid #eee">${renderToStaticMarkup(<FigurBild figur={f} animation={id} zeit={zeit} lebendig={false} items={ITEMS.filter((i) => an.includes(i.id))} breite={Number(process.env.VORSCHAU_BREITE ?? 150)} />)}<small>${(zeit - vor).toFixed(2)}</small></div>`;
+        });
+        teile.push(`<figure><div style="display:flex;flex-wrap:wrap">${bilder.join('')}</div><figcaption>${id} · ${a.dauer} s</figcaption></figure>`);
+      }
+    }
     if (teil === 'moebel') {
       teile.push(`<figure style="width:420px">${renderToStaticMarkup(<RaumBild innen={START_RAUM} n={5} />)}<figcaption>Zimmer am Anfang</figcaption></figure>`);
       for (const id of MOEBEL.map((m) => m.id).filter((x) => hatBild(x) && gewaehlt(x)))

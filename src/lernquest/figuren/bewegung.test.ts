@@ -1,7 +1,7 @@
 // The motion engine's smoothness: a curve through the keyframes, lagging tracks, per-segment curves and blends.
 import { describe, expect, it } from 'vitest';
 import { ANIMATIONEN } from './animationen';
-import { abtasten, mischeStellungen, spurPhase, stellung } from './bewegung';
+import { abtasten, mischeStellungen, nachschwung, spurPhase, stellung, tierLeben, umsehen } from './bewegung';
 import type { Animation } from './typen';
 
 const ende: Pick<Animation, 'wiederholen'> = { wiederholen: 1 };
@@ -107,8 +107,58 @@ describe('parts in front during a move (vorne)', () => {
   });
 });
 
+describe('follow-through (loose hair, cape, hat, held things, companions)', () => {
+  it('stands still when nothing moves, trails a push, swings past and calms down', () => {
+    expect(nachschwung(() => [5, 7], 3)).toEqual([0, 0]);
+    const ruck = (t: number): [number, number] => [t < 0 ? 0 : 20, 0];
+    const u = Array.from({ length: 200 }, (_, i) => nachschwung(ruck, i / 100)[0]);
+    expect(u[1]).toBeLessThan(-14); // just after the jerk it is still nearly where it was
+    expect(Math.max(...u)).toBeGreaterThan(2); // it swings past its place …
+    expect(Math.abs(u[199])).toBeLessThan(0.2); // … and rests
+  });
+
+  it('keeps a held thing upright in a raised hand, unless the move turns the wrist itself', async () => {
+    const { HELD } = await import('.');
+    const st = stellung(HELD.posen.jubeln, { figur: HELD });
+    const welt = st.teile['arm-r'].drehen + st.teile['unterarm-r'].drehen + st.teile['hand-rechts'].drehen;
+    expect(Math.abs(welt)).toBeLessThan(35);
+    expect(stellung(HELD.posen.stehen, { figur: HELD }).teile['hand-rechts']).toBeUndefined();
+    const schlag = stellung(HELD.posen.stehen, { figur: HELD, animation: ANIMATIONEN.schlag, zeit: 0.4 });
+    expect(schlag.teile['hand-rechts'].drehen).toBeGreaterThan(120);
+  });
+
+  it('lets the companion hop after its hero, not with it', async () => {
+    const { HELD } = await import('.');
+    const hoch = (z: number) => stellung(HELD.posen.stehen, { figur: HELD, animation: ANIMATIONEN.huepfen, zeit: z });
+    const gipfel = (f: (z: number) => number) => Array.from({ length: 80 }, (_, i) => i / 100).reduce((a, z) => (f(z) < f(a) ? z : a), 0);
+    const held = gipfel((z) => hoch(z).ganz.schieben[1]);
+    const tier = gipfel((z) => hoch(z).teile.begleiter.schieben[1]);
+    expect(tier - held).toBeGreaterThan(0.05);
+  });
+
+  it('swings on after the move when breathing takes over (danach)', async () => {
+    const { held } = await import('.');
+    const f = held({ kleidung: 'goldruestung' });
+    const gleich = stellung(f.posen.stehen, { figur: f, animation: ANIMATIONEN.atmen, vorher: ANIMATIONEN.ankommen, zeit: 0.02 }).teile.umhang.drehen;
+    const ohne = stellung(f.posen.stehen, { figur: f, animation: ANIMATIONEN.atmen, zeit: 0.02 }).teile.umhang.drehen;
+    expect(Math.abs(gleich)).toBeGreaterThan(Math.abs(ohne) + 0.3);
+  });
+
+  it('lives in small steps: looking around and the companion never jump', () => {
+    for (let i = 1; i < 60 * 40; i++) {
+      const [a, b] = [umsehen((i - 1) / 60), umsehen(i / 60)];
+      expect(Math.abs(b[0] - a[0])).toBeLessThan(0.12);
+      const [c, d] = [tierLeben((i - 1) / 60), tierLeben(i / 60)];
+      expect(Math.abs(d.schieben[1] - c.schieben[1])).toBeLessThan(1.8);
+      expect(Math.abs(d.strecken[1] - c.strecken[1])).toBeLessThan(0.09);
+    }
+  });
+});
+
 describe('every move at 60 frames a second', () => {
-  // No part jumps from one frame to the next: the largest step per frame stays small. "Treffer" is a deliberate shake.
+  // No part jumps from one frame to the next: the largest step per frame stays small. "Treffer" is a deliberate shake, a
+  // strike with the thing in the hand is the one fast thing.
+  const SCHNELL: Record<string, number> = { schlag: 27, zauber: 27 };
   it('moves in small steps', () => {
     const pose = { name: 'P', gesicht: 'froh' };
     for (const a of Object.values(ANIMATIONEN)) {
@@ -118,7 +168,7 @@ describe('every move at 60 frames a second', () => {
         const st = stellung(pose, { animation: a, zeit: i / 60 });
         expect(Math.abs(st.ganz.schieben[1] - vorher.ganz.schieben[1]), `${a.id} Bild ${i}`).toBeLessThan(4);
         expect(Math.abs(st.ganz.strecken[1] - vorher.ganz.strecken[1]), `${a.id} Bild ${i}`).toBeLessThan(0.06); // take-off and landing squash are quick on purpose (impact)
-        for (const [id, l] of Object.entries(st.teile)) expect(Math.abs(l.drehen - (vorher.teile[id]?.drehen ?? 0)), `${a.id}/${id} Bild ${i}`).toBeLessThan(16);
+        for (const [id, l] of Object.entries(st.teile)) expect(Math.abs(l.drehen - (vorher.teile[id]?.drehen ?? 0)), `${a.id}/${id} Bild ${i}`).toBeLessThan(SCHNELL[a.id] ?? 16);
         vorher = st;
       }
     }

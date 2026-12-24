@@ -52,7 +52,7 @@ export const HELD_AUSSCHNITT = {
 } as const;
 
 /** How far the hero rises in a move (figure units), so a jump is not cut off at the top. */
-const SPRUNG: Record<string, number> = { jubeln: 22, huepfen: 30 };
+const SPRUNG: Record<string, number> = { jubeln: 22, huepfen: 30, wirbel: 30, rennen: 14, stolpern: 16, recken: 14, schlag: 24, zauber: 20 };
 
 /** A crop of the hero made bigger when something reaches out of it (27.11.2026: tall hats, high hair and jumps were cut
  *  off at the top, companions at the left): it grows evenly, the hero keeps standing where it stood and gets a little
@@ -75,7 +75,7 @@ export function mitPlatz(ausschnitt: string, { oben, links }: { oben: number | n
 
 /** The whole hero on its background. `lebendig`: blinks and breathes (one clock per picture, so only where it is the
  *  main thing). `animation`: a move (figuren/animationen.ts); a living hero goes back to breathing after it. */
-export function HeldBild({ avatar, ausschnitt = HELD_AUSSCHNITT.ganz, className, lebendig = false, ohneHintergrund = false, pose, animation }: { avatar: Avatar; ausschnitt?: string; className?: string; lebendig?: boolean; ohneHintergrund?: boolean; pose?: string; animation?: string }) {
+export function HeldBild({ avatar, ausschnitt = HELD_AUSSCHNITT.ganz, className, lebendig = false, ohneHintergrund = false, pose, animation, blick }: { avatar: Avatar; ausschnitt?: string; className?: string; lebendig?: boolean; ohneHintergrund?: boolean; pose?: string; animation?: string; blick?: readonly [number, number] }) {
   const bg = ohneHintergrund ? undefined : HINTERGRUENDE.find((h) => h.id === angelegt(avatar, 'hintergrund')?.id);
   const items = itemsVon(avatar);
   const aussehen = aussehenVon(avatar);
@@ -84,8 +84,26 @@ export function HeldBild({ avatar, ausschnitt = HELD_AUSSCHNITT.ganz, className,
   return (
     <svg className={className} viewBox={r.vb} aria-hidden focusable="false" data-held="vektor">
       {bg && (r.k === 1 ? bg.zeichnung(0) : <g transform={`translate(${r.x} ${r.y}) scale(${r.k}) translate(${-r.ox} ${-r.oy})`}>{bg.zeichnung(0)}</g>)}
-      <FigurBild figur={held(aussehen)} items={items} breite={240} lebendig={lebendig} pose={pose} animation={animation ?? (lebendig ? 'atmen' : undefined)} danach={lebendig ? 'atmen' : undefined} />
+      <FigurBild figur={held(aussehen)} items={items} breite={240} lebendig={lebendig} pose={pose} animation={animation ?? (lebendig ? 'atmen' : undefined)} danach={lebendig ? 'atmen' : undefined} blick={blick} />
     </svg>
+  );
+}
+
+/** The hero as a figure on a stage (24.12.2026): nothing of it is cut off, so capes, swords and jumps reach out of its box,
+ *  and it has no background of its own. `danach`: what it does after the move (default breathing). */
+export function HeldFigur({ avatar, className, pose, animation, danach = 'atmen', blick, spiegeln, breite = 240, ohneTier = false }: { avatar: Avatar; className?: string; pose?: string; animation?: string; danach?: string; blick?: readonly [number, number]; spiegeln?: boolean; breite?: number; ohneTier?: boolean }) {
+  return (
+    <FigurBild
+      figur={held(aussehenVon(avatar))}
+      items={ohneTier ? itemsVon(avatar).filter((i) => i.platz !== 'begleiter') : itemsVon(avatar)}
+      breite={breite}
+      className={className}
+      pose={pose}
+      animation={animation ?? danach}
+      danach={danach}
+      blick={blick}
+      spiegeln={spiegeln}
+    />
   );
 }
 
