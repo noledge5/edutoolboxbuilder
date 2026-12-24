@@ -1299,14 +1299,14 @@ button.lqd-ware:active:not(:disabled) {
 .lqd-orte button {
   position: relative;
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--lq-a-1);
   min-width: 0;
   min-height: var(--lq-tippen-haupt);
-  padding: var(--lq-a-1) var(--lq-a-2);
+  padding: var(--lq-a-1);
   border: 0;
   border-radius: var(--lq-r-klein);
   background: none;
@@ -1330,7 +1330,16 @@ button.lqd-ware:active:not(:disabled) {
 @media (min-width: 700px) {
   .lqd-orte button {
     min-width: 104px;
+    padding-inline: var(--lq-a-3);
   }
+}
+/* „Leichter lesen“ on a narrow phone: larger letters, but no wider gaps between them where the words stand close. */
+.lq-leicht :is(.lqd-orte button, .lqd-leute small, .lqd-ziel) {
+  letter-spacing: 0;
+  word-spacing: 0;
+}
+.lq-leicht .lqd-leute {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
 }
 /* A phone on its side: little height, much width. */
 @media (max-height: 480px) {
@@ -1413,7 +1422,7 @@ button.lqd-ware:active:not(:disabled) {
   align-items: center;
   width: 100%;
   height: 100%;
-  padding: var(--lq-a-2);
+  padding: var(--lq-a-2) var(--lq-a-1);
   border: 0;
   border-radius: var(--lq-r-klein);
   background: var(--lq-grund);
@@ -1450,7 +1459,7 @@ button.lqd-ware:active:not(:disabled) {
   width: 56px;
   height: 56px;
 }
-.lqd-leute b {
+.lqd-leute :is(b, small) {
   max-width: 100%;
   overflow-wrap: anywhere;
 }

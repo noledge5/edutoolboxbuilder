@@ -1,7 +1,7 @@
 // The village as a stage (24.12.2026): it fills the page „Klasse“ between the bars, and on demand the whole screen – to push
 // around and to zoom with one or two fingers, the mouse, the wheel or the buttons. What the class page offers floats on it
 // (Dorf.tsx): the sign and the goals top left, the places at the bottom. Numbers in ../dorfblick.ts.
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { begrenzt, blick, scrollNach } from '../dorfblick';
 import { P } from '../figuren/stil';
 import { SymbolAmboss, SymbolBuch, SymbolHaus, SymbolHeld } from '../figuren/symbole';
@@ -76,7 +76,7 @@ export function DorfBuehne({
   /** At the bottom: a note, the places. */
   unten: ReactNode;
   steuer?: Ref<DorfBlick>;
-  /** The map, drawn `breite` units wide. */
+  /** The map, drawn `breite` units wide; the same function as long as nothing on it changes. */
   children: (breite: number) => ReactNode;
 }) {
   const feld = useRef<HTMLDivElement>(null);
@@ -289,11 +289,14 @@ export function DorfBuehne({
     return () => window.removeEventListener('keydown', taste);
   }, [gesperrt, voll, onVoll, zoomen]);
 
+  // Drawn anew only when the village or the width changes, not with every note, sheet or zoom step.
+  const bild = useMemo(() => children(mass.breite), [children, mass.breite]);
+
   return (
     <section className={`lqd-dorf ${voll ? 'ist-voll' : ''}`} style={{ background: P.wasser }}>
       <div className="lqd-feld" ref={feld} tabIndex={0} role="region" aria-label={`${name}, mit den Pfeiltasten verschieben`}>
         <div ref={blatt} data-breite={mass.breite}>
-          {children(mass.breite)}
+          {bild}
         </div>
       </div>
       <div className="lqd-oben">{oben}</div>
