@@ -263,22 +263,36 @@ async function laden(p) {
   await p.waitForTimeout(400);
 }
 
-/** Until the pages stand still: while the view travels, everything on them is scaled and measures too small. A view that
- *  never comes to rest is reported by the checks that follow. */
+/** Until the pages stand still: while the view travels, everything on them is scaled and measures too small. Counted in drawn
+ *  frames, not in time: a slow computer may draw none for a while. A view that never comes to rest is reported by the checks
+ *  that follow. */
 const steht = (p) =>
   p
-    .waitForFunction(
-      () => {
-        const k = window.__kamera?.();
-        const jetzt = JSON.stringify(k ?? null);
-        const ruhig = !k?.skaliert && window.__letzteKamera === jetzt;
-        window.__letzteKamera = jetzt;
-        return ruhig;
-      },
-      null,
-      { polling: 100, timeout: 3000 },
+    .evaluate(
+      () =>
+        new Promise((fertig) => {
+          const ende = performance.now() + 5000;
+          let alt = '';
+          let gleich = 0;
+          const bild = () => {
+            const k = window.__kamera();
+            const jetzt = JSON.stringify(k);
+            gleich = jetzt === alt && !k.skaliert ? gleich + 1 : 0;
+            alt = jetzt;
+            if (gleich >= 5 || performance.now() > ende) fertig();
+            else requestAnimationFrame(bild);
+          };
+          requestAnimationFrame(bild);
+        }),
     )
     .catch(() => {});
+
+/** „Breite einpassen“, until the page stands. */
+async function einpassen(p) {
+  await p.click('[data-werkzeug="einpassen"]');
+  await warte(p, 500);
+  await steht(p);
+}
 
 async function foto(p, schritt, voll = true) {
   const datei = join(ORDNER, `${p.__wo.replace(/ /g, '-')}-${schritt}.png`);
@@ -435,23 +449,23 @@ async function lauf(browser, name, pdfBytes) {
     const vorZoom = await p.evaluate(() => window.__kamera());
     await p.evaluate(({ x, y }) => window.__kneifen(x + 590, y + 400, 60, 150), f);
     await warte(p, 700);
+    await steht(p);
     const nachZoom = await p.evaluate(() => window.__kamera());
     pruefe(p.__wo, nachZoom.zoom > vorZoom.zoom * 1.8, `Zoomen mit zwei Fingern: ${vorZoom.zoom} → ${nachZoom.zoom}`);
     pruefe(p.__wo, !nachZoom.skaliert, 'nach dem Zoomen noch per CSS skaliert (unscharf)');
     const massstab = await p.evaluate(() => /scale\(([\d.]+)\)/.exec(document.querySelector('.ul-seite .ws-page').style.transform)?.[1]);
     pruefe(p.__wo, Math.abs(+massstab - nachZoom.zoom) < 0.01, `Blatt nicht neu gesetzt: scale ${massstab}, Zoom ${nachZoom.zoom}`);
     await foto(p, '07-gezoomt');
-    await p.click('[data-werkzeug="einpassen"]');
-    await warte(p, 600);
+    await einpassen(p);
     // the thumb first, the finger right after (report 18.12.: zooming did not work at all)
-    if (p.__wo.startsWith('ipad')) {
+    if (p.__wo.includes(' ipad')) {
       const vorD = await p.evaluate(() => window.__kamera());
       await p.evaluate(({ x, y }) => window.__kneifen(x + 590, y + 400, 60, 150, 12, { daumenZuerst: true }), f);
       await warte(p, 700);
+      await steht(p);
       const nachD = await p.evaluate(() => window.__kamera());
       pruefe(p.__wo, nachD.zoom > vorD.zoom * 1.8, `Zoomen, Daumen zuerst: ${vorD.zoom} → ${nachD.zoom}`);
-      await p.click('[data-werkzeug="einpassen"]');
-      await warte(p, 600);
+      await einpassen(p);
     }
     const eingepasst = await p.evaluate(() => window.__kamera());
     pruefe(p.__wo, Math.abs(eingepasst.zoom - k0.zoom) < 0.01, `Breite einpassen: ${eingepasst.zoom} statt ${k0.zoom}`);
@@ -475,8 +489,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, nachWisch[0].y < vorWisch.y - 200, `Wischen hat nicht gescrollt: ${vorWisch.y} → ${nachWisch[0].y}`);
     pruefe(p.__wo, nachWisch[1].y < nachWisch[0].y - 100, `kein Schwung nach dem Loslassen: ${nachWisch[0].y} → ${nachWisch[1].y}`);
     await warte(p, 1500);
-    await p.click('[data-werkzeug="einpassen"]');
-    await warte(p, 500);
+    await einpassen(p);
 
     // "Aufgabe heranholen": tap a task number, tap again
     await p.click('[data-werkzeug="seiten"]');
@@ -594,6 +607,7 @@ async function lauf(browser, name, pdfBytes) {
     // zoomed far out the names above the pages go; a shown solution can still be covered, on the page itself
     await p.evaluate(({ x, y, b }) => window.__kneifen(x + b / 2, y + 400, 260, 60), f);
     await warte(p, 800);
+    await steht(p);
     const weit = await p.evaluate(() => ({ zoom: window.__kamera().zoom, namen: document.querySelectorAll('.ul-seiten-name').length, knopf: document.querySelectorAll('.ul-seite[data-seite="loesung-0"] .ul-verdecken.is-auf-seite').length }));
     pruefe(p.__wo, weit.namen === 0 && weit.knopf === 1, `weit weg kein Verdecken auf der Lösung: ${JSON.stringify(weit)}`);
     await foto(p, '11b-weit-weg');
@@ -602,8 +616,7 @@ async function lauf(browser, name, pdfBytes) {
       await warte(p, 300);
       pruefe(p.__wo, (await p.locator('.ul-seite[data-seite="loesung-0"] .ul-verdeckt').count()) === 1, 'Verdecken auf der Seite verdeckt nicht');
     }
-    await p.click('[data-werkzeug="einpassen"]');
-    await warte(p, 600);
+    await einpassen(p);
 
     // a PDF: opened, written on, zoomed to three times, kept over a reload
     await p.setInputFiles('input[type=file][accept*="pdf"]', { name: 'Test-PDF.pdf', mimeType: 'application/pdf', buffer: pdfBytes });
@@ -618,13 +631,13 @@ async function lauf(browser, name, pdfBytes) {
     await foto(p, '12-pdf');
     await p.evaluate(({ x, y }) => window.__kneifen(x + 590, y + 420, 40, 120), f);
     await warte(p, 1600);
+    await steht(p);
     const pdfZoom = await p.evaluate(() => ({ k: window.__kamera(), scharf: [...document.querySelectorAll('.ul-seite.is-pdf .ul-pdf')].map((e) => e.dataset.scharf), detail: document.querySelectorAll('.ul-pdf-detail').length, grund: [...document.querySelectorAll('.ul-pdf-grund')].map((c) => c.width * c.height) }));
     pruefe(p.__wo, pdfZoom.k.zoom > 3.5, `PDF nicht weit genug gezoomt: ${pdfZoom.k.zoom}`);
     pruefe(p.__wo, pdfZoom.scharf.length > 0 && (pdfZoom.detail > 0 || pdfZoom.scharf.every((s) => s === 'true')), `PDF nach dem Zoomen nicht scharf: ${JSON.stringify(pdfZoom)}`);
     pruefe(p.__wo, pdfZoom.grund.length > 0 && pdfZoom.grund.every((n) => n <= 16_777_216), `PDF-Leinwand zu groß für iOS: ${pdfZoom.grund}`);
     await foto(p, '13-pdf-gezoomt');
-    await p.click('[data-werkzeug="einpassen"]');
-    await warte(p, 800);
+    await einpassen(p);
     await laden(p);
     await p.waitForSelector('.ul-seite.is-pdf .ul-pdf-grund', { timeout: 20000 }).catch(() => finde(p.__wo, 'PDF nach dem Neuladen nicht gezeichnet'));
     await warte(p, 500);
@@ -766,8 +779,7 @@ async function lauf(browser, name, pdfBytes) {
         await foto(p, 'finger');
         await p.keyboard.press('ControlOrMeta+z');
         await p.keyboard.press('ControlOrMeta+z');
-        await p.click('[data-werkzeug="einpassen"]');
-        await warte(p, 500);
+        await einpassen(p);
         pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === s0, 'Fingerlinien nicht zurückgenommen');
       }
       await p.evaluate(({ x, y, b }) => window.__strich(Array.from({ length: 20 }, (_, i) => [x + b * 0.3 + i * 12, y + 360 + Math.sin(i / 2) * 14, 0.6]), { typ: 'pen', id: 2 }), f);
