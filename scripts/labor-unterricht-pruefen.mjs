@@ -896,6 +896,9 @@ async function lauf(browser, name, pdfBytes) {
     await warte(p, 300);
     const felder = await p.evaluate(() => [...document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-eingabe')].map((e) => e.className.split(' ')[1]));
     pruefe(p.__wo, felder.filter((k) => k === 'is-zelle').length === 18 && felder.filter((k) => k === 'is-linien').length === 2 && felder.filter((k) => k === 'is-name').length >= 1, `Felder auf Blatt 1 nicht wie erwartet: ${felder.join(' ')}`);
+    // each field has the key its place has in the digital version of the task (data-slot, src/sheet/kennungen.test.tsx)
+    const kennungen = await p.evaluate(() => [...document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-eingabe')].map((e) => [e.dataset.stelle, e.parentElement.dataset.slot]));
+    pruefe(p.__wo, kennungen.every(([k, slot]) => (slot ? k.endsWith(`:${slot}`) : k.startsWith('kopf:'))) && new Set(kennungen.map(([k]) => k)).size === kennungen.length, `Kennungen der Felder: ${JSON.stringify(kennungen)}`);
     await tippe(ZELLE, 0);
     await warte(p, 200);
     pruefe(p.__wo, (await aktiv()) === 'Aufgabe 2, 0 min (Start), Glas A (offen)', `Antippen der Zelle gibt ihr nicht den Fokus: ${await aktiv()}`);
@@ -1755,7 +1758,9 @@ async function etappe3(browser, name) {
     await p.waitForSelector('.ul-wahl.is-bild');
     await p.keyboard.press('Escape');
     await p.setInputFiles('input[data-bild="seite"]', { name: 'Schulbuch.jpg', mimeType: 'image/jpeg', buffer: await bildBytes(2400, 3200, 'image/jpeg') });
-    await warte(p, 900);
+    // decoding a photo takes a slow machine more than a second
+    await p.waitForSelector('.ul-seite[data-seite^="foto-"]', { timeout: 10000 }).catch(() => {});
+    await warte(p, 300);
     const fs = (await stand()).fotos ?? [];
     const fotoSeite = fs[0] ? `foto-${fs[0].id}` : 'foto-?';
     pruefe(p.__wo, fs.length === 1 && fs[0].h === 2048 && fs[0].b === 1536, `Foto als Seite nicht gespeichert oder nicht verkleinert: ${JSON.stringify(fs)}`);

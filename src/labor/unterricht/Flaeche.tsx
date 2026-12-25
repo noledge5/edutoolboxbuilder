@@ -39,7 +39,7 @@ import {
 import type { Messung } from './messung';
 import { detailAusschnitt, MAX_FLAECHE } from './pdfmass';
 import { Schiedsrichter, type ZeigerTyp } from './schiedsrichter';
-import type { Eingaben } from './eingaben';
+import type { Eingaben, Stelle } from './eingaben';
 import { platzFuer, type Stufe, type Textfeld, type Textfelder } from './textfelder';
 import { TextfeldEbene } from './TextfeldEbene';
 import type { Bild, Bilder } from './bilder';
@@ -93,6 +93,7 @@ interface Props {
   onStiftGesehen(): void;
   eingaben: Eingaben;
   onText(seite: string, stelle: string, text: string): void;
+  onStellen(seite: string, stellen: Stelle[]): void;
   /** Text boxes anywhere on a page (stage 5). */
   textfelder: Textfelder;
   onTextfeldNeu(seite: string, f: Textfeld): void;
@@ -1565,7 +1566,7 @@ export function Flaeche(p: Props) {
               )}
               {(s.art === 'blatt' || (s.art === 'loesung' && !zu)) && <BlattInhalt doc={p.doc} index={s.blatt!} loesung={s.art === 'loesung'} massstab={zc} />}
               {zu && <Verdeckt name={s.kurz} onAufdecken={() => p.onAufdecken(s.id, true)} />}
-              {s.art === 'blatt' && <Felder seite={s.id} werte={p.eingaben[s.id]} tippen={p.stift.werkzeug === 'text'} korrektur={p.stift.textKorrektur} onText={p.onText} />}
+              {s.art === 'blatt' && <Felder seite={s.id} werte={p.eingaben[s.id]} tippen={p.stift.werkzeug === 'text'} korrektur={p.stift.textKorrektur} onText={p.onText} onStellen={p.onStellen} />}
               {s.art === 'foto' && s.foto && <FotoInhalt quelle={p.bildQuelle} datei={s.foto} />}
               {s.art === 'tafel' && s.vorlage && <TafelVorlage vorlage={s.vorlage} b={lg.r.b} h={lg.r.h} />}
               {!zu && (

@@ -255,6 +255,13 @@ fobizz, to-teach) ergab:
 - *Reihenfolge Baukasten:* feste Kennung je ausfüllbarer Stelle mit Vertragstest; Lösungen mit Alternativen, Toleranz,
   Hilfen und Minuten je Aufgabe; Knopf „Im Unterricht“ mit Ablauf aus Folien, Blatt und Tafel; gemeinsame Tafel-Vorlagen;
   Nachbereitung aus der Mitschrift; interaktive Folienart aus jedem Blatt.
+- *Feste Kennungen (25.12.2026, erledigt):* Jede ausfüllbare Stelle trägt auf dem Blatt `data-slot` mit derselben
+  Kennung wie in der digitalen Aufgabe (`taskSlots` in `src/share/grade.ts`): „g0“ ist die erste Lücke, „t0-1“ eine
+  Tabellenzelle. Stehen zwei Lücken in einer Stelle, heißt die zweite „t0-1.1“. Der Vertragstest
+  `src/sheet/kennungen.test.tsx` prüft jeden Aufgabentyp auf Schüler-, Lösungs- und Bearbeitungsansicht; ein neuer
+  Aufgabentyp ohne Kennungen fällt dort durch. Das Labor speichert Getipptes unter diesen Kennungen, älterer Text zieht
+  beim Öffnen der Seite um. Offen: Schreibzeilen von Knicktest, Umformen, Bildwörtern und Satzpuzzle sowie Lücken im
+  Steckbrief und in Satzbautabellen haben Kennungen, im Labor aber noch kein Eingabefeld; das kommt mit den echten Blättern.
 
 **Prüfliste im Labor** (nur, was noch zur Diskussion steht):
 

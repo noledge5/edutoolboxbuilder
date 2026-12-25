@@ -5,12 +5,12 @@ import { useContext, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Scissors } from 'lucide-react';
 import { Icon } from '../icons';
 import { axisLabels, chartRows, climateAxis, climateStats, columnsPerTable, formatNum, rainOfScale, rainOnScale, textWidth, ticksOf, unreadable, valueAxis, type AxisLabels, type ChartKind, type ChartRow } from '../model/chart';
-import { blockWordSearch, BOTH, errorFixes, errorParts, NONE, printedSteps, searchSize, sortBank, sortCards, timelineEntries, timelineView } from '../model/moreTasks';
+import { blockWordSearch, BOTH, errorFixes, errorParts, NONE, printedSteps, searchSize, sortBank, sortCards, timelineEntries, timelineGaps, timelineView } from '../model/moreTasks';
 import { warmupRows } from '../model/abruf';
 import { exampleRows, isWholeGap } from '../model/beispiel';
 import { crossword } from '../model/puzzles';
 import { controlEntries, controlLine, controlWords } from '../model/selbstkontrolle';
-import { lines, num, rows, str } from '../model/text';
+import { lines, num, rows, segments, str } from '../model/text';
 import type { Block, BlockType } from '../model/types';
 import { Editable } from './inlineEdit';
 import { answerClass, GapText, ImageBox, Marked } from './parts';
@@ -29,6 +29,8 @@ interface BodyProps {
 }
 
 const seedOf = (b: Block) => b.id + str(b.props.mix);
+
+const gapCount = (text: string) => segments(text).filter((s) => s.blank).length;
 
 /** A note for the teacher on the page while editing, never printed. */
 function EditNote({ editing, children }: { editing: boolean; children: ReactNode }) {
@@ -83,7 +85,7 @@ function WarmupBody({ block, target }: BodyProps) {
             )}
           </div>
           {/* No answer given: an open question, so there is room for a sentence. */}
-          <WriteLines count={r.a && r.a.length <= 40 ? 1 : 2} answer={r.a} target={target(`items#${k}.1`)} oneLine />
+          <WriteLines count={r.a && r.a.length <= 40 ? 1 : 2} answer={r.a} target={target(`items#${k}.1`)} slot={`q${k}`} oneLine />
         </div>
       ))}
     </div>
@@ -124,9 +126,9 @@ function ExampleBody({ block, target }: BodyProps) {
           </Editable>
           <div className="ws-table-cell ws-ex-cell">
             {isWholeGap(r.yours) ? (
-              <span className="ws-ex-line">{r.yours.startsWith('[[') && solutions !== 'hidden' && <span className={'has-answer' + answerClass(solutions)}>{r.yours.slice(2, -2)}</span>}</span>
+              <span className="ws-ex-line" data-slot={`e${k}-0`}>{r.yours.startsWith('[[') && solutions !== 'hidden' && <span className={'has-answer' + answerClass(solutions)}>{r.yours.slice(2, -2)}</span>}</span>
             ) : (
-              <GapText text={r.yours} blankClass="ws-blank" />
+              <GapText text={r.yours} blankClass="ws-blank" slot={(i) => `e${k}-${i}`} />
             )}
           </div>
         </div>
@@ -202,7 +204,9 @@ function OrderBody({ block, target }: BodyProps) {
         const shown = s.given || solutions !== 'hidden';
         return (
           <div key={k} className="ws-order-step">
-            <span className={'ws-order-box' + (s.given ? ' is-given' : shown && s.pos ? ' has-answer' + answerClass(solutions) : '')}>{shown ? s.pos : null}</span>
+            <span className={'ws-order-box' + (s.given ? ' is-given' : shown && s.pos ? ' has-answer' + answerClass(solutions) : '')} data-slot={s.given ? undefined : `o${k}`}>
+              {shown ? s.pos : null}
+            </span>
             {code ? (
               <code className="ws-order-text ws-order-code">{s.text}</code>
             ) : (
@@ -269,7 +273,7 @@ function SortSheet({ block, target }: BodyProps) {
           {groups.map(groupHead)}
         </div>
         {(str(p.mix) ? sortBank(cards, seedOf(block)) : cards).map((c) => (
-          <div key={cards.indexOf(c)} className="ws-table-row" style={template}>
+          <div key={cards.indexOf(c)} className="ws-table-row" style={template} data-slot={`k${cards.indexOf(c)}`}>
             <Editable className="ws-table-label" target={target(`items#${cardLines[cards.indexOf(c)]}.0`)} value={c.text}>
               <Marked text={typo(c.text, lang)} />
             </Editable>
@@ -289,7 +293,7 @@ function SortSheet({ block, target }: BodyProps) {
       {bank.map((c) => {
         const i = cards.indexOf(c);
         return (
-          <Editable key={i} as="span" className="ws-word" target={target(`items#${cardLines[i]}.0`)} value={c.text}>
+          <Editable key={i} as="span" className="ws-word" slot={`k${i}`} target={target(`items#${cardLines[i]}.0`)} value={c.text}>
             <Marked text={typo(c.text, lang)} />
           </Editable>
         );
@@ -354,6 +358,8 @@ function TimelineBody({ block, target }: BodyProps) {
   const view = timelineView(all, str(p.mode), seedOf(block));
   const down = str(p.dir) === 'hoch' || view.entries.length > 8;
   const n = view.entries.length;
+  // The gaps are counted entry by entry, its time first, however they are laid out.
+  const firstGap = view.entries.map((_, k) => timelineGaps(view.entries.slice(0, k)).length);
   const bank = view.bank.length > 0 && (
     <div className="ws-wordbank">
       {view.bank.map((w, k) => (
@@ -365,12 +371,12 @@ function TimelineBody({ block, target }: BodyProps) {
   );
   const time = (t: string, k: number) => (
     <Editable as="span" className="ws-tl-time" target={target(`items#${k}.0`)} value={all[k]?.time ?? ''}>
-      <GapText text={t} blankClass="ws-blank" />
+      <GapText text={t} blankClass="ws-blank" slot={(i) => `l${firstGap[k] + i}`} />
     </Editable>
   );
   const event = (e: string, k: number) => (
     <Editable as="span" className="ws-tl-event" target={target(`items#${k}.1`)} value={all[k]?.event ?? ''}>
-      <GapText text={e} blankClass="ws-blank ws-tl-blank" />
+      <GapText text={e} blankClass="ws-blank ws-tl-blank" slot={(i) => `l${firstGap[k] + gapCount(view.entries[k].time) + i}`} />
     </Editable>
   );
   if (down)
@@ -417,6 +423,7 @@ function ProfileBody({ block, target, editing, onImageFile }: BodyProps) {
   const { solutions } = useContext(SheetModeContext);
   const lang = useSheetLang();
   const list = rows(p.rows);
+  const firstGap = list.map((_, k) => list.slice(0, k).reduce((sum, [, ...rest]) => sum + gapCount(rest.join(' | ')), 0));
   const pic = str(p.pic);
   const height = Math.max(150, list.length * 36 + 40);
   return (
@@ -436,8 +443,8 @@ function ProfileBody({ block, target, editing, onImageFile }: BodyProps) {
                 <Editable className="ws-table-label" target={target(`rows#${k}.0`)} value={label}>
                   <Marked text={typo(label, lang)} />
                 </Editable>
-                <Editable className="ws-table-cell ws-profile-value" target={target(`rows#${k}.1`)} value={value}>
-                  {only ? solutions !== 'hidden' && <span className={'ws-answer' + answerClass(solutions)}>{typo(only[1], lang)}</span> : value && <GapText text={value} blankClass="ws-blank" />}
+                <Editable className="ws-table-cell ws-profile-value" target={target(`rows#${k}.1`)} slot={!value.trim() ? `r${k}` : only ? `p${firstGap[k]}` : undefined} value={value}>
+                  {only ? solutions !== 'hidden' && <span className={'ws-answer' + answerClass(solutions)}>{typo(only[1], lang)}</span> : value && <GapText text={value} blankClass="ws-blank" slot={(i) => `p${firstGap[k] + i}`} />}
                 </Editable>
               </div>
             );
@@ -523,7 +530,7 @@ function CrosswordBody({ block, target, editing }: BodyProps) {
           <span className="ws-label">{down ? txt.down : txt.across}</span>
           <ol>
             {list.map((e) => (
-              <li key={e.index}>
+              <li key={e.index} data-slot={`c${e.index}`}>
                 <span className="ws-cw-n">{e.num}</span>
                 <Editable as="span" target={target(`words#${e.index}.1`)} value={e.clue}>
                   <Marked text={typo(e.clue || '…', lang)} />

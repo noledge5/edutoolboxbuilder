@@ -34,21 +34,32 @@ export const variantVars = (v: Variant): CSSProperties => {
 export const answerClass = (view: SolutionView) => (view === 'ghost' ? ' is-ghost' : '');
 
 /** A gap to write in; wide enough for its answer, which shows on the solution sheet. */
-export function Blank({ seg, cls, view }: { seg: Segment; cls: string; view: SolutionView }) {
+export function Blank({ seg, cls, view, slot }: { seg: Segment; cls: string; view: SolutionView; slot?: string }) {
   const answer = seg.solution;
   const show = !!answer && view !== 'hidden';
   const style = answer ? ({ '--w': `${answer.length * 0.6 + 1.4}em` } as CSSProperties) : undefined;
   return (
-    <span className={cls + (show ? ' has-answer' + answerClass(view) : '')} style={style}>
+    <span className={cls + (show ? ' has-answer' + answerClass(view) : '')} style={style} data-slot={slot}>
       {show ? answer : null}
     </span>
   );
 }
 
-export function GapText({ text, blankClass }: { text: string; blankClass: string }) {
+/** The keys of the gaps in one place that the digital version asks for at once: "t0-1", then "t0-1.1". */
+export const within = (key: string) => (i: number) => (i ? `${key}.${i}` : key);
+
+interface GapTextProps {
+  text: string;
+  blankClass: string;
+  /** The key of the i-th gap (data-slot), the same as in the digital version (taskSlots in share/grade.ts). */
+  slot?(i: number): string;
+}
+
+export function GapText({ text, blankClass, slot }: GapTextProps) {
   const { solutions } = useContext(SheetModeContext);
   const lang = useSheetLang();
-  return <>{segments(text).map((s, k) => (s.blank ? <Blank key={k} seg={s} cls={blankClass} view={solutions} /> : <Marked key={k} text={typo(s.text, lang)} />))}</>;
+  let gap = 0;
+  return <>{segments(text).map((s, k) => (s.blank ? <Blank key={k} seg={s} cls={blankClass} view={solutions} slot={slot?.(gap++)} /> : <Marked key={k} text={typo(s.text, lang)} />))}</>;
 }
 
 /** Text with **bold** and {{…}} highlighted parts, e.g. "he play{{s}}" for the -s of the simple present. */

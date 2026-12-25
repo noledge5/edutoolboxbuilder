@@ -37,21 +37,23 @@ interface EditableProps {
   hint?: string;
   /** Program code: Tab indents, Enter keeps the indentation, no spelling check. */
   code?: boolean;
+  /** The class writes here: the key of the place (data-slot). */
+  slot?: string;
 }
 
 /** A text on the page that can be edited in place. Marks itself with data-edit so the editor can start editing it. */
-export function Editable({ as: Tag = 'div', className, style, target, value, multiline, children, hint, code }: EditableProps) {
+export function Editable({ as: Tag = 'div', className, style, target, value, multiline, children, hint, code, slot }: EditableProps) {
   const ctx = useContext(InlineEditContext);
   const lang = useSheetLang();
   if (ctx && ctx.target === target) {
     return (
-      <Tag className={className} style={style}>
+      <Tag className={className} style={style} data-slot={slot}>
         <InlineInput value={value} lang={lang} multiline={!!multiline} code={!!code} onChange={(v) => ctx.change(target, v)} onDone={ctx.done} onGo={ctx.go} onEnter={ctx.enter} onPasteRows={ctx.paste} />
       </Tag>
     );
   }
   return (
-    <Tag className={className} style={style} data-edit={ctx ? target : undefined} data-hint={ctx ? hint : undefined}>
+    <Tag className={className} style={style} data-slot={slot} data-edit={ctx ? target : undefined} data-hint={ctx ? hint : undefined}>
       {children ?? <Marked text={typo(value, lang)} />}
     </Tag>
   );

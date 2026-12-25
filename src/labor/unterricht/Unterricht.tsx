@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSS
 import { ChevronLeft, ChevronRight, EyeOff, FlaskConical } from 'lucide-react';
 import { Icon } from '../../icons';
 import { berichtText } from './bericht';
-import { anzahlEingaben, ohneSeiten, setzeEingabe, type Eingaben } from './eingaben';
+import { anzahlEingaben, ohneSeiten, setzeEingabe, umziehen, type Eingaben, type Stelle } from './eingaben';
 import { anzahlTextfelder, ohneLeere, textfeldAendern, textfeldDazu, textfelderOhne, textfeldWeg, type Stufe, type Textfeld, type Textfelder } from './textfelder';
 import { anzahlBilder, bildAendern, bildDazu, bildEinfangen, bilderOhne, bildWeg, MAX_BILDER, platzFuerBild, versetzt, type Bild, type Bilder } from './bilder';
 import { BildQuelle } from './BildEbene';
@@ -381,6 +381,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   );
   const onZoom = useCallback((z: number) => zoom.setze(z), [zoom]);
   const onText = useCallback((seite: string, stelle: string, text: string) => setEingaben((e) => setzeEingabe(e, seite, stelle, text)), []);
+  const onStellen = useCallback((seite: string, stellen: Stelle[]) => setEingaben((e) => umziehen(e, seite, stellen)), []);
   const onTextfeldNeu = useCallback((seite: string, f: Textfeld) => setTextfelder((t) => textfeldDazu(t, seite, f)), []);
   const onTextfeldAendern = useCallback((seite: string, id: string, teil: Partial<Omit<Textfeld, 'id'>>) => setTextfelder((t) => textfeldAendern(t, seite, id, teil)), []);
   const onTextfeldWeg = useCallback((seite: string, id: string) => setTextfelder((t) => textfeldWeg(t, seite, id)), []);
@@ -1249,6 +1250,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           onStiftGesehen={onStiftGesehen}
           eingaben={eingaben}
           onText={onText}
+          onStellen={onStellen}
           textfelder={textfelder}
           onTextfeldNeu={onTextfeldNeu}
           onTextfeldAendern={onTextfeldAendern}

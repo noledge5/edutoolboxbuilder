@@ -14,6 +14,8 @@ interface Props {
   /** The keyboard's spelling check and corrections (the text tool's switch). */
   korrektur?: boolean;
   onText(seite: string, stelle: string, text: string): void;
+  /** The places of a page as found: text typed under their old keys moves to them. */
+  onStellen(seite: string, stellen: Stelle[]): void;
 }
 
 /** Fired on window when a page's fields come or go (a page scrolled into or out of view). */
@@ -47,15 +49,17 @@ function taste(e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) {
   }
 }
 
-export function Felder({ seite, werte, tippen, korrektur = false, onText }: Props) {
+export function Felder({ seite, werte, tippen, korrektur = false, onText, onStellen }: Props) {
   const anker = useRef<HTMLSpanElement>(null);
   const [stellen, setStellen] = useState<Stelle[]>([]);
 
   // the printed page is in the same page element, already laid out
   useLayoutEffect(() => {
     const w = anker.current?.parentElement;
-    setStellen(w ? stellenFinden(w) : []);
-  }, [seite]);
+    const s = w ? stellenFinden(w) : [];
+    setStellen(s);
+    onStellen(seite, s);
+  }, [seite, onStellen]);
 
   // the input bar's previous and next, and a focused field that went with its page (Safari tells no blur then)
   useEffect(() => {

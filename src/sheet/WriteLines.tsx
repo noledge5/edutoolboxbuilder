@@ -11,6 +11,8 @@ interface WriteLinesProps {
   target?: string;
   /** The answer is a cell of a line, so it has no lines of its own. */
   oneLine?: boolean;
+  /** The key of the place (data-slot). */
+  slot?: string;
 }
 
 /**
@@ -18,7 +20,7 @@ interface WriteLinesProps {
  * lines than the students get, the solution sheet gets more lines, so the whole answer shows. While editing, those extra
  * lines are dashed (they are not on the student sheet), and the page layout counts them, so the solution sheet fits too.
  */
-export function WriteLines({ count, answer, target, oneLine }: WriteLinesProps) {
+export function WriteLines({ count, answer, target, oneLine, slot }: WriteLinesProps) {
   const { solutions } = useContext(SheetModeContext);
   const edit = useContext(InlineEditContext);
   const shown = solutions !== 'hidden' && answer.trim() ? answer : '';
@@ -39,7 +41,7 @@ export function WriteLines({ count, answer, target, oneLine }: WriteLinesProps) 
   }, [shown, writing]);
   const total = shown ? Math.max(count, needed) : count;
   return (
-    <div className="ws-lines">
+    <div className="ws-lines" data-slot={slot}>
       {Array.from({ length: total }, (_, k) => (
         <div key={k} className={k >= count && solutions === 'ghost' ? 'is-extra' : undefined} title={k >= count && solutions === 'ghost' ? 'Nur auf dem Lösungsblatt: Die Lösung braucht mehr Linien.' : undefined} />
       ))}

@@ -8,7 +8,7 @@ import { lines, num, rows, str } from '../model/text';
 import type { Block, Variant } from '../model/types';
 import { Editable, InlineEditContext, Tick } from './inlineEdit';
 import { typo, useSheetHead, useSheetLang, useSheetText, useWholeSheet } from './lang';
-import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps } from './parts';
+import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps, within } from './parts';
 import { WriteLines } from './WriteLines';
 import { SheetModeContext } from './sheetMode';
 import { useImageUrl } from '../storage/images';
@@ -22,10 +22,10 @@ const columnVars = (k: number) => {
 };
 
 /** Text of a cell: gaps (___, [[answer]]), highlights ({{s}}) and typographic quotes. */
-const Cell = ({ text }: { text: string }) => <GapText text={text} blankClass="ws-blank" />;
+const Cell = ({ text, slot }: { text: string; slot?: string }) => <GapText text={text} blankClass="ws-blank" slot={slot === undefined ? undefined : within(slot)} />;
 
 /** A line to write on; on the solution sheet it carries the answer, in the editor (`target`) it is written there. */
-function AnswerLine({ answer = '', target }: { answer?: string; target?: string }) {
+function AnswerLine({ answer = '', target, slot }: { answer?: string; target?: string; slot: string }) {
   const { solutions } = useContext(SheetModeContext);
   const lang = useSheetLang();
   const edit = useContext(InlineEditContext);
@@ -33,13 +33,13 @@ function AnswerLine({ answer = '', target }: { answer?: string; target?: string 
   const look = 'ws-wline-answer' + answerClass(solutions);
   if (edit && target && solutions !== 'hidden')
     return (
-      <div className="ws-wline">
+      <div className="ws-wline" data-slot={slot}>
         <Editable className={look + ' is-write'} target={target} value={answer} hint="Lösung">
           {text}
         </Editable>
       </div>
     );
-  return <div className="ws-wline">{answer && solutions !== 'hidden' && <span className={look}>{text}</span>}</div>;
+  return <div className="ws-wline" data-slot={slot}>{answer && solutions !== 'hidden' && <span className={look}>{text}</span>}</div>;
 }
 
 const withBrackets = (ipa: string) => (!ipa || /^[[/]/.test(ipa) ? ipa : `[${ipa}]`);
@@ -242,7 +242,7 @@ function FoldTest({ rows: data, fold, target: t }: { rows: string[][]; fold: boo
           <Editable className="ws-fold-given" target={t(`rows#${k}.0`)} value={given}>
             <Marked text={typo(given, lang)} />
           </Editable>
-          <AnswerLine answer={fold ? undefined : answer} target={fold ? undefined : t(`rows#${k}.1`)} />
+          <AnswerLine answer={fold ? undefined : answer} target={fold ? undefined : t(`rows#${k}.1`)} slot={`f${k}`} />
           {fold && (
             <>
               <div className="ws-fold-line" />
@@ -276,7 +276,7 @@ function PicVocab({ block, target: t, editing, onPicFile }: { block: Block; targ
                 {pic}
               </div>
             )}
-            <AnswerLine answer={word} target={t(`items#${k}.1`)} />
+            <AnswerLine answer={word} target={t(`items#${k}.1`)} slot={`p${k}`} />
           </div>
         );
       })}
@@ -309,12 +309,14 @@ function WordWeb({ center, target: t, branches, height }: { center: string; targ
             {words
               .split(',')
               .map((w) => w.trim())
-              .filter(Boolean)
-              .map((w, k) => (
-                <div key={k} className="ws-web-word">
-                  <Cell text={w} />
-                </div>
-              ))}
+              .map(
+                (w, k) =>
+                  w && (
+                    <div key={k} className="ws-web-word">
+                      <Cell text={w} slot={`w${i}-${k}`} />
+                    </div>
+                  ),
+              )}
           </Editable>
         </div>
       ))}
@@ -425,7 +427,7 @@ function Jumbles({ items, target: t }: { items: string[]; target(key: string): s
                 </span>
               ))}
             </Editable>
-            <AnswerLine answer={j.solution} />
+            <AnswerLine answer={j.solution} slot={`j${k}`} />
           </li>
         );
       })}
@@ -449,7 +451,7 @@ function Transforms({ items, target: t }: { items: string[][]; target(key: strin
               </Editable>
             )}
           </div>
-          <AnswerLine answer={answer} target={t(`items#${k}.2`)} />
+          <AnswerLine answer={answer} target={t(`items#${k}.2`)} slot={`x${k}`} />
         </li>
       ))}
     </ol>
@@ -474,8 +476,8 @@ function SyntaxTable({ cols, rows: data, target: t }: { cols: string[]; rows: st
             const cell = r[j] ?? '';
             // An empty cell is a gap to write in.
             return (
-              <Editable key={j} style={columnVars(j)} target={t(`rows#${k}.${j}`)} value={cell}>
-                {cell ? <Cell text={cell} /> : ''}
+              <Editable key={j} style={columnVars(j)} target={t(`rows#${k}.${j}`)} slot={!cell && j < r.length ? `y${k}-${j}` : undefined} value={cell}>
+                {cell ? <Cell text={cell} slot={`y${k}-${j}`} /> : ''}
               </Editable>
             );
           })}
@@ -636,7 +638,7 @@ function TrueFalse({ items, withNg, target: t }: { items: ReturnType<typeof stat
         ))}
       </div>
       {items.map((s, k) => (
-        <div key={k} className="ws-tf-row" style={template}>
+        <div key={k} className="ws-tf-row" style={template} data-slot={`s${k}`}>
           <Editable target={t(`items#${k}.0`)} value={s.text}>
             <Marked text={typo(s.text, lang)} />
           </Editable>
@@ -725,7 +727,7 @@ function WritingFrame({ starters, lines: per, checklist, target: t }: { starters
   const lang = useSheetLang();
   const extra = Math.max(0, Math.min(6, per) - 1);
   return (
-    <div className="ws-writing">
+    <div className="ws-writing" data-slot="a">
       {starters.map((s, k) => (
         <div key={k} className="ws-starter">
           <div className="ws-starter-first">
@@ -765,7 +767,7 @@ function Mediation({ block, target: t }: { block: Block; target(key: string): st
         <div className="ws-label">{txt.source}</div>
         <Editable target={t('source')} value={str(p.source)} multiline />
       </div>
-      <WriteLines count={Math.min(20, Math.max(0, num(p.lines, 4)))} answer={str(p.solution)} target={t('solution')} />
+      <WriteLines count={Math.min(20, Math.max(0, num(p.lines, 4)))} answer={str(p.solution)} target={t('solution')} slot="a" />
     </div>
   );
 }
