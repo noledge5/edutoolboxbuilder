@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Landkarte } from '../app/Landkarte';
-import { Landschaft } from '../app/Landschaft';
+import { StartSeite } from '../app/Anmeldung';
 import { GELAENDE } from './gelaende';
 import { P } from './stil';
 import { MODUL_WELTEN, WELT_TEILE, WELTEN, weltVon } from './welten';
@@ -36,7 +36,7 @@ describe('Welten der Karte', () => {
   });
 
   // Flat since 19.11.2026 (docs/design/prinzipien.md): no gradients, no blur, no outline in the line colour.
-  it('zeichnet Karte, Wahrzeichen und Start-Landschaft flach, ohne Verlauf und Umriss', () => {
+  it('zeichnet Karte, Wahrzeichen und die Anmeldung flach, ohne Verlauf und Umriss', () => {
     const html = renderToStaticMarkup(
       <>
         <svg>
@@ -47,7 +47,7 @@ describe('Welten der Karte', () => {
         {Object.keys(WELTEN).map((w, i) => (
           <Landkarte key={w} id={w === 'wald' ? 'extra-wortschatz-1' : w === 'turm' ? 'extra-grammatik-1' : `m${i}`} nummer={i + 1} kopf={w} punkte={[{ key: 'a', inhalt: 1 }, { key: 'b', inhalt: 2 }]} mitBoss />
         ))}
-        <Landschaft />
+        <StartSeite schritt={1}>x</StartSeite>
       </>,
     );
     expect(html).not.toMatch(/Gradient|filter=|blur/i);

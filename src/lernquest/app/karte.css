@@ -821,6 +821,35 @@ button.lq-karten-knopf:active {
     grid-auto-columns: 1fr;
   }
 }
+/* A wide screen (25.12.2026): the world on the left, as high as the page, what it brought beside it. Before, hero and fox
+   stood in a low strip with their heads cut off. */
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 11/10) {
+  .lq-app.lq-ergebnis.mit-szene {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .mit-szene > .lq-ergebnis-szene {
+    max-height: none;
+  }
+  .lq-ergebnis-blatt {
+    z-index: 1;
+    margin: 0 0 0 calc(-1 * var(--lq-a-4));
+    padding: var(--lq-a-5) var(--lq-a-6) 0;
+    border-radius: var(--lq-r) 0 0 var(--lq-r);
+    overflow-y: auto;
+  }
+  .lq-ergebnis-blatt > :not(.lq-video-grund) {
+    max-width: 520px;
+  }
+  .lq-ergebnis-blatt > .lq-sterne {
+    margin-top: 0;
+  }
+  .lq-ergebnis-blatt > h1:first-child {
+    padding-top: 0;
+  }
+}
 .lq-lohn {
   display: flex;
   justify-content: center;

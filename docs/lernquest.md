@@ -976,7 +976,7 @@ nächste Schritt ist.
 **Regeln fürs CSS:** `lernquest.css.test.ts` prüft alle Dateien der App (`lernquest`, `karte`, `runde`, `szene`, `dorfzwei`, `buehne`, `truhe`, `held`, `schmiede`): nur
 Tokens für Farben, Schrift und Abstände. Andere eigene Variablen beginnen nicht mit `--lq-`.
 
-**Geprüft wird es** mit `npm run rundgang`. `TEIL=kern,beamer,dorf2,welt` und `GERAET=handy,klein,ipad,quer` spielen nur einen Teil; `welt` ist ein
+**Geprüft wird es** mit `npm run rundgang`. `TEIL=start,kern,beamer,dorf2,welt` und `GERAET=handy,klein,ipad,quer` spielen nur einen Teil; `welt` ist ein
 Kind mitten im Jahr, auch mit „Leichter lesen“. Auf `handy` und `quer` prüft axe-core jede Seite auf Barrieren (WCAG 2.2 A und AA:
 Kontrast, Namen der Knöpfe, Rollen).
 
@@ -1018,6 +1018,19 @@ Namen an den Häusern; der Rest läuft mit dem alten Server.
   mit der Spannung. Im Bosskampf der Klasse klingt nur der Beamer, die Geräte der Kinder bleiben still. Keine Dauergeräusche: In
   einem Raum mit 25 Tablets wären sie Lärm. `ton.test.ts` und `musik.test.ts` prüfen Tonart, Reihenfolge der Lautstärken und den Aufbau der Musik.
 - **„Bewegung reduzieren“** stellt alles davon still; jede Szene muss auch als Bild funktionieren.
+
+## Anmeldung in der Welt und Feinschliff (25.12.2026, Wunsch der Lehrkraft: „eine Stufe höher und professioneller“)
+
+- **Anmeldung:** Klassencode, Name und PIN sind drei Wimpel auf dem Weg zur Burg, der Fuchs läuft mit jedem Schritt (und
+  jeder PIN-Ziffer) weiter, bei falscher PIN seufzt er. Eine Szene für alles (`StartSeite` in `app/Anmeldung.tsx`, auf der
+  `WeltSzene` der Runden), auch fürs Laden, „Keine Verbindung“ und den Umbau. Am Handy liegt das Blatt unter der Szene, ab
+  900 px quer ist es eine Karte in der Landschaft. Die PIN geht auch über die Tastatur. Ablauf, PIN-Prüfung und Texte sind
+  gleich geblieben. Die alte Zeichnung `Landschaft.tsx` ist weg.
+- **Ergebnis quer:** links die Welt in voller Höhe, rechts Sterne, Gewinn und Knöpfe. Vorher waren die Köpfe abgeschnitten.
+- **Menü:** Runde und Menü hießen beide `lq-blatt` und störten sich; das Blatt der Runde heißt jetzt `lqr-blatt`.
+- **Karte am Handy:** Der Weg schwingt weniger (0,8), damit keine Station unter der Truhe am rechten Rand liegt.
+- **Kleines:** kurzes Schild im Laden, Zahl neben „Schätze“ statt am Rand, gleicher Abstand im Spruch des Fuchses.
+- **Geprüft wird die Anmeldung** mit `TEIL=start npm run rundgang` (erfundene Klasse, nie der echte Server).
 
 ## Feinschliff am Abend (27.11.2026, eigenständig)
 

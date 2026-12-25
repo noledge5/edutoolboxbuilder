@@ -1,0 +1,264 @@
+/* Signing in (Anmeldung.tsx, 25.12.2026): the world with the fox on his way, and the sheet with what is to do. On a phone the
+   sheet lies under the scene, on a wide screen it is a card in the landscape. Rules: docs/design/lernquest/README.md, checked
+   with lernquest.css by lernquest.css.test.ts. */
+.lqa-seite {
+  --spalte: 480px;
+  --szene: 11rem;
+  --szene-hoch: 70dvh;
+  max-width: none;
+  min-height: 100dvh;
+  padding: 0;
+  gap: 0;
+  overflow-x: clip;
+}
+/* The class list is long: the scene gives way. */
+.lqa-seite.ist-weiter {
+  --szene-hoch: 40dvh;
+}
+.lqa-seite.ist-flach {
+  --szene: 7rem;
+}
+.lqa-titel {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: var(--lq-a-1);
+  padding: max(var(--lq-a-5), env(safe-area-inset-top)) var(--lq-a-4) 0;
+  text-align: center;
+  transition: opacity var(--lq-dauer) ease-out;
+}
+.lqa-titel p {
+  margin: 0;
+  font-size: var(--lq-t-text);
+  font-weight: 800;
+  color: var(--lq-schrift);
+}
+.lqa-logo {
+  margin: 0;
+  font-size: var(--lq-t-h1);
+  line-height: 1.1;
+  color: var(--lq-primary);
+  letter-spacing: 0.5px;
+  /* A cream outline, so the name stands on sky and mountains. */
+  text-shadow:
+    0 2px 0 var(--lq-karte),
+    0 -2px 0 var(--lq-karte),
+    2px 0 0 var(--lq-karte),
+    -2px 0 0 var(--lq-karte),
+    0 5px 0 var(--lq-primary-tief);
+}
+
+/* — The sheet — */
+.lqa-blatt {
+  position: relative;
+  flex: 1 0 auto;
+  margin-top: calc(-1 * var(--lq-a-4));
+  padding: var(--lq-a-5) var(--lq-a-4) max(var(--lq-a-5), env(safe-area-inset-bottom));
+  border-radius: var(--lq-r) var(--lq-r) 0 0;
+  background: var(--lq-grund);
+}
+.lqa-schritt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-a-4);
+  max-width: var(--spalte);
+  margin-inline: auto;
+  animation: lq-rein 0.32s ease-out backwards;
+}
+.lqa-schritt :is(h2, p) {
+  margin: 0;
+}
+.lqa-schritt h2 {
+  font-size: var(--lq-t-h3);
+  line-height: 1.2;
+}
+.lqa-schritt.ist-mitte {
+  gap: var(--lq-a-3);
+  text-align: center;
+}
+.lqa-schritt.ist-mitte p,
+.lqa-kopf p,
+.lqa-schritt .lq-code-form p {
+  color: var(--lq-gedaempft);
+}
+.lqa-schritt .lq-code-form {
+  gap: var(--lq-a-2);
+}
+.lqa-schritt .lq-code-form label {
+  font-size: var(--lq-t-text);
+  font-weight: 800;
+  color: var(--lq-schrift);
+}
+.lqa-schritt .lq-code-form p,
+.lqa-hilfe {
+  font-size: var(--lq-t-klein);
+}
+.lqa-schritt .lq-code-form .lq-knopf {
+  margin-top: var(--lq-a-2);
+}
+.lqa-schritt .lq-code::placeholder {
+  color: var(--lq-gedaempft);
+  opacity: 0.45;
+}
+.lqa-schritt .lq-meldung,
+.lqa-hilfe {
+  text-align: center;
+}
+.lqa-hilfe {
+  color: var(--lq-gedaempft);
+}
+.lqa-kopf {
+  display: grid;
+  grid-template-columns: var(--lq-tippen) 1fr var(--lq-tippen);
+  align-items: center;
+  text-align: center;
+}
+.lqa-kopf .lq-zurueck {
+  width: var(--lq-tippen);
+  height: var(--lq-tippen);
+}
+
+/* — Names — */
+@media (max-width: 389px) {
+  .lqa-schritt .lq-name {
+    gap: var(--lq-a-2);
+    padding-inline: var(--lq-a-2);
+    font-size: var(--lq-t-text);
+  }
+}
+
+/* — PIN — */
+.lqa-schritt.ist-pin {
+  gap: var(--lq-a-3);
+}
+.lqa-fehler {
+  min-height: 1.5em;
+}
+.lq-pin {
+  display: flex;
+  justify-content: center;
+  gap: var(--lq-a-4);
+}
+.lq-pin span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px var(--lq-primary);
+}
+.lq-pin span.voll {
+  background: var(--lq-primary);
+  animation: lqa-ziffer 0.22s ease-out;
+}
+/* The server looks at it: the four breathe one after the other. */
+.lq-pin.prueft span {
+  animation: lqa-prueft 0.9s ease-in-out infinite;
+}
+.lq-pin.prueft span:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.lq-pin.prueft span:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.lq-pin.prueft span:nth-child(4) {
+  animation-delay: 0.36s;
+}
+@keyframes lqa-ziffer {
+  from {
+    transform: scale(0.5);
+  }
+}
+@keyframes lqa-prueft {
+  40% {
+    transform: translateY(calc(-1 * var(--lq-a-2)));
+  }
+}
+.lqa-schritt .lq-ziffern {
+  max-width: 360px;
+  gap: var(--lq-a-3);
+}
+.lqa-schritt .lq-ziffer {
+  aspect-ratio: auto;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--lq-r);
+  background: var(--lq-karte);
+  box-shadow: 0 3px 0 var(--lq-linie);
+}
+
+/* A phone: once a name is asked for, the sheet says enough. */
+@media (max-width: 899px), (max-aspect-ratio: 11/10), (max-height: 559px) {
+  .lqa-seite.ist-weiter .lqa-titel {
+    opacity: 0;
+  }
+}
+/* A small phone: the keypad must fit without scrolling. */
+@media (max-width: 899px) and (max-height: 700px) {
+  .lqa-seite.ist-weiter {
+    --szene: 7rem;
+  }
+  .lqa-schritt.ist-pin {
+    gap: var(--lq-a-2);
+  }
+  .lqa-schritt .lq-ziffer {
+    height: 54px;
+  }
+}
+
+/* iPad upright: the sheet's words read from further away. */
+@media (min-width: 700px) and (min-height: 1000px) {
+  .lqa-seite {
+    --spalte: 560px;
+    --lq-t-klein: 16px;
+    --lq-t-text: 19px;
+    --lq-t-gross: 22px;
+    --szene-hoch: 62dvh;
+  }
+  .lqa-seite.ist-weiter {
+    --szene-hoch: 46dvh;
+  }
+  .lqa-schritt .lq-ziffern {
+    max-width: 420px;
+  }
+  .lqa-schritt .lq-ziffer {
+    height: 76px;
+  }
+}
+
+/* A wide screen: the world from edge to edge, the sheet as a card on it. */
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 11/10) {
+  .lqa-seite,
+  .lqa-seite.ist-weiter {
+    --karte: 440px;
+    --neben: max(var(--lq-a-5), 6vw);
+    --lq-t-h1: 60px;
+    --lq-t-text: 18px;
+    display: block;
+    position: relative;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .lqa-seite > .lqa-szene {
+    position: absolute;
+    inset: 0;
+    max-height: none;
+  }
+  .lqa-titel {
+    right: calc(var(--karte) + var(--neben));
+    padding-top: 9dvh;
+  }
+  .lqa-blatt {
+    position: absolute;
+    right: var(--neben);
+    top: 50%;
+    width: var(--karte);
+    max-height: calc(100dvh - 2 * var(--lq-a-5));
+    margin: 0;
+    padding: var(--lq-a-5);
+    overflow-y: auto;
+    border-radius: var(--lq-r);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--lq-schrift) 18%, transparent);
+    translate: 0 -50%;
+  }
+}

@@ -223,8 +223,8 @@ Nicht auf einmal, je ein Schritt pro Sitzung, jeweils mit Stilprobe und Blick de
    Zauberturm) sind aus dem Iso-Bausatz gebaut, der dafür runde Teile bekam (`walze`, `ring`, `kegel`, `kuppel`,
    `rundSchlag`, `bogenTor`). Kleine Teile (Bäume, Büsche, Steine) bleiben flach von vorn wie Spielfiguren auf dem Brett,
    ohne Umriss. Baum, Tanne, Palme und Kaktus kommen für Karte und Hintergründe aus `figuren/pflanzen.tsx`. Der Weg hat
-   statt Rand einen harten Schatten nach unten rechts; die Start-Landschaft (`app/Landschaft.tsx`) hat einen Himmel aus
-   flachen Bändern, dieselbe Burg und dieselben Bäume. `welten.test.tsx` verbietet Verläufe und Umriss.
+   statt Rand einen harten Schatten nach unten rechts; die Anmeldung (`app/Anmeldung.tsx`) steht in derselben Welt-Szene
+   wie die Runden. `welten.test.tsx` verbietet Verläufe und Umriss.
    Vorschau: `VORSCHAU=<ordner> VORSCHAU_TEIL=karte npx vitest run src/lernquest/figuren/vorschau`.
 3. **Figuren ohne Umriss** wie Stilprobe 2 (freigegeben von der Lehrkraft am 19.11.2026, [Stilprobe](#stilprobe-ohne-umriss)): Fuchs, Held mit allen Teilen,
    Bosse, Begleiter, Gegenstände. **Erledigt 19.11.2026:** Fuchs, Held mit allen Teilen, Bosse, Truhe, Hintergründe und
