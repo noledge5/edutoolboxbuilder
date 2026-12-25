@@ -29,3 +29,33 @@ jobs:
           name: baukasten-rundgang
           path: rundgang-bilder
           if-no-files-found: ignore
+
+  # the lab "Unterricht" as built, in WebKit (the engine of Safari and the iPad) and Chromium: pencil, typing, pictures,
+  # PDFs, own worksheets; beside the job above, its three parts side by side
+  labor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chromium]
+        teil: [1, 3, 9]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:labor
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/labor-unterricht-pruefen.mjs labor-bilder
+        env:
+          NUR: ${{ matrix.browser }}
+          TEIL: ${{ matrix.teil }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: labor-${{ matrix.browser }}-${{ matrix.teil }}
+          path: labor-bilder
+          if-no-files-found: ignore
