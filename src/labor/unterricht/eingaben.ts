@@ -1,13 +1,17 @@
 // Labor Unterricht, stage 2: typing on the worksheet (docs/plan-unterricht.md, S1 and decision 8). The places to type
 // in are found on the printed page itself: gaps, empty table cells, answer lines and the name fields. Each has a key
-// from its task and its place in it ("<block>:<n>", "kopf:<n>"; the block by its position on the page, because the
+// from its task and its place in it ("<block>:<slot>", "kopf:<n>"; the block by its position on the page, because the
 // demo lesson makes new block ids at every load), so the text stays with the task, not with coordinates (decision 4).
+// The slot is the one the digital version of the task asks for (data-slot on the page, taskSlots in share/grade.ts), so
+// typed answers can be checked and uncovered place by place; a place outside a task (a gap in a Merksatz) is "frei<n>".
 // What is typed is kept per page, on this device, like the ink.
 
 export type StellenArt = 'luecke' | 'zelle' | 'linien' | 'name';
 
 export interface Stelle {
   key: string;
+  /** Its key before the places had slots, when it was counted: text typed then is moved over (umziehen). */
+  alt?: string;
   art: StellenArt;
   el: HTMLElement;
   /** Read out and shown in the input bar: "Aufgabe 2, 3 min, Glas A (offen)". */
@@ -49,6 +53,18 @@ export function setzeEingabe(e: Eingaben, seite: string, stelle: string, text: s
   return out;
 }
 
+/** Text typed under the old counted keys of a page, moved to the places' keys. Nothing to move: the same object. */
+export function umziehen(e: Eingaben, seite: string, stellen: Pick<Stelle, 'key' | 'alt'>[]): Eingaben {
+  let out = e;
+  for (const { key, alt } of stellen) {
+    const text = alt && out[seite]?.[alt];
+    if (!text) continue;
+    if (!out[seite][key]) out = setzeEingabe(out, seite, key, text);
+    out = setzeEingabe(out, seite, alt, '');
+  }
+  return out;
+}
+
 export const anzahlEingaben = (e: Eingaben) => Object.values(e).reduce((n, s) => n + Object.values(s).filter((t) => t.trim()).length, 0);
 
 /** Without the pages whose ids start with one of these (a PDF taken away). */
@@ -82,20 +98,23 @@ export function stellenFinden(wurzel: Element): Stelle[] {
     const roh = [...block.querySelectorAll<HTMLElement>('.ws-blank, .ws-blank-lg, .ws-table-cell, .ws-lines')].filter((el) => !el.classList.contains('ws-table-cell') || leereZelle(el));
     const luecken = roh.filter((el) => !el.classList.contains('ws-table-cell') && !el.classList.contains('ws-lines')).length;
     let lueckeNr = 0;
+    let frei = 0;
     roh.forEach((el, n) => {
-      const key = `${id}:${n}`;
+      // a cell that is one whole gap has its slot on the line inside; places outside a task are counted among themselves
+      const slot = el.dataset.slot ?? el.querySelector<HTMLElement>('[data-slot]')?.dataset.slot ?? `frei${frei++}`;
+      const key = { key: `${id}:${slot}`, alt: `${id}:${n}` };
       if (el.classList.contains('ws-lines')) {
         const zeilen = el.querySelectorAll(':scope > div:not(.ws-lines-answer)').length || 1;
-        out.push({ key, art: 'linien', el, zeilen, name: stellenName({ art: 'linien', aufgabe, nr: 1, anzahl: 1 }) });
+        out.push({ ...key, art: 'linien', el, zeilen, name: stellenName({ art: 'linien', aufgabe, nr: 1, anzahl: 1 }) });
       } else if (el.classList.contains('ws-table-cell')) {
         const row = el.parentElement;
         const zellen = row ? [...row.children] : [];
         const spalteNr = zellen.indexOf(el);
         const kopf = block.querySelector('.ws-table-head')?.children[spalteNr];
-        out.push({ key, art: 'zelle', el, name: stellenName({ art: 'zelle', aufgabe, nr: n + 1, anzahl: 1, zeile: row?.querySelector('.ws-table-label')?.textContent, spalte: kopf?.textContent }) });
+        out.push({ ...key, art: 'zelle', el, name: stellenName({ art: 'zelle', aufgabe, nr: n + 1, anzahl: 1, zeile: row?.querySelector('.ws-table-label')?.textContent, spalte: kopf?.textContent }) });
       } else {
         lueckeNr++;
-        out.push({ key, art: 'luecke', el, name: stellenName({ art: 'luecke', aufgabe, nr: lueckeNr, anzahl: luecken }) });
+        out.push({ ...key, art: 'luecke', el, name: stellenName({ art: 'luecke', aufgabe, nr: lueckeNr, anzahl: luecken }) });
       }
     });
   });

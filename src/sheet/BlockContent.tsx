@@ -7,7 +7,7 @@ import { hasValues, tableCells } from '../model/tabelle';
 import { cellRows, choices, flowSteps, lines, matchNumbers, num, rows, str } from '../model/text';
 import type { Block, Variant } from '../model/types';
 import { Editable, Tick } from './inlineEdit';
-import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps } from './parts';
+import { answerClass, GapText, ImageBox, Marked, qrCode, QrSvg, variantProps, within } from './parts';
 import { WriteLines } from './WriteLines';
 import { SheetModeContext, type SolutionView } from './sheetMode';
 import { CompetenceNamesContext } from './competences';
@@ -366,11 +366,11 @@ function TaskBody({ block, target }: { block: Block; target(key: string): string
   switch (block.type) {
     case 'open':
       return (
-        <WriteLines count={Math.min(20, Math.max(0, num(p.lines, 3)))} answer={str(p.solution)} target={target('solution')} />
+        <WriteLines count={Math.min(20, Math.max(0, num(p.lines, 3)))} answer={str(p.solution)} target={target('solution')} slot="a" />
       );
     case 'mc':
       return (
-        <div className="ws-options">
+        <div className="ws-options" data-slot="a">
           {choices(p.options).map((o, k) => (
             <div key={k} className="ws-option">
               <Tick target={target(`options#${k}`)} on={answers && o.correct} className={answerClass(solutions)} />
@@ -385,7 +385,7 @@ function TaskBody({ block, target }: { block: Block; target(key: string): string
     case 'gap':
       return (
         <Editable className="ws-gap" target={target('text')} value={str(p.text)} multiline>
-          <GapText text={str(p.text)} blankClass="ws-blank" />
+          <GapText text={str(p.text)} blankClass="ws-blank" slot={(i) => `g${i}`} />
         </Editable>
       );
     case 'table': {
@@ -411,8 +411,8 @@ function TaskBody({ block, target }: { block: Block; target(key: string): string
                 <Marked text={r} />
               </Editable>
               {cols.slice(1).map((_, j) => (
-                <Editable key={j} className={'ws-table-cell' + (values ? ' is-given' : '')} target={target(`solution!${k}.${j}`)} value={(values ? cells[k][j].given : sol[k]?.[j]) ?? ''}>
-                  {values ? <GapText text={cells[k][j].given} blankClass="ws-blank" /> : sol[k]?.[j] && <span className={'ws-answer' + answerClass(solutions)}>{sol[k][j]}</span>}
+                <Editable key={j} className={'ws-table-cell' + (values ? ' is-given' : '')} target={target(`solution!${k}.${j}`)} slot={values ? undefined : `t${k}-${j}`} value={(values ? cells[k][j].given : sol[k]?.[j]) ?? ''}>
+                  {values ? <GapText text={cells[k][j].given} blankClass="ws-blank" slot={within(`t${k}-${j}`)} /> : sol[k]?.[j] && <span className={'ws-answer' + answerClass(solutions)}>{sol[k][j]}</span>}
                 </Editable>
               ))}
             </div>
@@ -477,7 +477,7 @@ function MatchBody({ left: L, right: R, solution, view, target }: { left: string
           )}
           <div />
           {R[k] ? (
-            <div className="ws-match-item is-right">
+            <div className="ws-match-item is-right" data-slot={`m${k}`}>
               <span className="ws-dot" data-dot="r" />
               <Editable as="span" target={target(`right#${k}`)} value={R[k]}>
                 <Marked text={R[k]} />

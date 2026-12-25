@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anzahlEingaben, eingabenLesen, MAX_TEXT, ohneSeiten, setzeEingabe, stellenName } from './eingaben';
+import { anzahlEingaben, eingabenLesen, MAX_TEXT, ohneSeiten, setzeEingabe, stellenName, umziehen } from './eingaben';
 
 describe('eingaben', () => {
   it('reads stored text leniently', () => {
@@ -17,6 +17,15 @@ describe('eingaben', () => {
     expect(anzahlEingaben(b)).toBe(2);
     expect(setzeEingabe(setzeEingabe(b, 'blatt-0', 'b:0', ''), 'blatt-0', 'b:1', '')).toEqual({});
     expect(setzeEingabe({}, 's', 'k', '')).toEqual({});
+  });
+
+  it('moves text typed under the old counted keys to the places, once', () => {
+    const stellen = [{ key: '1:t0-0', alt: '1:0' }, { key: '1:t0-1', alt: '1:1' }, { key: '3:frei0', alt: '3:0' }, { key: 'kopf:0' }];
+    const alt = { 'blatt-0': { '1:0': '21 °C', '1:1': 'alt', '1:t0-1': 'neu', '3:0': 'Merke', 'kopf:0': 'Ada' }, 'blatt-1': { '1:0': 'bleibt' } };
+    const neu = umziehen(alt, 'blatt-0', stellen);
+    expect(neu).toEqual({ 'blatt-0': { '1:t0-0': '21 °C', '1:t0-1': 'neu', '3:frei0': 'Merke', 'kopf:0': 'Ada' }, 'blatt-1': { '1:0': 'bleibt' } });
+    expect(umziehen(neu, 'blatt-0', stellen)).toBe(neu);
+    expect(umziehen({}, 'blatt-0', stellen)).toEqual({});
   });
 
   it('drops the pages of a PDF taken away', () => {
