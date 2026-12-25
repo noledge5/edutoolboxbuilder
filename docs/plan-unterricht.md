@@ -248,6 +248,26 @@ Die Miniaturen zeigen Bilder so wie die Seite (`bildDarstellung`). Die Leisten v
 Tinte (`Deckel.tsx`: eine zweite Ebene nach den Leinwänden, mit den Seiten verschoben). Der Bericht zählt die Bildtools.
 Prüfpunkte 33 bis 35. Dokument-Scan mit Entzerren folgt als eigene Etappe.
 
+**Labor Etappe 9 (25.12.2026): echte Blätter aus dem Baukasten.** „Blatt öffnen“ (Seitenleiste und Übersicht) zeigt die
+Stunden mit Arbeitsblatt nach Modulen, das zuletzt bearbeitete zuerst, mit Suche; das Beispielblatt bleibt.
+- *Nur lesen:* Das Labor liest Module und Stunden aus dem Speicher des Baukastens auf demselben Gerät (`blaetter.ts`)
+  und schreibt dort nichts, außer den Zähler falscher Codes. Seiten für die Lehrkraft erscheinen nie. Gezeigt wird die
+  Fassung „Alle Aufgaben“.
+- *Je Blatt ein eigener Stand* (`stand:<Stunde>`, das Beispiel behält `stand`): Striche, Getipptes, Bilder, PDFs, Tafeln
+  und Ansicht. Der Stift geht von Blatt zu Blatt mit. „Neu beginnen“ leert nur das offene Blatt.
+- *Beschriebene Blätter stehen fest* (`fest:<Stunde>`): Tinte liegt an Stellen der Seite, ein später im Baukasten
+  geändertes Blatt würde darunter verrutschen. Das Labor sagt, dass es eine neue Fassung gibt, und nimmt sie auf Wunsch;
+  Getipptes bleibt dann an seiner Aufgabe. Ist die Stunde im Baukasten gelöscht, steht ein beschriebenes Blatt weiter in
+  der Auswahl („Nicht mehr im Baukasten“), bis man es mit „Neu beginnen“ leert.
+- *Code-Sperre:* Ist im Baukasten ein Code gesetzt, gilt er auch hier: beim Start mit einem eigenen Blatt, vor der Auswahl
+  und wenn die App länger als 15 Minuten im Hintergrund war. Solange ein Blatt gezeigt wird, sperrt es sich nicht selbst.
+- *Speicher auf dem iPad:* Jedes Symbol auf dem Home-Bildschirm hat einen eigenen Speicher, getrennt von Safari. Ein
+  eigenes Symbol für das Labor sieht deshalb keine Stunden. Der Weg ist der Eintrag „Labor: Unterricht“ im Baukasten; in
+  der installierten App öffnet er im selben Fenster, und die Auswahl hat dort „Zum Baukasten“.
+- *Neue Eingabefelder:* Schreibzeilen (Knicktest, Umformen, Bildwörter, Satzpuzzle, Schreibrahmen, Musterbeispiel), leere
+  Zellen der Satzbautabelle, Nummernkästchen beim Ordnen. Ankreuzen, Verbinden und Kreuzworträtsel bleiben beim Stift.
+Prüfpunkte 36 bis 38. Offen: Fassung G, M oder E wählen; das Kopierte des Lassos geht nicht auf ein anderes Blatt mit.
+
 **Besser als GoodNotes, OneNote und alle anderen (Auftrag 21.12.2026: „make it 100x better, it has to be way better
 than GoodNotes, OneNote or any competitor, + the Baukasten“).** Eine Konkurrenzanalyse vom 21.12. (GoodNotes 6, Notability,
 OneNote, Whiteboard, Explain Everything, Flexcil, MyScript Notes, Freeform, CollaNote; Worksheet Crafter, tutory, Canva,
@@ -273,8 +293,7 @@ fobizz, to-teach) ergab:
   Tabellenzelle. Stehen zwei Lücken in einer Stelle, heißt die zweite „t0-1.1“. Der Vertragstest
   `src/sheet/kennungen.test.tsx` prüft jeden Aufgabentyp auf Schüler-, Lösungs- und Bearbeitungsansicht; ein neuer
   Aufgabentyp ohne Kennungen fällt dort durch. Das Labor speichert Getipptes unter diesen Kennungen, älterer Text zieht
-  beim Öffnen der Seite um. Offen: Schreibzeilen von Knicktest, Umformen, Bildwörtern und Satzpuzzle sowie Lücken im
-  Steckbrief und in Satzbautabellen haben Kennungen, im Labor aber noch kein Eingabefeld; das kommt mit den echten Blättern.
+  beim Öffnen der Seite um. Die Eingabefelder für Schreibzeilen, Satzbautabellen und Nummernkästchen kamen mit Etappe 9.
 
 **Prüfliste im Labor** (nur, was noch zur Diskussion steht):
 
@@ -285,6 +304,12 @@ fobizz, to-teach) ergab:
     übereinander, „Ersetzen“ mit einem anderen Foto. Fehlt etwas, das du im Unterricht brauchst?
 35. Ein Bild verschieben: Rastet es an der Seitenmitte, am Rand und an anderen Bildern ein (blaue Hilfslinien), ohne zu
     stören?
+36. Den Baukasten auf dem iPad so öffnen wie sonst und in der Seitenleiste auf „Labor: Unterricht“ tippen, dann „Blatt
+    öffnen“: Stehen deine Stunden in der Liste, und findest du mit der Suche schnell die richtige?
+37. Eine eigene Stunde öffnen: Sieht das Blatt aus wie im Druck, mit Bildern und Lösungsseiten? Etwas schreiben und
+    tippen, ein anderes Blatt öffnen und zurück: Ist alles wieder da?
+38. Mit dem Textwerkzeug auf einem eigenen Blatt: Fehlt an einer Stelle, an der du im Unterricht etwas eintragen würdest,
+    ein Feld?
 
 **Punkte 24 bis 32** (am 21. und 22.12.2026 aus dem Labor genommen, „die alten Auswahlmöglichkeiten löschen“;
 Rückmeldung dazu im Chat):

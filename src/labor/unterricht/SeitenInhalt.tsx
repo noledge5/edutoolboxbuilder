@@ -21,15 +21,18 @@ import type { Vorlage } from './seiten';
 const VERDECKT: SheetMode = { solutions: 'hidden', bw: false };
 const GEZEIGT: SheetMode = { solutions: 'shown', bw: false };
 
-/** A sheet page as printed (version "Alle Aufgaben"), scaled; the solution page with the answers. */
-export const BlattInhalt = memo(function BlattInhalt({ doc, index, loesung, massstab }: { doc: Doc; index: number; loesung: boolean; massstab: number }) {
+/**
+ * A sheet page as printed (version "Alle Aufgaben"), scaled; the solution page with the answers. What is typed belongs to
+ * a block by its id (`nachId`); on the example sheet by its position, because it makes new ids at every load.
+ */
+export const BlattInhalt = memo(function BlattInhalt({ doc, index, loesung, massstab, nachId = false }: { doc: Doc; index: number; loesung: boolean; massstab: number; nachId?: boolean }) {
   const page = doc.pages[index];
   const nums = taskNumbers(page, taskStart(doc.pages, index));
   return (
     <SheetModeContext.Provider value={loesung ? GEZEIGT : VERDECKT}>
       <SheetPage doc={doc} page={page} index={index} number={sheetNumbers(doc)[index]} editing={false} style={{ transform: `scale(${massstab})` }}>
         {page.blocks.map((b, i) => (
-          <div key={b.id} className="ul-block" style={{ gridColumn: `span ${b.span}` }} data-block={i} data-aufgabe={nums[i] ?? undefined}>
+          <div key={b.id} className="ul-block" style={{ gridColumn: `span ${b.span}` }} data-block={nachId ? b.id : i} data-aufgabe={nums[i] ?? undefined}>
             <BlockContent block={b} taskNum={nums[i]} editing={false} />
           </div>
         ))}

@@ -14,6 +14,7 @@ import { useSperre } from '../sperre/SperreRahmen';
 import { statusText } from '../sync/AutoSyncPanel';
 import type { SyncStatus } from '../sync/engine';
 import { placeOf } from './place';
+import { installiert } from '../ui/installiert';
 import { spaet } from '../ui/spaet';
 
 const ClaudeDialog = spaet(async () => (await import('../library/ClaudeDialog')).ClaudeDialog);
@@ -182,8 +183,9 @@ export function Sidebar(p: SidebarProps) {
           <Icon icon={Sparkles} size={16} />
           <span className="side-text">Mit KI bauen</span>
         </button>
-        {/* The lab „Unterricht“ (S1 in docs/plan-unterricht.md) is its own page next to the app, with its checklist. */}
-        <a className="side-row" href="labor/unterricht/" target="_blank" rel="noopener" title="Das Blatt im Unterricht am iPad ausprobieren: Prüfliste und „Bericht kopieren“">
+        {/* The lab „Unterricht“ (S1 in docs/plan-unterricht.md) is its own page next to the app, with its checklist. From the
+            home screen it opens in the app's own window: only there it surely shares the app's storage, with the lessons. */}
+        <a className="side-row" href="labor/unterricht/" target={installiert() ? undefined : '_blank'} rel="noopener" title="Das Blatt im Unterricht am iPad ausprobieren: Prüfliste und „Bericht kopieren“">
           <Icon icon={FlaskConical} size={16} />
           <span className="side-text">Labor: Unterricht</span>
         </a>

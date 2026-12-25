@@ -3,7 +3,7 @@
 // PDFs and photo pages, and "Neu beginnen". It slides in
 // from the right and leaves the page visible, so a switch shows its effect at once.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Check, Copy, FileUp, Image as BildIcon, Trash2, Type, X } from 'lucide-react';
+import { Check, Copy, FileText, FileUp, Image as BildIcon, Trash2, Type, X } from 'lucide-react';
 import { Klebeband } from './Leiste';
 import { Icon } from '../../icons';
 import { fliesstext, fliesstextText } from './messung';
@@ -62,6 +62,8 @@ interface Props {
   onAntworten(a: Antworten): void;
   onTeststriche(): void;
   onPdf(): void;
+  /** Choosing a worksheet from the Baukasten (stage 9). */
+  onBlatt(): void;
   /** Takes up a tool from the menu (text, tape, picture) and closes the lab. */
   onWerkzeug(v: 'text' | 'band' | 'bild'): void;
   pdfs: OffenesPdf[];
@@ -211,6 +213,12 @@ export function LaborTafel(p: Props) {
                       Bild wählen
                     </button>
                   )}
+                  {punkt.hilfe === 'blatt' && (
+                    <button type="button" className="ui-btn btn-secondary is-small ul-hilfe" onClick={p.onBlatt}>
+                      <Icon icon={FileText} size={16} />
+                      Blatt öffnen
+                    </button>
+                  )}
                   {punkt.hilfe === 'pdf' && (
                     <button type="button" className="ui-btn btn-secondary is-small ul-hilfe" onClick={p.onPdf}>
                       <Icon icon={FileUp} size={16} />
@@ -312,7 +320,7 @@ export function LaborTafel(p: Props) {
           <h3 id="ul-neu">Neu beginnen</h3>
           {neuFragen ? (
             <div className="ul-frage-block" role="group" aria-label="Neu beginnen bestätigen">
-              <p>Alle Striche, Bilder, geöffneten PDFs, Fotoseiten und die Ansicht werden gelöscht. Die Prüfliste bleibt.</p>
+              <p>Alles, was bei diesem Blatt liegt, wird gelöscht: Striche, Getipptes, Bilder, geöffnete PDFs, Tafeln, Fotoseiten und die Ansicht. Andere Blätter und die Prüfliste bleiben.</p>
               <div className="ul-frage">
                 <button type="button" className="ui-btn is-danger" onClick={() => (setNeuFragen(false), p.onNeu())}>
                   Alles löschen

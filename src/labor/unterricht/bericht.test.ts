@@ -8,6 +8,7 @@ import { STIFT_STANDARD } from './speicher';
 const daten = (extra: Partial<BerichtDaten> = {}): BerichtDaten => ({
   datum: new Date(2026, 11, 14, 17, 5),
   stand: { sha: 'a6e2169', date: '2026-12-14T15:20:00+01:00' },
+  blatt: 'eigenes',
   wahl: { anordnung: 'buehne', leiste: 'seitenleiste' },
   finger: false,
   antworten: { 33: { antwort: 'ja' }, 34: { antwort: 'teils', notiz: 'Dreieck gut.\nDas Quadrat wurde ein Rechteck.' } },
@@ -41,7 +42,8 @@ describe('Bericht', () => {
     const t = berichtText(daten());
     expect(t).toContain('Datum: 14.12.2026, 17:05');
     expect(t).toContain('Laborstand: a6e2169 vom 14.12.2026');
-    expect(t).toContain('Labor Unterricht, Etappe 8: Bericht');
+    expect(t).toContain('Labor Unterricht, Etappe 9: Bericht');
+    expect(t).toContain('Blatt: eigenes');
     expect(t).toContain('Gewählt: Anordnung Bühne, Leiste Seitenleiste, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt');
     expect(t).toContain('Mit dem Finger schreiben: aus');
     expect(t).toMatch(/^1\. Bild wählen, ein Bild antippen und „Zuschneiden“.* \(Plan 33\): ja$/m);
@@ -198,7 +200,7 @@ describe('Prüfliste und Wahl', () => {
     expect(beantwortet(a)).toBe(1);
     expect(antwortenLesen({ 35: { notiz: 'gut' } })).toEqual({ 35: { notiz: 'gut' } });
     expect(beantwortet({ 35: { notiz: 'gut' } })).toBe(0);
-    expect(PRUEFLISTE.map((p) => p.plan)).toEqual([33, 34, 35]);
+    expect(PRUEFLISTE.map((p) => p.plan)).toEqual([33, 34, 35, 36, 37, 38]);
     expect(antwortenLesen('x')).toEqual({});
   });
 

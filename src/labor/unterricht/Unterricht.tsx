@@ -10,6 +10,10 @@ import { anzahlTextfelder, ohneLeere, textfeldAendern, textfeldDazu, textfelderO
 import { anzahlBilder, bildAendern, bildDazu, bildEbene, bildEinfangen, bilderOhne, bildWeg, MAX_BILDER, platzFuerBild, versetzt, type Bild, type Bilder } from './bilder';
 import { BildQuelle } from './BildEbene';
 import { bildVerkleinern, heic, istBild } from './bildverkleinern';
+import type { Doc } from '../../model/types';
+import { BlattWahl } from './BlattWahl';
+import { installiert } from '../../ui/installiert';
+import type { Uebergabe } from './Labor';
 import { Eingabeleiste, LEISTE_H } from './Eingabeleiste';
 import { FELDER_EREIGNIS } from './Felder';
 import { Flaeche, type FlaecheSteuer } from './Flaeche';
@@ -20,8 +24,8 @@ import { Streifen, Uebersicht } from './Miniaturen';
 import { oeffnePdf, PdfFehler, seitenGroessen } from './pdf';
 import type { Antworten } from './pruefliste';
 import { PdfQuelle } from './SeitenInhalt';
-import { alleSeiten, demoDoc, fotoDatei, type OffeneTafel, type OffenesFoto, type OffenesPdf, type Vorlage } from './seiten';
-import { ansichtMerken, bitteDauerhaft, loescheBild, loeschePdf, neuBeginnen, speichereAntworten, speichereBild, speicherePdf, speichereStand, speicherLage, STIFT_STANDARD, type Ansicht, type Stand, type StiftWahl } from './speicher';
+import { alleSeiten, fotoDatei, type OffeneTafel, type OffenesFoto, type OffenesPdf, type Vorlage } from './seiten';
+import { ansichtMerken, bitteDauerhaft, loescheBild, loeschePdf, neuBeginnen, speichereAntworten, speichereBild, speicherePdf, speichereStand, speicherLage, type Ansicht, type Stand, type StiftWahl } from './speicher';
 import { anzahlStriche, eigeneFarbe, STIFT_FARBEN, strichId, teststriche, TEXT_SCHRIFTEN, type Strich, type Tinte } from './tinte';
 import { useVariante } from './useVariante';
 import { bandUmgeschaltet } from './zeichnen';
@@ -174,17 +178,32 @@ function useTastatur() {
   return t;
 }
 
-const homeBildschirm = () => matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-
 const neueId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-export function Unterricht({ start, weiter, antworten: antwortenStart }: { start: Stand; weiter: boolean; antworten: Antworten }) {
+interface Props {
+  /** The open sheet: a lesson of the Baukasten, or null for the example. For another one the component is made anew. */
+  blatt: string | null;
+  doc: Doc;
+  /** The lesson was changed in the Baukasten since the sheet was written on. */
+  neuer: boolean;
+  start: Stand;
+  weiter: boolean;
+  /** Shown at the start in place of "Weiter, wo du warst." */
+  hinweis?: string;
+  antworten: Antworten;
+  /** Whether the list of lessons may open: asks for the Baukasten's code when one is set. */
+  freigabe(): Promise<boolean>;
+  /** Opens another sheet, or the same one anew; false when it is not there any more. */
+  onWechsel(blatt: string | null, u: Uebergabe): Promise<boolean>;
+  onNeueFassung(u: Uebergabe): Promise<void>;
+}
+
+export function Unterricht({ blatt, doc, neuer, start, weiter, hinweis: hinweisStart, antworten: antwortenStart, freigabe, onWechsel, onNeueFassung }: Props) {
   const anordnung = useVariante('anordnung') === 'buehne' ? 'buehne' : 'reihe';
   const leiste = useVariante('leiste') === 'seitenleiste' ? 'seitenleiste' : 'schwebend';
   const tippArt = useVariante('tippen') === 'leiste' ? 'leiste' : 'im-blatt';
   const werkzeugForm = useVariante('werkzeuge');
   const stabilArt = useVariante('stabil') === 'nachlauf' ? 'nachlauf' : 'schnur';
-  const doc = useMemo(demoDoc, []);
   const [pdfs, setPdfs] = useState<OffenesPdf[]>(start.pdfs);
   const [fotos, setFotos] = useState<OffenesFoto[]>(start.fotos);
   const [tafeln, setTafeln] = useState<OffeneTafel[]>(start.tafeln);
@@ -206,14 +225,16 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   const [stiftGesehen, setStiftGesehen] = useState(start.stiftGesehen);
   const finger = fingerWahl ?? !stiftGesehen;
   const [aktuell, setAktuell] = useState(() => (start.ansicht && seiten.some((s) => s.id === start.ansicht!.seite) ? start.ansicht.seite : seiten[0].id));
-  const [startAnsicht, setStartAnsicht] = useState<Ansicht | null>(start.ansicht);
   const ansicht = useRef<Ansicht | null>(start.ansicht);
-  const [runde, setRunde] = useState(0);
   const [seitenOffen, setSeitenOffen] = useState(false);
   const [labor, setLabor] = useState(false);
+  /** Choosing another sheet (stage 9). */
+  const [blattWahl, setBlattWahl] = useState(false);
   const [antworten, setAntworten] = useState<Antworten>(antwortenStart);
   // "Weiter, wo du warst." only when there is something to come back to: ink, a PDF, a shown solution, another place
   const [hinweis, setHinweis] = useState<Hinweis | null>(() => {
+    if (hinweisStart) return { text: hinweisStart };
+    if (neuer) return { text: 'Du hast dieses Blatt im Baukasten geändert. Die neue Fassung findest du unter „Blatt öffnen“.' };
     const a = start.ansicht;
     const woanders = !!a && (a.seite !== seiten[0].id || a.y > 40 || !a.eingepasst);
     return weiter && (anzahlStriche(start.tinte) > 0 || anzahlEingaben(start.eingaben) > 0 || anzahlTextfelder(start.textfelder) > 0 || anzahlBilder(start.bilder) > 0 || start.fotos.length > 0 || start.pdfs.length > 0 || start.aufgedeckt.length > 0 || woanders) ? { text: 'Weiter, wo du warst.' } : null;
@@ -243,10 +264,13 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
   stand.current = { tinte, eingaben, textfelder, bilder, fotos, tafeln, aufgedeckt: [...aufgedeckt], pdfs, ansicht: ansicht.current, stift, finger: fingerWahl, stiftGesehen };
   const timer = useRef<number | null>(null);
   const fehlerGezeigt = useRef(false);
+  /** The sheet is being left: nothing of it is written any more (its state is stored, or was just deleted). */
+  const verlassen = useRef(false);
   const sichern = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    speichereStand({ ...stand.current, ansicht: ansicht.current }).then(
+    if (verlassen.current) return;
+    speichereStand(blatt, { ...stand.current, ansicht: ansicht.current }).then(
       () => {
         // a later failure is told again
         fehlerGezeigt.current = false;
@@ -257,7 +281,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
         setHinweis({ text: 'Speichern hat nicht geklappt. Ist der Speicher voll? Was du jetzt schreibst, kann nach dem Neuladen fehlen.', fehler: true, bleibt: true });
       },
     );
-  }, []);
+  }, [blatt]);
   const spaeter = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = window.setTimeout(sichern, 250);
@@ -374,10 +398,10 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     (a: Ansicht) => {
       const alt = ansicht.current;
       ansicht.current = a;
-      ansichtMerken(a);
+      if (!verlassen.current) ansichtMerken(blatt, a);
       if (!alt || alt.seite !== a.seite || Math.abs(alt.y - a.y) >= 1 || Math.abs(alt.faktor - a.faktor) > 1e-3 || alt.eingepasst !== a.eingepasst) spaeter();
     },
-    [spaeter],
+    [blatt, spaeter],
   );
   const onZoom = useCallback((z: number) => zoom.setze(z), [zoom]);
   const onText = useCallback((seite: string, stelle: string, text: string) => setEingaben((e) => setzeEingabe(e, seite, stelle, text)), []);
@@ -1104,7 +1128,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
         return;
       }
       // in the lab and in a row of choices the keys belong to them; Space and Enter press a focused button
-      if (t.closest('.ul-labor, [role="radiogroup"]')) return;
+      if (t.closest('.ul-labor, .ul-bw, [role="radiogroup"]')) return;
       if (t.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
       if (lassoWahl && (e.key === 'Backspace' || e.key === 'Delete')) {
         e.preventDefault();
@@ -1158,6 +1182,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
     berichtText({
       datum: new Date(),
       stand: { sha: __APP_VERSION__.sha, date: __APP_VERSION__.date },
+      blatt: blatt === null ? 'Beispiel' : 'eigenes',
       wahl: { anordnung, leiste, werkzeuge: werkzeugForm, stabil: stabilArt, tippen: tippArt },
       finger,
       antworten,
@@ -1167,7 +1192,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
         dpr: window.devicePixelRatio || 1,
         fenster: { b: window.innerWidth, h: window.innerHeight },
         quer: matchMedia('(orientation: landscape)').matches,
-        homeBildschirm: homeBildschirm(),
+        homeBildschirm: installiert(),
         speicher: await speicherLage(),
       },
       stift: messung.daten(),
@@ -1185,40 +1210,56 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
       baender: baender.zu + baender.offen,
     });
 
+  /** What goes along to the next sheet: the pen and the answers, just as they are. */
+  const uebergabe = (): Uebergabe => ({ geraet: { stift, finger: fingerWahl, stiftGesehen }, antworten });
+
+  /** Leaves this sheet, saved first: when that fails it stays open, so nothing written is lost. */
+  const verlasse = async (weiterMit: () => Promise<boolean>) => {
+    if (verlassen.current) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    antwortenSichern();
+    try {
+      await speichereStand(blatt, { ...stand.current, ansicht: ansicht.current });
+    } catch {
+      setHinweis({ text: 'Speichern hat nicht geklappt, deshalb bleibt dieses Blatt offen. Ist der Speicher voll?', fehler: true, bleibt: true });
+      return;
+    }
+    verlassen.current = true;
+    if (await weiterMit().catch(() => false)) return aufraeumen();
+    verlassen.current = false;
+    spaeter();
+    setHinweis({ text: 'Das Blatt ließ sich nicht öffnen. Ist die Stunde noch im Baukasten?', fehler: true });
+  };
+  const aufraeumen = () => {
+    quelle.alleEntfernen();
+    bildQuelle.alleEntfernen();
+  };
+
+  const blattOeffnen = async () => {
+    if (await freigabe()) {
+      setLabor(false);
+      setBlattWahl(true);
+    }
+  };
+
   const neu = async () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     // the checklist stays: what was just ticked is written first
     antwortenSichern();
+    verlassen.current = true;
     try {
-      await neuBeginnen();
+      await neuBeginnen(blatt);
     } catch {
+      verlassen.current = false;
       setHinweis({ text: 'Löschen hat nicht geklappt. Bitte die Seite neu laden und noch einmal versuchen.', fehler: true, bleibt: true });
       return;
     }
-    quelle.alleEntfernen();
-    bildQuelle.alleEntfernen();
-    tun({ typ: 'leer' });
-    setEingaben({});
-    setTextfelder({});
-    setBilder({});
-    setBildWahl(null);
-    setPdfs([]);
-    setFotos([]);
-    setTafeln([]);
-    setLassoWahl(null);
-    setAufgedeckt(new Set());
-    setStiftWahl(STIFT_STANDARD);
-    setFingerWahl(null);
-    setStiftGesehen(false);
-    gesehen.current = false;
-    ansicht.current = null;
-    setStartAnsicht(null);
-    setAktuell(alleSeiten(doc, [], [], [])[0].id);
-    setRunde((r) => r + 1);
-    setLabor(false);
-    setSeitenOffen(false);
-    setHinweis({ text: 'Alles ist gelöscht. Das Blatt ist wieder leer.' });
+    const u = { antworten, hinweis: 'Alles ist gelöscht. Das Blatt ist wieder leer.' };
+    // a lesson gone from the Baukasten has no sheet any more: the example takes its place
+    if (!(await onWechsel(blatt, u).catch(() => false))) await onWechsel(null, u);
+    aufraeumen();
   };
 
   // — layout —
@@ -1293,11 +1334,11 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           </button>
         </div>
       )}
-      {streifen && <Streifen seiten={seiten} doc={doc} tinte={tinte} bilder={bilder} bildQuelle={bildQuelle} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} onTafel={tafelNeu} onDoppel={seiteDoppeln} onWeg={seiteWeg} />}
+      {streifen && <Streifen seiten={seiten} doc={doc} tinte={tinte} bilder={bilder} bildQuelle={bildQuelle} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onBlatt={() => void blattOeffnen()} onPdf={waehlen} onTafel={tafelNeu} onDoppel={seiteDoppeln} onWeg={seiteWeg} />}
       <main className="ul-buehne">
         <Flaeche
-          key={runde}
           doc={doc}
+          blockNachId={blatt !== null}
           seiten={seiten}
           anordnung={anordnung}
           aktuell={aktuell}
@@ -1335,7 +1376,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           messung={messung}
           quelle={quelle}
           rand={rand}
-          start={startAnsicht}
+          start={start.ansicht}
           onAnsicht={onAnsicht}
           onZoom={onZoom}
           steuer={steuer}
@@ -1398,7 +1439,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
           </nav>
         )}
         {anordnung === 'buehne' && seitenOffen && (
-          <Uebersicht seiten={seiten} doc={doc} tinte={tinte} bilder={bilder} bildQuelle={bildQuelle} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onPdf={waehlen} onTafel={tafelNeu} onDoppel={seiteDoppeln} onWeg={seiteWeg} onZu={() => setSeitenOffen(false)} />
+          <Uebersicht seiten={seiten} doc={doc} tinte={tinte} bilder={bilder} bildQuelle={bildQuelle} aufgedeckt={aufgedeckt} aktuell={aktuell} quelle={quelle} onWahl={seiteWaehlen} onBlatt={() => void blattOeffnen()} onPdf={waehlen} onTafel={tafelNeu} onDoppel={seiteDoppeln} onWeg={seiteWeg} onZu={() => setSeitenOffen(false)} />
         )}
         {hinweis && (
           <div className={'ul-hinweis' + (hinweis.fehler ? ' is-fehler' : '')} role={hinweis.fehler ? 'alert' : 'status'}>
@@ -1426,6 +1467,7 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
         onAntworten={antwortenAendern}
         onTeststriche={teststricheEinfuegen}
         onPdf={waehlen}
+        onBlatt={() => void blattOeffnen()}
         onWerkzeug={(v) => {
           setStiftWahl((alt) => ({ ...alt, werkzeug: v, zuletzt: v }));
           setLabor(false);
@@ -1438,6 +1480,24 @@ export function Unterricht({ start, weiter, antworten: antwortenStart }: { start
         onNeu={() => void neu()}
         stand={`${__APP_VERSION__.sha || 'lokal'}`}
       />
+      {blattWahl && (
+        <BlattWahl
+          offen={blatt}
+          neuer={neuer}
+          onZu={() => setBlattWahl(false)}
+          onWahl={(id) => {
+            setBlattWahl(false);
+            if (id !== blatt) void verlasse(() => onWechsel(id, uebergabe()));
+          }}
+          onNeueFassung={() => {
+            setBlattWahl(false);
+            void verlasse(async () => {
+              await onNeueFassung(uebergabe());
+              return true;
+            });
+          }}
+        />
+      )}
       <input
         ref={datei}
         type="file"
