@@ -14,6 +14,7 @@ import type { Lesson, Library, Module } from './types';
 import type { Doc } from '../model/types';
 import { subjectColor, subjectTint } from './subjectColor';
 import { boardPlace } from '../shell/place';
+import { installiert } from '../ui/installiert';
 import './board.css';
 
 const ClassNotesDialog = spaet(async () => (await import('../ai/ClassNotesDialog')).ClassNotesDialog);
@@ -70,11 +71,10 @@ export function Overview(p: OverviewProps) {
   // Safari (not installed as an app) clears stored data after 7 days without a visit: say so, until dismissed.
   const [safariTab, setSafariTab] = useState(() => {
     try {
-      const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
       const ua = navigator.userAgent;
       const webkit = /iPad|iPhone|Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox|OPR/.test(ua);
       const dismissed = Number(localStorage.getItem('baukasten-hinweis-safari')) || 0;
-      return !standalone && webkit && Date.now() - dismissed > 30 * 86_400_000;
+      return !installiert() && webkit && Date.now() - dismissed > 30 * 86_400_000;
     } catch {
       return false;
     }

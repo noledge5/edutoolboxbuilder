@@ -23,6 +23,8 @@ export interface BerichtDaten {
   datum: Date;
   /** The build (vite.config.ts, __APP_VERSION__): short commit id and commit time. */
   stand: { sha: string; date: string };
+  /** The example or one of the teacher's own sheets (stage 9); never its title. */
+  blatt: 'Beispiel' | 'eigenes';
   wahl: Wahl;
   finger: boolean;
   antworten: Antworten;
@@ -76,9 +78,10 @@ export function berichtText(d: BerichtDaten): string {
   const s = d.stift;
   const standTag = d.stand.date ? new Date(d.stand.date) : null;
   const zeilen = [
-    'Labor Unterricht, Etappe 8: Bericht',
+    'Labor Unterricht, Etappe 9: Bericht',
     `Datum: ${tag(d.datum)}, ${uhr(d.datum)}`,
     `Laborstand: ${d.stand.sha || 'unbekannt'}${standTag && !Number.isNaN(standTag.getTime()) ? ` vom ${tag(standTag)}` : ''}`,
+    `Blatt: ${d.blatt}`,
     `Gewählt: ${wahlText(d.wahl)}`,
     `Mit dem Finger schreiben: ${d.finger ? 'an' : 'aus'}`,
     '',

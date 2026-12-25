@@ -3,7 +3,7 @@
 // pictures on a page show too (stage 6). Solution pages not yet shown stay covered here too: the beamer shows the strip
 // as well.
 import { memo, useEffect, useRef, useState } from 'react';
-import { CopyPlus, EyeOff, FileUp, Plus, Trash2, X } from 'lucide-react';
+import { CopyPlus, EyeOff, FileText, FileUp, Plus, Trash2, X } from 'lucide-react';
 import { Icon } from '../../icons';
 import type { Doc } from '../../model/types';
 import { BlattInhalt, TafelVorlage, type PdfQuelle } from './SeitenInhalt';
@@ -103,6 +103,8 @@ interface Props {
   aktuell: string;
   quelle: PdfQuelle;
   onWahl(id: string): void;
+  /** Stage 9: another worksheet, from the Baukasten. */
+  onBlatt(): void;
   onPdf(): void;
   /** Stage 7: a new board with a template; a board or photo page copied; one added taken away. */
   onTafel?(v: Vorlage): void;
@@ -158,6 +160,21 @@ function SeitenAktionen({ p }: { p: Props }) {
   );
 }
 
+function OeffnenKnoepfe({ p }: { p: Props }) {
+  return (
+    <>
+      <button type="button" className="ui-btn btn-secondary ul-pdf-knopf ul-blatt-knopf" onClick={p.onBlatt}>
+        <Icon icon={FileText} size={18} />
+        Blatt öffnen
+      </button>
+      <button type="button" className="ui-btn btn-secondary ul-pdf-knopf" onClick={p.onPdf}>
+        <Icon icon={FileUp} size={18} />
+        PDF öffnen
+      </button>
+    </>
+  );
+}
+
 const name = (s: Seite) => (s.art === 'pdf' ? s.titel.replace(/ von \d+$/, '') : s.kurz);
 
 /** The strip at the edge (Reihe). */
@@ -190,10 +207,7 @@ export function Streifen(p: Props) {
       </div>
       <div className="ul-streifen-fuss">
         <SeitenAktionen p={p} />
-        <button type="button" className="ui-btn btn-secondary ul-pdf-knopf" onClick={p.onPdf}>
-          <Icon icon={FileUp} size={18} />
-          PDF öffnen
-        </button>
+        <OeffnenKnoepfe p={p} />
       </div>
     </nav>
   );
@@ -213,10 +227,7 @@ export function Uebersicht(p: Props & { onZu(): void }) {
     <section className="ul-uebersicht" aria-label="Übersicht">
       <header className="ul-uebersicht-kopf">
         <h2>Übersicht</h2>
-        <button type="button" className="ui-btn btn-secondary ul-pdf-knopf" onClick={p.onPdf}>
-          <Icon icon={FileUp} size={18} />
-          PDF öffnen
-        </button>
+        <OeffnenKnoepfe p={p} />
         <button type="button" className="ul-rund" aria-label="Übersicht schließen" title="Schließen" onClick={p.onZu}>
           <Icon icon={X} size={22} />
         </button>

@@ -1,8 +1,11 @@
 // Labor Unterricht: everything is kept on this device as it happens, in its own IndexedDB database
 // ("unterricht-labor"), never in the Baukasten's: the ink after every stroke, where the view stood, the opened PDFs
 // (their bytes), what was typed (also in text boxes), the pictures and photo pages (their bytes as Blobs, under
-// `bild:<datei>`) and the checklist. Reloading restores it ("Weiter, wo du warst"); "Neu beginnen" clears it.
-import { clear, createStore, del, get, keys, set } from 'idb-keyval';
+// `bild:<datei>`) and the checklist. Reloading restores it ("Weiter, wo du warst"); "Neu beginnen" clears the open sheet.
+// Since stage 9 every worksheet has a state of its own (`stand:<lesson>`; the example keeps `stand`), and a sheet written
+// on is kept as it was (`fest:<lesson>`, blaetter.ts).
+import { createStore, del, delMany, get, getMany, keys, set } from 'idb-keyval';
+import { festLesen, type Blatt } from './blaetter';
 import { eingabenLesen, type Eingaben } from './eingaben';
 import { antwortenLesen, type Antworten } from './pruefliste';
 import { STUFEN, textfelderLesen, type Stufe, type Textfelder } from './textfelder';
@@ -211,12 +214,47 @@ export function standLesen(raw: unknown): Stand {
 
 export const standSpeichern = (s: Stand) => ({ ...s, tinte: tinteSpeichern(s.tinte) });
 
-export async function ladeStand(): Promise<Stand | null> {
-  const raw = await get<unknown>('stand', db);
+/** Where the state of a sheet lies; null: the example sheet. */
+export const standSchluessel = (blatt: string | null) => (blatt === null ? 'stand' : `stand:${blatt}`);
+
+export async function ladeStand(blatt: string | null): Promise<Stand | null> {
+  const raw = await get<unknown>(standSchluessel(blatt), db);
   return raw == null ? null : standLesen(raw);
 }
 
-export const speichereStand = (s: Stand) => set('stand', standSpeichern(s), db);
+export const speichereStand = (blatt: string | null, s: Stand) => set(standSchluessel(blatt), standSpeichern(s), db);
+
+/** The states of all sheets on this device, by their keys. */
+async function alleStaende(): Promise<Map<string, Stand>> {
+  const k = (await keys<string>(db)).filter((x) => typeof x === 'string' && (x === 'stand' || x.startsWith('stand:')));
+  const v = await getMany<unknown>(k, db);
+  return new Map(k.map((x, i) => [x, standLesen(v[i])]));
+}
+
+const aufSeiten = (s: Stand, welche: (seite: string) => boolean) =>
+  [s.tinte, s.eingaben, s.textfelder, s.bilder].some((o) => Object.entries(o).some(([seite, x]) => welche(seite) && (Array.isArray(x) ? x.length : Object.keys(x).length) > 0));
+
+/** Whether something lies on the worksheet's own pages (not only on boards, PDFs or photo pages beside them). */
+export const blattBeschrieben = (s: Stand) => aufSeiten(s, (seite) => /^(blatt|loesung)-/.test(seite));
+
+/** Whether anything of the teacher's lies here, on the sheet or beside it. */
+export const hatInhalt = (s: Stand) => aufSeiten(s, () => true) || s.pdfs.length + s.fotos.length + s.tafeln.length > 0;
+
+/** The lessons with something on their sheets or beside them. */
+export async function beschriebeneBlaetter(): Promise<Set<string>> {
+  return new Set([...(await alleStaende())].flatMap(([k, s]) => (k !== 'stand' && hatInhalt(s) ? [k.slice(6)] : [])));
+}
+
+/** The open worksheet (a lesson's id); null: the example. */
+export async function ladeOffenes(): Promise<string | null> {
+  const id = await get<unknown>('offen', db);
+  return typeof id === 'string' && id ? id : null;
+}
+export const merkeOffenes = (blatt: string | null) => (blatt === null ? del('offen', db) : set('offen', blatt, db));
+
+/** The sheet as it was written on. */
+export const ladeFestes = async (blatt: string) => festLesen(await get<unknown>(`fest:${blatt}`, db));
+export const speichereFestes = (blatt: string, b: Blatt) => set(`fest:${blatt}`, b, db);
 
 export const ladePdf = (id: string) => get<ArrayBuffer>(`pdf:${id}`, db);
 export const speicherePdf = (id: string, bytes: ArrayBuffer) => set(`pdf:${id}`, bytes, db);
@@ -241,9 +279,9 @@ export async function gespeicherteBilder(): Promise<Set<string>> {
   return new Set(alle.flatMap((k) => (typeof k === 'string' && k.startsWith('bild:') ? [k.slice(5)] : [])));
 }
 
-/** Bytes no image and no photo page uses any more (deleted, or left when the page went away) are given back. */
-export async function bilderAufraeumen(s: Stand, da: Set<string>) {
-  const benutzt = benutzteBilder(s);
+/** Bytes no image and no photo page of any sheet uses any more (deleted, or left when the page went away) are given back. */
+export async function bilderAufraeumen(da: Set<string>) {
+  const benutzt = new Set([...(await alleStaende()).values()].flatMap((s) => [...benutzteBilder(s)]));
   for (const d of da) if (!benutzt.has(d)) await loescheBild(d).catch(() => {});
 }
 
@@ -316,34 +354,37 @@ export const speichereAntworten = (a: Antworten) => set('antworten', a, db);
  * Where the view stands is also kept in localStorage: written at once, so a reload right after scrolling or zooming
  * still comes back there (an IndexedDB write started while the page goes away may be dropped).
  */
-const ANSICHT_SCHLUESSEL = 'unterricht-labor:ansicht';
+const ansichtSchluessel = (blatt: string | null) => 'unterricht-labor:ansicht' + (blatt === null ? '' : `:${blatt}`);
 
-export function ansichtMerken(a: Ansicht | null) {
+export function ansichtMerken(blatt: string | null, a: Ansicht | null) {
   try {
-    if (a) localStorage.setItem(ANSICHT_SCHLUESSEL, JSON.stringify(a));
-    else localStorage.removeItem(ANSICHT_SCHLUESSEL);
+    if (a) localStorage.setItem(ansichtSchluessel(blatt), JSON.stringify(a));
+    else localStorage.removeItem(ansichtSchluessel(blatt));
   } catch {
     // private mode or full: IndexedDB still has it
   }
 }
 
-export function ansichtLesen(): Ansicht | null {
+export function ansichtLesen(blatt: string | null): Ansicht | null {
   try {
-    const raw = localStorage.getItem(ANSICHT_SCHLUESSEL);
+    const raw = localStorage.getItem(ansichtSchluessel(blatt));
     return raw ? standLesen({ ansicht: JSON.parse(raw) }).ansicht : null;
   } catch {
     return null;
   }
 }
 
-/** "Neu beginnen": ink, view, PDFs, pictures and settings go; the checklist (and the answers kept from before) stays. */
-export async function neuBeginnen() {
-  const antworten = await ladeAntworten();
-  const alt = await get<unknown>(ALTE_ANTWORTEN, db);
-  await clear(db);
-  await speichereAntworten(antworten);
-  if (alt) await set(ALTE_ANTWORTEN, alt, db);
-  ansichtMerken(null);
+/**
+ * "Neu beginnen" on the open sheet: its ink, view, PDFs, pictures and settings go; the other sheets, the checklist (and
+ * the answers kept from before) stay. PDFs and pictures lie under ids of their own, so only what no other sheet uses goes.
+ */
+export async function neuBeginnen(blatt: string | null) {
+  const andere = await alleStaende();
+  andere.delete(standSchluessel(blatt));
+  const bleibt = new Set([...andere.values()].flatMap((s) => [...s.pdfs.map((p) => `pdf:${p.id}`), ...[...benutzteBilder(s)].map((d) => `bild:${d}`)]));
+  const weg = (await keys<string>(db)).filter((k) => typeof k === 'string' && /^(pdf|bild):/.test(k) && !bleibt.has(k));
+  await delMany([standSchluessel(blatt), ...(blatt === null ? [] : [`fest:${blatt}`]), ...weg], db);
+  ansichtMerken(blatt, null);
 }
 
 /** What the browser says about keeping the data (for the report); asks once to keep it for good. */

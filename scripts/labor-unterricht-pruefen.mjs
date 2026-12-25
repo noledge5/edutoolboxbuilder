@@ -8,11 +8,13 @@
 // and shut) and of stage 3.2 (every tool in the bar with its settings: the typed text's look, the laser's spotlight,
 // an eraser for the marker only, a page cleared and brought back), shapes as hands draw them (stage 4), text boxes put
 // anywhere on a page, typed into, moved, resized, deleted (stage 5), pictures inserted, moved, scaled, turned, deleted and
-// a photo taken as a page (stage 6), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
+// a photo taken as a page (stage 6), opens made-up lessons of the Baukasten (stage 9), and reloads to see that everything comes back. Screenshots go to the folder given; look at them.
 //
 //   npm run build:labor && node scripts/labor-unterricht-pruefen.mjs [<ordner>]
 //   NUR=chromium node scripts/labor-unterricht-pruefen.mjs     one browser
+//   TEIL=1 node scripts/labor-unterricht-pruefen.mjs           all but the parts below (each on a PORT of its own, side by side)
 //   TEIL=3 node scripts/labor-unterricht-pruefen.mjs           only the bar of stage 3
+//   TEIL=9 node scripts/labor-unterricht-pruefen.mjs           only the own worksheets of stage 9 (GERAET=mac: on one device)
 //   PORT=4303 (default)
 //
 // Not part of CI (WebKit is not installed there). Exit code 1 when anything was found.
@@ -322,6 +324,7 @@ async function variante(p, regler, option) {
 
 async function lauf(browser, name, pdfBytes) {
   if (process.env.TEIL === '3') return etappe3(browser, name);
+  if (process.env.TEIL === '9') return etappe9(browser, name, pdfBytes);
   const wo0 = name;
   // — iPad landscape: the whole flow —
   {
@@ -622,7 +625,7 @@ async function lauf(browser, name, pdfBytes) {
     await foto(p, '16-labor');
     // only new points are asked (21.12.): no switch the teacher decided, no item confirmed before
     pruefe(p.__wo, (await p.locator('.ul-labor [data-regler]').count()) === 0, 'Labor zeigt noch entschiedene Regler');
-    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 3 && (await p.locator('.ul-punkt[data-plan="30"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 3 neuen`);
+    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 6 && (await p.locator('.ul-punkt[data-plan="30"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 6 neuen`);
     await p.click('.ul-punkt[data-plan="33"] .ul-segment-knopf:has-text("Ja")');
     await p.fill('.ul-punkt[data-plan="33"] textarea', 'Fühlt sich gut an.');
     await p.click('.ul-punkt[data-plan="34"] .ul-segment-knopf:has-text("Teils")');
@@ -645,7 +648,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 8: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Textfelder:', 'Bilder:', 'Lasso:', 'Bildtools:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Bild wählen, ein Bild antippen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 9: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Textfelder:', 'Bilder:', 'Lasso:', 'Bildtools:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Bild wählen, ein Bild antippen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -1024,7 +1027,10 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
     await ctx.close();
   }
-  await etappe3(browser, name);
+  if (process.env.TEIL !== '1') {
+    await etappe3(browser, name);
+    await etappe9(browser, name, pdfBytes);
+  }
   void wo0;
 }
 
@@ -1963,6 +1969,295 @@ async function etappe3(browser, name) {
     await warte(p, 500);
     const nach2 = await stand();
     pruefe(p.__wo, nach2.bilder?.['blatt-0']?.length === 1 && (await p.evaluate(() => [...document.querySelectorAll('.ul-seite[data-seite="blatt-0"] .ul-bild img')].some((i) => i.naturalWidth > 0))), `Bild nach dem zweiten Neuladen weg: ${JSON.stringify(nach2.bilder)}`);
+    await ctx.close();
+  }
+}
+
+/** Made-up lessons as the Baukasten stores them: every task block as it comes from the toolbox, a teacher page, a picture. */
+async function bibliothek() {
+  const { createServer: vite } = await import('vite');
+  const v = await vite({ configFile: false, root: WURZEL, appType: 'custom', logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+  try {
+    const { createBlock, createPage } = await v.ssrLoadModule('/src/model/ops.ts');
+    const { demoLibrary } = await v.ssrLoadModule('/src/demo/demoLibrary.ts');
+    const { DIGITAL_TASKS } = await v.ssrLoadModule('/src/share/grade.ts');
+    const { neueSperre, CODE_LAENGE } = await v.ssrLoadModule('/src/sperre/sperre.ts');
+    const lib = demoLibrary();
+    const modul = { ...lib.modules[0], id: 'm-test', title: 'Testmodul', subject: 'Geographie', grade: 9 };
+    const vorlage = lib.lessons.find((l) => l.doc.pages.length > 0);
+    const arten = [...DIGITAL_TASKS];
+    const blatt = (type, title, blocks) => ({ ...createPage(), type, title, blocks });
+    const seiten = [blatt('lehrkraft', 'Geheim: Nur für die Lehrkraft', [createBlock('text')])];
+    for (let i = 0; i < arten.length; i += 2) seiten.push(blatt('arbeitsblatt', arten.slice(i, i + 2).join(' und '), arten.slice(i, i + 2).map((t) => createBlock(t))));
+    seiten.push(blatt('arbeitsblatt', 'Mit Bild', [createBlock('image', { image: 'i-test' })]));
+    const stunde = (id, number, title, pages) => ({ ...vorlage, id, moduleId: modul.id, number, title, takenOut: undefined, updatedAt: 1000 + number, doc: { ...vorlage.doc, pages } });
+    const daten = {
+      [`modul:${modul.id}`]: modul,
+      'stunde:s-alle': stunde('s-alle', 1, 'Alle Aufgaben', seiten),
+      'stunde:s-zwei': stunde('s-zwei', 2, 'Klimazonen der Erde', [blatt('arbeitsblatt', 'Klimazonen', [createBlock('gap', { text: 'In den [[Tropen]] ist es warm.' }), createBlock('open')])]),
+      'stunde:s-leer': stunde('s-leer', 3, 'Noch ohne Blatt', []),
+    };
+    const code = '2468111111'.slice(0, CODE_LAENGE);
+    return { daten: JSON.parse(JSON.stringify(daten)), arbeiten: arten, code, sperre: await neueSperre(code) };
+  } finally {
+    await v.close();
+  }
+}
+
+const KV = () => {
+  const db = () =>
+    new Promise((ok, nein) => {
+      const r = indexedDB.open('arbeitsblatt-baukasten');
+      r.onupgradeneeded = () => r.result.createObjectStore('daten');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => nein(r.error);
+    });
+  /** Writes into the Baukasten's storage (null deletes). */
+  window.__baukasten = async (daten, bild) => {
+    let blob = null;
+    if (bild) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 40;
+      c.getContext('2d').fillRect(0, 0, 40, 40);
+      blob = await new Promise((r) => c.toBlob(r));
+    }
+    const d = await db();
+    const t = d.transaction('daten', 'readwrite');
+    const s = t.objectStore('daten');
+    for (const [k, v] of Object.entries(daten)) v === null ? s.delete(k) : s.put(v, k);
+    if (blob) s.put(blob, bild);
+    await new Promise((ok, nein) => ((t.oncomplete = ok), (t.onerror = nein)));
+    d.close();
+  };
+  /** Everything in it but the pictures and the lock, as text. */
+  window.__baukastenInhalt = async () => {
+    const d = await db();
+    const s = d.transaction('daten').objectStore('daten');
+    const warte = (r) => new Promise((ok) => (r.onsuccess = () => ok(r.result)));
+    const [k, v] = await Promise.all([warte(s.getAllKeys()), warte(s.getAll())]);
+    d.close();
+    return JSON.stringify(k.map((x, i) => [x, v[i]]).filter(([x]) => !/^(img:|geraet:)/.test(x)));
+  };
+};
+
+/** Stage 9: the teacher's own worksheets, each with what is written on it, behind the Baukasten's code. */
+async function etappe9(browser, name, pdfBytes) {
+  const bib = await bibliothek();
+  for (const geraet of ['ipad-quer', 'ipad-hoch', 'mac'].filter((g) => !process.env.GERAET || g === process.env.GERAET)) {
+    const { ctx, p } = await neueSeite(browser, name, geraet);
+    p.setDefaultTimeout(10000);
+    await ctx.addInitScript(KV);
+    const f0 = async () => flaeche(p);
+    const zeichne = async (dy = 0) => {
+      // a tap on the pen already in hand opens its palette
+      if ((await p.evaluate(() => document.querySelector('.ul-app').dataset.stift)) !== 'stift') await p.click('.ul-leiste [data-werkzeug="stift"]');
+      const f = await f0();
+      await p.evaluate((pt) => window.__strich(pt, { typ: 'pen', id: 2 }), Array.from({ length: 12 }, (_, i) => [f.x + f.b * 0.4 + i * 10, f.y + 330 + dy + (i % 3) * 6]));
+      await warte(p, 500);
+    };
+    const striche = () => p.evaluate(() => window.__striche());
+    const liste = async () => {
+      if (!(await p.locator('.ul-blatt-knopf').count())) await p.click('[data-werkzeug="seiten"]');
+      await p.click('.ul-blatt-knopf');
+    };
+    const oeffne = async (id) => {
+      await liste();
+      await p.click(`.ul-bw-zeile[data-blatt="${id}"]`);
+      await p.waitForSelector('.ul-bw', { state: 'detached' });
+      await warte(p, 700);
+    };
+
+    await laden(p);
+    // a device without lessons says where they are
+    await liste();
+    await p.waitForSelector('.ul-bw-leer');
+    await warte(p, 300);
+    pruefe(p.__wo, (await p.locator('.ul-bw-leer').textContent()).includes('Labor: Unterricht'), 'leere Auswahl sagt nicht, wo die Stunden sind');
+    await foto(p, 'l9-1-leer');
+    await p.keyboard.press('Escape');
+    pruefe(p.__wo, (await p.locator('.ul-bw').count()) === 0, 'Esc schließt die Auswahl nicht');
+    await zeichne();
+    const beispiel = await striche();
+    pruefe(p.__wo, beispiel === 1, `Beispielblatt: ${beispiel} Striche statt 1`);
+
+    await p.evaluate(({ d }) => window.__baukasten(d, 'img:i-test'), { d: bib.daten });
+    const vorher = await p.evaluate(() => window.__baukastenInhalt());
+    await liste();
+    await p.waitForSelector('.ul-bw-modul');
+    await warte(p, 300);
+    pruefe(p.__wo, (await p.locator('.ul-bw-zeile').count()) === 3, `Auswahl zeigt ${await p.locator('.ul-bw-zeile').count()} Zeilen statt Beispiel und 2 Stunden`);
+    await foto(p, 'l9-2-auswahl');
+    await p.fill('.ul-bw-suche input', 'klima geo');
+    pruefe(p.__wo, (await p.locator('.ul-bw-zeile').allTextContents()).join().includes('Klimazonen') && (await p.locator('.ul-bw-zeile').count()) === 1, 'Suche findet nicht genau die eine Stunde');
+    await p.fill('.ul-bw-suche input', 'xyz');
+    pruefe(p.__wo, (await p.locator('.ul-bw-leer').textContent()) === 'Kein Blatt gefunden.', 'leere Suche ohne Hinweis');
+    await p.keyboard.press('Escape');
+
+    // every task of the toolbox, as printed; the teacher's page never
+    await oeffne('s-alle');
+    pruefe(p.__wo, (await striche()) === 0, 'Striche vom Beispielblatt liegen auf dem eigenen Blatt');
+    if (!(await p.locator('[data-mini]').count())) await p.click('[data-werkzeug="seiten"]');
+    const minis = await p.locator('[data-mini]').evaluateAll((els) => els.map((e) => e.dataset.mini));
+    const anzahl = Math.ceil(bib.arbeiten.length / 2) + 1;
+    pruefe(p.__wo, minis.filter((m) => m.startsWith('blatt-')).length === anzahl && !minis.includes('blatt-0'), `Seiten: ${minis.join(' ')}`);
+    pruefe(p.__wo, !(await p.evaluate(() => document.body.innerHTML)).includes('Geheim:'), 'Die Seite für die Lehrkraft ist zu sehen');
+    await werkzeugAusMenue(p, 'text');
+    const getippt = {};
+    for (const m of minis.filter((x) => x.startsWith('blatt-'))) {
+      if (!(await p.locator(`[data-mini="${m}"]`).count())) await p.click('[data-werkzeug="seiten"]');
+      await p.click(`[data-mini="${m}"]`);
+      await p.waitForSelector(`.ul-seite[data-seite="${m}"] .ws-page, .ul-seite[data-seite="${m}"] .ul-block`, { timeout: 8000 }).catch(() => finde(p.__wo, `${m} nicht zu sehen`));
+      await warte(p, 450);
+      // places to write a word in must have a field; ticks, lines to draw and cards are for the pencil
+      const ohne = await p.evaluate((m) => {
+        const s = document.querySelector(`.ul-seite[data-seite="${m}"]`);
+        return [...s.querySelectorAll(':is(.ws-blank, .ws-blank-lg, .ws-wline, .ws-ex-line, .ws-lines)[data-slot], .ws-syntax-row > [data-slot], .ws-order-box[data-slot]')].filter((e) => !e.querySelector('.ul-eingabe')).map((e) => `${e.className} ${e.dataset.slot}`);
+      }, m);
+      pruefe(p.__wo, ohne.length === 0, `${m}: Stellen ohne Feld: ${ohne.join(', ')}`);
+      const doppelt = await p.evaluate((m) => {
+        const k = [...document.querySelectorAll(`.ul-seite[data-seite="${m}"] .ul-eingabe`)].map((e) => e.dataset.stelle);
+        return k.filter((x, i) => k.indexOf(x) !== i);
+      }, m);
+      pruefe(p.__wo, doppelt.length === 0, `${m}: Schlüssel doppelt: ${doppelt.join(', ')}`);
+      const felder = p.locator(`.ul-seite[data-seite="${m}"] .ul-eingabe:not(.is-name)`);
+      const n = await felder.count();
+      for (let i = 0; i < n; i++) await felder.nth(i).evaluate((e, i) => {
+        Object.getOwnPropertyDescriptor(e.constructor.prototype, 'value').set.call(e, e.classList.contains('is-kasten') ? String((i % 9) + 1) : 'Wort ' + (i + 1));
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+      }, i);
+      getippt[m] = n;
+      if (geraet !== 'mac') await foto(p, `l9-3-${m}`);
+    }
+    pruefe(p.__wo, Object.values(getippt).reduce((a, b) => a + b, 0) > 40, `nur ${JSON.stringify(getippt)} Felder`);
+    pruefe(p.__wo, await p.evaluate(() => [...document.querySelectorAll('.ul-seite .ws-page img, .ul-seite .ul-block img')].some((i) => i.naturalWidth === 40)), 'Bild der Stunde fehlt auf dem Blatt');
+    const erste = minis.find((m) => m.startsWith('blatt-'));
+    if (!(await p.locator(`[data-mini="${erste}"]`).count())) await p.click('[data-werkzeug="seiten"]');
+    await p.click(`[data-mini="${erste}"]`);
+    await warte(p, 400);
+    await zeichne();
+    pruefe(p.__wo, (await striche()) === 1, 'Strich auf dem eigenen Blatt fehlt');
+
+    // another lesson with a PDF of its own, then back: each sheet has its own ink, text and PDFs
+    await oeffne('s-zwei');
+    pruefe(p.__wo, (await striche()) === 0 && (await p.locator('.ul-getippt').count()) === 0, 'Geschriebenes ist auf das andere Blatt mitgekommen');
+    await p.setInputFiles('input[type=file][accept*="pdf"]', { name: 'karte.pdf', mimeType: 'application/pdf', buffer: pdfBytes });
+    await p.waitForSelector('.ul-hinweis:has-text("öffnet")', { state: 'detached', timeout: 10000 }).catch(() => {});
+    await warte(p, 900);
+    await zeichne(20);
+    await oeffne('beispiel');
+    pruefe(p.__wo, (await striche()) === 1, 'Beispielblatt hat seinen Strich verloren');
+    await oeffne('s-alle');
+    pruefe(p.__wo, (await striche()) === 1, 'eigenes Blatt hat seinen Strich verloren');
+    const texte = () => p.evaluate((m) => [...document.querySelectorAll(`.ul-seite[data-seite="${m}"] :is(.ul-getippt, .ul-eingabe):not(.is-name)`)].map((e) => e.value ?? e.textContent).filter(Boolean).length, erste);
+    pruefe(p.__wo, (await texte()) === getippt[erste], `Getipptes: ${await texte()} statt ${getippt[erste]}`);
+    pruefe(p.__wo, (await p.locator('.ul-seite.is-pdf, [data-mini^="pdf-"]').count()) === 0, 'PDF vom anderen Blatt ist mitgekommen');
+    await foto(p, 'l9-4-zurueck');
+
+    // a reload comes back to the own sheet
+    await laden(p);
+    pruefe(p.__wo, (await striche()) === 1 && (await texte()) === getippt[erste], 'nach dem Neuladen ist nicht das eigene Blatt offen');
+
+    // changed in the Baukasten since: the written-on version stays until the new one is taken; typed text stays with its tasks
+    const geaendert = structuredClone(bib.daten['stunde:s-alle']);
+    geaendert.updatedAt = 9999;
+    geaendert.doc.pages[1].title = 'Neuer Titel';
+    await p.evaluate((d) => window.__baukasten({ 'stunde:s-alle': d }), geaendert);
+    await laden(p);
+    pruefe(p.__wo, !(await p.locator('.ul-inhalt').first().textContent()).includes('Neuer Titel'), 'beschriebenes Blatt hat sich unter der Tinte geändert');
+    pruefe(p.__wo, (await p.locator('.ul-hinweis').textContent().catch(() => ''))?.includes('neue Fassung'), 'kein Hinweis auf die neue Fassung');
+    await liste();
+    await p.waitForSelector('.ul-bw-neuer');
+    await warte(p, 300);
+    await foto(p, 'l9-5-neue-fassung');
+    await p.click('.ul-bw-neuer button');
+    await p.click('.ul-bw-neuer button');
+    await warte(p, 900);
+    pruefe(p.__wo, (await p.locator('.ul-inhalt').first().textContent()).includes('Neuer Titel'), 'neue Fassung nicht genommen');
+    pruefe(p.__wo, (await striche()) === 1 && (await texte()) === getippt[erste], 'neue Fassung hat Geschriebenes verloren');
+
+    // the lab only reads the Baukasten
+    const danach = JSON.parse(await p.evaluate(() => window.__baukastenInhalt()));
+    pruefe(p.__wo, JSON.stringify(danach.map(([k, v]) => [k, k === 'stunde:s-alle' ? null : v])) === JSON.stringify(JSON.parse(vorher).map(([k, v]) => [k, k === 'stunde:s-alle' ? null : v])), 'das Labor hat im Speicher des Baukastens etwas geändert');
+
+    // the lesson is gone from the Baukasten: what was written on is still to be found
+    await p.evaluate(() => window.__baukasten({ 'stunde:s-alle': null }));
+    await oeffne('beispiel');
+    await liste();
+    await p.waitForSelector('.ul-bw-modul:has-text("Nicht mehr im Baukasten")', { timeout: 4000 }).catch(() => finde(p.__wo, 'gelöschte, beschriebene Stunde ist nicht mehr zu finden'));
+    await warte(p, 200);
+    await foto(p, 'l9-6-nicht-mehr');
+    await p.click('.ul-bw-zeile[data-blatt="s-alle"]');
+    await warte(p, 700);
+    pruefe(p.__wo, (await striche()) === 1, 'beschriebenes Blatt einer gelöschten Stunde öffnet nicht');
+
+    // Neu beginnen clears only this sheet
+    await p.click('.ul-labor-chip');
+    await p.click('.ul-labor-teil button:has-text("Neu beginnen")');
+    await p.click('button:has-text("Alles löschen")');
+    await warte(p, 900);
+    pruefe(p.__wo, (await p.locator('.ul-hinweis').textContent().catch(() => ''))?.includes('gelöscht'), 'keine Meldung nach Neu beginnen');
+    await oeffne('s-zwei');
+    pruefe(p.__wo, (await striche()) === 1, 'Neu beginnen hat das andere Blatt geleert');
+    if (!(await p.locator('[data-mini]').count())) await p.click('[data-werkzeug="seiten"]');
+    pruefe(p.__wo, (await p.locator('[data-mini^="pdf-"]').count()) === 3, 'Neu beginnen hat das PDF des anderen Blatts genommen');
+
+    // the Baukasten's code: before an own sheet at the start and before the list
+    await p.evaluate((s) => window.__baukasten({ 'geraet:sperre': s }), bib.sperre);
+    await p.goto(URL);
+    await p.waitForSelector('.sperre');
+    await warte(p, 400);
+    pruefe(p.__wo, (await p.locator('.ul-seite').count()) === 0, 'hinter dem Code liegt das Blatt schon offen');
+    await foto(p, 'l9-7-code');
+    await p.click('.sperre button:has-text("Beispielblatt zeigen")');
+    await p.waitForSelector('.ul-flaeche .ul-seite');
+    await warte(p, 400);
+    pruefe(p.__wo, !(await p.locator('.ul-inhalt').first().textContent()).includes('Klimazonen'), 'ohne Code ist das eigene Blatt offen');
+    await liste();
+    await p.waitForSelector('.sperre');
+    pruefe(p.__wo, (await p.locator('.ul-bw').count()) === 0, 'Auswahl ohne Code offen');
+    const vorTasten = await striche();
+    await p.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })));
+    pruefe(p.__wo, (await striche()) === vorTasten, 'Tasten wirken hinter der Sperre');
+    const tippe = async (c) => {
+      await p.fill('.sperre-code', c);
+      await warte(p, 900);
+    };
+    await tippe('0'.repeat(bib.code.length));
+    pruefe(p.__wo, (await p.locator('.sperre-meldung').textContent()).includes('stimmt nicht') && (await p.locator('.ul-bw').count()) === 0, 'falscher Code öffnet oder meldet nichts');
+    await p.click('.sperre button:has-text("Abbrechen")');
+    pruefe(p.__wo, (await p.locator('.sperre').count()) === 0 && (await p.locator('.ul-bw').count()) === 0, 'Abbrechen schließt den Code nicht');
+    await liste();
+    await tippe(bib.code);
+    await p.waitForSelector('.ul-bw', { timeout: 4000 }).catch(() => finde(p.__wo, 'richtiger Code öffnet die Auswahl nicht'));
+    await p.click('.ul-bw-zeile[data-blatt="s-zwei"]').catch(() => {});
+    await warte(p, 600);
+    pruefe(p.__wo, (await p.locator('.ul-inhalt').first().textContent()).includes('Klimazonen'), 'eigenes Blatt öffnet nach dem Code nicht');
+    await foto(p, 'l9-8-nach-code');
+    // used just now: no code again
+    await liste();
+    pruefe(p.__wo, (await p.waitForSelector('.ul-bw', { timeout: 3000 }).then(() => true, () => false)) && (await p.locator('.sperre').count()) === 0, 'Code wird im laufenden Gebrauch noch einmal verlangt');
+    await p.keyboard.press('Escape');
+    // put aside for a while: a short time nothing happens, after a long one the code comes, without a way around it
+    const weg = (minuten) =>
+      p.evaluate((ms) => {
+        const setze = (v) => {
+          Object.defineProperty(document, 'visibilityState', { get: () => v, configurable: true });
+          document.dispatchEvent(new Event('visibilitychange'));
+        };
+        setze('hidden');
+        const jetzt = Date.now;
+        Date.now = () => jetzt() + ms;
+        setze('visible');
+      }, minuten * 60_000);
+    await weg(5);
+    await warte(p, 400);
+    pruefe(p.__wo, (await p.locator('.sperre').count()) === 0, 'Code schon nach fünf Minuten Pause');
+    await weg(16);
+    await p.waitForSelector('.sperre', { timeout: 3000 }).catch(() => finde(p.__wo, 'nach langer Pause fragt das eigene Blatt nicht nach dem Code'));
+    pruefe(p.__wo, (await p.locator('.sperre button.btn').count()) === 0 && !(await p.locator('.ul-seite').first().isVisible()), 'hinter dem Code ist das Blatt zu sehen oder zu umgehen');
+    await tippe(bib.code);
+    pruefe(p.__wo, (await p.locator('.sperre').count()) === 0 && (await striche()) === 1, 'nach der Pause ist das Blatt nicht wieder da');
+    pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
     await ctx.close();
   }
 }

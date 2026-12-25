@@ -76,6 +76,8 @@ export type StiftEinstellung = StiftWahl;
 
 interface Props {
   doc: Doc;
+  /** Blocks are marked by their ids (an own sheet), not by their position (the example). */
+  blockNachId: boolean;
   seiten: Seite[];
   anordnung: 'reihe' | 'buehne';
   aktuell: string;
@@ -1568,7 +1570,7 @@ export function Flaeche(p: Props) {
                   Verdecken
                 </button>
               )}
-              {(s.art === 'blatt' || (s.art === 'loesung' && !zu)) && <BlattInhalt doc={p.doc} index={s.blatt!} loesung={s.art === 'loesung'} massstab={zc} />}
+              {(s.art === 'blatt' || (s.art === 'loesung' && !zu)) && <BlattInhalt doc={p.doc} index={s.blatt!} loesung={s.art === 'loesung'} massstab={zc} nachId={p.blockNachId} />}
               {zu && <Verdeckt name={s.kurz} onAufdecken={() => p.onAufdecken(s.id, true)} />}
               {s.art === 'blatt' && <Felder seite={s.id} werte={p.eingaben[s.id]} tippen={p.stift.werkzeug === 'text'} korrektur={p.stift.textKorrektur} onText={p.onText} onStellen={p.onStellen} />}
               {s.art === 'foto' && s.foto && <FotoInhalt quelle={p.bildQuelle} datei={s.foto} />}

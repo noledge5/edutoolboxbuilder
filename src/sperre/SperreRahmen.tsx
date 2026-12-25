@@ -100,7 +100,8 @@ export function SperreRahmen({ children }: { children: ReactNode }) {
   );
 }
 
-function Sperrbild({ sperre, onStand, onAuf }: { sperre: Sperre; onStand(s: Sperre): void; onAuf(): void }) {
+/** The lock screen itself; also before the teacher's own sheets in the lab "Unterricht", there with a way back (`abbruch`, the button's text). */
+export function Sperrbild({ sperre, onStand, onAuf, abbruch, onAbbruch }: { sperre: Sperre; onStand(s: Sperre): void; onAuf(): void; abbruch?: string; onAbbruch?(): void }) {
   const [code, setCode] = useState('');
   const [meldung, setMeldung] = useState('');
   const [arbeitet, setArbeitet] = useState(false);
@@ -174,6 +175,11 @@ function Sperrbild({ sperre, onStand, onAuf }: { sperre: Sperre; onStand(s: Sper
               {meldung}
             </p>
           )
+        )}
+        {abbruch && (
+          <button type="button" className="btn btn-secondary ui-btn" onClick={onAbbruch}>
+            {abbruch}
+          </button>
         )}
         <details className="sperre-vergessen">
           <summary>Code vergessen?</summary>
