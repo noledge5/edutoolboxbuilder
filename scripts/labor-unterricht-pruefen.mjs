@@ -144,6 +144,12 @@ const HELFER = () => {
     );
   };
   const bild = () => new Promise((r) => requestAnimationFrame(() => r()));
+  /** Lets time pass without giving the page a turn. A flick and a tap are told by their speed; with timers a slow computer
+   *  turns them into a slow drag and a long press. */
+  window.__takt = (ms) => {
+    const bis = performance.now() + ms;
+    while (performance.now() < bis);
+  };
   /** A line through the points, one move per frame. */
   window.__strich = async (punkte, opt = {}) => {
     const [a, ...rest] = punkte;
@@ -271,7 +277,7 @@ const steht = (p) =>
     .evaluate(
       () =>
         new Promise((fertig) => {
-          const ende = performance.now() + 5000;
+          const ende = performance.now() + 10000;
           let alt = '';
           let gleich = 0;
           const bild = () => {
@@ -390,6 +396,7 @@ async function lauf(browser, name, pdfBytes) {
       window.__zeiger('pointerup', { typ: 'touch', id: 30, x: x + 600, y: y + 450 });
     }, f);
     await warte(p, 200);
+    await steht(p);
     const nachHand = await p.evaluate(() => window.__kamera());
     pruefe(p.__wo, Math.abs(nachHand.y - vorHand.y) < 1 && nachHand.zoom === vorHand.zoom, `Handballen hat die Ansicht bewegt: ${JSON.stringify([vorHand, nachHand])}`);
     pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === 2, 'Handballen hat gezeichnet oder Strich fehlt');
@@ -476,18 +483,17 @@ async function lauf(browser, name, pdfBytes) {
       const f = { typ: 'touch', id: 21, groesse: 20 };
       window.__zeiger('pointerdown', { ...f, x: x + 600, y: y + 700 });
       for (let i = 1; i <= 8; i++) {
-        await new Promise((r) => setTimeout(r, 16));
+        window.__takt(16);
         window.__zeiger('pointermove', { ...f, x: x + 600, y: y + 700 - i * 45 });
       }
       window.__zeiger('pointerup', { ...f, x: x + 600, y: y + 700 - 360 });
-      // the view is drawn with the next frame, and a slow computer may not have had one since the finger went down
-      await new Promise((r) => requestAnimationFrame(() => r()));
-      window.__losgelassen = window.__kamera();
     }, f);
     await warte(p, 500);
-    const nachWisch = await p.evaluate(() => [window.__losgelassen, window.__kamera()]);
-    pruefe(p.__wo, nachWisch[0].y < vorWisch.y - 200, `Wischen hat nicht gescrollt: ${vorWisch.y} → ${nachWisch[0].y}`);
-    pruefe(p.__wo, nachWisch[1].y < nachWisch[0].y - 100, `kein Schwung nach dem Loslassen: ${nachWisch[0].y} → ${nachWisch[1].y}`);
+    await steht(p);
+    const nachWisch = await p.evaluate(() => window.__kamera());
+    // where the finger let go depends on the frames drawn by then; where the view comes to rest does not
+    pruefe(p.__wo, nachWisch.y < vorWisch.y - 200, `Wischen hat nicht gescrollt: ${vorWisch.y} → ${nachWisch.y}`);
+    pruefe(p.__wo, nachWisch.y < vorWisch.y - 360 - 100, `kein Schwung nach dem Loslassen: ${vorWisch.y} → ${nachWisch.y}, der Finger ging 360 weit`);
     await warte(p, 1500);
     await einpassen(p);
 
@@ -512,10 +518,11 @@ async function lauf(browser, name, pdfBytes) {
       const vor = await p.evaluate(() => window.__kamera());
       await p.evaluate(async ({ x, y }) => {
         window.__zeiger('pointerdown', { typ: 'touch', id: 41, x, y, groesse: 63 });
-        await new Promise((r) => setTimeout(r, 60));
+        window.__takt(60);
         window.__zeiger('pointerup', { typ: 'touch', id: 41, x, y });
       }, nummer);
       await warte(p, 700);
+      await steht(p);
       const heran = await p.evaluate(() => window.__kamera());
       pruefe(p.__wo, heran.zoom > vor.zoom * 1.1, `Aufgabe heranholen: Zoom ${vor.zoom} → ${heran.zoom}`);
       await foto(p, '08-aufgabe');
@@ -526,10 +533,11 @@ async function lauf(browser, name, pdfBytes) {
       }, nummer.i);
       await p.evaluate(async ({ x, y }) => {
         window.__zeiger('pointerdown', { typ: 'touch', id: 42, x, y, groesse: 63 });
-        await new Promise((r) => setTimeout(r, 60));
+        window.__takt(60);
         window.__zeiger('pointerup', { typ: 'touch', id: 42, x, y });
       }, wieder);
       await warte(p, 700);
+      await steht(p);
       const zurueck = await p.evaluate(() => window.__kamera());
       pruefe(p.__wo, Math.abs(zurueck.zoom - vor.zoom) < 0.01, `zweites Tippen bringt nicht zurück: ${zurueck.zoom} statt ${vor.zoom}`);
       // the same with the pencil: it brings the task near and leaves no dot
@@ -541,10 +549,11 @@ async function lauf(browser, name, pdfBytes) {
         }, nummer.i);
         await p.evaluate(async ({ x, y, id }) => {
           window.__zeiger('pointerdown', { typ: 'pen', id, x, y });
-          await new Promise((r) => setTimeout(r, 60));
+          window.__takt(60);
           window.__zeiger('pointerup', { typ: 'pen', id, x, y });
         }, { ...q, id });
         await warte(p, 700);
+        await steht(p);
         return p.evaluate(() => window.__kamera());
       };
       const stiftHeran = await stiftTipp(43);
@@ -596,10 +605,12 @@ async function lauf(browser, name, pdfBytes) {
     const striche = await p.evaluate(() => window.__striche());
     const kVorLaden = await p.evaluate(() => window.__kamera());
     await laden(p);
+    // first of all: the note goes away by itself
+    pruefe(p.__wo, (await p.locator('.ul-hinweis', { hasText: 'Weiter, wo du warst.' }).count()) === 1, 'kein „Weiter, wo du warst.“');
     await warte(p, 300);
+    await steht(p);
     const kNachLaden = await p.evaluate(() => window.__kamera());
     pruefe(p.__wo, (await p.evaluate(() => window.__striche())) === striche, 'nach dem Neuladen fehlen Striche');
-    pruefe(p.__wo, (await p.locator('.ul-hinweis', { hasText: 'Weiter, wo du warst.' }).count()) === 1, 'kein „Weiter, wo du warst.“');
     pruefe(p.__wo, Math.abs(kNachLaden.y - kVorLaden.y) < 2 && Math.abs(kNachLaden.zoom - kVorLaden.zoom) < 0.01, `Ansicht nach dem Neuladen nicht dieselbe: ${JSON.stringify([kVorLaden, kNachLaden])}`);
     pruefe(p.__wo, (await p.locator('.ul-seite[data-seite="loesung-0"] .ws-page').count()) === 1 && (await p.locator('.ul-seite[data-seite="loesung-0"] .ul-verdeckt').count()) === 0, 'aufgedeckte Lösung nach dem Neuladen nicht mehr offen');
     await foto(p, '11-neu-geladen');
@@ -742,7 +753,8 @@ async function lauf(browser, name, pdfBytes) {
               window.__zeiger('pointerdown', { ...t, id: 71, ...a });
               const schritte = spaet ? 12 : 2;
               for (let i = 1; i <= schritte; i++) {
-                await warte(spaet ? 25 : 15);
+                if (spaet) await warte(25);
+                else window.__takt(15);
                 window.__zeiger('pointermove', { ...t, id: 71, x: a.x + i * 12, y: a.y + Math.sin(i / 2) * 8 });
               }
               if (spaet) await warte(100);
@@ -816,7 +828,7 @@ async function lauf(browser, name, pdfBytes) {
         const f = { typ: 'touch', id: 51, groesse: 20 };
         window.__zeiger('pointerdown', { ...f, x: x + b * 0.75, y: y + 500 });
         for (let i = 1; i <= 8; i++) {
-          await new Promise((r) => setTimeout(r, 16));
+          window.__takt(16);
           window.__zeiger('pointermove', { ...f, x: x + b * 0.75 - i * 30, y: y + 500 + i });
         }
         window.__zeiger('pointerup', { ...f, x: x + b * 0.75 - 240, y: y + 508 });
@@ -852,6 +864,7 @@ async function lauf(browser, name, pdfBytes) {
         const k1 = await p.evaluate(() => window.__kamera());
         await p.mouse.wheel(0, 400);
         await warte(p, 400);
+        await steht(p);
         const k2 = await p.evaluate(() => window.__kamera());
         // headless Chromium hands the page half the delta at a device pixel ratio of 2; the page scrolls by what it gets
         pruefe(p.__wo, k2.y < k1.y - 150, `Mausrad scrollt nicht: ${k1.y} → ${k2.y}`);
@@ -859,6 +872,7 @@ async function lauf(browser, name, pdfBytes) {
         await p.mouse.wheel(0, -200);
         await p.keyboard.up('Control');
         await warte(p, 500);
+        await steht(p);
         const k3 = await p.evaluate(() => window.__kamera());
         pruefe(p.__wo, k3.zoom > k2.zoom * 1.5 && !k3.skaliert, `Strg+Rad zoomt nicht: ${k2.zoom} → ${k3.zoom}`);
         const n = () => p.evaluate(() => window.__striche());
@@ -965,6 +979,7 @@ async function lauf(browser, name, pdfBytes) {
         return Array.from({ length: 10 }, (_, i) => [r.left + 20, r.top + 10 - i * 20]);
       })(), { typ: 'touch', id: 82, groesse: 40 }), ZELLE);
       await warte(p, 600);
+      await steht(p);
       const k1 = await p.evaluate(() => window.__kamera());
       pruefe(p.__wo, k1.y < k0.y - 60 && (await aktiv()) === null, `Finger auf einem Feld scrollt nicht: ${k0.y} → ${k1.y}, Fokus ${await aktiv()}`);
       // and back
@@ -1008,6 +1023,7 @@ async function lauf(browser, name, pdfBytes) {
       // the pencil writes in a field (Scribble): the hand resting meanwhile neither scrolls nor lets the field go
       await tippe(ZELLE, 0);
       await warte(p, 300);
+      await steht(p);
       const kH = await p.evaluate(() => window.__kamera());
       await p.evaluate(async (sel) => {
         const r = document.querySelectorAll(sel)[0].getBoundingClientRect();
@@ -1025,6 +1041,7 @@ async function lauf(browser, name, pdfBytes) {
         window.__zeiger('pointerup', { typ: 'pen', id: 91, x: r.left + 40, y });
       }, ZELLE);
       await warte(p, 400);
+      await steht(p);
       const kH2 = await p.evaluate(() => window.__kamera());
       pruefe(p.__wo, Math.abs(kH2.y - kH.y) < 1 && (await aktiv()) === 'Aufgabe 2, 0 min (Start), Glas A (offen)', `Hand beim Schreiben im Feld hat gescrollt oder den Fokus genommen: ${kH.y} → ${kH2.y}, ${await aktiv()}`);
       // the page with the focused field scrolls far away: the bar goes with it
