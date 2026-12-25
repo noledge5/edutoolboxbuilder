@@ -17,10 +17,11 @@
 //   TEIL=9 node scripts/labor-unterricht-pruefen.mjs           only the own worksheets of stage 9 (GERAET=mac: on one device)
 //   PORT=4303 (default)
 //
-// Not part of CI (WebKit is not installed there). Exit code 1 when anything was found.
+// The CI runs it in both browsers (job „labor“, 25.12.2026); a container without WebKit checks only NUR=chromium. Exit code
+// 1 when anything was found.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -232,8 +233,10 @@ const GERAETE = {
   mac: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, hasTouch: false },
 };
 
-async function neueSeite(browser, name, geraet, mehr = {}) {
-  const ctx = await browser.newContext({ ...GERAETE[geraet], ...mehr });
+async function neueSeite(browser, name, geraet, mehr = {}, dauerhaft = false) {
+  const wahl = { ...GERAETE[geraet], ...mehr };
+  // WebKit refuses pictures (Blobs) in the storage of a private window, which every newContext is: a profile on the disk
+  const ctx = dauerhaft && name === 'webkit' ? await webkit.launchPersistentContext(mkdtempSync(join(tmpdir(), 'labor-profil-')), wahl) : await browser.newContext(wahl);
   await ctx.addInitScript(HELFER);
   const p = await ctx.newPage();
   p.__wo = `${name} ${geraet}${mehr.colorScheme === 'dark' ? ' dunkel' : ''}`;
@@ -260,10 +263,28 @@ async function laden(p) {
   await p.waitForTimeout(400);
 }
 
+/** Until the pages stand still: while the view travels, everything on them is scaled and measures too small. A view that
+ *  never comes to rest is reported by the checks that follow. */
+const steht = (p) =>
+  p
+    .waitForFunction(
+      () => {
+        const k = window.__kamera?.();
+        const jetzt = JSON.stringify(k ?? null);
+        const ruhig = !k?.skaliert && window.__letzteKamera === jetzt;
+        window.__letzteKamera = jetzt;
+        return ruhig;
+      },
+      null,
+      { polling: 100, timeout: 3000 },
+    )
+    .catch(() => {});
+
 async function foto(p, schritt, voll = true) {
   const datei = join(ORDNER, `${p.__wo.replace(/ /g, '-')}-${schritt}.png`);
   await p.screenshot({ path: datei, fullPage: !voll ? false : false });
   bilder.push(datei);
+  await steht(p);
   for (const b of await p.evaluate(bildschirm)) finde(`${p.__wo} (${schritt})`, b);
 }
 
@@ -445,6 +466,8 @@ async function lauf(browser, name, pdfBytes) {
         window.__zeiger('pointermove', { ...f, x: x + 600, y: y + 700 - i * 45 });
       }
       window.__zeiger('pointerup', { ...f, x: x + 600, y: y + 700 - 360 });
+      // the view is drawn with the next frame, and a slow computer may not have had one since the finger went down
+      await new Promise((r) => requestAnimationFrame(() => r()));
       window.__losgelassen = window.__kamera();
     }, f);
     await warte(p, 500);
@@ -2026,7 +2049,7 @@ const KV = () => {
     const s = t.objectStore('daten');
     for (const [k, v] of Object.entries(daten)) v === null ? s.delete(k) : s.put(v, k);
     if (blob) s.put(blob, bild);
-    await new Promise((ok, nein) => ((t.oncomplete = ok), (t.onerror = nein)));
+    await new Promise((ok, nein) => ((t.oncomplete = ok), (t.onerror = t.onabort = () => nein(t.error ?? new Error('Speichern abgebrochen')))));
     d.close();
   };
   /** Everything in it but the pictures and the lock, as text. */
@@ -2044,7 +2067,7 @@ const KV = () => {
 async function etappe9(browser, name, pdfBytes) {
   const bib = await bibliothek();
   for (const geraet of ['ipad-quer', 'ipad-hoch', 'mac'].filter((g) => !process.env.GERAET || g === process.env.GERAET)) {
-    const { ctx, p } = await neueSeite(browser, name, geraet);
+    const { ctx, p } = await neueSeite(browser, name, geraet, {}, true);
     p.setDefaultTimeout(10000);
     await ctx.addInitScript(KV);
     const f0 = async () => flaeche(p);
