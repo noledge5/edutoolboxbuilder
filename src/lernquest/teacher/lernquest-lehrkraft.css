@@ -287,6 +287,11 @@
   font-size: 13pt;
   font-weight: 700;
 }
+.lqt-pincard-code {
+  /* its zero has a mark inside: no child takes it for an O */
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.3mm;
+}
 .lqt-pincard-pin {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 15pt;

@@ -105,10 +105,14 @@ export function namensFarbe(name: string): string {
 /** First name for „Hallo …!“: the first word ("Mia K." → "Mia"). */
 export const vorname = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
+/** What a child types as class code, as the code is written: codes have no O, I, L and U (like the pairing codes, src/sync/keys.ts). */
+export const codeZeichen = (text: string) =>
+  text.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1').replace(/U/g, 'V');
+
 /** The class code from a scanned QR code (the Lernquest link) or typed text; '' when there is none. */
 export function codeAus(text: string): string {
   const fromLink = /lernquest\/?#\/?([0-9A-Za-z]{8})\b/.exec(text)?.[1];
-  const raw = (fromLink ?? text).toUpperCase().replace(/[^0-9A-Z]/g, '');
+  const raw = codeZeichen(fromLink ?? text);
   return raw.length === 8 ? raw : '';
 }
 

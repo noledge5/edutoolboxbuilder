@@ -12,7 +12,7 @@ import { ausbauHinweis, HAUS_MIT_ARTIKEL, HAUS_STUFEN, zeltLeer, type Dorf } fro
 import { eventLaeuft, eventPakete, readEvent } from '../event';
 import { SymbolBuch, SymbolHaus, SymbolHeld, SymbolKarte, SymbolKlasse, SymbolStufe, SymbolWiederholen } from '../figuren/symbole';
 import { weltVon } from '../figuren/welten';
-import { beamerAusHash, codeAus, faecherVon, MEILENSTEIN_GROESSE, MEILENSTEIN_GUT, namensFarbe, regionenVon, vorname, waechterBesiegt, type Region } from '../karte';
+import { beamerAusHash, codeAus, codeZeichen, faecherVon, MEILENSTEIN_GROESSE, MEILENSTEIN_GUT, namensFarbe, regionenVon, vorname, waechterBesiegt, type Region } from '../karte';
 import { useVariante } from '../labor/useVariante';
 import { eingestreut, zumEinstreuen } from '../lehren';
 import { readPaket } from '../paketLesen';
@@ -102,7 +102,7 @@ const TAB_REIHE = ['karte', 'ueben', 'held', 'klasse'];
 
 const codeFromUrl = () => {
   const h = location.hash.replace(/^#\/?/, '');
-  return /^[0-9A-Za-z]{8}$/.test(h) ? h.toUpperCase() : '';
+  return /^[0-9A-Za-z]{8}$/.test(h) ? codeZeichen(h) : '';
 };
 
 const beamerFromUrl = () => beamerAusHash(location.hash);
@@ -361,14 +361,7 @@ function Anmeldung({ hinweis, onDone }: { hinweis: string; onDone: (s: Sitzung) 
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
-              onChange={(e) =>
-                setCode(
-                  e.target.value
-                    .toUpperCase()
-                    .replace(/[^0-9A-Z]/g, '')
-                    .slice(0, 8),
-                )
-              }
+              onChange={(e) => setCode(codeZeichen(e.target.value).slice(0, 8))}
               placeholder="z. B. K7QF9MXA"
             />
             <button className="lq-knopf lq-hell" disabled={code.length !== 8 || busy} aria-busy={busy}>

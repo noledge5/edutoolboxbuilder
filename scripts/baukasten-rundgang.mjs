@@ -27,6 +27,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bauen } from "./baukasten-rundgang-bauen.mjs";
 import { praesentieren, schliessen } from "./baukasten-rundgang-praesentieren.mjs";
+import { schueler } from "./baukasten-rundgang-schueler.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium, webkit } = require("playwright");
@@ -695,6 +696,8 @@ async function main() {
       } finally {
         await schliessen(ctx);
       }
+      // The child's page has one size to check (a phone), so it runs with one device.
+      if (geraet === "ipad") await schueler({ browser, vorsatz, url, ordner: ORDNER, funde, pruefen, beobachten });
       await bauen({ browser, vorsatz, geraet, w, h, url, ordner: ORDNER, funde, pruefen, beobachten }).catch((e) => funde.push(`${geraet} bauen: abgebrochen – ${e.message.split("\n")[0]}`));
       await praesentieren({ browser, engine, vorsatz, geraet, w, h, url, ordner: ORDNER, vorlage: STUNDE, funde, bekannt, pruefen, beobachten }).catch((e) =>
         funde.push(`${geraet} präsentieren: abgebrochen – ${e.message.split("\n")[0]}`),

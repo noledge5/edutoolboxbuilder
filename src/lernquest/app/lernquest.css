@@ -153,6 +153,8 @@ mark {
   color: inherit;
   border-radius: var(--lq-r-klein);
   padding: 0 var(--lq-a-1);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .lq-app {
@@ -2695,6 +2697,8 @@ button.lq-teil:active {
   display: block;
   max-width: 100%;
   max-height: 55vh;
+  /* the bars of the browser come and go: the picture keeps its size */
+  max-height: 55svh;
   width: auto;
   height: auto;
 }
@@ -3586,6 +3590,7 @@ button.lq-teil:active {
 }
 .lq-hilfe-dialog {
   max-height: 85vh;
+  max-height: 85dvh;
   overflow-y: auto;
 }
 

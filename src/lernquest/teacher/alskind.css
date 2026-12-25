@@ -57,7 +57,7 @@
   flex: none;
   overflow: hidden;
   border-radius: 22px;
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+  box-shadow: 0 12px 40px oklch(25% 0.05 150 / 0.35);
 }
 .alskind-rahmen iframe {
   display: block;

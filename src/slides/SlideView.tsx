@@ -519,7 +519,7 @@ export function SlideView({ slide: s, number, ctx, step, edit = false, live = fa
                   {s.label}
                 </div>
               )}
-              <div className="sl-quote-text" {...ed('text')}>
+              <div className={'sl-quote-text' + (/^\s*[„“”"«»‚‘]/.test(s.text) ? ' is-hanging' : '')} {...ed('text')}>
                 <Rich text={s.text} lang={lang} />
               </div>
             </div>

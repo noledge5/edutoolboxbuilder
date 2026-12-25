@@ -20,7 +20,7 @@
   padding: 28px 24px;
   border-radius: 16px;
   background: var(--surface, #fff);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.08);
+  box-shadow: 0 6px 24px oklch(30% 0.05 150 / 0.12);
 }
 .sperre-karte h1 {
   margin: 0;

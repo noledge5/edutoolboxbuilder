@@ -662,7 +662,8 @@ button.ws-label-num.is-on { box-shadow: 0 0 0 3px var(--color-accent-700); }
 
 /* Hyphenation follows the page's lang attribute (German or English). */
 .ws-text, .ws-reading-text { hyphens: auto; -webkit-hyphens: auto; }
-.ws-mark { padding: 0 1px; border-radius: 3px; background: var(--color-accent-200); color: var(--color-accent-800); font-weight: 700; }
+/* 1 px above and below gives the mark air without moving a line; sideways it stays tight, because it often marks part of a word. */
+.ws-mark { padding: 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: 3px; background: var(--color-accent-200); color: var(--color-accent-800); font-weight: 700; }
 .ws-help { margin-top: -6px; font-size: calc(12px * var(--fs, 1)); font-style: italic; color: var(--color-neutral-700); white-space: pre-wrap; }
 .ws-num { position: relative; }
 .ws-tip-badge {
