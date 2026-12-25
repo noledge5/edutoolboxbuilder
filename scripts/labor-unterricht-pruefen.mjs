@@ -1758,7 +1758,9 @@ async function etappe3(browser, name) {
     await p.waitForSelector('.ul-wahl.is-bild');
     await p.keyboard.press('Escape');
     await p.setInputFiles('input[data-bild="seite"]', { name: 'Schulbuch.jpg', mimeType: 'image/jpeg', buffer: await bildBytes(2400, 3200, 'image/jpeg') });
-    await warte(p, 900);
+    // decoding a photo takes a slow machine more than a second
+    await p.waitForSelector('.ul-seite[data-seite^="foto-"]', { timeout: 10000 }).catch(() => {});
+    await warte(p, 300);
     const fs = (await stand()).fotos ?? [];
     const fotoSeite = fs[0] ? `foto-${fs[0].id}` : 'foto-?';
     pruefe(p.__wo, fs.length === 1 && fs[0].h === 2048 && fs[0].b === 1536, `Foto als Seite nicht gespeichert oder nicht verkleinert: ${JSON.stringify(fs)}`);
