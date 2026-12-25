@@ -622,10 +622,10 @@ async function lauf(browser, name, pdfBytes) {
     await foto(p, '16-labor');
     // only new points are asked (21.12.): no switch the teacher decided, no item confirmed before
     pruefe(p.__wo, (await p.locator('.ul-labor [data-regler]').count()) === 0, 'Labor zeigt noch entschiedene Regler');
-    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 3 && (await p.locator('.ul-punkt[data-plan="28"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 3 neuen`);
-    await p.click('.ul-punkt[data-plan="30"] .ul-segment-knopf:has-text("Ja")');
-    await p.fill('.ul-punkt[data-plan="30"] textarea', 'Fühlt sich gut an.');
-    await p.click('.ul-punkt[data-plan="31"] .ul-segment-knopf:has-text("Teils")');
+    pruefe(p.__wo, (await p.locator('.ul-punkt').count()) === 3 && (await p.locator('.ul-punkt[data-plan="30"]').count()) === 0, `Prüfliste hat ${await p.locator('.ul-punkt').count()} Punkte statt der 3 neuen`);
+    await p.click('.ul-punkt[data-plan="33"] .ul-segment-knopf:has-text("Ja")');
+    await p.fill('.ul-punkt[data-plan="33"] textarea', 'Fühlt sich gut an.');
+    await p.click('.ul-punkt[data-plan="34"] .ul-segment-knopf:has-text("Teils")');
     const vorTest = await p.evaluate(() => window.__striche());
     await p.click('.ul-hilfe:has-text("300 Teststriche")');
     await warte(p, 500);
@@ -645,7 +645,7 @@ async function lauf(browser, name, pdfBytes) {
     pruefe(p.__wo, !!bericht, 'Bericht weder kopiert noch angezeigt');
     if (bericht.length > 20) {
       writeFileSync(join(ORDNER, `${name}-bericht.txt`), bericht);
-      for (const teil of ['Labor Unterricht, Etappe 7: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Textfelder:', 'Bilder:', 'Lasso:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Lasso wählen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
+      for (const teil of ['Labor Unterricht, Etappe 8: Bericht', 'Gewählt: Anordnung Reihe, Leiste Schwebend, Werkzeuge Alle in der Leiste, Stabilisierung Schnur, Tippen Im Blatt', 'Stift jetzt:', 'Marker jetzt:', 'Band jetzt:', 'Text jetzt:', 'Laser jetzt:', 'Radierer jetzt:', 'Felder mit getipptem Text:', 'Textfelder:', 'Bilder:', 'Lasso:', 'Bildtools:', 'Formen gerade gezogen:', 'Abdeckband:', '1. Bild wählen, ein Bild antippen', ': ja', 'Notiz: Fühlt sich gut an.', 'Stift gesehen: ja', 'Druck: 0,', 'Bildzeit beim Schreiben:', 'PDF-Seiten geöffnet: 3', 'Fließtext jetzt:', 'Fingerkontakt:'])
         pruefe(p.__wo, bericht.includes(teil), `Bericht ohne „${teil}“`);
     }
     await foto(p, '18-bericht');
@@ -665,7 +665,7 @@ async function lauf(browser, name, pdfBytes) {
     await laden(p);
     pruefe(p.__wo, (await p.locator('.ul-hinweis', { hasText: 'Weiter' }).count()) === 0, 'nach Neu beginnen trotzdem „Weiter, wo du warst.“');
     await p.click('.ul-labor-chip');
-    pruefe(p.__wo, (await p.locator('.ul-punkt[data-plan="30"] .ul-segment-knopf.is-an').textContent()) === 'Ja', 'Prüfliste nach Neu beginnen verloren');
+    pruefe(p.__wo, (await p.locator('.ul-punkt[data-plan="33"] .ul-segment-knopf.is-an').textContent()) === 'Ja', 'Prüfliste nach Neu beginnen verloren');
     pruefe(p.__wo, (await p.evaluate(() => window.__fehler)).length === 0, 'CSP: ' + (await p.evaluate(() => window.__fehler)).join(', '));
 
     // the manifest: own name, scope and start in the lab folder, icons there
@@ -1856,6 +1856,89 @@ async function etappe3(browser, name) {
     await p.click('[data-werkzeug="stift"]');
     await p.keyboard.press('Escape');
 
+    // stage 8: the picture tools on the board. A picture snaps to the page's middle, is cut (a corner, then 1:1),
+    // mirrored, faded, framed, cut back to whole, duplicated, sent back and replaced
+    const tafelBilder8 = async () => (await stand()).bilder?.['tafel'] ?? [];
+    if (!(await p.locator('.ul-streifen').count())) await p.click('[data-werkzeug="seiten"]');
+    await p.waitForSelector('.ul-streifen');
+    await p.click('[data-mini="tafel"]');
+    await warte(p, 700);
+    await p.click('.ul-leiste .ul-werkzeug[data-werkzeug="bild"]');
+    await p.waitForSelector('.ul-wahl.is-bild');
+    await p.keyboard.press('Escape');
+    await p.setInputFiles('input[data-bild="datei"]', { name: 'Karte.png', mimeType: 'image/png', buffer: await bildBytes(600, 400, 'image/png') });
+    await p.waitForSelector('.ul-seite[data-seite="tafel"] .ul-bild-rahmen', { timeout: 10000 }).catch(() => finde(p.__wo, 'Bild auf der Tafel nicht gewählt'));
+    let b8 = (await tafelBilder8())[0];
+    const sk8 = await p.locator('.ul-seite[data-seite="tafel"]').boundingBox();
+    const zoom8 = sk8.width / 794;
+    // snapping: its middle 4 screen pixels beside the page's middle lands on it
+    let rk8 = await p.locator('.ul-bild-rahmen').boundingBox();
+    await ziehen(rk8.x + rk8.width / 2, rk8.y + rk8.height / 2, sk8.x + sk8.width / 2 + 4, rk8.y + rk8.height / 2 + 30);
+    await warte(p, 150);
+    b8 = (await tafelBilder8())[0];
+    pruefe(p.__wo, b8 && Math.abs(b8.x + b8.b / 2 - 397) < 0.2, `Bild rastet nicht an der Seitenmitte ein: Mitte ${b8 && (b8.x + b8.b / 2).toFixed(1)} statt 397`);
+    // cutting: a corner in, then a square, then done
+    await p.click('.ul-bild-knopf.is-schneiden');
+    await p.waitForSelector('.ul-schnitt-rahmen');
+    const ek8 = await p.locator('.ul-schnitt-griff[data-schnitt="11"]').boundingBox();
+    await ziehen(ek8.x + ek8.width / 2, ek8.y + ek8.height / 2, ek8.x + ek8.width / 2 - 90 * zoom8, ek8.y + ek8.height / 2 - 40 * zoom8);
+    await warte(p, 100);
+    await p.click('.ul-bild-chip:has-text("1:1")');
+    await warte(p, 100);
+    await foto(p, 'l8-schnitt');
+    const fk8 = await p.locator('.ul-schnitt-rahmen').boundingBox();
+    pruefe(p.__wo, fk8 && Math.abs(fk8.width / fk8.height - 1) < 0.03, `Zuschnitt 1:1 nicht quadratisch: ${fk8 && (fk8.width / fk8.height).toFixed(3)}`);
+    await p.click('.ul-bild-knopf.is-fertig');
+    await warte(p, 150);
+    b8 = (await tafelBilder8())[0];
+    pruefe(p.__wo, b8?.zuschnitt && Math.abs(b8.b / b8.h - 1) < 0.02 && !(await p.locator('.ul-schnitt').count()), `Zuschnitt nicht übernommen: ${JSON.stringify(b8)}`);
+    // more: mirrored, faded, a round frame
+    await p.click('.ul-bild-knopf.is-mehr');
+    await p.waitForSelector('.ul-bild-mehr');
+    await p.click('.ul-bild-knopf.is-spiegel-h');
+    await p.locator('.ul-bild-deckkraft input').evaluate((el) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '50');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await p.click('.ul-bild-chip[data-rahmen="kreis"]');
+    await warte(p, 150);
+    b8 = (await tafelBilder8())[0];
+    pruefe(p.__wo, b8?.spiegelH === true && b8.deckkraft === 0.5 && b8.rahmen === 'kreis', `Spiegeln, Deckkraft oder Rahmen fehlen: ${JSON.stringify(b8)}`);
+    pruefe(p.__wo, await p.evaluate(() => { const i = document.querySelector('.ul-seite[data-seite="tafel"] .ul-bild .ul-bild-inhalt'); return !!i && getComputedStyle(i).opacity === '0.5' && /matrix\(-1/.test(getComputedStyle(i).transform); }), 'Spiegeln oder Deckkraft nicht zu sehen');
+    await foto(p, 'l8-mehr');
+    // the whole picture again: the box follows the picture's own aspect
+    await p.click('.ul-bild-knopf.is-schneiden');
+    await p.waitForSelector('.ul-schnitt-rahmen');
+    await p.click('.ul-bild-knopf.is-zurueck');
+    await p.click('.ul-bild-knopf.is-fertig');
+    await warte(p, 150);
+    b8 = (await tafelBilder8())[0];
+    pruefe(p.__wo, b8 && !b8.zuschnitt && Math.abs(b8.b / b8.h - 1.5) < 0.02, `„Ganzes Bild“ holt nicht alles zurück: ${JSON.stringify(b8)}`);
+    // a copy sent to the back, then the picture replaced by a square one
+    await p.click('.ul-bild-knopf.is-doppel');
+    await warte(p, 100);
+    const kopie8 = (await tafelBilder8())[1]?.id;
+    if (!(await p.locator('.ul-bild-mehr').count())) await p.click('.ul-bild-knopf.is-mehr');
+    await p.click('.ul-bild-knopf.is-hinten');
+    await warte(p, 100);
+    let l8 = await tafelBilder8();
+    pruefe(p.__wo, l8.length === 2 && l8[0].id === kopie8, `„Nach hinten“ wirkt nicht: ${JSON.stringify(l8.map((b) => b.id))} (Kopie ${kopie8})`);
+    const [wahl8] = await Promise.all([p.waitForEvent('filechooser', { timeout: 5000 }).catch(() => null), p.click('.ul-bild-knopf.is-ersetzen')]);
+    if (!wahl8) finde(p.__wo, 'Ersetzen öffnet keine Dateiwahl');
+    else await wahl8.setFiles({ name: 'Quadrat.png', mimeType: 'image/png', buffer: await bildBytes(400, 400, 'image/png') });
+    await warte(p, 900);
+    l8 = await tafelBilder8();
+    const ersetzt8 = l8.find((b) => b.id === kopie8);
+    pruefe(p.__wo, ersetzt8 && ersetzt8.datei !== l8.find((b) => b.id !== kopie8)?.datei && Math.abs(ersetzt8.b / ersetzt8.h - 1) < 0.02 && ersetzt8.spiegelH === true, `Ersetzen: ${JSON.stringify(l8)}`);
+    await p.waitForFunction(() => [...document.querySelectorAll('.ul-seite[data-seite="tafel"] .ul-bild img')].every((i) => i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => finde(p.__wo, 'ersetztes Bild nicht zu sehen'));
+    await foto(p, 'l8-ersetzt');
+    await p.click('[data-werkzeug="stift"]');
+    await p.keyboard.press('Escape');
+    // back to the photo page: the reload below looks for it in view
+    if (!(await p.locator('.ul-streifen').count())) await p.click('[data-werkzeug="seiten"]');
+    await p.click(`[data-mini="${fotoSeite}"]`);
+    await warte(p, 700);
+
     // a reload: the settings and the tape are back
     const vorLaden = striche(await stand()).length;
     await laden(p);
@@ -1863,6 +1946,7 @@ async function etappe3(browser, name) {
     pruefe(p.__wo, striche(nach).length === vorLaden && nach.stift.glaettung === 0 && nach.stift.stabil === 0 && nach.stift.bandMuster === 'karo' && nach.stift.formen === false && nach.stift.stiftFarbe === '#12ab34' && nach.stift.textSchrift === 'hand' && nach.stift.textGroesse === 130 && nach.stift.laserArt === 'spot' && nach.stift.radiererNur === 'alles' && nach.stift.radiererGroesse === 48, `nach dem Neuladen fehlt etwas: ${JSON.stringify(nach.stift)}`);
     pruefe(p.__wo, nach.bilder?.['blatt-0']?.length === 1 && nach.bilder['blatt-0'][0].id === kopie && nach.fotos?.length === 1, `Bild oder Fotoseite nach dem Neuladen weg: ${JSON.stringify([nach.bilder, nach.fotos])}`);
     pruefe(p.__wo, nach.tafeln?.length === 2 && nach.tafeln[0].vorlage === 'kariert', `Tafeln nach dem Neuladen weg: ${JSON.stringify(nach.tafeln)}`);
+    pruefe(p.__wo, (nach.bilder?.['tafel'] ?? []).some((b) => b.rahmen === 'kreis' && b.deckkraft === 0.5 && b.spiegelH === true), `Bildtools nach dem Neuladen weg: ${JSON.stringify(nach.bilder?.['tafel'])}`);
     await p.waitForSelector('.ul-seite.is-foto .ul-foto img', { timeout: 10000 }).catch(() => finde(p.__wo, 'Fotoseite nach dem Neuladen nicht zu sehen'));
     // back to the first sheet through the strip: its picture is drawn from the device's storage
     await p.click('[data-werkzeug="seiten"]');

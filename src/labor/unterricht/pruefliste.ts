@@ -14,9 +14,9 @@ export interface Punkt {
 }
 
 export const PRUEFLISTE: Punkt[] = [
-  { plan: 30, text: 'Lasso wählen und Striche, ein Textfeld und ein Bild einkreisen: im Rahmen ziehen, an der Ecke größer machen, Farbe wechseln, Duplizieren, zweimal Löschen; Rückgängig holt die Striche zurück. Dann Kopieren, auf eine andere Seite gehen, das Lasso noch einmal antippen und Einfügen. Geht das schneller als in GoodNotes?', hilfe: 'lasso' },
-  { plan: 31, text: 'Seiten öffnen, „Neue Tafel“ mit einer Vorlage (kariert, liniert, Koordinatensystem, zwei Spalten, Venn-Diagramm) anlegen und darauf schreiben, dann „Duplizieren“ und die Kopie zweimal „Entfernen“: Passen die Vorlagen am Beamer, fehlt eine?', hilfe: 'seiten' },
-  { plan: 32, text: 'Einen Pfeil in einem Zug zeichnen (die Linie, dann die Spitze wie ein V) und den Stift kurz halten: Wird er ein sauberer gerader Pfeil? Bleiben Haken und Buchstaben wie L und V, wie sie sind?', hilfe: 'stift' },
+  { plan: 33, text: 'Bild wählen, ein Bild antippen und „Zuschneiden“: an den Ecken und Kanten ziehen, das Fenster verschieben, ein Seitenverhältnis (1:1, 4:3, 16:9) antippen, „Fertig“. Später noch einmal „Zuschneiden“ und „Ganzes Bild“: Kommt alles zurück? Geht das so leicht wie in Fotos auf dem iPad?', hilfe: 'bild' },
+  { plan: 34, text: 'Am Bild „Mehr“: Spiegeln, Kopfüber, Deckkraft, ein Rahmen (Linie, Schatten, Rund, Kreis), „Nach vorn“ und „Nach hinten“ bei zwei Bildern übereinander, „Ersetzen“ mit einem anderen Foto. Fehlt etwas, das du im Unterricht brauchst?', hilfe: 'bild' },
+  { plan: 35, text: 'Ein Bild verschieben: Rastet es an der Seitenmitte, am Rand und an anderen Bildern ein (blaue Hilfslinien), ohne zu stören?', hilfe: 'bild' },
 ];
 
 export const ANTWORTEN: { v: Antwort; l: string }[] = [

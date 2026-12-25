@@ -76,7 +76,7 @@ export function berichtText(d: BerichtDaten): string {
   const s = d.stift;
   const standTag = d.stand.date ? new Date(d.stand.date) : null;
   const zeilen = [
-    'Labor Unterricht, Etappe 7: Bericht',
+    'Labor Unterricht, Etappe 8: Bericht',
     `Datum: ${tag(d.datum)}, ${uhr(d.datum)}`,
     `Laborstand: ${d.stand.sha || 'unbekannt'}${standTag && !Number.isNaN(standTag.getTime()) ? ` vom ${tag(standTag)}` : ''}`,
     `Gewählt: ${wahlText(d.wahl)}`,
@@ -113,6 +113,7 @@ export function berichtText(d: BerichtDaten): string {
     `Textfelder: ${d.textfelder} auf den Seiten, ${d.leiste.textfelder} angelegt, neue ${(STUFEN.find((s) => s.v === d.einstellung.textfeldStufe) ?? STUFEN[1]).l}`,
     `Bilder: ${d.bilder} auf den Seiten, ${d.leiste.bilder} eingefügt, ${d.fotoseiten} Fotoseiten`,
     `Lasso: ${d.leiste.lasso.auswahlen} Auswahlen, ${d.leiste.lasso.bewegt} verschoben oder skaliert, ${d.leiste.lasso.eingefuegt} eingefügt; Tafeln: ${d.tafeln}`,
+    `Bildtools: ${d.leiste.bildtools.zuschnitt} zugeschnitten, ${d.leiste.bildtools.spiegeln} gespiegelt, Deckkraft ${d.leiste.bildtools.deckkraft}, Rahmen ${d.leiste.bildtools.rahmen}, Ebene ${d.leiste.bildtools.ebene}, ${d.leiste.bildtools.ersetzt} ersetzt`,
     `Stift jetzt: ${farbName(e.stiftFarbe)}, ${mm(e.stiftBreite)}, Glättung ${prozent(e.glaettung)}, Stabilisierung ${prozent(e.stabil)}, Formen gerade ziehen ${e.formen ? 'an' : 'aus'}`,
     `Marker jetzt: ${farbName(e.markerFarbe, MARKER_FARBEN)}, ${mm(e.markerBreite)}, Glättung ${prozent(e.markerGlaettung)}, Stabilisierung ${prozent(e.markerStabil)}`,
     `Band jetzt: ${e.bandForm === 'flaeche' ? 'Fläche' : `Streifen ${mm(e.bandBreite)}, einrasten ${e.bandEinrasten ? 'an' : 'aus'}`}, ${farbName(e.bandFarbe, BAND_FARBEN)}, ${(BAND_MUSTER.find((m) => m.v === e.bandMuster) ?? BAND_MUSTER[0]).l}`,

@@ -10,6 +10,7 @@ import { Icon } from '../../icons';
 import { umriss as bildUmriss, type Bild } from './bilder';
 import type { Rechteck } from './geometrie';
 import { eckWandel, rahmenGewandelt, rahmenUm, wandelX, wandelY, type Auswahl, type Wandel } from './lasso';
+import { Deckel } from './Deckel';
 import { HANDBALLEN_GROESSE } from './schiedsrichter';
 import { farbWert, STIFT_FARBEN, type Strich } from './tinte';
 import type { Textfeld } from './textfelder';
@@ -235,6 +236,7 @@ export function LassoEbene(p: Props) {
       <div className="ul-lasso-rahmen" data-lasso-griff="" style={rahmen} onPointerDown={(e) => runter(e, 'schieben')} {...griffe}>
         <div className="ul-lasso-ecke" data-lasso-griff="" title="Größer oder kleiner: ziehen" onPointerDown={(e) => runter(e, 'ecke')} {...griffe} />
       </div>
+      <Deckel seite={p.seite}>
       <div ref={umrissRef} className="ul-lasso-umriss" style={rahmen}>
         {!live && (
           <div className={`ul-lasso-leiste is-${lage.art}`} role="toolbar" aria-label="Auswahl bearbeiten" style={{ translate: `calc(-50% + ${Math.round(lage.dx)}px) 0`, ...(lage.art === 'innen' ? { top: Math.round(lage.y) } : {}) }}>
@@ -276,6 +278,7 @@ export function LassoEbene(p: Props) {
           </div>
         )}
       </div>
+      </Deckel>
     </div>
   );
 }
