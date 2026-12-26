@@ -5,14 +5,13 @@
 // see Boss.tsx); the class code lets it show a QR code to sign in.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
-import { QrScanner } from '../../sync/QrScanner';
 import type { abenteuerLage } from '../abenteuer';
 import { BOSSE } from '../boss';
 import { ausbauHinweis, HAUS_MIT_ARTIKEL, HAUS_STUFEN, zeltLeer, type Dorf } from '../dorf';
 import { eventLaeuft, eventPakete, readEvent } from '../event';
 import { SymbolBuch, SymbolHaus, SymbolHeld, SymbolKarte, SymbolKlasse, SymbolStufe, SymbolWiederholen } from '../figuren/symbole';
 import { weltVon } from '../figuren/welten';
-import { beamerAusHash, codeAus, codeZeichen, faecherVon, MEILENSTEIN_GROESSE, MEILENSTEIN_GUT, namensFarbe, regionenVon, vorname, waechterBesiegt, type Region } from '../karte';
+import { beamerAusHash, faecherVon, MEILENSTEIN_GROESSE, MEILENSTEIN_GUT, regionenVon, vorname, waechterBesiegt, type Region } from '../karte';
 import { useVariante } from '../labor/useVariante';
 import { eingestreut, zumEinstreuen } from '../lehren';
 import { readPaket } from '../paketLesen';
@@ -46,25 +45,24 @@ import {
   zeitUebrig,
 } from '../rules';
 import { meilensteinErreicht, neueRekorde, neuSitzend, rekordeNach, SATZ_ERGEBNIS, waehleSatz, wochenzieleGesamt, type ErgebnisArt } from '../selbst';
-import { abmelden, anmelden, bossOffen, dorf as dorfLaden, klasseOeffnen, LqError, lqText, meinStand, questMelden, rundeMelden, trainingMelden, waechterMelden, willkommen, type BossOffen, type KlasseAnsicht, type KlasseOffen } from '../server';
+import { abmelden, bossOffen, dorf as dorfLaden, LqError, lqText, meinStand, questMelden, rundeMelden, trainingMelden, waechterMelden, willkommen, type BossOffen, type KlasseAnsicht } from '../server';
 import { naechsterSchritt, tagesWeg, type Lage } from '../tagesweg';
 import { bonusMit } from '../talente';
 import { HERZEN } from '../teile';
 import type { Paket, Stand } from '../types';
 import { Advent } from './Advent';
+import { Anmeldung, StartSeite, Umbau } from './Anmeldung';
 import { AvatarBild } from './avatar';
 import { BossBild, useLangsam } from './BossBild';
 import type { DorfBox as DorfBoxArt } from './Dorf';
 import { ErgebnisSeite } from './Ergebnis';
 import { KlassenAufgabeBox } from './Fortschritt';
-import { Fuchs, FuchsHut, FuchsSagt } from './Fuchs';
+import { FuchsHut, FuchsSagt } from './Fuchs';
 import { GutscheineSeite } from './Gutscheine';
 import { HeldSeite, KlasseSeite, LadenSeite, Meldung as MeldungText, TruheIcon, type Aktion } from './Held';
 import { HilfeSeite } from './Hilfe';
-import { LoeschIcon, Pfeil, ScanIcon } from './icons';
 import { ansage, KartenSeite, schrittTun, type KartenKnopf, type KartenTun } from './KartenSeite';
 import { Kopf } from './Kopf';
-import { Landschaft } from './Landschaft';
 import { Runde, type RundenUebung } from './Runde';
 import { insDorf, type Meilenstein, type Screen } from './screen';
 import {
@@ -99,11 +97,6 @@ import { useZurueck } from './zurueck';
 
 /** The tabs of the bar from left to right (the direction a page slides in). */
 const TAB_REIHE = ['karte', 'ueben', 'held', 'klasse'];
-
-const codeFromUrl = () => {
-  const h = location.hash.replace(/^#\/?/, '');
-  return /^[0-9A-Za-z]{8}$/.test(h) ? codeZeichen(h) : '';
-};
 
 const beamerFromUrl = () => beamerAusHash(location.hash);
 
@@ -174,24 +167,6 @@ function Start() {
   return <KinderApp />;
 }
 
-function Umbau() {
-  return (
-    <main className="lq-app lq-start lq-umbau">
-      <div className="lq-start-bild">
-        <Landschaft className="lq-start-landschaft" />
-        <div className="lq-start-titel">
-          <h1 className="lq-logo">Lernquest</h1>
-        </div>
-        <Fuchs pose="denken" groesse={150} className="lq-start-fuchs" />
-      </div>
-      <div className="lq-start-unten">
-        <h2>Wir bauen gerade um</h2>
-        <p>Eine neue Lernquest ist bald fertig. Dein Held, deine Sterne und deine Münzen bleiben gespeichert.</p>
-      </div>
-    </main>
-  );
-}
-
 function KinderApp() {
   const [sitzung, setSitzung] = useState<Sitzung | null>(ladeSitzung);
   const [daten, setDaten] = useState<Daten | null>(ladeDaten);
@@ -225,220 +200,6 @@ function KinderApp() {
     <FuchsHut.Provider value={hut}>
       <Spiel sitzung={sitzung} daten={daten} setDaten={setDaten} onSignOut={signOut} />
     </FuchsHut.Provider>
-  );
-}
-
-// — Sign in —
-
-function Anmeldung({ hinweis, onDone }: { hinweis: string; onDone: (s: Sitzung) => void }) {
-  const [code, setCode] = useState(codeFromUrl);
-  const [klasse, setKlasse] = useState<KlasseOffen | null>(null);
-  const [kind, setKind] = useState<{ id: string; name: string } | null>(null);
-  const [pin, setPin] = useState('');
-  const [msg, setMsg] = useState(hinweis);
-  const [busy, setBusy] = useState(false);
-  const [scan, setScan] = useState(false);
-
-  const open = useCallback(async (c: string) => {
-    setBusy(true);
-    setMsg('');
-    try {
-      setKlasse(await klasseOeffnen(c));
-    } catch (e) {
-      setMsg(lqText(e));
-    } finally {
-      setBusy(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (code.length === 8 && !klasse) void open(code);
-    // Only for a code from the link on the first render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const tryPin = async (p: string) => {
-    if (!kind) return;
-    setBusy(true);
-    try {
-      const r = await anmelden(code, kind.id, p);
-      if (r.ok) return onDone({ code, kind: kind.id, name: kind.name, token: r.token });
-      ton('falsch');
-      setPin('');
-      setMsg(r.gesperrt ? 'Das Konto ist jetzt gesperrt. Deine Lehrkraft kann es wieder freigeben.' : `Falsche PIN. Noch ${r.rest} ${r.rest === 1 ? 'Versuch' : 'Versuche'}.`);
-    } catch (e) {
-      setPin('');
-      setMsg(lqText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const digit = (d: string) => {
-    if (busy || pin.length >= 4) return;
-    ton('tipp');
-    const p = pin + d;
-    setPin(p);
-    if (p.length === 4) void tryPin(p);
-  };
-
-  const zurueck = () => {
-    if (kind) {
-      setKind(null);
-      setPin('');
-    } else setKlasse(null);
-    setMsg('');
-  };
-  // The phone's back key: PIN → names → class code, like the arrow.
-  useZurueck(!!klasse, zurueck);
-  const back = (
-    <button type="button" className="lq-zurueck" aria-label="Zurück" onClick={zurueck}>
-      <Pfeil />
-    </button>
-  );
-
-  const fehler = msg && (
-    <p className="lq-meldung" role="alert">
-      {msg}
-    </p>
-  );
-
-  if (!klasse) {
-    return (
-      <main className="lq-app lq-start">
-        <div className="lq-start-bild">
-          <Landschaft className="lq-start-landschaft" />
-          <div className="lq-start-titel">
-            <h1 className="lq-logo">Lernquest</h1>
-            <p className="lq-tagline">Üben. Spielen. Stärker werden.</p>
-          </div>
-          <Fuchs pose={msg ? 'troesten' : 'winken'} groesse={150} className="lq-start-fuchs" />
-        </div>
-        <div className="lq-start-unten">
-          {scan ? (
-            <div className="lq-scan">
-              <QrScanner
-                onText={(t) => {
-                  const c = codeAus(t);
-                  if (!c) return;
-                  setScan(false);
-                  setCode(c);
-                  void open(c);
-                }}
-                onError={(m) => {
-                  setScan(false);
-                  setMsg(m);
-                }}
-              />
-              <button type="button" className="lq-knopf lq-hell" onClick={() => setScan(false)}>
-                Abbrechen
-              </button>
-            </div>
-          ) : (
-            <button type="button" className="lq-knopf" onClick={() => setScan(true)}>
-              <ScanIcon />
-              Klassen-QR scannen
-            </button>
-          )}
-          <div className="lq-oder">
-            <span />
-            oder Klassencode
-            <span />
-          </div>
-          <form
-            className="lq-code-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void open(code);
-            }}
-          >
-            <label htmlFor="lq-code">Klassencode von deiner Lehrkraft</label>
-            <input
-              id="lq-code"
-              className="lq-code"
-              value={code}
-              maxLength={9}
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => setCode(codeZeichen(e.target.value).slice(0, 8))}
-              placeholder="z. B. K7QF9MXA"
-            />
-            <button className="lq-knopf lq-hell" disabled={code.length !== 8 || busy} aria-busy={busy}>
-              {busy ? 'Einen Moment …' : 'Weiter'}
-            </button>
-          </form>
-          {fehler}
-        </div>
-      </main>
-    );
-  }
-
-  if (!kind) {
-    return (
-      <main className="lq-app lq-namen-seite">
-        <div className="lq-titelzeile">
-          {back}
-          <span className="lq-kicker">{klasse.name}</span>
-        </div>
-        <FuchsSagt pose="winken">
-          <h2>Wer bist du?</h2>
-          <p>Tippe auf deinen Namen.</p>
-        </FuchsSagt>
-        <div className="lq-namen">
-          {klasse.kinder.map((k) => (
-            <button
-              key={k.id}
-              type="button"
-              className="lq-name"
-              onClick={() => {
-                setKind(k);
-                setMsg('');
-              }}
-            >
-              <Initiale name={k.name} />
-              {k.name}
-            </button>
-          ))}
-        </div>
-        <p className="lq-klein lq-mitte">Dein Name fehlt? Sag deiner Lehrkraft Bescheid.</p>
-        {fehler}
-      </main>
-    );
-  }
-
-  return (
-    <main className="lq-app lq-pin-seite">
-      {back}
-      <FuchsSagt pose={msg ? 'troesten' : 'stehen'}>
-        <h2>Hallo {vorname(kind.name)}!</h2>
-        <p>Gib deine 4-stellige PIN ein.</p>
-      </FuchsSagt>
-      <div className="lq-pin" role="status" aria-label={`${pin.length} von 4 Ziffern`}>
-        {[0, 1, 2, 3].map((i) => (
-          <span key={i} className={i < pin.length ? 'voll' : ''} />
-        ))}
-      </div>
-      {fehler}
-      {busy && (
-        <p className="lq-klein lq-mitte" role="status">
-          Einen Moment …
-        </p>
-      )}
-      <div className="lq-platz" />
-      <div className="lq-ziffern" aria-busy={busy}>
-        {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((d, i) =>
-          d === '' ? (
-            <span key={i} />
-          ) : (
-            <button key={i} type="button" className="lq-ziffer" disabled={busy} aria-label={d === '⌫' ? 'Löschen' : d} onClick={() => (d === '⌫' ? setPin(pin.slice(0, -1)) : digit(d))}>
-              {d === '⌫' ? <LoeschIcon /> : d}
-            </button>
-          ),
-        )}
-      </div>
-      <p className="lq-klein lq-mitte">PIN vergessen? Deine Lehrkraft kann sie neu setzen.</p>
-    </main>
   );
 }
 
@@ -756,17 +517,19 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
   const langsam = useLangsam(!daten && !offline);
   if (!daten || !stand) {
     return (
-      <main className="lq-app lq-login">
-        <h1 className="lq-logo">Lernquest</h1>
-        <p className="lq-meldung" aria-busy={!offline}>
-          {offline ? 'Keine Verbindung zum Server. Prüfe das Internet.' : langsam ? 'Das dauert länger als sonst.' : 'Lädt …'}
-        </p>
-        {(offline || langsam) && (
-          <button type="button" className="lq-knopf" onClick={() => void laden()}>
-            Nochmal
-          </button>
-        )}
-      </main>
+      <StartSeite schritt={3} trauer={offline} unterwegs={!offline}>
+        <div className="lqa-schritt ist-mitte">
+          <h2>{offline ? 'Keine Verbindung' : `Hallo ${vorname(sitzung.name)}!`}</h2>
+          <p role="status" aria-busy={!offline}>
+            {offline ? 'Lernquest erreicht den Server nicht. Prüfe das Internet.' : langsam ? 'Das dauert länger als sonst.' : 'Deine Welt wird geladen …'}
+          </p>
+          {(offline || langsam) && (
+            <button type="button" className="lq-knopf" onClick={() => void laden()}>
+              Nochmal versuchen
+            </button>
+          )}
+        </div>
+      </StartSeite>
     );
   }
   // The teacher switches each class live (20.11.2026); until then the Umbau page. Rounds waiting on the device still go out (`laden`).
@@ -1341,13 +1104,5 @@ function Spiel({ sitzung, daten, setDaten, onSignOut }: SpielProps) {
       />
       {leiste}
     </main>
-  );
-}
-
-function Initiale({ name, gross = false }: { name: string; gross?: boolean }) {
-  return (
-    <span className={`lq-ini ${gross ? 'gross' : ''}`} style={{ background: namensFarbe(name) }} aria-hidden>
-      {name.trim().slice(0, 1).toUpperCase()}
-    </span>
   );
 }

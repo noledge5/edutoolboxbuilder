@@ -73,14 +73,16 @@ export function Landkarte({ id, nummer = 1, kopf, punkte, mitBoss, wimpel, weit 
   const weite = raum / m;
   const breitKarte = weite > 520;
   const welt = weltVon(id, nummer);
-  const plan = wegPlan(punkte.length, mitBoss, id, weit ? SCHRITT_RING : undefined, breitKarte ? 1.4 : 1);
+  // On a phone the path swings less, so no station lies under the buttons at the right edge (25.12.2026).
+  const schwung = breitKarte ? 1.4 : 0.8;
+  const plan = wegPlan(punkte.length, mitBoss, id, weit ? SCHRITT_RING : undefined, schwung);
   const links = (WEG_BREITE - weite) / 2;
   const unten = Math.max(plan.hoehe, mindestens / m - kopfraum);
   const hoch = (unten + kopfraum) * m;
 
   return (
     <div className={`lq-landkarte welt-${welt.id}${erste ? ' erste' : ''}`} style={{ height: hoch, marginTop: erste ? 0 : -UEBERLAPPT }}>
-      <Bild id={id} nummer={nummer} n={punkte.length} mitBoss={mitBoss} weit={weit} schwung={breitKarte ? 1.4 : 1} links={links} weite={weite} kopfraum={kopfraum} unten={unten} erste={erste} wimpel={wimpel} abend={abend} />
+      <Bild id={id} nummer={nummer} n={punkte.length} mitBoss={mitBoss} weit={weit} schwung={schwung} links={links} weite={weite} kopfraum={kopfraum} unten={unten} erste={erste} wimpel={wimpel} abend={abend} />
       <Leben welt={welt.id} id={id} hoch={hoch} abend={abend} />
       <div className="lq-landkarte-spur" style={{ top: oben }}>
         <div ref={schild} className="lq-landkarte-kopf">

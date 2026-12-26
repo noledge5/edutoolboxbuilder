@@ -271,7 +271,7 @@ export function Runde({ uebungen: gestellt, stunde, runde, stand, herzen, titel:
       ) : (
         <RundenSzene welt={welt} held={held} n={n} fertig={n - offen} serie={serie} herzen={Math.max(0, herzen - fehler)} vonHerzen={herzen} ok={ok} feiern={feiern} blatt={blatt} onAbbruch={abbrechen} />
       )}
-      <section className="lq-blatt" ref={blatt} aria-label="Aufgabe">
+      <section className="lqr-blatt" ref={blatt} aria-label="Aufgabe">
         {gegner && <WaechterLeiste welt={gegner} leben={waechterLeben(n)} treffer={treffer} fehler={fehler} nach={trefferNach(held?.werkzeug)} />}
         <div className="lq-runde-zeile">
           <span className="lq-kicker">{dritte ? 'Noch einmal, mit Hilfe' : nochmal ? 'Noch einmal: das war vorhin falsch' : item.alt ? 'Kennst du das noch?' : kicker}</span>

@@ -12,7 +12,6 @@ import { MoebelBild, hatBild, RaumBild } from './moebel';
 import { MOEBEL, START_RAUM } from '../moebel';
 import { DORF_GEBAEUDE } from '../dorf';
 import { Landkarte } from '../app/Landkarte';
-import { Landschaft } from '../app/Landschaft';
 import { DorfKarte, GEBAEUDE_BILD } from './dorf';
 import { HAUS_GESTALTET, HAUS_TEILE, HausEinzeln } from './haeuser';
 import { GELAENDE } from './gelaende';
@@ -84,7 +83,6 @@ it.skipIf(!ziel)(
     }
     if (teil === 'karte') {
       // One region per world (modules in turn, then the two Extra-Pakete regions), then every piece alone.
-      if (gewaehlt('landschaft')) teile.push(`<figure style="width:400px">${renderToStaticMarkup(<Landschaft />)}<figcaption>Landschaft (Start)</figcaption></figure>`);
       const regionen: [string, number][] = [...MODUL_WELTEN.map((_, i): [string, number] => [`m${i + 1}`, i + 1]), ['extra-wortschatz-5', 1], ['extra-grammatik-5', 1]];
       for (const [id, n] of regionen.filter(([id]) => gewaehlt(id)))
         teile.push(

@@ -87,9 +87,10 @@ export function ErgebnisSeite({ screen: e, stand, paket: p, pakete, nochmal, nae
         className="lq-ergebnis-szene"
         blatt={blatt}
         stand={[0.34, 0.44]}
-        hoch={178}
+        hoch={200}
         breitMin={150}
-        ziel={(weit) => ({ x: Math.min(weit - 70, 230), y: -22, k: 0.82 })}
+        // On a wide screen the scene is a tall half: the castle stands between the two, higher up the hill.
+        ziel={(weit) => (weit < 200 ? { x: 62, y: -52, k: 0.7 } : { x: Math.min(weit - 70, 230), y: -20, k: 0.74 })}
       >
         {() => (
           <>

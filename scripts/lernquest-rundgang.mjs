@@ -1,4 +1,4 @@
-// Walkthrough of the Lernquest kid app with Playwright: plays it like a child (map, class with village, hero, shop,
+// Walkthrough of the Lernquest kid app with Playwright: plays it like a child (signing in, map, class with village, hero, shop,
 // tasks, review, a chest, a round with a wrong and a right answer, result) on four screens and checks every screen for
 // sideways scrolling, cut text, buttons under 40 px, answers hidden under the check bar and console errors, and with
 // axe-core for barriers (contrast, names, roles).
@@ -704,6 +704,77 @@ async function dorfZweiRundgang(browser, [geraet, w, h]) {
   return befunde;
 }
 
+/** Signing in (25.12.2026): class code, name, a wrong PIN, then the wait for the child's data and no connection. */
+async function startRundgang(browser, [geraet, w, h]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: w < 600 });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(3000);
+  const befunde = [];
+  p.on("pageerror", (e) => befunde.push("Fehler: " + e));
+  p.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text()) && befunde.push("Konsole: " + m.text()));
+  // Invented names, as many as a class has.
+  const kinder = ["Mia K.", "Ali S.", "Ben T.", "Emma", "Jonas", "Lina", "Noah", "Sofia", "Paul", "Zeynep", "Maximilian", "Hanna", "Elif", "Tom", "Anna-Lena", "Can", "Ida", "Luca", "Marie", "Oskar", "Nour", "Leon"].map((name, i) => ({ id: "k" + i, name }));
+  const gefragt = [];
+  let netz = true;
+  // Never the real server: what is not listed here gets no answer.
+  await p.route("**/rest/v1/rpc/**", async (r) => {
+    const fn = r.request().url().split("/rpc/")[1];
+    const koepfe = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+    if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: koepfe });
+    gefragt.push([fn, r.request().postDataJSON()]);
+    const antwort = { lq_klasse_oeffnen: { name: "5b", kinder }, lq_anmelden: r.request().postDataJSON()?.p_pin === "2468" ? "ok:" + "0".repeat(64) : "fehl3" }[fn];
+    if (antwort === undefined) return netz ? undefined : r.abort();
+    await r.fulfill({ status: 200, headers: koepfe, contentType: "application/json", body: JSON.stringify(antwort) });
+  });
+  let n = 0;
+  const schritt = async (name, tun, warte = 1200) => {
+    try {
+      if (tun) await tun();
+      await p.waitForTimeout(warte);
+      await p.screenshot({ path: join(ORDNER, `${geraet}-start-${String(++n).padStart(2, "0")}-${name}.png`) });
+      for (const b of await seite(p, geraet)) befunde.push(`start ${name}: ${b}`);
+    } catch (e) {
+      befunde.push(`start ${name}: ging nicht (${String(e).split("\n")[0]})`);
+    }
+  };
+  const knopf = (name) => p.getByRole("button", { name, exact: true });
+  await schritt("code", () => p.goto(URL));
+  await schritt("namen", async () => {
+    await p.locator("#lq-code").fill("k7qf-9mxa");
+    await knopf("Weiter").click();
+    await p.getByRole("heading", { name: "Wer bist du?" }).waitFor();
+  });
+  await schritt("pin", async () => {
+    await knopf("Mia K.").click();
+    for (const d of ["1", "2"]) await knopf(d).click();
+    await knopf("Löschen").click();
+    if (!(await p.getByRole("status", { name: "1 von 4 Ziffern" }).count())) throw new Error("Löschen nimmt nicht eine Ziffer weg");
+  });
+  await schritt("pin-falsch", async () => {
+    for (const d of ["2", "3", "4"]) await knopf(d).click();
+    await p.getByText("Falsche PIN. Noch 3 Versuche.").waitFor();
+  });
+  await schritt("zurueck", async () => {
+    await knopf("Zurück").click();
+    await p.getByRole("heading", { name: "Wer bist du?" }).waitFor();
+    if (await p.locator(".lq-meldung").count()) throw new Error("die alte Meldung steht noch da");
+  }, 600);
+  await schritt("laedt", async () => {
+    await knopf("Mia K.").click();
+    await p.keyboard.type("2468");
+    await p.getByText("Deine Welt wird geladen …").waitFor();
+  }, 900);
+  netz = false;
+  await schritt("ohne-netz", async () => {
+    await p.reload();
+    await p.getByRole("heading", { name: "Keine Verbindung" }).waitFor();
+  });
+  const pins = gefragt.filter(([fn]) => fn === "lq_anmelden").map(([, a]) => a.p_pin).join(" ");
+  if (pins !== "1234 2468") befunde.push(`start: falsche PIN-Anfragen (${pins})`);
+  await ctx.close();
+  return befunde;
+}
+
 mkdirSync(ORDNER, { recursive: true });
 // Port 9 is blocked by Chrome; the walkthrough answers for it.
 const browser = await chromium.launch({
@@ -715,6 +786,7 @@ const BEAMER = [
 ];
 // TEIL=welt,dorf2 plays only these parts, GERAET=handy only this screen
 const TEILE = [
+  ["start", GERAETE, startRundgang, " Anmeldung"],
   ["kern", GERAETE, rundgang, ""],
   ["beamer", BEAMER, beamerRundgang, ""],
   ["dorf2", GERAETE, dorfZweiRundgang, " Dorf 2.0"],

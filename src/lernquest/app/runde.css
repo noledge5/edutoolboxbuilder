@@ -131,7 +131,7 @@
 }
 
 /* — The sheet with the exercise — */
-.lq-blatt {
+.lqr-blatt {
   position: relative;
   flex: 1 0 auto;
   display: flex;
@@ -142,11 +142,11 @@
   border-radius: var(--lq-r) var(--lq-r) 0 0;
   background: var(--lq-grund);
 }
-.lq-blatt > :not(.lq-abgang) {
+.lqr-blatt > :not(.lq-abgang) {
   width: min(100% - 2 * var(--lq-a-4), var(--spalte));
   margin-inline: auto;
 }
-.lq-blatt > .lq-uebung {
+.lqr-blatt > .lq-uebung {
   flex: 0 1 auto;
 }
 
@@ -194,7 +194,7 @@
   justify-content: space-between;
   gap: var(--lq-a-3);
 }
-.lq-blatt > .lq-runde-zeile + .lq-uebung {
+.lqr-blatt > .lq-runde-zeile + .lq-uebung {
   margin-top: calc(-1 * var(--lq-a-2));
 }
 .lq-spiel .lq-fuss {
@@ -232,7 +232,7 @@
   .lqr-kopf {
     padding-top: var(--lq-a-1);
   }
-  .lq-blatt {
+  .lqr-blatt {
     gap: var(--lq-a-3);
     padding-top: var(--lq-a-2);
   }
@@ -251,7 +251,7 @@
   .lqr-kopf {
     padding-top: max(var(--lq-a-4), env(safe-area-inset-top));
   }
-  .lq-blatt {
+  .lqr-blatt {
     padding-top: var(--lq-a-5);
   }
   .lq-leicht .lq-spiel {
@@ -270,7 +270,7 @@
     --lq-t-gross: 26px;
     --lq-t-knopf: 26px;
   }
-  .lq-blatt {
+  .lqr-blatt {
     gap: var(--lq-a-5);
   }
   .lq-spiel .lq-option {

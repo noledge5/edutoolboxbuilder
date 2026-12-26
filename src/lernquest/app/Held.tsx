@@ -611,7 +611,7 @@ export function LadenSeite({ daten, aktion, setStand, onZurueck, start }: { date
           schild={
             <>
               <strong>{probe?.name ?? 'Laden'}</strong>
-              {probe ? <Seltenheit s={probe.seltenheit} /> : <span className="lq-hb-stufe">Tippe an, was du probieren willst</span>}
+              {probe ? <Seltenheit s={probe.seltenheit} /> : <span className="lq-hb-stufe">Probier etwas an</span>}
               {probe && bonusText(probe) && <span className="lq-hb-bonus">{bonusText(probe)}</span>}
             </>
           }
