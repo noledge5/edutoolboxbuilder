@@ -1,4 +1,4 @@
-# Handoff – 26.12.2026 (Lernquest-Anmeldung neu, Laborprüfung in WebKit, alles gemergt)
+# Handoff – 29.12.2026 (schnelles Loslassen beim Ziehen behoben, PR #230 offen)
 
 ## Ziel
 Der Baukasten soll beim Bauen schneller und beim Lernen wirksamer werden („100x besser“), vor allem für Englisch,
@@ -6,20 +6,19 @@ Geographie und Informatik. Daneben: Labor „Unterricht“ (GoodNotes im Baukast
 „eine Stufe höher und professioneller“ und ab Februar 2027 gemeinsames Planen in Englisch 5 (`docs/plan-gemeinsam-2027.md`).
 
 ## Stand
-Alles gemergt (`main` f0eeaff), keine offenen PRs, nichts Ungesichertes.
-- **Lernquest (#228):** Anmeldung, Laden und Umbau in der Welt-Szene (`app/Anmeldung.tsx`), Ergebnis auf dem iPad quer
-  zweispaltig, Menü, Karte am Handy, PIN per Tastatur. Einzelheiten: `docs/lernquest.md` „Anmeldung in der Welt“.
-- **Laborprüfung (#229):** CI-Job `labor` prüft das Labor bei jedem Push in Chromium und WebKit, je drei Teile.
-- Tests auf `main`: Typen, vitest (1813) und Build grün. CI grün, aber erst im zweiten Lauf: Im ersten fand der
-  Baukasten-Rundgang `webkit-ipad bauen: Der Griff rechts macht den Baustein nicht halb so breit`. Ursache nicht belegt.
+- **PR #230 offen, nicht gemergt** (Branch `claude/compassionate-davinci-8in8er`, caa369c): Die wackelnde Prüfung am Griff
+  war ein echter Fehler. Beim schnellen Loslassen zählte, was zuletzt gezeichnet war, nicht, wohin zuletzt gezogen wurde.
+  Behoben an den Griffen (Breite, Zeilen), in der Seitenleiste und auf den Folien. Der Rundgang prüft es mit `ruck()`.
+- Tests: Typen, vitest (1813) und Build grün, CI für den PR grün in Chromium und WebKit (Folien nur in Chromium).
+  Der Größen-Griff auf Folien ist mitkorrigiert, hat aber keine eigene Prüfung.
+- `main` hat den Code von f0eeaff (Lernquest-Anmeldung #228, Laborprüfung #229).
 - **Nie geprüft:** Lernquest neu in Safari, auf einem echten iPad und am echten Server (Anmeldung!); das Labor und der neue
   Baukasten auf einem echten iPad; echte Word- und Excel-Dateien.
 
 ## Nächste Schritte (je einer pro Session)
-1. Rückmeldung der Lehrkraft vom iPad: Lernquest-Anmeldung und Ergebnis quer, dazu die Prüfpunkte 33–38 im Labor.
-   Fehler beheben.
-2. Wackelnde Prüfung klären: `zug()` in `scripts/baukasten-rundgang-bauen.mjs` zieht mit der Maus und misst nach festen
-   250 ms. Vermutung: zu knapp für WebKit auf dem CI-Rechner (wie beim Labor). Prüfen, ob es doch ein Fehler im Griff ist.
+1. PR #230: Die Lehrkraft mergt (heißt veröffentlichen). Danach am iPad einen Baustein schnell schmaler ziehen und loslassen.
+2. Rückmeldung der Lehrkraft vom iPad: Lernquest-Anmeldung und Ergebnis quer, dazu die Prüfpunkte 33–38 im Labor.
+   Fehler beheben. (Am 29.12. kam „Passt alles“; ob das iPad gemeint war, ist offen: nachfragen.)
 3. Labor: Aufgaben-Werkzeuge (Lösung je Aufgabe, Spotlight, Schritt für Schritt, Hilfen), aufbauend auf den Kennungen
    (`data-slot`). Danach Klasse aktiv, Zeitraffer, Hefteintrag, Beamer-Empfänger („Besser als GoodNotes“ im Plan).
 4. Kleiner im Labor: Fassung G, M oder E wählen; Lasso-Kopie auf ein anderes Blatt; Dokument-Scan; Sticker und GIFs.
@@ -30,6 +29,10 @@ Alles gemergt (`main` f0eeaff), keine offenen PRs, nichts Ungesichertes.
 ## Wichtig zu wissen
 - Mergen nach `main` heißt veröffentlichen; vor PR und Merge fragen. Supabase schreiben nur nach „spiel ein“.
   `.hallmark/`, `supabase/.temp/` nie committen. Kein Prettier. `public/sw.js`: CRLF behalten, erst Dateien, dann Seite ablegen.
+- Ziehen im Editor: Beim Loslassen nie aus dem State lesen, der letzte Zug ist evtl. noch nicht gezeichnet. Wert im Ref halten.
+- Baukasten-Rundgang hier im Container: Playwright findet seinen Browser nicht (Version 1255 verlangt, 1243 da). Per
+  `NODE_OPTIONS=--require <datei>` `chromium.launch` mit `executablePath: /opt/pw-browsers/chromium` aufrufen, nichts am
+  Repo ändern. Geräte nebeneinander: `BK_ENGINE=chromium BK_GERAET=mac|ipad-quer|ipad`, je eigener `BK_PORT`.
 - Lernquest-Rundgang: `npm run spieltest`, dann `TEIL=start,kern,beamer,dorf2,welt` und `GERAET=handy,klein,ipad,quer`
   einzeln; höchstens zwei bis drei Läufe zugleich, sonst scheitert das Laden an der Zeit.
 - Neue Lernquest-CSS-Datei: in `app/lernquest.css.test.ts` eintragen. Blatt der Runde heißt `lqr-blatt`, `lq-blatt` ist das Menü.
