@@ -36,6 +36,23 @@ export async function bauen({ browser, vorsatz, geraet, w, h, url, ordner, funde
     await page.mouse.up();
     await page.waitForTimeout(250);
   };
+  /** Pulls and lets go so fast that nothing is drawn between the last moves and the letting go, as on a busy device. */
+  const ruck = async (griff, ...wege) => {
+    const r = await page.locator(griff).boundingBox();
+    const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.locator(griff).evaluate(
+      (el, punkte) => {
+        const zeig = (art, [clientX, clientY]) => el.dispatchEvent(new PointerEvent(art, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", buttons: 1, clientX, clientY }));
+        for (const p of punkte) zeig("pointermove", p);
+        zeig("pointerup", punkte.at(-1));
+      },
+      wege.map(([dx, dy]) => [x + dx, y + dy]),
+    );
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+  };
   try {
     page.setDefaultTimeout(8000);
     await page.goto(url + "#/modul/demo-geo9-m2");
@@ -127,7 +144,17 @@ export async function bauen({ browser, vorsatz, geraet, w, h, url, ordner, funde
       await page.keyboard.press("ControlOrMeta+z");
       await page.waitForTimeout(250);
       soll(await block.evaluate((el) => /12/.test(el.style.gridColumn)), "Rückgängig stellt die Breite nicht wieder her");
+      // Let go at once: what counts is where the hand was last, not what was drawn last
+      await ruck(".po-handle.is-width", [-breite / 3, 0], [-breite / 2, 0]);
+      soll(await block.evaluate((el) => /6/.test(el.style.gridColumn)), "Schnell losgelassen verliert der Griff rechts den letzten Ruck");
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.waitForTimeout(250);
+      await ruck(".po-handle.is-width", [-breite / 2, 0], [0, 0]);
+      soll(await block.evaluate((el) => /12/.test(el.style.gridColumn)), "Schnell hin und zurück gezogen bleibt der Baustein schmal");
     }
+    const vorRuck = await hoehe();
+    await ruck(".po-handle.is-grow", [0, 30], [0, 60]);
+    soll((await hoehe()) > vorRuck + 20, "Schnell losgelassen verliert der Griff unten den letzten Ruck");
 
     // Gaps by tapping, and their words as a word bank above
     await page.keyboard.press("/");
