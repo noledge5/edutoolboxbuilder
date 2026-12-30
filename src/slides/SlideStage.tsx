@@ -212,8 +212,9 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
 
   // A part being moved or resized: only a draft until the pointer is let go.
   const [partDraft, setPartDraft] = useState<{ part: string; mode: 'move' | 'size'; dx: number; dy: number; size: number } | null>(null);
-  /** `anc`: how much the parts around it are zoomed (an answer inside a bigger entry), so the part follows the pointer. */
-  const partDrag = useRef<{ part: string; mode: 'move' | 'size'; x: number; y: number; st: PartStyle; box: { left: number; top: number; width: number; height: number }; anc: number; slop: number; targets: Rect[]; tol: number; moved: boolean } | null>(null);
+  /** `anc`: how much the parts around it are zoomed (an answer inside a bigger entry), so the part follows the pointer.
+   *  `to`: where it was last pulled (null: not yet). On letting go this counts, for the draft may not have been drawn yet. */
+  const partDrag = useRef<{ part: string; mode: 'move' | 'size'; x: number; y: number; st: PartStyle; box: { left: number; top: number; width: number; height: number }; anc: number; slop: number; targets: Rect[]; tol: number; to: Partial<PartStyle> | null } | null>(null);
   /** The lines of what the thing being moved lines up with. */
   const [guides, setGuides] = useState<Guide[]>([]);
   /** The part under the mouse, framed thinly to show it can be chosen. */
@@ -272,7 +273,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     if (part && hit && onStyle && frame.current && !hit.classList.contains('sl-gap') && canStyle(slide, part)) {
       const a = frame.current.getBoundingClientRect();
       const b = hit!.getBoundingClientRect();
-      partDrag.current = { part, mode: 'move', x: ev.clientX, y: ev.clientY, st: partStyleOf(slide, part), box: { left: b.left - a.left, top: b.top - a.top, width: b.width, height: b.height }, anc: outerZoom(hit), slop: ev.pointerType === 'mouse' ? 5 : 12, targets: targetsFor(part, null), tol: tolFor(ev), moved: false };
+      partDrag.current = { part, mode: 'move', x: ev.clientX, y: ev.clientY, st: partStyleOf(slide, part), box: { left: b.left - a.left, top: b.top - a.top, width: b.width, height: b.height }, anc: outerZoom(hit), slop: ev.pointerType === 'mouse' ? 5 : 12, targets: targetsFor(part, null), tol: tolFor(ev), to: null };
       (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
     }
   };
@@ -280,7 +281,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     ev.stopPropagation();
     ev.preventDefault();
     if (!selectedPart || !partBox) return;
-    partDrag.current = { part: selectedPart, mode: 'size', x: ev.clientX, y: ev.clientY, st: partStyleOf(slide, selectedPart), box: partBox, anc: 1, slop: 3, targets: [], tol: 0, moved: false };
+    partDrag.current = { part: selectedPart, mode: 'size', x: ev.clientX, y: ev.clientY, st: partStyleOf(slide, selectedPart), box: partBox, anc: 1, slop: 3, targets: [], tol: 0, to: null };
     // Caught by the layer that handles moving, so the pull ends wherever the pointer is let go.
     (ev.currentTarget as Element).closest('.sl-overlay')?.setPointerCapture?.(ev.pointerId);
   };
@@ -291,12 +292,12 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     const mx = ev.clientX - d.x;
     const my = ev.clientY - d.y;
     // A finger shakes a little on a tap: it moves only after a longer way.
-    if (!d.moved && Math.hypot(mx, my) < d.slop) return true;
-    d.moved = true;
+    if (!d.to && Math.hypot(mx, my) < d.slop) return true;
     pendingEdit.current = null;
     if (d.mode === 'size') {
       // The handle sits on the bottom edge, which follows the text as it grows (its width stays the layout's).
       const size = Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round((d.st.size * Math.max(8, d.box.height + my)) / d.box.height / 5) * 5));
+      d.to = { size };
       setPartDraft({ part: d.part, mode: 'size', dx: d.st.dx, dy: d.st.dy, size });
       return true;
     }
@@ -311,6 +312,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     const dx = on('x') ? Math.round(rawX + s!.dx / d.anc) : loose ? Math.round(rawX) : snap(rawX);
     const dy = on('y') ? Math.round(rawY + s!.dy / d.anc) : loose ? Math.round(rawY) : snap(rawY);
     setGuides(s?.guides ?? []);
+    d.to = { dx, dy };
     setPartDraft({ part: d.part, mode: 'move', dx, dy, size: d.st.size });
     return true;
   };
@@ -318,7 +320,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     const d = partDrag.current;
     partDrag.current = null;
     setGuides([]);
-    if (d?.moved && partDraft && onStyle) onStyle(d.part, d.mode === 'size' ? { size: partDraft.size } : { dx: partDraft.dx, dy: partDraft.dy });
+    if (d?.to && onStyle) onStyle(d.part, d.to);
     setPartDraft(null);
     return !!d;
   };
@@ -327,7 +329,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     pendingEdit.current = null;
   };
   const [draft, setDraft] = useState<{ id: string; box: Box } | null>(null);
-  const drag = useRef<{ id: string; mode: 'move' | 'size'; x: number; y: number; box: Box; slop: number; targets: Rect[]; tol: number; moved: boolean } | null>(null);
+  const drag = useRef<{ id: string; mode: 'move' | 'size'; x: number; y: number; box: Box; slop: number; targets: Rect[]; tol: number; to: Box | null } | null>(null);
 
   const dragged: Slide = partDraft ? { ...slide, ...setPartStyle(slide, partDraft.part, { dx: partDraft.dx, dy: partDraft.dy, size: partDraft.size }) } : slide;
   const moved: Slide = draft ? { ...dragged, elements: dragged.elements.map((e) => (e.id === draft.id ? { ...e, ...draft.box } : e)) } : dragged;
@@ -343,7 +345,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
     // A click stays a click: it moves only after a few pixels (a finger: a few more), so it does not jump to the grid.
     const slop = mode === 'size' ? 2 : ev.pointerType === 'mouse' ? 4 : 10;
-    drag.current = { id: e.id, mode, x: ev.clientX, y: ev.clientY, box: { x: e.x, y: e.y, w: e.w, h: e.h }, slop, targets: targetsFor(null, e.id), tol: tolFor(ev), moved: false };
+    drag.current = { id: e.id, mode, x: ev.clientX, y: ev.clientY, box: { x: e.x, y: e.y, w: e.w, h: e.h }, slop, targets: targetsFor(null, e.id), tol: tolFor(ev), to: null };
   };
 
   /** The part under the mouse gets a thin frame (not while something is pulled). */
@@ -368,8 +370,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     if (!d) return hoverAt(ev);
     const mx = ev.clientX - d.x;
     const my = ev.clientY - d.y;
-    if (!d.moved && Math.hypot(mx, my) < d.slop) return;
-    d.moved = true;
+    if (!d.to && Math.hypot(mx, my) < d.slop) return;
     pendingEdit.current = null;
     const dx = mx / scale;
     const dy = my / scale;
@@ -385,6 +386,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
         ? { ...b, x: clamp(on('x') ? Math.round(r.x + s!.dx) : fit(r.x), 0, SLIDE_W - b.w), y: clamp(on('y') ? Math.round(r.y + s!.dy) : fit(r.y), 0, SLIDE_H - b.h) }
         : { ...b, w: clamp(on('x') ? Math.round(r.w + s!.dx) : fit(r.w), MIN, SLIDE_W - b.x), h: clamp(on('y') ? Math.round(r.h + s!.dy) : fit(r.h), MIN, SLIDE_H - b.y) };
     setGuides(s?.guides ?? []);
+    d.to = box;
     setDraft({ id: d.id, box });
   };
 
@@ -393,7 +395,7 @@ export function SlideStage({ slide, number, ctx, width, selected, onSelect, sele
     const d = drag.current;
     drag.current = null;
     setGuides([]);
-    if (d?.moved && draft && draft.id === d.id) onBox(d.id, draft.box);
+    if (d?.to) onBox(d.id, d.to);
     setDraft(null);
   };
 

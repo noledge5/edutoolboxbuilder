@@ -287,6 +287,8 @@ export function Editor({
   // The preview and print show the chosen version: some levels only, or test group B.
   /** A block while its width or height is being pulled: shown at once, one step to undo when it is let go. */
   const [shaped, setShaped] = useState<{ id: string; patch: { span?: number; props?: BlockProps } } | null>(null);
+  /** The same as last pulled: on letting go, the last pull may not have been drawn yet. */
+  const pulled = useRef(shaped);
   const shownDoc = useMemo(() => {
     if (!editing) return variantDoc(doc, printMode);
     return shaped ? ops.updateBlock(doc, shaped.id, shaped.patch) : doc;
@@ -578,13 +580,14 @@ export function Editor({
       writeFirst(blocks);
     },
     shape: (change, keep) => {
-      if (change) return setShaped((s) => ({ ...change, patch: { ...(s?.id === change.id ? s.patch : {}), ...change.patch } }));
-      setShaped(null);
-      const b = keep && shaped ? ops.getBlock(doc, shaped.id) : null;
+      const last = pulled.current;
+      pulled.current = change && { ...change, patch: { ...(last?.id === change.id ? last.patch : {}), ...change.patch } };
+      setShaped(pulled.current);
+      const b = !change && keep && last ? ops.getBlock(doc, last.id) : null;
       // Pulled and back again is no change, so nothing to undo either.
-      if (!b || !shaped) return;
-      const { span, props = {} } = shaped.patch;
-      if ((span !== undefined && span !== b.span) || Object.entries(props).some(([k, v]) => b.props[k] !== v)) commit(ops.updateBlock(doc, shaped.id, shaped.patch));
+      if (!b || !last) return;
+      const { span, props = {} } = last.patch;
+      if ((span !== undefined && span !== b.span) || Object.entries(props).some(([k, v]) => b.props[k] !== v)) commit(ops.updateBlock(doc, last.id, last.patch));
     },
     insertAfter: (id, blocks) => {
       const loc = ops.findBlock(doc, id);

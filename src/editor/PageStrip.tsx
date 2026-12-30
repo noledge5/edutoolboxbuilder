@@ -26,7 +26,9 @@ export const PageStrip = memo(function PageStrip({ act, doc: now, sel, onShow }:
   const own = sheets.findIndex((s) => here >= s.from && here <= s.to);
 
   const list = useRef<HTMLOListElement>(null);
-  const start = useRef<{ x: number; y: number; p: number } | null>(null);
+  /** Where the hand went down on page `p`, and where the pulled sheet would go (`to`; null: not pulled yet). On letting
+   *  go this counts, for the last pull may not have been drawn yet. */
+  const start = useRef<{ x: number; y: number; p: number; to: number | null } | null>(null);
   /** Page `p` is being pulled; it goes before sheet `to` (counted with the pulled one). */
   const [pull, setPull] = useState<{ p: number; to: number } | null>(null);
   const moved = useRef(false);
@@ -38,7 +40,7 @@ export const PageStrip = memo(function PageStrip({ act, doc: now, sel, onShow }:
   const onMove = (e: ReactPointerEvent) => {
     const s = start.current;
     if (!s || !list.current) return;
-    if (!pull && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 6) return;
+    if (s.to === null && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 6) return;
     // A finger that pushes the row sideways scrolls it; pulling is for the mouse and the pen.
     if (e.pointerType === 'touch') return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -47,15 +49,17 @@ export const PageStrip = memo(function PageStrip({ act, doc: now, sel, onShow }:
       const r = el.getBoundingClientRect();
       return r.left + r.width / 2;
     });
-    setPull({ p: s.p, to: mids.filter((x) => x < e.clientX).length });
+    s.to = mids.filter((x) => x < e.clientX).length;
+    setPull({ p: s.p, to: s.to });
   };
   const onUp = () => {
+    const last = start.current;
     start.current = null;
-    if (!pull) return;
-    const from = sheets.findIndex((s) => pull.p >= s.from && pull.p <= s.to);
     setPull(null);
+    if (!last || last.to === null) return;
+    const from = sheets.findIndex((s) => last.p >= s.from && last.p <= s.to);
     // Counted without the pulled sheet, as moveSheet wants it.
-    act.moveSheet(pull.p, pull.to > from ? pull.to - 1 : pull.to);
+    act.moveSheet(last.p, last.to > from ? last.to - 1 : last.to);
   };
 
   const pulled = pull ? sheets.findIndex((s) => pull.p >= s.from && pull.p <= s.to) : -1;
@@ -73,7 +77,7 @@ export const PageStrip = memo(function PageStrip({ act, doc: now, sel, onShow }:
                 aria-current={p === here || undefined}
                 onPointerDown={(e) => {
                   moved.current = false;
-                  if (e.button === 0) start.current = { x: e.clientX, y: e.clientY, p };
+                  if (e.button === 0) start.current = { x: e.clientX, y: e.clientY, p, to: null };
                 }}
                 onPointerMove={onMove}
                 onPointerUp={onUp}

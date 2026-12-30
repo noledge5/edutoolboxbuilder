@@ -25,7 +25,7 @@ import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bauen } from "./baukasten-rundgang-bauen.mjs";
+import { bauen, ruck } from "./baukasten-rundgang-bauen.mjs";
 import { praesentieren, schliessen } from "./baukasten-rundgang-praesentieren.mjs";
 import { schueler } from "./baukasten-rundgang-schueler.mjs";
 
@@ -569,6 +569,13 @@ async function main() {
             await page.getByRole("button", { name: "Rückgängig" }).click();
             await page.waitForTimeout(300);
             if (Math.abs(((await ueberschrift.boundingBox())?.height ?? 0) - vor) > 1) funde.push(`${geraet} folien-teil: Rückgängig holt die alte Größe nicht zurück`);
+            // Pulled and let go at once: the part lies where the hand was last
+            const x = (await ueberschrift.boundingBox()).x;
+            await ruck(page, '.sl-stage-frame .sl-slide [data-part="title"] >> nth=0', [[40, 40], [100, 60]], ".sl-overlay");
+            const weg = (await ueberschrift.boundingBox()).x - x;
+            if (Math.abs(weg - 100) > 15) funde.push(`${geraet} folien-teil: schnell losgelassen liegt die Überschrift ${Math.round(weg)} statt 100 px weiter rechts`);
+            if (weg) await page.getByRole("button", { name: "Rückgängig" }).click();
+            await page.waitForTimeout(300);
           } catch (e) {
             funde.push(`${geraet} folien-teil: ${e.message.split("\n")[0]}`);
           }
@@ -580,6 +587,12 @@ async function main() {
             await page.waitForTimeout(300);
             if ((await page.locator(".sl-handle-box").count()) !== vorher + 2) funde.push(`${geraet} folien-element: „Duplizieren“ in der Leiste legt keine Kopie an`);
             await schau("folien-element");
+            const kopie = page.locator(".sl-handle-box.is-on");
+            const y = (await kopie.boundingBox()).y;
+            await ruck(page, ".sl-handle-box.is-on", [[0, -30], [0, -80]]);
+            const weg = (await kopie.boundingBox()).y - y;
+            if (Math.abs(weg + 80) > 15) funde.push(`${geraet} folien-element: schnell losgelassen liegt das Element ${Math.round(-weg)} statt 80 px höher`);
+            if (weg) await page.getByRole("button", { name: "Rückgängig" }).click();
             await page.getByRole("button", { name: "Rückgängig" }).click();
             await page.getByRole("button", { name: "Rückgängig" }).click();
             await page.waitForTimeout(300);

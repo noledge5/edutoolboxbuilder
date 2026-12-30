@@ -216,7 +216,8 @@ function growing(b: Block): Growing | null {
 function Handles({ act, block, box, body, zoom }: { act: EditorActions; block: Block; box: BlockBox; body: Measured['body']; zoom: number }) {
   const grow = growing(block);
   const [label, setLabel] = useState<string | null>(null);
-  const start = useRef<{ x: number; y: number; width: number; value: number; pulled: boolean } | null>(null);
+  /** Where a pull began, and what it last asked for (`at`; the block as drawn may still be a step behind). */
+  const start = useRef<{ x: number; y: number; width: number; value: number; at: number; pulled: boolean } | null>(null);
 
   const cancel = useRef(() => {});
   cancel.current = () => {
@@ -236,28 +237,34 @@ function Handles({ act, block, box, body, zoom }: { act: EditorActions; block: B
     return () => window.removeEventListener('keydown', key, true);
   }, []);
 
+  /** Whether a pull has come to another value than the last one it asked for. */
+  const changes = (s: NonNullable<typeof start.current>, to: number) => {
+    if (to === s.at) return false;
+    s.at = to;
+    s.pulled = true;
+    return true;
+  };
+
   const pull = (what: 'width' | 'grow') => ({
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
       if (e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
       e.currentTarget.setPointerCapture(e.pointerId);
-      start.current = { x: e.clientX, y: e.clientY, width: box.width, value: grow?.value ?? 0, pulled: false };
+      start.current = { x: e.clientX, y: e.clientY, width: box.width, value: grow?.value ?? 0, at: what === 'width' ? block.span : (grow?.value ?? 0), pulled: false };
     },
     onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
       const s = start.current;
       if (!s) return;
       if (what === 'width') {
         const span = spanFor((s.width + e.clientX - s.x) / body.width);
-        if (span !== block.span) s.pulled = true;
         setLabel(SPAN_OPTIONS.find((o) => o.v === span)!.l);
-        if (span !== block.span) act.shape({ id: block.id, patch: { span } });
+        if (changes(s, span)) act.shape({ id: block.id, patch: { span } });
       } else if (grow) {
         const to = s.value + (e.clientY - s.y) / zoom / grow.unit;
         const v = Math.min(grow.max, Math.max(grow.min, Math.round(to / grow.step) * grow.step));
-        if (v !== grow.value) s.pulled = true;
         setLabel(grow.text(v));
-        if (v !== grow.value) act.shape({ id: block.id, patch: { props: { [grow.key]: v } } });
+        if (changes(s, v)) act.shape({ id: block.id, patch: { props: { [grow.key]: v } } });
       }
     },
     onPointerUp: (e: ReactPointerEvent<HTMLElement>) => {
