@@ -1,4 +1,4 @@
-# Handoff – 29.12.2026 (schnelles Loslassen beim Ziehen behoben, PR #230 offen)
+# Handoff – 30.12.2026 (schnelles Loslassen beim Ziehen behoben und gemergt)
 
 ## Ziel
 Der Baukasten soll beim Bauen schneller und beim Lernen wirksamer werden („100x besser“), vor allem für Englisch,
@@ -6,19 +6,23 @@ Geographie und Informatik. Daneben: Labor „Unterricht“ (GoodNotes im Baukast
 „eine Stufe höher und professioneller“ und ab Februar 2027 gemeinsames Planen in Englisch 5 (`docs/plan-gemeinsam-2027.md`).
 
 ## Stand
-- **PR #230 offen, nicht gemergt** (Branch `claude/compassionate-davinci-8in8er`, caa369c): Die wackelnde Prüfung am Griff
-  war ein echter Fehler. Beim schnellen Loslassen zählte, was zuletzt gezeichnet war, nicht, wohin zuletzt gezogen wurde.
+Alles gemergt (`main` 9852d75), keine offenen PRs, nichts Ungesichertes.
+- **Schnelles Loslassen (#230, veröffentlicht):** Die wackelnde Prüfung am Griff war ein echter Fehler: Beim Loslassen
+  zählte, was zuletzt gezeichnet war, nicht, wohin zuletzt gezogen wurde.
   Behoben an den Griffen (Breite, Zeilen), in der Seitenleiste und auf den Folien. Der Rundgang prüft es mit `ruck()`.
-- Tests: Typen, vitest (1813) und Build grün, CI für den PR grün in Chromium und WebKit (Folien nur in Chromium).
+- Tests: Typen, vitest (1813) und Build grün. CI auf `main` erst im zweiten Lauf grün: `labor (chromium, 9)` meldete einmal
+  `chromium ipad-quer: Laden fehlgeschlagen: blob:… net::ERR_ABORTED`. Ursache offen. Folien prüft der Rundgang nur in Chromium.
   Der Größen-Griff auf Folien ist mitkorrigiert, hat aber keine eigene Prüfung.
-- `main` hat den Code von f0eeaff (Lernquest-Anmeldung #228, Laborprüfung #229).
 - **Nie geprüft:** Lernquest neu in Safari, auf einem echten iPad und am echten Server (Anmeldung!); das Labor und der neue
   Baukasten auf einem echten iPad; echte Word- und Excel-Dateien.
 
 ## Nächste Schritte (je einer pro Session)
-1. PR #230: Die Lehrkraft mergt (heißt veröffentlichen). Danach am iPad einen Baustein schnell schmaler ziehen und loslassen.
-2. Rückmeldung der Lehrkraft vom iPad: Lernquest-Anmeldung und Ergebnis quer, dazu die Prüfpunkte 33–38 im Labor.
-   Fehler beheben. (Am 29.12. kam „Passt alles“; ob das iPad gemeint war, ist offen: nachfragen.)
+1. Rückmeldung der Lehrkraft vom iPad: Lernquest-Anmeldung und Ergebnis quer, Prüfpunkte 33–38 im Labor, dazu im
+   Baukasten einen Baustein schnell schmaler ziehen und loslassen. Fehler beheben. (Am 29.12. kam „Passt alles“; ob das
+   iPad gemeint war, ist offen: nachfragen.)
+2. Laborprüfung Teil 9: Woher kommt `ERR_ABORTED` bei einem Bild (1 von 13 Läufen)? #230 fasst das Labor nicht an. Prüfen:
+   Bild wird beim Laden ersetzt (harmlos) oder die Blob-Adresse zu früh freigegeben (`BildEbene.tsx`, `SeitenInhalt.tsx`)?
+   Nicht einfach wegfiltern: Der wackelnde Griff war auch ein echter Fehler.
 3. Labor: Aufgaben-Werkzeuge (Lösung je Aufgabe, Spotlight, Schritt für Schritt, Hilfen), aufbauend auf den Kennungen
    (`data-slot`). Danach Klasse aktiv, Zeitraffer, Hefteintrag, Beamer-Empfänger („Besser als GoodNotes“ im Plan).
 4. Kleiner im Labor: Fassung G, M oder E wählen; Lasso-Kopie auf ein anderes Blatt; Dokument-Scan; Sticker und GIFs.
